@@ -1,15 +1,16 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { Chat, defaultDarkTheme, defaultLightTheme, IMessage, Reply, TypingAction, TypingStatus, User } from '@kesha-antonov/react-native-chat'
 import { ChatListAvatar } from '@kesha-antonov/react-native-chat'
-import { Href, useFocusEffect, useRouter } from 'expo-router'
+import { Href, useFocusEffect, useNavigation, useRouter } from 'expo-router'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useColorScheme } from '@/hooks/use-color-scheme'
 import { Dialog, ME } from './data'
 import { formatSubscribers } from './format'
+import { getOpenChatConfig, markOnce, markOnceWithFrame, NavigationWithTransitions, onOpeningTransition } from './openChatPerf'
 import { chatStore, useDialog, useMessages, useTyping, useTypingAction } from './store'
 import { useChatListColors } from './theme'
 
@@ -21,6 +22,10 @@ import { useChatListColors } from './theme'
 export default function ChatScreen ({ id }: { id: string }) {
   const dialog = useDialog(id)
   const messages = useMessages(id)
+  markOnce('ChatScreen first render', `messages=${messages.length}`)
+  const navigation = useNavigation() as unknown as NavigationWithTransitions
+  useOpenChatPerf(navigation)
+  const isChatMounted = useChatMountGate(navigation)
   const typingUser = useTyping(id)
   const typingAction = useTypingAction(id)
   const background = (useColorScheme() === 'dark' ? defaultDarkTheme : defaultLightTheme).colors.background
@@ -69,37 +74,122 @@ export default function ChatScreen ({ id }: { id: string }) {
     onCancel: (message: IMessage) => chatStore.cancelUpload(id, message),
   }), [id])
 
+  // Render props keep their identity across renders: `Chat` is memoized, and a fresh inline
+  // function here re-rendered the whole chat each time this screen did (opening the chat marks it
+  // read, which re-renders it once more while the screen slides in).
+  // Only admins post in a channel; everyone else gets a mute button. A bot nobody has
+  // talked to yet shows START instead of the composer.
+  const isChannel = dialog?.kind === 'channel'
+  const isBot = !!dialog?.isBot
+  const isStartShown = isBot && messages.length === 0
+  const renderInputToolbar = useMemo(() => {
+    if (isChannel && dialog)
+      return () => <ChannelBar dialog={dialog} />
+    if (isStartShown)
+      return () => <StartBar onStart={() => sendText('/start')} />
+    return undefined
+  }, [isChannel, isStartShown, dialog, sendText])
+  const renderChatEmpty = useMemo(
+    () => (isBot && dialog ? () => <BotIntro dialog={dialog} /> : undefined),
+    [isBot, dialog]
+  )
+
   if (!dialog)
     return null
 
+  if (isChatMounted)
+    markOnce('Chat mount start', `mode=${getOpenChatConfig().mountMode}`)
+
   return (
     // The chat's own background, so the screen is never black while the chat mounts.
-    <View style={[styles.container, { backgroundColor: background }]}>
+    <View style={[styles.container, { backgroundColor: background }]} onLayout={onScreenLayout}>
       <ChatHeader dialog={dialog} typingUser={typingUser} typingAction={typingAction} />
-      <Chat
-        messages={messages}
-        onSend={onSend}
-        mediaTransfer={mediaTransfer}
-        user={ME}
-        initialText={initialDraft}
-        onDraftChange={onDraftChange}
-        isGroupChat={dialog.kind === 'group'}
-        reactions={reactions}
-        onEditMessage={onEditMessage}
-        onDeleteMessage={onDeleteMessage}
-        firstUnreadMessageId={firstUnreadMessageId}
-        // Only admins post in a channel; everyone else gets a mute button. A bot nobody has
-        // talked to yet shows START instead of the composer.
-        renderInputToolbar={dialog.kind === 'channel'
-          ? () => <ChannelBar dialog={dialog} />
-          : dialog.isBot && messages.length === 0 ? () => <StartBar onStart={() => sendText('/start')} /> : undefined}
-        // A bot replies in markdown, and its suggestions are tappable.
-        messageTextProps={dialog.isBot ? BOT_TEXT_PROPS : undefined}
-        onQuickReply={dialog.isBot ? onQuickReply : undefined}
-        renderChatEmpty={dialog.isBot ? () => <BotIntro dialog={dialog} /> : undefined}
-      />
+      {isChatMounted && (
+        <Chat
+          messages={messages}
+          onSend={onSend}
+          mediaTransfer={mediaTransfer}
+          user={ME}
+          initialText={initialDraft}
+          onDraftChange={onDraftChange}
+          isGroupChat={dialog.kind === 'group'}
+          reactions={reactions}
+          onEditMessage={onEditMessage}
+          onDeleteMessage={onDeleteMessage}
+          firstUnreadMessageId={firstUnreadMessageId}
+          listProps={LIST_PERF_PROPS}
+          renderInputToolbar={renderInputToolbar}
+          // A bot replies in markdown, and its suggestions are tappable.
+          messageTextProps={isBot ? BOT_TEXT_PROPS : undefined}
+          onQuickReply={isBot ? onQuickReply : undefined}
+          renderChatEmpty={renderChatEmpty}
+        />
+      )}
     </View>
   )
+}
+
+// ---- Temporary timing for opening a chat (see openChatPerf.ts) ----
+
+const onScreenLayout = () => markOnceWithFrame('ChatScreen onLayout')
+
+let contentSizeCount = 0
+const LIST_PERF_PROPS = {
+  onLayout: () => markOnceWithFrame('list onLayout'),
+  // Every content-size change while the list settles: more than one or two means the list
+  // re-laid itself out after measuring rows at their real height.
+  onContentSizeChange: (_width: number, height: number) => {
+    contentSizeCount += 1
+    if (contentSizeCount <= 8)
+      markOnceWithFrame(`list content size #${contentSizeCount}`, `h=${Math.round(height)}`)
+  },
+}
+
+function useOpenChatPerf (navigation: NavigationWithTransitions) {
+  useLayoutEffect(() => {
+    contentSizeCount = 0
+    markOnce('ChatScreen commit (layout effect)')
+  }, [])
+  useEffect(() => {
+    markOnce('ChatScreen effects (passive)')
+    const offStart = onOpeningTransition(navigation, 'transitionStart', () => markOnce('transition start'))
+    const offEnd = onOpeningTransition(navigation, 'transitionEnd', () => markOnce('transition end'))
+    return () => {
+      offStart()
+      offEnd()
+    }
+  }, [navigation])
+}
+
+/** How long `afterTransition` waits for the push to end before mounting the chat anyway. */
+const AFTER_TRANSITION_FALLBACK_MS = 700
+
+/**
+ * Whether `<Chat>` is mounted yet, by the mount mode chosen on the chat list (see openChatPerf.ts).
+ * The mode is read once, when the screen opens. Until then the screen shows its header on the
+ * chat's background, which is light enough for the native push to start right away.
+ */
+function useChatMountGate (navigation: NavigationWithTransitions) {
+  const [mode] = useState(() => getOpenChatConfig().mountMode)
+  const [isMounted, setIsMounted] = useState(mode === 'immediate')
+
+  useEffect(() => {
+    if (isMounted)
+      return
+    const mount = () => setIsMounted(true)
+    if (mode === 'nextFrame') {
+      const frame = requestAnimationFrame(mount)
+      return () => cancelAnimationFrame(frame)
+    }
+    const offEnd = onOpeningTransition(navigation, 'transitionEnd', mount)
+    const fallback = setTimeout(mount, AFTER_TRANSITION_FALLBACK_MS)
+    return () => {
+      offEnd()
+      clearTimeout(fallback)
+    }
+  }, [isMounted, mode, navigation])
+
+  return isMounted
 }
 
 /**

@@ -269,9 +269,17 @@ export const chatStore = {
     setMessages(id, messages => Chat.toggleReaction(messages, message._id, emoji, ME._id))
   },
 
+  // One update, not two, and the dialog is left alone when it has nothing unread: this runs as the
+  // chat screen slides in, and every update re-renders the screen (through `useDialog`) and the
+  // chat list under it.
   open (id: string) {
-    setState(s => ({ ...s, openChatId: id }))
-    patchDialog(id, { unreadCount: 0 })
+    setState(s => {
+      const dialog = s.dialogs[id]
+      const dialogs = dialog && dialog.unreadCount !== 0
+        ? { ...s.dialogs, [id]: { ...dialog, unreadCount: 0 } }
+        : s.dialogs
+      return { ...s, openChatId: id, dialogs }
+    })
   },
 
   close (id: string) {

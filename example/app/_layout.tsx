@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import 'react-native-reanimated'
 
+import { useOpenChatConfig } from '@/components/chat-list/openChatPerf'
 import { useColorScheme } from '@/hooks/use-color-scheme'
 
 LogBox.ignoreLogs(['Open debugger to view warnings'])
@@ -16,6 +17,8 @@ export const unstable_settings = {
 
 export default function RootLayout () {
   const colorScheme = useColorScheme()
+  // Temporary: the chat's push animation, switchable from the chat list (see openChatPerf.ts).
+  const { animation: chatAnimation } = useOpenChatConfig()
 
   return (
     <GestureHandlerRootView style={styles.container}>
@@ -28,7 +31,7 @@ export default function RootLayout () {
           <Stack screenOptions={{ headerShown: false }} activityEnabled>
             <Stack.Screen name='(tabs)' />
             <Stack.Screen name='chat' />
-            <Stack.Screen name='chats' />
+            <Stack.Screen name='chats' options={{ animation: chatAnimation }} />
             <Stack.Screen name='modal' options={{ headerShown: true, presentation: 'modal', title: 'Modal' }} />
           </Stack>
           <StatusBar style='auto' />

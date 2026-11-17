@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { ChatList } from '@kesha-antonov/react-native-chat'
 import { Href, useRouter } from 'expo-router'
 
 import { ME } from './data'
+import { markTap } from './openChatPerf'
+import { OpenChatPerfPanel } from './OpenChatPerfPanel'
 import { chatStore, DialogItem, startChatListDemo, useChatListItems } from './store'
 
 // The demo shows the loading placeholder once, on the first open of the tab in a session.
@@ -31,6 +34,7 @@ export default function ChatListScreen ({ archived = false }: { archived?: boole
   }, [])
 
   const onPressChat = useCallback((chat: DialogItem) => {
+    markTap(String(chat.id))
     router.push(`/chats/${chat.id}` as Href)
   }, [router])
 
@@ -43,25 +47,34 @@ export default function ChatListScreen ({ archived = false }: { archived?: boole
   }, [archived, router])
 
   return (
-    <ChatList<DialogItem>
-      chats={chats}
-      user={ME}
-      isLoading={isLoading}
-      isArchiveOpen={archived}
-      onArchiveOpenChange={onArchiveOpenChange}
-      onPressChat={onPressChat}
-      onPressNewChat={() => router.push('/chats/new' as Href)}
-      onPinChats={(selection, isPinned) => selection.forEach(chat => {
-        if (!!chat.isPinned !== isPinned)
-          chatStore.togglePin(chat.dialog.id)
-      })}
-      onMuteChats={(selection, isMuted) => selection.forEach(chat => {
-        if (!!chat.isMuted !== isMuted)
-          chatStore.toggleMute(chat.dialog.id)
-      })}
-      onArchiveChats={selection => selection.forEach(chat => chatStore.toggleArchive(chat.dialog.id))}
-      onDeleteChats={selection => selection.forEach(chat => chatStore.deleteDialog(chat.dialog.id))}
-      onReorderPinnedChats={ids => chatStore.setPinOrder(ids.map(String))}
-    />
+    <View style={styles.fill}>
+      <ChatList<DialogItem>
+        chats={chats}
+        user={ME}
+        isLoading={isLoading}
+        isArchiveOpen={archived}
+        onArchiveOpenChange={onArchiveOpenChange}
+        onPressChat={onPressChat}
+        onPressNewChat={() => router.push('/chats/new' as Href)}
+        onPinChats={(selection, isPinned) => selection.forEach(chat => {
+          if (!!chat.isPinned !== isPinned)
+            chatStore.togglePin(chat.dialog.id)
+        })}
+        onMuteChats={(selection, isMuted) => selection.forEach(chat => {
+          if (!!chat.isMuted !== isMuted)
+            chatStore.toggleMute(chat.dialog.id)
+        })}
+        onArchiveChats={selection => selection.forEach(chat => chatStore.toggleArchive(chat.dialog.id))}
+        onDeleteChats={selection => selection.forEach(chat => chatStore.deleteDialog(chat.dialog.id))}
+        onReorderPinnedChats={ids => chatStore.setPinOrder(ids.map(String))}
+      />
+      <OpenChatPerfPanel />
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
+})
