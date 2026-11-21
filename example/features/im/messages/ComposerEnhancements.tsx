@@ -273,7 +273,7 @@ export function useComposerEnhancements (options: {
   )
 
   const sendWithDraft = useCallback(
-    async <T,>(sendMessage: () => Promise<T>) => {
+    async <T,>(sendMessage: (shown: () => void) => Promise<T>) => {
       if (draftClearTimer.current)
         clearTimeout(draftClearTimer.current)
       sending.current = true
@@ -285,8 +285,10 @@ export function useComposerEnhancements (options: {
         if (activeKey.current === requestKey)
           reportError(new ProductError('composer.draftCleanupFailed'))
       }
-      try {
-        const result = await drafts.send(convID, sendMessage, reportCleanupError)
+      // The message is in the chat: the composer lets go of what it sent, whether the send then
+      // succeeds or fails (a failed message keeps its own retry in the chat).
+      let shown = false
+      const letGo = async () => {
         if (activeKey.current === requestKey && draftRevision.current === revisionAtSend) {
           lastNonemptyDraft.current = ''
           textRef.current = ''
@@ -309,9 +311,22 @@ export function useComposerEnhancements (options: {
           !textRef.current.trim()
         )
           await drafts.save(convID, '').catch(reportCleanupError)
+      }
+      try {
+        const result = await drafts.send(
+          convID,
+          clearDraft => sendMessage(() => {
+            shown = true
+            clearDraft()
+          }),
+          reportCleanupError
+        )
+        await letGo()
         return result
       } catch (error) {
-        if (activeKey.current === requestKey && draftRevision.current === revisionAtSend) {
+        if (shown) {
+          await letGo()
+        } else if (activeKey.current === requestKey && draftRevision.current === revisionAtSend) {
           textRef.current = draftAtSend
           setText(draftAtSend)
           await drafts.save(convID, draftAtSend)

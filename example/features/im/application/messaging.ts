@@ -5,31 +5,51 @@ import { attachReply, validateLocation } from '../messages/composer'
 import type { MessageExtra } from '../messages/extras'
 import { projectMessage, searchableText, sdkMessageWithProjection } from '../messages/projection'
 import { ProductError } from '../shared/product-error.ts'
+import { offlineStatus } from './connection-status'
 import type { Runtime } from './runtime'
+
+/** A message sent offline that the SDK never had (`createMessaging`'s `held`), with its conversation. */
+export interface HeldMessage {
+  conversationID: string
+  message: IMMessage
+}
+/** Keeps held messages on this device, per account and server (`scope`), across restarts. */
+export interface MessageOutbox {
+  load: (scope: string) => Promise<HeldMessage[]>
+  save: (scope: string, held: HeldMessage) => Promise<void>
+  remove: (scope: string, clientMsgID: string) => Promise<void>
+}
 
 export interface MessageProjectionService {
   load: (conversationID: string, messageIDs: string[]) => Promise<Record<string, MessageExtra>>
 }
 const SEARCH_PAGE_SIZE = 30
 const SEARCH_MAX_PAGES = 10000
+// How long a message sent offline waits for the connection before it is shown failed (`connectionWithin`).
+const OFFLINE_SEND_WAIT = 10000
 function compareMessagesNewestFirst (a: IMMessage, b: IMMessage) {
   if (a.seq !== undefined && b.seq !== undefined && a.seq !== b.seq)
     return b.seq - a.seq
   return (b.sendTime || b.createTime || 0) - (a.sendTime || a.createTime || 0) || b.clientMsgID.localeCompare(a.clientMsgID)
 }
 
-export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry?: (message: IMMessage) => Promise<void>, projection?: MessageProjectionService, persistence?: AttachmentPersistence, reconcile?: (conversationID: string, message: IMMessage) => Promise<boolean>) {
+export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry?: (message: IMMessage) => Promise<void>, projection?: MessageProjectionService, persistence?: AttachmentPersistence, reconcile?: (conversationID: string, message: IMMessage) => Promise<boolean>, outbox?: MessageOutbox) {
   const historyPending = new Set<string>()
   const historyWaiters = new Map<string, Set<(failed: boolean, error?: unknown) => void>>()
   const sending = new Set<string>()
+  // Messages sent offline and never handed to the SDK, by clientMsgID: on this device only, failed,
+  // until the user retries them (`outbox` keeps them across restarts). An attachment's message is
+  // not: its batch keeps it, with the file.
+  const held = new Map<string, HeldMessage>()
+  const scope = () => runtime.state.session ? JSON.stringify([runtime.state.config.api, runtime.state.config.ws, runtime.state.session.userID]) : ''
   const attachmentBatches = createAttachmentBatchManager({
     getEpoch: () => runtime.generation,
-    getScope: () => runtime.state.session ? JSON.stringify([runtime.state.config.api, runtime.state.config.ws, runtime.state.session.userID]) : '',
+    getScope: scope,
     persistence,
     reconcile,
     createMedia: async (media, reply) => attachReply(await client.createMedia(media), reply),
     createText: (text, reply) => reply ? client.createQuote(text, reply) : client.createText(text),
-    send: (id, message) => sendPreparedChecked(id, message),
+    send: (id, message) => send(id, message, { keep: false }),
   })
   async function refresh () {
     const epoch = runtime.generation
@@ -107,6 +127,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       )
       if (epoch === runtime.generation && revision === (runtime.historyRevision?.[id] || 0)) {
         runtime.addMessages(id, result.messageList || [])
+        showHeld(id, result.messageList || [], !earlier)
         runtime.update({
           historyEnd: {
             ...runtime.state.historyEnd,
@@ -192,16 +213,106 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       return
     await retryMessage(id, message)
   }
-  async function sendTextChecked (id: string, text: string) {
+  async function sendTextChecked (id: string, text: string, onShown?: () => void) {
     if (!text.trim())
       throw new ProductError('send.empty')
     const epoch = runtime.generation
     const message = await client.createText(text)
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
-    await sendPreparedChecked(id, message)
+    await sendPreparedChecked(id, message, onShown)
   }
-  async function sendPreparedChecked (id: string, message: IMMessage) {
+  /**
+   * Offline, whether the connection comes back within `wait` ms. The SDK, handed a message while
+   * offline, keeps retrying for minutes and sends it when the connection is back, by then maybe after
+   * the user saw it fail; so offline, a message waits here instead, and goes to the SDK only once
+   * connected.
+   */
+  function connectionWithin (wait: number) {
+    return new Promise<boolean>(resolve => {
+      const done = (back: boolean) => {
+        clearTimeout(timer)
+        unsubscribe()
+        resolve(back)
+      }
+      const timer = setTimeout(() => done(false), wait)
+      const unsubscribe = runtime.subscribe(() => {
+        if (runtime.state.status !== offlineStatus)
+          done(true)
+      })
+    })
+  }
+  /** Tells the chat list each conversation's newest held message (`heldMessages`). */
+  function publishHeld () {
+    const newest: Record<string, IMMessage> = {}
+    for (const { conversationID, message } of held.values())
+      if (!newest[conversationID] || newest[conversationID].sendTime < message.sendTime)
+        newest[conversationID] = message
+    runtime.update({ heldMessages: newest })
+  }
+  /** Keeps a message that stayed offline on this device, failed, until the user retries it. */
+  async function hold (id: string, message: IMMessage) {
+    const kept = { conversationID: id, message: { ...message, status: 3 } }
+    held.set(message.clientMsgID, kept)
+    publishHeld()
+    // Not kept, it is gone after a restart: said, offline too, so the user can copy it out first.
+    await outbox?.save(scope(), kept).catch(() => {
+      throw new ProductError('send.notKept')
+    })
+  }
+  /** The SDK has the message from now on (or has it already, sent): this device no longer keeps it. */
+  function release (clientMsgID: string) {
+    if (!held.delete(clientMsgID))
+      return
+    publishHeld()
+    // Left behind, it is dropped when its chat's history shows the SDK has it (`showHeld`).
+    void outbox?.remove(scope(), clientMsgID).catch(() => undefined)
+  }
+  /**
+   * After a page of a chat's history from the SDK: a held message the SDK has is let go, and the
+   * others are put in the chat with its newest page (`newest`).
+   */
+  function showHeld (id: string, history: IMMessage[], newest: boolean) {
+    const known = new Set(history.map(message => message.clientMsgID))
+    const shown: IMMessage[] = []
+    for (const [clientMsgID, kept] of held) {
+      if (kept.conversationID !== id)
+        continue
+      if (known.has(clientMsgID))
+        release(clientMsgID)
+      else if (newest)
+        shown.push(kept.message)
+    }
+    if (shown.length)
+      runtime.addMessages(id, shown)
+  }
+  /** Reads back the held messages of the signed-in account. */
+  async function restoreHeldMessages () {
+    if (!outbox || !runtime.state.session)
+      return
+    const epoch = runtime.generation
+    const restored = await outbox.load(scope())
+    if (epoch !== runtime.generation)
+      return
+    for (const kept of restored) {
+      held.set(kept.message.clientMsgID, kept)
+      // Into a chat already open, unless it has the message: only its history from the SDK says
+      // whether the SDK has it (`showHeld`), and a message shown failed must not hide one it sent.
+      const shown = runtime.state.messages[kept.conversationID]
+      if (shown && !shown.some(message => message.clientMsgID === kept.message.clientMsgID))
+        runtime.addMessages(kept.conversationID, [kept.message])
+    }
+    publishHeld()
+  }
+  /**
+   * `onShown`: the message is in the chat, as sending. From then on it stays there, failed if the send
+   * fails, with its own retry: what the user typed is in the chat and no longer needs a draft.
+   */
+  function sendPreparedChecked (id: string, message: IMMessage, onShown?: () => void) {
+    return send(id, message, { onShown, keep: true })
+  }
+  /** `keep`: a message that stays offline is held (`hold`); false when its caller keeps it (an attachment batch). */
+  async function send (id: string, message: IMMessage, { onShown, keep }: { onShown?: () => void, keep: boolean }) {
     const conversation = runtime.state.conversations.find(item => item.conversationID === id)
     if (!conversation || !runtime.state.session)
       throw new ProductError('session.invalid')
@@ -217,6 +328,16 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       if (epoch !== runtime.generation)
         throw new ProductError('session.changedResend')
       runtime.addMessages(id, [{ ...message, status: 1 }])
+      onShown?.()
+      if (runtime.state.status === offlineStatus && !await connectionWithin(OFFLINE_SEND_WAIT)) {
+        if (epoch !== runtime.generation)
+          throw new ProductError('session.changedResend')
+        if (keep)
+          await hold(id, message)
+        throw new ProductError('status.offline')
+      }
+      if (epoch !== runtime.generation)
+        throw new ProductError('session.changedResend')
       const sent = await client.send(message, conversation)
       if (epoch !== runtime.generation)
         throw new ProductError('session.changedResend')
@@ -229,7 +350,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       sending.delete(message.clientMsgID)
     }
   }
-  async function sendQuote (id: string, text: string, sourceID: string) {
+  async function sendQuote (id: string, text: string, sourceID: string, onShown?: () => void) {
     const source = runtime.state.messages[id]?.find(item => item.clientMsgID === sourceID)
     if (!source || source.contentType === 2101)
       throw new ProductError('send.quoteGone')
@@ -242,7 +363,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const message = await client.createQuote(text, sdkMessageWithProjection(source, extra))
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
-    await sendPreparedChecked(id, message)
+    await sendPreparedChecked(id, message, onShown)
   }
   async function forwardMessage (id: string, source: IMMessage) {
     if (!runtime.state.session || source.status !== 2 || source.contentType >= 1000)
@@ -397,13 +518,20 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       if (epoch !== runtime.generation)
         return
       runtime.addMessages(id, [{ ...message, status: 1, uploadProgress: undefined }])
-      const sent = await client.send(message, conversation)
+      // Offline, it stays failed as it was, and is not handed to the SDK (`connectionWithin`).
+      if (runtime.state.status === offlineStatus && !await connectionWithin(OFFLINE_SEND_WAIT))
+        throw new ProductError('status.offline')
+      if (epoch !== runtime.generation)
+        return
+      const delivery = client.send(message, conversation)
+      release(message.clientMsgID)
+      const sent = await delivery
       if (epoch === runtime.generation)
         runtime.addMessages(id, [sent])
     } catch (error) {
       if (epoch === runtime.generation) {
         runtime.addMessages(id, [{ ...message, status: 3 }])
-        runtime.reportError(error)
+        runtime.reportSendError(error)
       }
     } finally {
       sending.delete(message.clientMsgID)
@@ -432,6 +560,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     runAttachmentBatch,
     cancelAttachmentBatch,
     restoreAttachmentBatches: attachmentBatches.restore,
+    restoreHeldMessages,
     subscribeAttachmentBatches: attachmentBatches.subscribe,
     getAttachmentBatchesSnapshot: attachmentBatches.getSnapshot,
     ensureMessageLoaded,
@@ -439,6 +568,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     reset: () => {
       historyPending.clear()
       sending.clear()
+      held.clear()
+      publishHeld()
       attachmentBatches.reset()
     },
   }

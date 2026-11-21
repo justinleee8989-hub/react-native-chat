@@ -115,7 +115,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   if (!state.session)
     return null
   const chats = state.conversations.map(conversation => {
-    const chat = toChat(conversation, tr, state.session?.userID)
+    const chat = toChat(conversation, tr, state.session?.userID, state.heldMessages?.[conversation.conversationID])
     if (chat.lastMessage && parseCallInvitation(chat.lastMessage.text))
       chat.lastMessage = { ...chat.lastMessage, text: tr('chats.callInvitation') }
     return chat

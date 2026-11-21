@@ -67,6 +67,36 @@ test('send failure preserves draft; only successful send clears it', async () =>
   assert.equal(await state.restore('c'), '')
 })
 
+test('a message shown in the chat clears the draft while it is still sending, and a failure keeps it cleared', async () => {
+  const storage = memory()
+  const state = createComposerState(storage)
+  state.setUser('alice')
+  await state.save('c', 'offline text')
+  let failSend
+  const pending = state.send('c', shown => {
+    shown()
+    return new Promise((resolve, reject) => { failSend = reject })
+  })
+  assert.equal(await state.restore('c'), '')
+  assert.equal(storage.values.get('alice:c'), '')
+  failSend(new Error('offline'))
+  await assert.rejects(pending)
+  assert.equal(await state.restore('c'), '')
+})
+
+test('a message shown in the chat does not clear text typed before it was shown', async () => {
+  const storage = memory()
+  const state = createComposerState(storage)
+  state.setUser('alice')
+  await state.save('c', 'submitted')
+  await state.send('c', async shown => {
+    await state.save('c', 'new text')
+    shown()
+    return 'sent'
+  })
+  assert.equal(await state.restore('c'), 'new text')
+})
+
 test('send completion after account switch does not clear the new account draft', async () => {
   const storage = memory()
   const state = createComposerState(storage)

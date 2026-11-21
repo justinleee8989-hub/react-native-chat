@@ -1,8 +1,10 @@
 import React from 'react'
 import { expect, it, jest } from '@jest/globals'
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import { ProductBubble, ProductMessage } from './ProductMessage'
+import { MessageRetry } from './ProductMessage/context'
 
+jest.mock('react-native-gesture-handler', () => ({ GestureDetector: ({ children }: { children: React.ReactNode }) => children, useTapGesture: (options: unknown) => options }))
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProductLayout: () => ({ desktop: false }) }))
 jest.mock('../ui/ProductChatTheme', () => ({ useChatPill: () => undefined, useChatThemeLook: () => ({ preset: { radius: 20, corner: 6 }, look: { text: '#fff' } }) }))
 jest.mock('../ui/theme', () => ({ useProductTheme: () => ({ text: '#111', text2: '#555', text3: '#777', accent: '#06f', danger: '#f00' }) }))
@@ -45,4 +47,15 @@ it('uses the shared width on the first render without a per-row layout subscript
   const view = await render(<ProductMessage {...{ currentMessage: message(), previousMessage: {}, nextMessage: {}, position: 'right', group: false, containerWidth: 390, onReaders: jest.fn() } as any} />)
   expect(view.getByTestId('message-width').props.children).toBe('普通消息:366')
   expect((view.toJSON() as any).props.onLayout).toBeUndefined()
+})
+
+it('offers a failed message its retry beside the bubble', async () => {
+  const retry = jest.fn()
+  const view = await render(
+    <MessageRetry.Provider value={retry}>
+      <ProductBubble {...{ currentMessage: message(), previousMessage: {}, nextMessage: {}, position: 'right' } as any} />
+    </MessageRetry.Provider>
+  )
+  await fireEvent(view.getByRole('button'), 'accessibilityTap')
+  expect(retry).toHaveBeenCalledTimes(1)
 })

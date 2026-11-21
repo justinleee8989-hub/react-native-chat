@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import type { IMessage, ReplyMessage } from '@kesha-antonov/react-native-chat'
 import { offlineStatus, useConnectionStatus } from '../../application/connection-status'
-import { reportError, sendMedia, sendPreparedChecked, sendQuote, sendTextChecked } from '../../application/store'
+import { reportError, reportSendError, sendMedia, sendPreparedChecked, sendQuote, sendTextChecked } from '../../application/store'
 import type { MessageKey } from '../../i18n'
 import type { useComposerEnhancements } from '../ComposerEnhancements'
 import { accessRefusal } from '../useConversationAccess'
@@ -22,7 +22,7 @@ export function useChatSend ({ id, composer, accessNotice, accessError, setReply
         return
       }
       messages.forEach(message => {
-        if (message.audio)
+        if (message.audio) {
           void sendMedia(
             id,
             {
@@ -31,28 +31,35 @@ export function useChatSend ({ id, composer, accessNotice, accessError, setReply
               duration: message.duration,
             },
             message.replyMessage ? String(message.replyMessage._id) : undefined
-          ).catch(reportError)
-        else if (message.replyMessage)
+          ).catch(reportSendError)
+        } else if (message.replyMessage) {
+          // Given back only when the message never reached the chat: a failed one keeps its quote.
+          let inChat = false
           void composer
-            .sendWithDraft(() => sendQuote(id, message.text, String(message.replyMessage!._id)))
+            .sendWithDraft(shown => sendQuote(id, message.text, String(message.replyMessage!._id), () => {
+              inChat = true
+              shown()
+            }))
             .catch(error => {
-              setReply(message.replyMessage || null)
-              reportError(error)
+              if (!inChat)
+                setReply(message.replyMessage || null)
+              reportSendError(error)
             })
-        else
+        } else {
           void composer
-            .sendWithDraft(async () => {
+            .sendWithDraft(async shown => {
               const selected = composer.selectedMentions.filter(member =>
                 message.text.includes(`@${member.nickname}`)
               )
               if (selected.length) {
                 const created = await composer.buildAtMessage(message.text, selected)
-                await sendPreparedChecked(id, created)
+                await sendPreparedChecked(id, created, shown)
               } else {
-                await sendTextChecked(id, message.text)
+                await sendTextChecked(id, message.text, shown)
               }
             })
-            .catch(reportError)
+            .catch(reportSendError)
+        }
       })
     },
     [id, composer, accessNotice, accessError, offline, setReply]

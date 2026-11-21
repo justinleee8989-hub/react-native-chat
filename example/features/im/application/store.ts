@@ -13,6 +13,7 @@ import { setDraftStorageScope } from '../infrastructure/openim/composer-storage'
 import { conversationService } from '../infrastructure/openim/conversation-client'
 import { attachmentOutbox } from '../infrastructure/storage/attachment-outbox'
 import { createHomeSnapshots } from '../infrastructure/storage/home-snapshot'
+import { messageOutbox } from '../infrastructure/storage/message-outbox'
 import { storage } from '../infrastructure/storage/storage'
 import { createMessageProjectionService } from '../messages/projection'
 import { fetchServerHistory, type ServerHistoryRequest } from '../messages/server-history'
@@ -102,7 +103,7 @@ const messaging = createMessaging(runtime, client, async message => {
       throw new ProductError('session.changedReloadMessages')
     return records
   },
-}, attachmentOutbox, recheckAttachmentDelivery)
+}, attachmentOutbox, recheckAttachmentDelivery, messageOutbox)
 export const { setPinned, setMuted, setArchived, clearConversation, removeConversations } = createConversationActions(runtime, conversationService, () => flushHomeSnapshot())
 let disposeEvents = () => {}
 let restored = false
@@ -133,7 +134,7 @@ export const calls = createServerCallController({ request: async request => {
       runtime.reportSyncError(error)
   })
 } })
-export const { reportError, reportSyncError } = runtime
+export const { reportError, reportSendError, reportSyncError } = runtime
 /** Leaving a chat: what failed there (`error`) belongs to it, and is not carried onto the chat list. */
 export function dismissError () {
   if (runtime.state.error)
@@ -343,11 +344,14 @@ async function restore (retry = false) {
     runtime.update({ initialized: true })
   }
 }
-/** Reads back the attachments waiting to send; a failure is kept (`attachmentsUnrestored`) until one works. */
+/**
+ * Reads back the attachments and messages waiting to send; a failure is kept (`attachmentsUnrestored`)
+ * until one works.
+ */
 async function restoreAttachments () {
   const epoch = runtime.generation
   try {
-    await messaging.restoreAttachmentBatches()
+    await Promise.all([messaging.restoreAttachmentBatches(), messaging.restoreHeldMessages()])
     if (epoch === runtime.generation)
       runtime.update({ attachmentsUnrestored: false })
   } catch {

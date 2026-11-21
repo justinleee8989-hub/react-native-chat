@@ -150,20 +150,26 @@ export function createComposerState (storage: DraftStorage) {
       syncScope()
       return account === userID && version === generation ? value : []
     },
-    async send<T> (conversationID: string, sendMessage: () => Promise<T>, onCleanupError: (error: unknown) => void = () => {}) {
+    /**
+     * Clears the draft once the message is in the chat (`sendMessage` calls `shown`), or once it is
+     * sent if it never says so. A send that fails before it is shown keeps the draft.
+     */
+    async send<T> (conversationID: string, sendMessage: (shown: () => void) => Promise<T>, onCleanupError: (error: unknown) => void = () => {}) {
       syncScope()
       const account = userID
       const version = generation
       const revisionKey = key(account, conversationID)
       const revision = revisions.get(revisionKey) || 0
-      const result = await sendMessage()
-      syncScope()
-      if (account === userID && version === generation && revision === (revisions.get(revisionKey) || 0)) {
+      let cleanup: Promise<void> | undefined
+      const clear = () => {
+        syncScope()
+        if (cleanup || account !== userID || version !== generation || revision !== (revisions.get(revisionKey) || 0))
+          return
         revisions.set(revisionKey, revision + 1)
         textVersions.set(revisionKey, (textVersions.get(revisionKey) || 0) + 1)
         clearedText.add(revisionKey)
         clearedMentions.add(revisionKey)
-        await enqueue(account, version, conversationID, async () => {
+        cleanup = enqueue(account, version, conversationID, async () => {
           await storage.clearDelivered?.(account, conversationID)
           syncScope()
           if (account !== userID || version !== generation)
@@ -173,11 +179,14 @@ export function createComposerState (storage: DraftStorage) {
           if (account !== userID || version !== generation)
             return
           await storage.writeMentions?.(account, conversationID, [])
-        }).catch(error => {
+        }).then(() => undefined, error => {
           if (account === userID && version === generation)
             onCleanupError(error)
         })
       }
+      const result = await sendMessage(clear)
+      clear()
+      await cleanup
       return result
     },
   }

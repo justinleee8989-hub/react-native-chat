@@ -1,6 +1,6 @@
 import React from 'react'
 import type { AttachmentsProps, ReplyMessage } from '@kesha-antonov/react-native-chat'
-import { reportError, sendAttachmentBatchChecked, sendCard, sendLocation } from '../../application/store'
+import { reportSendError, sendAttachmentBatchChecked, sendCard, sendLocation } from '../../application/store'
 import type { Session } from '../../domain/types'
 import { ProductError } from '../../shared/product-error'
 import { ProductComposerMenu } from '../ProductComposerMenu'
@@ -58,7 +58,7 @@ export function chatAttachments ({ id, group, activeReply, batchSession, session
         )
         sent(sendingReply)
       } catch (error) {
-        reportError(error)
+        reportSendError(error)
       }
       return null
     },

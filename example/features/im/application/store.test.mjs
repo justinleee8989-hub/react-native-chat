@@ -78,6 +78,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
           }
           return []
         }, save: async () => {}, remove: async () => {}, retain: async (_scope, _id, media) => media } }
+        if (name.endsWith('/storage/message-outbox')) return { messageOutbox: { load: async () => [], save: async () => {}, remove: async () => {} } }
         if (name.endsWith('/openim/composer-storage')) return { setDraftStorageScope: () => {} }
         if (name.endsWith('/storage/storage')) return { storage }
         if (name.startsWith('.')) return load(new URL(name.endsWith('.ts') ? name : name + '.ts', url))
@@ -246,6 +247,20 @@ test('background failures are said on the chat list, not while offline, and go o
   assert.equal(state.status, 'connected')
   assert.equal(state.syncError, '')
   assert.equal(state.error, '')
+})
+
+test('a failed send is not said while offline: the message and the header say it, unless the app words it', async () => {
+  const { store, events } = harness()
+  await store.login('me', 'password', { chat: 'http://test' })
+  events.get('onConnectFailed')()
+  store.reportSendError(new Error('send failed'))
+  store.reportSendError(new ProductError('status.offline'))
+  assert.equal(store.useOpenIM().error, '')
+  store.reportSendError(new ProductError('send.quoteGone'))
+  assert.equal(store.useOpenIM().error.key, 'send.quoteGone')
+  events.get('onConnectSuccess')()
+  store.reportSendError(new Error('send failed'))
+  assert.equal(store.useOpenIM().error.message, 'send failed')
 })
 
 test('a rejected refresh from a previous login cannot change the current account status', async () => {

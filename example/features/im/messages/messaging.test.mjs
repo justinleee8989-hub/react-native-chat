@@ -6,14 +6,16 @@ import ts from 'typescript'
 import * as composerExports from './composer.ts'
 import { withI18n } from '../i18n/test-modules.mjs'
 const exports = {}
+// The send timers messaging starts, run by hand: `{ action, ms }`.
+const timers = new Set()
 const projectionExports = {}
 runInNewContext(ts.transpileModule(readFileSync(new URL('./projection.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: projectionExports, Set, Object, require: withI18n(() => ({ batchMessageIDs: () => [], messageExtras: async () => ({}) })) })
 const batchExports = {}
 runInNewContext(ts.transpileModule(readFileSync(new URL('./attachment-batch.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: batchExports, Map, Set, Error, Promise, String, require: withI18n() })
-runInNewContext(ts.transpileModule(readFileSync(new URL('../application/messaging.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, Set, Map, Error, require: withI18n(path => path.includes('attachment-batch') ? batchExports : path.includes('composer') ? composerExports : projectionExports) })
+runInNewContext(ts.transpileModule(readFileSync(new URL('../application/messaging.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, Set, Map, Error, setTimeout: (action, ms) => { const timer = { action, ms }; timers.add(timer); return timer }, clearTimeout: timer => timers.delete(timer), require: withI18n(path => path.includes('connection-status') ? { offlineStatus: 'offline' } : path.includes('attachment-batch') ? batchExports : path.includes('composer') ? composerExports : projectionExports) })
 function setup () {
   const original = { clientMsgID: 'one', status: 2, sendID: 'me', contentType: 101 }
-  const runtime = { touchMessageCache: () => {}, pruneMessageCache: () => {}, generation: 1, historyRevision: {}, state: { config: { api: 'https://api', ws: 'wss://ws' }, session: { userID: 'me' }, conversations: [{ conversationID: 'chat' }], messages: { chat: [original] } }, addMessages: (_id, list) => { const map = new Map(runtime.state.messages.chat.map(item => [item.clientMsgID, item])); list.forEach(item => map.set(item.clientMsgID, item)); runtime.state.messages.chat = [...map.values()] }, mergeConversations: list => { runtime.state.conversations = list }, update: patch => { runtime.state = { ...runtime.state, ...patch } }, reportError: () => {}, reportSyncError: () => {} }
+  const runtime = { touchMessageCache: () => {}, pruneMessageCache: () => {}, generation: 1, historyRevision: {}, state: { config: { api: 'https://api', ws: 'wss://ws' }, session: { userID: 'me' }, conversations: [{ conversationID: 'chat' }], messages: { chat: [original] } }, addMessages: (_id, list) => { const map = new Map(runtime.state.messages.chat.map(item => [item.clientMsgID, item])); list.forEach(item => map.set(item.clientMsgID, item)); runtime.state.messages.chat = [...map.values()]; runtime.listeners.forEach(listener => listener()) }, mergeConversations: list => { runtime.state.conversations = list }, update: patch => { runtime.state = { ...runtime.state, ...patch }; runtime.listeners.forEach(listener => listener()) }, reportError: () => {}, reportSyncError: () => {}, reportSendError: () => {}, subscribe: listener => { runtime.listeners.add(listener); return () => runtime.listeners.delete(listener) }, listeners: new Set() }
   const calls = []
   const client = { createMedia: async () => ({ clientMsgID: 'media', contentType: 102 }), createText: async text => ({ clientMsgID: 'caption', text, contentType: 101 }), createQuote: async (text, message) => { calls.push(['quote', text, message]); return { ...message, clientMsgID: 'new' } }, createForward: async message => ({ ...message, clientMsgID: 'forward' }), send: async message => ({ ...message, status: 2 }), revoke: async (...args) => calls.push(args), history: async (_id, cursor) => { calls.push(['history', cursor]); return { messageList: [original], isEnd: true } } }
   const projection = { load: async (_id, ids) => { calls.push(['projection', ids]); return {} } }
@@ -472,4 +474,116 @@ test('conversation refresh stays silent while earlier history reports paging', a
   finish({ messageList: [], isEnd: true })
   await page
   assert.equal(h.runtime.state.historyPaging.chat, false)
+})
+
+function heldSetup () {
+  const h = setup()
+  timers.clear()
+  const saved = new Map()
+  const outbox = {
+    load: async () => [...saved.values()],
+    save: async (_scope, held) => { saved.set(held.message.clientMsgID, held) },
+    remove: async (_scope, id) => { saved.delete(id) },
+  }
+  const sends = []
+  h.client.send = async message => { sends.push(message.clientMsgID); return { ...message, status: 2 } }
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, undefined, undefined, undefined, outbox)
+  const shown = id => h.runtime.state.messages.chat.find(item => item.clientMsgID === id)?.status
+  const tick = () => new Promise(resolve => setImmediate(resolve))
+  return { ...h, messaging, saved, sends, shown, tick }
+}
+
+test('a message sent offline waits for the connection, then is kept failed on the device and not given to the SDK', async () => {
+  const h = heldSetup()
+  h.runtime.update({ status: 'offline' })
+  let shownCalled = false
+  const sent = h.messaging.sendTextChecked('chat', 'hello', () => { shownCalled = true })
+  await h.tick()
+  assert.equal(h.shown('caption'), 1)
+  assert.equal(shownCalled, true)
+  assert.equal([...timers][0].ms, 10000)
+  ;[...timers][0].action()
+  await assert.rejects(sent, error => error.key === 'status.offline')
+  assert.equal(h.shown('caption'), 3)
+  assert.deepEqual(h.sends, [])
+  assert.equal(h.saved.get('caption').conversationID, 'chat')
+  assert.equal(h.runtime.state.heldMessages.chat.clientMsgID, 'caption')
+  // The connection coming back does not send it: only the user's retry does.
+  h.runtime.update({ status: 'connected' })
+  await h.tick()
+  assert.deepEqual(h.sends, [])
+  await h.messaging.retryMessage('chat', h.runtime.state.messages.chat.find(item => item.clientMsgID === 'caption'))
+  assert.deepEqual(h.sends, ['caption'])
+  assert.equal(h.shown('caption'), 2)
+  assert.equal(h.saved.size, 0)
+  assert.equal(h.runtime.state.heldMessages.chat, undefined)
+})
+
+test('a message held offline that cannot be saved on the device says so', async () => {
+  const h = heldSetup()
+  h.runtime.update({ status: 'offline' })
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, undefined, undefined, undefined, {
+    load: async () => [],
+    save: async () => { throw new Error('disk full') },
+    remove: async () => {},
+  })
+  const sent = messaging.sendTextChecked('chat', 'hello', () => {})
+  await h.tick()
+  ;[...timers][0].action()
+  await assert.rejects(sent, error => error.key === 'send.notKept')
+  assert.equal(h.shown('caption'), 3)
+})
+
+test('a message sent offline goes to the SDK when the connection comes back within the wait', async () => {
+  const h = heldSetup()
+  h.runtime.update({ status: 'offline' })
+  const sent = h.messaging.sendTextChecked('chat', 'hello', () => {})
+  await h.tick()
+  h.runtime.update({ status: 'connected' })
+  await sent
+  assert.deepEqual(h.sends, ['caption'])
+  assert.equal(h.shown('caption'), 2)
+  assert.equal(timers.size, 0)
+  assert.equal(h.saved.size, 0)
+})
+
+test('retrying offline keeps the message failed without giving it to the SDK', async () => {
+  const h = heldSetup()
+  h.runtime.update({ status: 'offline' })
+  const failed = { clientMsgID: 'failed', status: 3, sendID: 'me', contentType: 101, sendTime: 5 }
+  h.runtime.addMessages('chat', [failed])
+  const retry = h.messaging.retryMessage('chat', failed)
+  await h.tick()
+  assert.equal(h.shown('failed'), 1)
+  ;[...timers][0].action()
+  await retry
+  assert.equal(h.shown('failed'), 3)
+  assert.deepEqual(h.sends, [])
+})
+
+test('held messages come back after a restart, and go once the SDK history has them', async () => {
+  const h = heldSetup()
+  const kept = { clientMsgID: 'kept', status: 3, sendID: 'me', contentType: 101, sendTime: 9 }
+  h.saved.set('kept', { conversationID: 'chat', message: kept })
+  await h.messaging.restoreHeldMessages()
+  assert.equal(h.shown('kept'), 3)
+  assert.equal(h.runtime.state.heldMessages.chat.clientMsgID, 'kept')
+  h.client.history = async () => ({ messageList: [h.original, { ...kept, status: 2 }], isEnd: true })
+  await h.messaging.loadHistory('chat')
+  assert.equal(h.shown('kept'), 2)
+  assert.equal(h.saved.size, 0)
+  assert.equal(h.runtime.state.heldMessages.chat, undefined)
+})
+
+test('an attachment batch keeps its own message offline: nothing is held for it', async () => {
+  const h = heldSetup()
+  h.runtime.update({ status: 'offline' })
+  const sent = h.messaging.sendAttachmentBatchChecked('chat', [{ uri: 'file:///photo.jpg', type: 'image' }])
+  for (let step = 0; step < 5 && !timers.size; step++)
+    await h.tick()
+  ;[...timers][0].action()
+  await assert.rejects(sent)
+  assert.equal(h.shown('media'), 3)
+  assert.equal(h.saved.size, 0)
+  assert.deepEqual(h.sends, [])
 })

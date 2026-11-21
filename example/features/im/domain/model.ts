@@ -107,11 +107,14 @@ export function toMessage (message: IMMessage, tr: Translate): IMessage {
     received: message.status === 2 && !!message.isRead,
   }, message.projection)
 }
-export function toChat (conversation: Conversation, tr: Translate, userID?: string): ChatListItem & { avatarID: string } {
+/** `held`: the conversation's newest message the SDK never had (`heldMessages`), shown when newer. */
+export function toChat (conversation: Conversation, tr: Translate, userID?: string, held?: IMMessage): ChatListItem & { avatarID: string } {
   let lastMessage: IMessage | undefined
   try {
-    if (conversation.latestMsg)
-      lastMessage = toMessage(JSON.parse(conversation.latestMsg), tr)
+    const latest = conversation.latestMsg ? JSON.parse(conversation.latestMsg) as IMMessage : undefined
+    const shown = held && (!latest || held.sendTime > latest.sendTime) ? held : latest
+    if (shown)
+      lastMessage = toMessage(shown, tr)
   } catch {
     /* An invalid preview must not hide the conversation. */
   }

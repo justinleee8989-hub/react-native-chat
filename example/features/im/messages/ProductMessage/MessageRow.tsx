@@ -6,10 +6,9 @@ import { useRowRenderCount } from '../../navigation/entry-performance'
 import { useProductLayout } from '../../ui/preferences'
 import { ProductAvatar } from '../../ui/primitives'
 import { useChatPill } from '../../ui/ProductChatTheme'
-import { ProductIcon } from '../../ui/ProductIcon'
 import { useProductTheme } from '../../ui/theme'
 import { messageTimestamp } from '../presentation'
-import { MessageWidth } from './context'
+import { MessageRetry, MessageWidth } from './context'
 import type { ProductMessageProps } from './types'
 
 export function ProductMessage ({
@@ -116,61 +115,46 @@ export function ProductMessage ({
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Message
-              {...props}
-              isAvatarVisible={false}
-              containerStyle={{
-                left: {
-                  ...props.containerStyle?.left,
-                  marginHorizontal: 0,
-                  marginBottom: 0,
-                  marginTop: first ? 10 : 2,
-                },
-                right: {
-                  ...props.containerStyle?.right,
-                  marginHorizontal: 0,
-                  marginBottom: 0,
-                  marginTop: first ? 10 : 2,
-                },
-              }}
-              renderSystemMessage={({ currentMessage }) => (
-                <View
-                  style={{
-                    alignSelf: 'center',
-                    maxWidth: '80%',
-                    marginVertical: 8,
-                    paddingVertical: 4,
-                    paddingHorizontal: 10,
-                    borderRadius: 10,
-                    backgroundColor: pill?.backgroundColor ?? '#7878801f',
-                  }}
-                >
-                  <Text
-                    style={{ color: t.text2, fontSize: 12, lineHeight: 16, textAlign: 'center' }}
+            <MessageRetry.Provider value={message.isFailed && onRetry ? () => onRetry(message) : undefined}>
+              <Message
+                {...props}
+                isAvatarVisible={false}
+                containerStyle={{
+                  left: {
+                    ...props.containerStyle?.left,
+                    marginHorizontal: 0,
+                    marginBottom: 0,
+                    marginTop: first ? 10 : 2,
+                  },
+                  right: {
+                    ...props.containerStyle?.right,
+                    marginHorizontal: 0,
+                    marginBottom: 0,
+                    marginTop: first ? 10 : 2,
+                  },
+                }}
+                renderSystemMessage={({ currentMessage }) => (
+                  <View
+                    style={{
+                      alignSelf: 'center',
+                      maxWidth: '80%',
+                      marginVertical: 8,
+                      paddingVertical: 4,
+                      paddingHorizontal: 10,
+                      borderRadius: 10,
+                      backgroundColor: pill?.backgroundColor ?? '#7878801f',
+                    }}
                   >
-                    {currentMessage.text}
-                  </Text>
-                </View>
-              )}
-            />
+                    <Text
+                      style={{ color: t.text2, fontSize: 12, lineHeight: 16, textAlign: 'center' }}
+                    >
+                      {currentMessage.text}
+                    </Text>
+                  </View>
+                )}
+              />
+            </MessageRetry.Provider>
           </View>
-          {message.isFailed && onRetry && (
-            <Pressable
-              accessibilityRole='button'
-              accessibilityLabel={tr('message.retrySend')}
-              onPress={() => onRetry(message)}
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 12,
-                backgroundColor: t.danger,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ProductIcon name='warn' size={16} color={t.onAccent} />
-            </Pressable>
-          )}
         </View>
         {!!status && props.position === 'right' && (
           <Pressable

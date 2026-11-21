@@ -26,6 +26,11 @@ interface State {
    * restoring them does (the chat list offers to retry).
    */
   attachmentsUnrestored?: boolean
+  /**
+   * Per conversation, the newest message sent offline that the SDK never had (`hold` in messaging):
+   * the chat list shows it, failed, where the SDK's last message would be older.
+   */
+  heldMessages?: Record<string, IMMessage>
   /** The account last signed in on this device, kept through sign-out to fill the login page. */
   lastAccount?: { account: string }
   /**
@@ -75,6 +80,14 @@ export function createRuntime (config: ServerConfig) {
     // words itself (录音太短, no microphone) is not the connection's, and is said as it is; one that
     // offline only stands for the connection is worded so where it is made (`accessRefusal`).
     update({ error: state.status === offlineStatus && !isProductError(error) ? new ProductError('status.offline') : error || new ProductError('error.generic') })
+  }
+  /**
+   * A message that failed to send: it says so itself (未发送, with its retry) and the header says
+   * 未连接, so offline only a failure the app words itself (the quoted message gone) is said.
+   */
+  function reportSendError (error: unknown) {
+    if (state.status !== offlineStatus || (isProductError(error) && error.key !== 'status.offline'))
+      reportError(error)
   }
   /** A failure of background work on the chat list (`syncError`); offline it is not said at all. */
   function reportSyncError (error: unknown) {
@@ -173,6 +186,7 @@ export function createRuntime (config: ServerConfig) {
     update,
     reportError,
     reportSyncError,
+    reportSendError,
     mergeConversations,
     addMessages,
     touchMessageCache,
