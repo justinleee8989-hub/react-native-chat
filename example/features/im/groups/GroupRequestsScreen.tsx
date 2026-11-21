@@ -83,9 +83,9 @@ function RequestList ({
     },
     [received, userID]
   )
-  const refresh = useCallback(() => run(current => load(current)), [run, load])
+  const refresh = useCallback((quiet = false) => run(current => load(current), { quiet }), [run, load])
   useEffect(() => {
-    void refresh()
+    void refresh(true)
   }, [refresh])
   useDirectoryEvents(groupApplicationEvents, refresh, task.busy)
   const respond = (item: GroupApplication, accept: boolean) => {

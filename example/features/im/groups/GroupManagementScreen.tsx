@@ -96,9 +96,9 @@ function Management ({
     },
     [groupID, userID]
   )
-  const refresh = useCallback(() => run(current => reload(current)), [run, reload])
+  const refresh = useCallback((quiet = false) => run(current => reload(current), { quiet }), [run, reload])
   useEffect(() => {
-    void refresh()
+    void refresh(true)
   }, [refresh])
   useDirectoryEvents(groupDirectoryEvents, refresh, task.busy, groupID)
   const execute = (operation: Pending) => {

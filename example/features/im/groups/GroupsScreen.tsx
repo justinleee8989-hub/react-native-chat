@@ -38,7 +38,7 @@ function Groups ({ root, userID }: { root: boolean, userID: string }) {
   const [offset, setOffset] = useState(0)
   const [more, setMore] = useState(false)
   const refresh = useCallback(
-    () =>
+    (quiet = false) =>
       run(async current => {
         const [page, pendingCount] = await Promise.all([
           directory.groups(),
@@ -61,12 +61,12 @@ function Groups ({ root, userID }: { root: boolean, userID: string }) {
           setOffset(page.length)
           setMore(page.length === 30)
         }
-      }),
+      }, { quiet }),
     [run, userID]
   )
   useDirectoryEvents([...groupDirectoryEvents, ...groupApplicationEvents], refresh, task.busy)
   useEffect(() => {
-    void refresh()
+    void refresh(true)
   }, [refresh])
   const [menu, setMenu] = useState(false)
   const t = useProductTheme()

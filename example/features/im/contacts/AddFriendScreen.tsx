@@ -53,7 +53,7 @@ function AddFriend ({ session, chatURL, initialID }: { session: Session, chatURL
   const resultIDs = useRef<string[]>(initialID ? [initialID] : [])
   const [sent, setSent] = useState<string[]>([])
   const refreshPending = useCallback(
-    () =>
+    (quiet = false) =>
       run(async current => {
         const pending: string[] = []
         let offset = 0
@@ -74,12 +74,12 @@ function AddFriend ({ session, chatURL, initialID }: { session: Session, chatURL
             setSearched(kind => kind ?? 'id')
           }
         }
-      }),
+      }, { quiet }),
     [run]
   )
   useDirectoryEvents(contactDirectoryEvents, refreshPending, task.busy)
   useEffect(() => {
-    void refreshPending()
+    void refreshPending(true)
   }, [refreshPending])
   const search = () => {
     void task.run(async current => {

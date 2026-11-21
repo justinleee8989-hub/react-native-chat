@@ -53,7 +53,7 @@ function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more
   const [loaded, setLoaded] = useState(false)
   const setNotice = showProductToast
   const refresh = useCallback(
-    () =>
+    (quiet = false) =>
       run(async current => {
         const [user, list] = await Promise.all([profile.person(id), profile.blacklist()])
         if (current()) {
@@ -62,12 +62,12 @@ function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more
           setBlocked(list.some(item => item.userID === id))
           setLoaded(true)
         }
-      }),
+      }, { quiet }),
     [id, run]
   )
   useDirectoryEvents(contactDirectoryEvents, refresh, task.busy)
   useEffect(() => {
-    void refresh()
+    void refresh(true)
   }, [refresh])
   const self = id === selfID
   const name = person?.remark || person?.nickname || id

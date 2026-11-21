@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { subscribeDirectory } from '../application/directory'
 
-/** Mutations may resolve before the SDK cache changes. Keep events received during a mutation pending. */
+/**
+ * Mutations may resolve before the SDK cache changes. Keep events received during a mutation pending.
+ * The refresh an event brings is quiet: the page already shows the list it updates.
+ */
 export function useDirectoryEvents (
   events: string[],
-  refresh: () => Promise<void>,
+  refresh: (quiet: boolean) => Promise<void>,
   busy: boolean,
   groupID?: string
 ) {
@@ -26,6 +29,6 @@ export function useDirectoryEvents (
     if (busy || !dirty.current)
       return
     dirty.current = false
-    void refresh()
+    void refresh(true)
   }, [revision, busy, refresh])
 }

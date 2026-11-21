@@ -16,7 +16,9 @@ const mockRecord = {
 }
 // Each test signs in afresh, so the list remembered for an account never leaks between tests.
 let mockAccount = 0
-const mockRun = async (callback: (current: () => boolean) => unknown) => {
+const mockRuns: ({ quiet?: boolean } | undefined)[] = []
+const mockRun = async (callback: (current: () => boolean) => unknown, options?: { quiet?: boolean }) => {
+  mockRuns.push(options)
   try {
     await callback(() => true)
     mockTask.hasSucceeded = true
@@ -57,9 +59,9 @@ jest.mock('../ui/primitives', () => {
   return { ProductAvatar: (props: { group?: boolean, size: number }) => <Native.View testID='call-history-avatar' {...props} /> }
 })
 jest.mock('../ui/ProductPage', () => ({
-  ProductPage: ({ children, title, right, root, initialLoading, onRefresh }: { children: React.ReactNode, title: string, right?: React.ReactNode, root?: boolean, initialLoading?: boolean, onRefresh?: () => void }) => {
+  ProductPage: ({ children, title, right, root, initialLoading, onRefresh, onRetry }: { children: React.ReactNode, title: string, right?: React.ReactNode, root?: boolean, initialLoading?: boolean, onRefresh?: () => void, onRetry?: () => void }) => {
     const Native = require('react-native')
-    return <Native.View><Native.Text>{title}</Native.Text>{root && <Native.Text>root</Native.Text>}{right}{onRefresh && <Native.Pressable accessibilityLabel='下拉刷新' onPress={onRefresh} />}{initialLoading ? <Native.Text>skeleton</Native.Text> : children}</Native.View>
+    return <Native.View><Native.Text>{title}</Native.Text>{root && <Native.Text>root</Native.Text>}{onRetry && <Native.Pressable accessibilityLabel='重新加载' onPress={onRetry} />}{right}{onRefresh && <Native.Pressable accessibilityLabel='下拉刷新' onPress={onRefresh} />}{initialLoading ? <Native.Text>skeleton</Native.Text> : children}</Native.View>
   },
   ProductEmpty: ({ title, subtitle }: { title: string, subtitle?: string }) => {
     const Native = require('react-native')
@@ -81,6 +83,7 @@ async function focusHistory () {
 
 beforeEach(() => {
   mockFocusCallbacks.length = 0
+  mockRuns.length = 0
   mockTask = { busy: false, error: '', hasSucceeded: false }
   mockAccount++
   mockServiceAnswered.mockClear()
@@ -106,6 +109,14 @@ it('refreshes call history when the page regains focus', async () => {
 
   await focusHistory()
   await waitFor(() => expect(callAuthority).toHaveBeenCalledTimes(2))
+})
+
+it('refreshes quietly on a visit, and shows the spinner when asked to reload', async () => {
+  const view = await render(<CallHistoryScreen />)
+  await focusHistory()
+  await waitFor(() => expect(mockRuns).toEqual([{ quiet: true }]))
+  await fireEvent.press(view.getByLabelText('重新加载'))
+  await waitFor(() => expect(mockRuns).toEqual([{ quiet: true }, { quiet: false }]))
 })
 
 it('is the root page of the 通话 section', async () => {

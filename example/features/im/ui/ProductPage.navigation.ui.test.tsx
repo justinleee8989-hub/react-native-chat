@@ -96,6 +96,13 @@ it('floats the refresh spinner over the content instead of taking space above it
   expect(StyleSheet.flatten(view.getByLabelText('正在处理').props.style)).toMatchObject({ position: 'absolute' })
 })
 
+it('floats no spinner over the content for a quiet refresh, which is still busy', async () => {
+  const retry = jest.fn()
+  const view = await render(<ProductPage title='通话' busy spinning={false} error='' onRetry={retry}><Text>通话记录</Text></ProductPage>)
+  expect(view.getByText('通话记录')).toBeTruthy()
+  expect(view.queryByLabelText('正在处理')).toBeNull()
+})
+
 it('says only that the network is down when a page fails while the app is offline', async () => {
   const { provideConnectionStatus } = jest.requireActual<typeof import('../application/connection-status')>('../application/connection-status')
   let status: ConnectionStatus = 'offline'

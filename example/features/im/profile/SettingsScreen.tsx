@@ -50,7 +50,7 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
   const [blocked, setBlocked] = useState<Person[]>([])
   const setNotice = showProductToast
   const refresh = useCallback(
-    () =>
+    (quiet = false) =>
       run(async current => {
         const [user, list] = await Promise.all([profile.self({ session, baseURL: chatURL }), profile.blacklist()])
         if (current()) {
@@ -59,11 +59,11 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
           setFaceURL(user.faceURL || '')
           setBlocked(list)
         }
-      }),
+      }, { quiet }),
     [run, session, chatURL]
   )
   useEffect(() => {
-    void refresh()
+    void refresh(true)
   }, [refresh])
   const pickAvatar = (source: 'library' | 'camera') => {
     setAvatarMenu(false)

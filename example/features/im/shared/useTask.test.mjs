@@ -48,3 +48,13 @@ test('first failure is not successful data and later success survives refresh fa
   await task.run(async () => { throw new Error('刷新失败') })
   assert.equal(values[2], true)
 })
+
+test('a quiet run is still busy, so controls wait, but asks for no spinner', async () => {
+  const { task, values } = harness()
+  let during
+  await task.run(async () => { during = { busy: values[0], quiet: values[3] } }, { quiet: true })
+  assert.deepEqual(during, { busy: true, quiet: true })
+  assert.equal(values[0], false)
+  await task.run(async () => { during = { busy: values[0], quiet: values[3] } })
+  assert.deepEqual(during, { busy: true, quiet: false })
+})

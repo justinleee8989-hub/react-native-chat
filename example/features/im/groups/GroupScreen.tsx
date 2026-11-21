@@ -55,10 +55,10 @@ function GroupDetails ({ groupID, userID }: { groupID: string, userID: string })
     },
     [groupID, userID]
   )
-  const refresh = useCallback(() => run(reload), [run, reload])
+  const refresh = useCallback((quiet = false) => run(reload, { quiet }), [run, reload])
   useDirectoryEvents(groupDirectoryEvents, refresh, task.busy, groupID)
   useEffect(() => {
-    void run(reload)
+    void run(reload, { quiet: true })
   }, [run, reload])
   const t = useProductTheme()
   return (

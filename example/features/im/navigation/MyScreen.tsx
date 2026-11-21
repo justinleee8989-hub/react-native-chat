@@ -37,16 +37,17 @@ function MyAccount ({ userID, account }: { userID: string, account: string }) {
   const [blacklistCount, setBlacklistCount] = useState(kept?.blacklistCount ?? 0)
   const [self, setSelf] = useState<SelfProfile | undefined>(kept?.self)
   const [confirmLogout, setConfirmLogout] = useState(false)
-  const refresh = useCallback(() => run(async current => {
+  const refresh = useCallback((quiet = false) => run(async current => {
     const [result, list] = await Promise.all([profile.self(), profile.blacklist()])
     if (current()) {
       setSelf(result)
       setBlacklistCount(list.length)
       remembered.set(account, { self: result, blacklistCount: list.length })
     }
-  }), [run, account])
+  }, { quiet }), [run, account])
+  // Quiet: the page already shows the profile, or its placeholders the first time.
   useFocusEffect(useCallback(() => {
-    void refresh()
+    void refresh(true)
   }, [refresh]))
   return (
     // A phone opens on the profile card; PC keeps the title, as every master list there has one.

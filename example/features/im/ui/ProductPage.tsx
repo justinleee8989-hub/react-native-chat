@@ -18,6 +18,7 @@ export function ProductPage ({
   subtitle,
   root,
   busy,
+  spinning,
   error,
   right,
   children,
@@ -40,6 +41,8 @@ export function ProductPage ({
   subtitle?: string
   root?: boolean
   busy: boolean
+  /** Whether the floating spinner shows `busy`: false for a quiet refresh (`useTask`). Defaults to `busy`. */
+  spinning?: boolean
   error: string
   right?: React.ReactNode
   headerContent?: React.ReactNode
@@ -139,7 +142,7 @@ export function ProductPage ({
           {overlay}
           {/* Floats over the content: in the flow it pushed the page down on every refresh (pages
               refresh on focus), and back up when the refresh ended. */}
-          {busy && !initialLoading && !loading && !refreshing && (
+          {(spinning ?? busy) && !initialLoading && !loading && !refreshing && (
             <ActivityIndicator accessibilityLabel={tr('common.processing')} color={t.accent} style={styles.busy} pointerEvents='none' />
           )}
         </View>

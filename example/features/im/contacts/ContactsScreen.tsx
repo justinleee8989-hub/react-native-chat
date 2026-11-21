@@ -64,7 +64,7 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
   const [more, setMore] = useState(kept?.more ?? false)
   const [query, setQuery] = useState('')
   const refresh = useCallback(
-    () =>
+    (quiet = false) =>
       run(async current => {
         const [people, requests, groupCount, groupRequests] = await Promise.all([
           directory.friends(),
@@ -89,12 +89,12 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
         setGroups(groupCount)
         setGroupPending(groupRequests)
         remembered.set(account, { friends: people, more: people.length === 30, pending: requests, groups: groupCount, groupPending: groupRequests })
-      }),
+      }, { quiet }),
     [run, account]
   )
   useDirectoryEvents(events, refresh, task.busy)
   useEffect(() => {
-    void refresh()
+    void refresh(true)
   }, [refresh])
   const q = query.trim().toLocaleLowerCase()
   // Pinyin order, the same on every platform (see contact-index.ts).

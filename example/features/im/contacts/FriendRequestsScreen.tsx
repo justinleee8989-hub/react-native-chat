@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { type Href, useRouter } from 'expo-router'
 import { directory, contactDirectoryEvents } from '../application/directory'
@@ -32,7 +32,7 @@ function Requests () {
   const [more, setMore] = useState(false)
   const setNotice = showProductToast
   const refresh = useCallback(
-    () =>
+    (quiet = false) =>
       run(async current => {
         const page = await directory.requests(received)
         if (current()) {
@@ -40,12 +40,16 @@ function Requests () {
           setOffset(page.length)
           setMore(page.length === 30)
         }
-      }),
+      }, { quiet }),
     [received, run]
   )
   useDirectoryEvents(contactDirectoryEvents, refresh, task.busy)
+  // The first load is quiet behind the page's placeholders; switching between 收到 and 发出 empties
+  // the list, so that load shows the spinner.
+  const loadedOnce = useRef(false)
   useEffect(() => {
-    void refresh()
+    void refresh(!loadedOnce.current)
+    loadedOnce.current = true
   }, [refresh])
   const respond = (id: string, accept: boolean) => {
     void run(async current => {

@@ -65,7 +65,7 @@ function History ({
   const task = useTask()
   const { run } = task
   const [pulling, setPulling] = useState(false)
-  const load = useCallback(() => run(async current => {
+  const load = useCallback((quiet = false) => run(async current => {
     try {
       const result = await callAuthority(session, url, { action: 'list' })
       serviceOff.set(account, false)
@@ -83,10 +83,11 @@ function History ({
         setUnavailable(off)
       throw error
     }
-  }), [run, session, url, account])
-  // One request per visit, also while the service is off: entering the page is the user asking.
+  }, { quiet }), [run, session, url, account])
+  // One request per visit, also while the service is off: entering the page is the user asking. It is
+  // quiet: the page shows what it has meanwhile (the list, its skeleton or the disabled notice).
   useFocusEffect(useCallback(() => {
-    void load()
+    void load(true)
   }, [load]))
   return (
     <ProductPage
