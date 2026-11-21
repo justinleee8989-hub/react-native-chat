@@ -14,6 +14,9 @@ const LAYOUT_SETTLE_MS = 500
  */
 export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedListProps<TMessage> | undefined) {
   const [isListLaidOut, setIsListLaidOut] = useState(false)
+  // The list's height for layout (see `MessagesContainer`'s content minimum); `listHeight` is the
+  // same on the UI thread.
+  const [listLayoutHeight, setListLayoutHeight] = useState(0)
   // Rows slide when they move, but not while the list first lays itself out: it places rows at
   // an estimated height and moves them once they are measured, and on Android those corrections
   // played as messages sliding in each time a chat opened. A chat should open with everything
@@ -43,6 +46,7 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
 
   const onLayoutList = useCallback((event: LayoutChangeEvent) => {
     listHeight.set(event.nativeEvent.layout.height)
+    setListLayoutHeight(event.nativeEvent.layout.height)
     setIsListLaidOut(true)
 
     const onLayoutProp = listProps?.onLayout as ((event: LayoutChangeEvent) => void) | undefined
@@ -72,6 +76,7 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
     isListLaidOut,
     isLayoutAnimated,
     listHeight,
+    listLayoutHeight,
     contentHeight,
     scrollOffset,
     sharedValues,

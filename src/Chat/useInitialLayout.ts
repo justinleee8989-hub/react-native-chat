@@ -12,27 +12,30 @@ export function useInitialLayout ({
   textStore,
   getTextFromProp,
   notifyInputTextReset,
+  keyboardTop,
 }: {
   initialText: string
   textStore: Store<string>
   getTextFromProp: (fallback: string) => string
   notifyInputTextReset: () => void
+  /** Where the chat starts in the window, when the app says so instead of the measurement. */
+  keyboardTop?: number
 }): {
   isReady: boolean
   keyboardOffsetRef: KeyboardVerticalOffset['ref']
-  keyboardVerticalOffset: number
+  keyboardBottomOffset: number
   onInitialLayoutViewLayout: (e: LayoutChangeEvent) => void
 } {
   const [isInitialized, setIsInitialized] = useState<boolean>(false)
 
-  // Measures where the chat starts in the window, which is what the
-  // KeyboardAvoidingView needs to keep the toolbar on the keyboard.
+  // Measures where the chat sits in the window: the part of the keyboard below its bottom edge is
+  // the part the composer and the list leave out.
   const {
     ref: keyboardOffsetRef,
     onLayout: measureKeyboardOffset,
-    keyboardVerticalOffset,
+    keyboardBottomOffset,
     isMeasured: isKeyboardOffsetMeasured,
-  } = useKeyboardVerticalOffset()
+  } = useKeyboardVerticalOffset(keyboardTop)
 
   // Reveal only once the real offset has been measured, not just once the layout
   // event that kicked off measuring it has fired - `isInitialized` alone let the
@@ -62,5 +65,5 @@ export function useInitialLayout ({
     [isInitialized, initialText, notifyInputTextReset, getTextFromProp, measureKeyboardOffset, textStore]
   )
 
-  return { isReady, keyboardOffsetRef, keyboardVerticalOffset, onInitialLayoutViewLayout }
+  return { isReady, keyboardOffsetRef, keyboardBottomOffset, onInitialLayoutViewLayout }
 }

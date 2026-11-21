@@ -1,8 +1,7 @@
 import React from 'react'
-import { View } from 'react-native'
+import { Dimensions, View } from 'react-native'
 import { act, render, fireEvent } from '@testing-library/react-native'
 import { KeyboardContext } from 'react-native-keyboard-controller'
-import * as SafeAreaContext from 'react-native-safe-area-context'
 
 import { Chat } from '..'
 import { waitForRows } from './waitForRows'
@@ -195,41 +194,59 @@ it('reuses the app KeyboardProvider instead of nesting a second one (#11)', asyn
   expect(findKeyboardProviders(toJSON())).toHaveLength(0)
 })
 
-const findKeyboardVerticalOffset = (tree: any): number | undefined => {
+const findKeyboardOffset = (tree: any): number | undefined => {
   if (tree == null || typeof tree !== 'object')
     return undefined
 
-  if (tree.props?.keyboardVerticalOffset !== undefined)
-    return tree.props.keyboardVerticalOffset
+  if (tree.props?.keyboardOffset !== undefined)
+    return tree.props.keyboardOffset
 
   const children = (Array.isArray(tree) ? tree : tree.children ?? []) as any[]
 
   return children.reduce<number | undefined>(
-    (found, child) => found ?? findKeyboardVerticalOffset(child),
+    (found, child) => found ?? findKeyboardOffset(child),
     undefined
   )
 }
 
-it('offsets the keyboard by where the chat actually sits, not by the top inset (#11)', async () => {
-  // A chat below a navigation header: the container starts 120pt down the screen while
-  // the top inset stays at the status bar. Only the frame knows about the header.
-  const frame = jest
-    .spyOn(SafeAreaContext, 'useSafeAreaFrame')
-    .mockReturnValue({ x: 0, y: 120, width: 390, height: 724 })
+// Measures the chat at `top` in the window, `height` tall, and lays it out.
+const renderMeasuredChat = async (top: number, height: number, element: React.ReactElement) => {
+  const measureInWindow = jest
+    .spyOn(View.prototype as unknown as { measureInWindow: unknown }, 'measureInWindow' as never)
+    .mockImplementation(((callback: (x: number, y: number, width: number, height: number) => void) => {
+      callback(0, top, 400, height)
+    }) as never)
 
   try {
-    const { toJSON } = await render(
-      <Chat messages={messages} onSend={() => {}} user={{ _id: 1 }} />
-    )
-
-    expect(findKeyboardVerticalOffset(toJSON())).toBe(120)
+    const view = await render(element)
+    await fireEvent(view.getByTestId('GC_WRAPPER'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height } },
+    })
+    await waitForRows()
+    return view
   } finally {
-    frame.mockRestore()
+    measureInWindow.mockRestore()
   }
+}
+
+it('leaves out the part of the keyboard below the chat, wherever the chat starts (#11)', async () => {
+  // A chat below a navigation header, ending 50 above the window's bottom (a tab bar): the
+  // keyboard reaches into it by its height less those 50.
+  const windowHeight = Dimensions.get('window').height
+  const { toJSON } = await renderMeasuredChat(
+    120,
+    windowHeight - 120 - 50,
+    <Chat messages={messages} onSend={() => {}} user={{ _id: 1 }} />
+  )
+
+  expect(findKeyboardOffset(toJSON())).toBe(50)
 })
 
-it('lets `keyboardAvoidingViewProps` override the measured offset', async () => {
-  const { toJSON } = await render(
+it('lets `keyboardAvoidingViewProps` say where the chat starts', async () => {
+  const windowHeight = Dimensions.get('window').height
+  const { toJSON } = await renderMeasuredChat(
+    0,
+    windowHeight - 100,
     <Chat
       messages={messages}
       onSend={() => {}}
@@ -238,7 +255,17 @@ it('lets `keyboardAvoidingViewProps` override the measured offset', async () => 
     />
   )
 
-  expect(findKeyboardVerticalOffset(toJSON())).toBe(64)
+  expect(findKeyboardOffset(toJSON())).toBe(36)
+})
+
+it('keeps the list unpadded by the keyboard when `keyboardAvoidingViewProps.enabled` is false', async () => {
+  const { toJSON } = await renderMeasuredChat(
+    0,
+    700,
+    <Chat messages={messages} onSend={() => {}} user={{ _id: 1 }} keyboardAvoidingViewProps={{ enabled: false }} />
+  )
+
+  expect(findKeyboardOffset(toJSON())).toBeUndefined()
 })
 
 it('skips the KeyboardProvider when `enableKeyboardProvider` is false', async () => {

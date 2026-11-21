@@ -644,31 +644,45 @@ Every group below is collapsed - open the one you need.
 
 ### Keyboard & Layout
 
-- **`bottomInset`** _(Number)_ - The composer's space for the home indicator; measured by default. Pass it when the host already knows it, e.g. a chat inside a sliding panel whose own inset arrives late. It is still given up while the keyboard or the emoji panel covers it
+- **`bottomInset`** _(Number)_ - The composer's space for the home indicator; measured by default. Pass it when the host already knows it, e.g. a chat inside a sliding panel whose own inset arrives late. The keyboard covers it (the composer is lifted by the keyboard less this space, so it keeps its height), and the emoji panel takes its place
 - **`keyboardProviderProps`** _(Object)_ - Props to be passed to the [`KeyboardProvider`](https://kirillzyusko.github.io/react-native-keyboard-controller/docs/api/keyboard-provider) for keyboard handling. No defaults are applied - in particular Chat does **not** set `statusBarTranslucent` / `navigationBarTranslucent`, because on Android those change the *activity window* and the change outlives the chat screen ([#2755](https://github.com/FaridSafi/react-native-gifted-chat/issues/2755)). `react-native-keyboard-controller` turns them on by itself when the app is genuinely edge-to-edge, so there is nothing to set in a normal app.
 
   Only used when Chat mounts the provider itself. If your app already mounts a `KeyboardProvider` (the setup `react-native-keyboard-controller` recommends - once, at the root), Chat detects it and reuses it instead of nesting a second one, and this prop is ignored. Configure the provider where you mount it.
 - **`enableKeyboardProvider`** _(Bool)_ - Render the built-in `KeyboardProvider`; default is `true`. You do **not** need to turn this off just because your app mounts its own provider - that case is detected and reused. Set it to `false` only to opt out completely, e.g. when the provider's edge-to-edge behavior causes layout shift or a header jump on Android/Expo.
 - **`enableGestureHandlerRootView`** _(Bool)_ - Render the `GestureHandlerRootView` Chat mounts around itself; default is `true`. Unlike `KeyboardProvider`, an existing one can't be auto-detected - `react-native-gesture-handler` doesn't expose that publicly - so set this to `false` yourself if your app (or a library it uses, e.g. a bottom sheet) already mounts one at the root. Nesting a second one changes the native view hierarchy around the composer, which has been observed to make a rare Fabric/Yoga layout assertion on iOS more likely, especially when Chat is mounted and unmounted while the keyboard is open ([#17](https://github.com/kesha-antonov/react-native-chat/issues/17)).
-- **`keyboardAvoidingViewProps`** _(Object)_ - Props to be passed to the [`KeyboardAvoidingView`](https://kirillzyusko.github.io/react-native-keyboard-controller/docs/api/components/keyboard-avoiding-view). See **keyboardVerticalOffset** below for proper keyboard handling.
+- **`keyboardAvoidingViewProps`** _(Object)_ - How the chat keeps clear of the keyboard. Two keys apply: `enabled: false` turns it off, and `keyboardVerticalOffset` gives where the chat starts in the window instead of the chat measuring it (see below). The chat no longer wraps itself in a `KeyboardAvoidingView`: the list keeps its size and scrolls with the keyboard, and the composer rides up on it, so the other `KeyboardAvoidingView` props have no effect.
 - **`isAlignedTop`** _(`boolean | 'auto'`)_ - Where the bubbles sit **while the whole conversation fits on screen**; once it is taller than the list this has no effect. `false` (default) keeps the usual bottom-anchored chat, `true` pins the messages to the top, and `'auto'` pins them to the top while the keyboard is closed and re-anchors them to the bottom while it is open - so a short conversation starts under the header and moves above the keyboard when the composer is focused ([#2736](https://github.com/FaridSafi/react-native-gifted-chat/issues/2736)). Works with either `isInverted` setting.
 - **`isInverted`** _(Bool)_ - Reverses display order of `messages`; default is `true`
 
 #### Understanding `keyboardVerticalOffset`
 
-[`keyboardVerticalOffset`](https://kirillzyusko.github.io/react-native-keyboard-controller/docs/api/components/keyboard-avoiding-view#keyboardverticaloffset) tells the KeyboardAvoidingView how far down the screen its container starts. That distance depends on the navigation header and on anything else you render above the chat.
+`keyboardVerticalOffset` is where the chat starts in the window - below the navigation header and anything else you render above it. With the chat's height, it says how far the chat's bottom edge sits above the window's: the part of the keyboard the chat never has under it, which the composer and the list leave out.
 
-**You do not normally need to set it.** Chat measures its own position on screen and uses that, so the input toolbar sits on the keyboard whether the chat is full-screen or under a navigation header. The measurement comes from the `SafeAreaProvider` frame and updates on rotation and layout changes.
+**You do not normally need to set it.** Chat measures its own position on screen and uses that, so the composer sits on the keyboard whether the chat is full-screen or under a navigation header. The measurement comes from the `SafeAreaProvider` frame and updates on rotation and layout changes.
 
-Pass your own value only to add extra space above the keyboard - it replaces the measured one:
+Pass your own value only when the measurement is wrong for your layout - it replaces the measured one:
 
 ```jsx
-<Chat keyboardAvoidingViewProps={{ keyboardVerticalOffset: headerHeight + 16 }} />
+<Chat keyboardAvoidingViewProps={{ keyboardVerticalOffset: headerHeight }} />
 ```
 
-If you do, sanity-check it on device: a toolbar behind the keyboard means the value is too small, a gap above the keyboard means it is too large. `useHeaderHeight()` is the usual source, but some navigator setups report a value that does not match the header you actually render.
+If you do, sanity-check it on device: a composer behind the keyboard means the value is too small, a gap above the keyboard means it is too large.
 
-> **Upgrading from 4.1.0 or earlier:** the default used to be `insets.top`, which could not account for a navigation header - so most apps passed `useHeaderHeight()` to compensate. That is no longer needed; drop it and let Chat measure, or the toolbar will float above the keyboard by the header height.
+#### Custom composers and the home indicator
+
+The built-in `InputToolbar` keeps space below itself for the home indicator, and the keyboard covers that space: the composer is lifted by the keyboard less it, so it keeps its height while the keyboard moves. A composer of your own (`renderInputToolbar`) that keeps such space - in its own padding, around or instead of `InputToolbar` - says how much with `useComposerBottomInset(inset)`, or it floats that far above the keyboard. One that keeps none needs nothing: it is lifted by the whole keyboard.
+
+```jsx
+function MyComposer (props) {
+  const { bottom } = useSafeAreaInsets()
+  useComposerBottomInset(bottom)
+  return <View style={{ paddingBottom: bottom }}>{/* ... */}</View>
+}
+```
+
+A panel of your own in the keyboard's place (emoji, attachments) closes on a tap on the chat, as the keyboard does, with `useCloseOnChatTap(close)` - pass `undefined` while it is closed.
+
+> **Upgrading from 4.1.0 or earlier:** the default used to be `insets.top`, which could not account for a navigation header - so most apps passed `useHeaderHeight()` to compensate. That is no longer needed; drop it and let Chat measure.
 
 </details>
 

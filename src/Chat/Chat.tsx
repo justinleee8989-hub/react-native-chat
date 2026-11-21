@@ -8,6 +8,8 @@ import React, {
 } from 'react'
 import { TextInput, View } from 'react-native'
 import { ChatContext } from '../ChatContext'
+import { ChatKeyboardContext, ComposerInsetsContext, useChatKeyboardValue } from '../components/chatKeyboard'
+import { ChatKeyboardLift } from '../components/ChatKeyboardLift'
 import { createComposerPanelsStore } from '../components/composerPanels'
 import { MediaViewerHost } from '../components/mediaViewer/MediaViewerHost'
 import { TextHighlightContext } from '../components/textHighlight'
@@ -17,7 +19,6 @@ import { IMessage, messageListKey, User } from '../Models'
 import stylesCommon from '../styles'
 import { renderComponentOrElement } from '../utils'
 import { ChatBackground } from './ChatBackground'
-import { ChatKeyboardAvoidingView } from './ChatKeyboardAvoidingView'
 import { ChatMessageList } from './ChatMessageList'
 import { ChatProviders } from './ChatProviders'
 import { ChatSelectionBar } from './ChatSelectionBar'
@@ -160,12 +161,15 @@ export function Chat<TMessage extends IMessage = IMessage> (
 
   useOptionalPeerHints(props.audioRecording, props.videoRecording)
 
-  const { isReady, keyboardOffsetRef, keyboardVerticalOffset, onInitialLayoutViewLayout } = useInitialLayout({
+  const { isReady, keyboardOffsetRef, keyboardBottomOffset, onInitialLayoutViewLayout } = useInitialLayout({
     initialText,
     textStore,
     getTextFromProp: composer.getTextFromProp,
     notifyInputTextReset,
+    keyboardTop: props.keyboardAvoidingViewProps?.keyboardVerticalOffset,
   })
+  const isKeyboardAvoided = props.keyboardAvoidingViewProps?.enabled !== false
+  const { keyboard: chatKeyboard, composerInsets } = useChatKeyboardValue(keyboardBottomOffset, isKeyboardAvoided)
 
   const isSelectionBarShown = isSelecting && renderSelectionBar !== null
 
@@ -192,11 +196,9 @@ export function Chat<TMessage extends IMessage = IMessage> (
             theme={resolvedTheme}
             renderWallpaper={renderWallpaper}
           />
-          <ChatKeyboardAvoidingView
-            keyboardVerticalOffset={keyboardVerticalOffset}
-            keyboardAvoidingViewProps={props.keyboardAvoidingViewProps}
-          >
-            {/*
+          <ChatKeyboardContext.Provider value={chatKeyboard}>
+            <ComposerInsetsContext.Provider value={composerInsets}>
+              {/*
             collapsable={false}: `opacity` is the only paint prop this view ever
             carries, and it's conditional on `isReady` - a plain `{flex:1}` view is
             eligible for Fabric's shadow-node flattening, but one with `opacity`
@@ -207,61 +209,64 @@ export function Chat<TMessage extends IMessage = IMessage> (
             (`YGNodeGetOwner(childYogaNode) == &yogaNode_`). Pinning collapsable
             keeps this node's shadow-tree identity stable across the flip.
           */}
-            <View
-              testID={TEST_ID.CONTENT}
-              collapsable={false}
-              style={[stylesCommon.fill, !isReady && styles.hidden]}
-            >
-              <ChatProviders
-                mediaController={mediaController}
-                mediaTransferController={mediaTransferController}
-                highlightStore={highlightStore}
-                selectionStore={selectionStore}
-                composerPanels={composerPanels}
-                mediaGallery={mediaGallery}
+              <View
+                testID={TEST_ID.CONTENT}
+                collapsable={false}
+                style={[stylesCommon.fill, !isReady && styles.hidden]}
               >
-                <ChatMessageList<TMessage>
-                  isMounted={isListMounted || !deferMessageListMount}
-                  chatProps={props}
-                  messages={messages}
-                  isInverted={isInverted}
-                  messagesContainerRef={messagesContainerRef}
-                  replyForList={replyForList}
-                  pageDownReturn={pageDownReturn}
-                  getSenderName={getSenderName}
-                  scrollToMessage={scrollToMessage}
-                  resolvedMessageActions={resolvedMessageActions}
-                  resolvedReactions={resolvedReactions}
-                  isAvatarVisible={isAvatarVisible}
-                  isUsernameVisible={isUsernameVisible}
-                  sendGreeting={sendGreeting}
-                />
-                {isSelectionBarShown && (
-                  <ChatSelectionBar<TMessage>
-                    store={selectionStore}
+                <ChatProviders
+                  mediaController={mediaController}
+                  mediaTransferController={mediaTransferController}
+                  highlightStore={highlightStore}
+                  selectionStore={selectionStore}
+                  composerPanels={composerPanels}
+                  mediaGallery={mediaGallery}
+                >
+                  <ChatMessageList<TMessage>
+                    isMounted={isListMounted || !deferMessageListMount}
+                    chatProps={props}
                     messages={messages}
-                    canCopy={hasClipboard}
-                    onCopy={copySelection}
-                    onForward={forwardSelection}
-                    onDelete={deleteSelection}
-                    renderSelectionBar={renderSelectionBar}
+                    isInverted={isInverted}
+                    messagesContainerRef={messagesContainerRef}
+                    replyForList={replyForList}
+                    pageDownReturn={pageDownReturn}
+                    getSenderName={getSenderName}
+                    scrollToMessage={scrollToMessage}
+                    resolvedMessageActions={resolvedMessageActions}
+                    resolvedReactions={resolvedReactions}
+                    isAvatarVisible={isAvatarVisible}
+                    isUsernameVisible={isUsernameVisible}
+                    sendGreeting={sendGreeting}
                   />
-                )}
-                {/*
-                The selection bar takes the composer's place, but the composer stays
-                mounted under it, out of layout: leaving selection used to rebuild the
-                whole composer (its recorder, panels and animations) from scratch.
-                collapsable={false} keeps this view's native node stable while its
-                `display` flips (see the note on TEST_ID.CONTENT above).
-              */}
-                <View collapsable={false} style={isSelectionBarShown ? styles.composerAway : undefined}>
-                  {inputToolbarFragment}
-                </View>
-                <MediaViewerHost gallery={mediaGallery} />
-              </ChatProviders>
-            </View>
-            {!isReady && renderComponentOrElement(renderLoading, {})}
-          </ChatKeyboardAvoidingView>
+                  <ChatKeyboardLift>
+                    {isSelectionBarShown && (
+                      <ChatSelectionBar<TMessage>
+                        store={selectionStore}
+                        messages={messages}
+                        canCopy={hasClipboard}
+                        onCopy={copySelection}
+                        onForward={forwardSelection}
+                        onDelete={deleteSelection}
+                        renderSelectionBar={renderSelectionBar}
+                      />
+                    )}
+                    {/*
+                  The selection bar takes the composer's place, but the composer stays
+                  mounted under it, out of layout: leaving selection used to rebuild the
+                  whole composer (its recorder, panels and animations) from scratch.
+                  collapsable={false} keeps this view's native node stable while its
+                  `display` flips (see the note on TEST_ID.CONTENT above).
+                */}
+                    <View collapsable={false} style={isSelectionBarShown ? styles.composerAway : undefined}>
+                      {inputToolbarFragment}
+                    </View>
+                  </ChatKeyboardLift>
+                  <MediaViewerHost gallery={mediaGallery} />
+                </ChatProviders>
+              </View>
+              {!isReady && renderComponentOrElement(renderLoading, {})}
+            </ComposerInsetsContext.Provider>
+          </ChatKeyboardContext.Provider>
         </View>
       </TextHighlightContext.Provider>
     </ChatContext.Provider>

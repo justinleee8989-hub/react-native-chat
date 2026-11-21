@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
 
 /**
- * How far down the window the chat container starts - the value
- * `KeyboardAvoidingView` needs to keep the input toolbar on top of the keyboard.
+ * Where the chat container sits in the window: how far down it starts, and how far above the
+ * window's bottom it ends - the part of the keyboard the chat never has under it, which the
+ * composer and the list's keyboard padding leave out.
  *
  * It cannot come from insets: a navigation header draws above the chat and insets
  * cannot see it, so `insets.top` (the old default) placed a chat below a header
@@ -37,29 +38,33 @@ import { useSafeAreaFrame } from 'react-native-safe-area-context'
  *
  * It is measured again as the keyboard starts to open. A chat in a panel that slides in with a
  * transform is laid out once, while still parked off screen, and a transform never fires
- * `onLayout` again - so the first measurement was about a screen too low, and the
- * KeyboardAvoidingView padded the chat away to nothing. By the time the keyboard opens the panel
+ * `onLayout` again - so the first measurement was about a screen too low, and the chat's
+ * keyboard handling worked from the wrong place. By the time the keyboard opens the panel
  * has settled, and `measureInWindow` sees the transform.
  */
 export interface KeyboardVerticalOffset {
   ref: React.RefObject<React.ComponentRef<typeof View> | null>
   onLayout: () => void
   keyboardVerticalOffset: number
+  /** How far the chat's bottom edge sits above the window's (0 for a chat at the bottom). */
+  keyboardBottomOffset: number
   isMeasured: boolean
 }
 
-export function useKeyboardVerticalOffset (): KeyboardVerticalOffset {
+/** `top`: where the chat starts, when the app says so instead of the measurement. */
+export function useKeyboardVerticalOffset (top?: number): KeyboardVerticalOffset {
   const frameY = useSafeAreaFrame().y
+  const { height: windowHeight } = useWindowDimensions()
   const ref = useRef<React.ComponentRef<typeof View>>(null)
-  const [measured, setMeasured] = useState<number | null>(null)
+  const [measured, setMeasured] = useState<{ top: number, height: number } | null>(null)
 
   const onLayout = useCallback(() => {
     // measureInWindow, not the layout event: the event reports the position
     // within the parent, which is 0 for a fill view and tells us nothing about
     // where the chat sits on screen.
-    ref.current?.measureInWindow((_x, y) => {
+    ref.current?.measureInWindow((_x, y, _width, height) => {
       if (Number.isFinite(y))
-        setMeasured(previous => (previous === y ? previous : y))
+        setMeasured(previous => (previous?.top === y && previous.height === height ? previous : { top: y, height }))
     })
   }, [])
 
@@ -79,7 +84,10 @@ export function useKeyboardVerticalOffset (): KeyboardVerticalOffset {
   return {
     ref,
     onLayout,
-    keyboardVerticalOffset: measured ?? frameY,
+    keyboardVerticalOffset: top ?? measured?.top ?? frameY,
+    keyboardBottomOffset: measured && Number.isFinite(measured.height)
+      ? Math.max(0, windowHeight - (top ?? measured.top) - measured.height)
+      : 0,
     isMeasured: measured !== null,
   }
 }

@@ -139,3 +139,8 @@ jest.mock('@legendapp/list/reanimated', () => {
 
   return { AnimatedLegendList }
 })
+
+// The chat's list on iOS and Android; the same stand-in as above.
+jest.mock('@legendapp/list/keyboard', () => ({
+  KeyboardAwareLegendList: jest.requireMock('@legendapp/list/reanimated').AnimatedLegendList,
+}))

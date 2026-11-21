@@ -5,12 +5,13 @@ import {
   InputToolbar,
   Send,
   isVoiceRecordingAvailable,
+  useCloseOnChatTap,
+  useComposerBottomInset,
   type IMessage,
   type InputToolbarProps,
   type PickedAttachment,
 } from '@kesha-antonov/react-native-chat'
-import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { reportError } from '../../application/store'
 import { useT } from '../../i18n'
@@ -29,13 +30,12 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
   const t = useProductTheme()
   const { desktop } = useProductLayout()
   const insets = useSafeAreaInsets()
-  const keyboard = useReanimatedKeyboardAnimation()
-  const noKeyboard = useSharedValue(0)
-  const height = keyboard?.height ?? noKeyboard
-  const bottom = desktop ? 0 : insets.bottom
-  const safeArea = useAnimatedStyle(() => ({
-    paddingBottom: Math.max(0, bottom - Math.max(0, -height.value)),
-  }))
+  // The home indicator's space stays under the composer, and the keyboard covers it: the chat
+  // lifts the composer by the keyboard less this space, so the composer keeps its height and the
+  // list above it does not resize while the keyboard moves.
+  const bottomInset = desktop ? 0 : insets.bottom
+  const safeArea = { paddingBottom: bottomInset }
+  useComposerBottomInset(bottomInset)
   const [recording, setRecording] = useState(false)
   const composerSize = useComposerSize(props)
   const startRecording = useCallback(() => {
@@ -48,6 +48,9 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
     (typeof props.audioRecording !== 'object' || props.audioRecording.isEnabled !== false)
   const [panelWidth, setPanelWidth] = useState(360)
   const [panel, setPanel] = useState<'more' | 'emoji'>()
+  // A tap on the chat closes the panel, as it closes the keyboard.
+  const closePanel = useCallback(() => setPanel(undefined), [])
+  useCloseOnChatTap(panel ? closePanel : undefined)
   const dispatch = (message: Partial<IMessage> | Partial<IMessage>[], reset: boolean) => {
     const onSend = (
       props as InputToolbarProps<IMessage> & {

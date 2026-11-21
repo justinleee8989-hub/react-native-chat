@@ -249,8 +249,13 @@ export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<Messa
    * Default is `true`.
    */
   enableKeyboardProvider?: boolean
-  /** Props for KeyboardAvoidingView. Use `keyboardVerticalOffset` to account for headers or iOS predictive text bar (~44pt). */
-  keyboardAvoidingViewProps?: KeyboardAvoidingViewProps
+  /**
+   * How the chat keeps clear of the keyboard: `enabled: false` turns it off, and
+   * `keyboardVerticalOffset` says where the chat starts in the window instead of the chat
+   * measuring it. The chat no longer wraps itself in a `KeyboardAvoidingView` (see `ChatKeyboard`),
+   * so its other props are not taken.
+   */
+  keyboardAvoidingViewProps?: Pick<KeyboardAvoidingViewProps, 'enabled' | 'keyboardVerticalOffset'>
   /**
    * Render the `GestureHandlerRootView` Chat mounts around itself. Unlike
    * `KeyboardProvider`, an existing `GestureHandlerRootView` can't be detected from

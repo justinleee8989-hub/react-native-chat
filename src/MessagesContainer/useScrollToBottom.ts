@@ -14,6 +14,8 @@ interface ScrollToBottomOptions {
   scrollOffset: SharedValue<number>
   contentHeight: SharedValue<number>
   listHeight: SharedValue<number>
+  /** How far the keyboard covers the list's bottom, which the list's end is padded by. */
+  keyboardLift?: SharedValue<number>
   scrollToBottomOffset: number
   pageDownReturn: PageDownReturn | null
 }
@@ -27,6 +29,7 @@ export function useScrollToBottom ({
   scrollOffset,
   contentHeight,
   listHeight,
+  keyboardLift,
   scrollToBottomOffset,
   pageDownReturn,
 }: ScrollToBottomOptions) {
@@ -92,15 +95,19 @@ export function useScrollToBottom ({
     doScrollToBottom()
   }, [doScrollToBottom, returnToMessageId, goBackFromQuote])
 
-  // Scroll state, on the UI thread from the list's scroll offset: how far the viewport is from
-  // the newest message decides the scroll-to-bottom button.
+  // Scroll state, on the UI thread: how far the viewport is from the newest message decides the
+  // scroll-to-bottom button. The offset is taken less the keyboard's lift, which pads the list's
+  // end: the keyboard scrolls the list by as much as it lifts, so neither its coming nor its going
+  // reads as scrolling. Worked out again whenever any of its parts changes, not only on a scroll:
+  // the keyboard's last frame, or the list resizing under a panel, can come after the last scroll
+  // event, and the button then stayed up at the newest message.
   useAnimatedReaction(
-    () => scrollOffset.get(),
-    y => {
+    () => Math.max(0, contentHeight.get() - listHeight.get() - (scrollOffset.get() - (keyboardLift?.get() ?? 0))),
+    distanceFromNewest => {
+      const y = scrollOffset.get() - (keyboardLift?.get() ?? 0)
       isScrollingDown.set(lastScrolledY.get() < y)
       lastScrolledY.set(y)
 
-      const distanceFromNewest = Math.max(0, contentHeight.get() - listHeight.get() - y)
       const delta = distanceFromNewest - distanceFromNewestSV.get()
       distanceFromNewestSV.set(distanceFromNewest)
 

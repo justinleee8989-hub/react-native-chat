@@ -27,6 +27,8 @@ jest.mock('@kesha-antonov/react-native-chat', () => {
     InputToolbar: ({ textInputProps, containerStyle, renderSend, text }: { textInputProps?: object, containerStyle?: object, renderSend?: (props: object) => React.ReactNode, text?: string }) => ReactModule.createElement(Native.View, { testID: 'sdk-toolbar', style: [{ paddingLeft: 28, paddingRight: 28 }, containerStyle] }, ReactModule.createElement(MockInput, { ...textInputProps, ref: (textInputProps as { ref?: object } | undefined)?.ref }), renderSend?.({ text, onSend: jest.fn() })),
     Send: ({ containerStyle, text, onSend }: { containerStyle?: object, text?: string, onSend?: (message: object, reset: boolean) => void }) => ReactModule.createElement(Native.Pressable, { testID: 'sdk-send', style: containerStyle, onPress: () => onSend?.({ text: text?.trim() }, true) }),
     buildAttachmentMessages: jest.fn(),
+    useCloseOnChatTap: jest.fn(),
+    useComposerBottomInset: jest.fn(),
   }
 })
 

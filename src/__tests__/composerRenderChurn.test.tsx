@@ -7,18 +7,18 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import { Chat, IMessage } from '..'
 import { waitForRows } from './waitForRows'
 
-// `ChatKeyboardAvoidingView` sits between `Chat` and everything it draws, and takes the composer
-// among its children, so it renders whenever `Chat` does. Counting its renders tells whether a
+// `ChatKeyboardLift` takes the composer among its children, straight from `Chat`, so it renders
+// whenever `Chat` does. Counting its renders tells whether a
 // keystroke reached `Chat`, which a render prop cannot: compiled, `Chat` does not call an
 // unchanged one again.
 const avoidingViewRenders = { count: 0 }
-jest.mock('../Chat/ChatKeyboardAvoidingView', () => {
-  const actual = jest.requireActual('../Chat/ChatKeyboardAvoidingView')
+jest.mock('../components/ChatKeyboardLift', () => {
+  const actual = jest.requireActual('../components/ChatKeyboardLift')
   return {
     ...actual,
-    ChatKeyboardAvoidingView: (props: Record<string, unknown>) => {
+    ChatKeyboardLift: (props: Record<string, unknown>) => {
       avoidingViewRenders.count++
-      return actual.ChatKeyboardAvoidingView(props)
+      return actual.ChatKeyboardLift(props)
     },
   }
 })

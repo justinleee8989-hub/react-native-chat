@@ -70,35 +70,42 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
           />
         </View>
         <View
-          behavior="translate-with-padding"
-          keyboardVerticalOffset={0}
+          collapsable={false}
           style={
-            {
-              "flex": 1,
-            }
+            [
+              {
+                "flex": 1,
+              },
+              {
+                "opacity": 0,
+              },
+            ]
           }
+          testID="GC_CONTENT"
         >
           <View
+            style={
+              {
+                "flex": 1,
+              }
+            }
+          />
+          <View
             collapsable={false}
+            pointerEvents="box-none"
             style={
               [
+                undefined,
                 {
-                  "flex": 1,
-                },
-                {
-                  "opacity": 0,
+                  "transform": [
+                    {
+                      "translateY": -0,
+                    },
+                  ],
                 },
               ]
             }
-            testID="GC_CONTENT"
           >
-            <View
-              style={
-                {
-                  "flex": 1,
-                }
-              }
-            />
             <View
               collapsable={false}
             >
@@ -687,327 +694,345 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
           />
         </View>
         <View
-          behavior="translate-with-padding"
-          keyboardVerticalOffset={0}
+          collapsable={false}
           style={
-            {
-              "flex": 1,
-            }
+            [
+              {
+                "flex": 1,
+              },
+              {
+                "opacity": 0,
+              },
+            ]
           }
+          testID="GC_CONTENT"
         >
           <View
-            collapsable={false}
             style={
               [
                 {
                   "flex": 1,
                 },
-                {
-                  "opacity": 0,
-                },
+                undefined,
               ]
             }
-            testID="GC_CONTENT"
           >
             <View
               style={
-                [
-                  {
-                    "flex": 1,
-                  },
-                  undefined,
-                ]
+                {
+                  "flex": 1,
+                }
               }
             >
               <View
+                onTouchEnd={[Function]}
+                onTouchStart={[Function]}
                 style={
-                  {
-                    "flex": 1,
-                  }
+                  [
+                    {
+                      "flexGrow": 1,
+                      "justifyContent": "flex-start",
+                    },
+                    {
+                      "backgroundColor": "transparent",
+                    },
+                    {
+                      "flex": 1,
+                    },
+                  ]
                 }
               >
-                <View
-                  onTouchEnd={[Function]}
-                  onTouchStart={[Function]}
-                  style={
+                <RCTScrollView
+                  alignItemsAtEnd={true}
+                  contentContainerStyle={
                     [
                       {
-                        "flexGrow": 1,
-                        "justifyContent": "flex-start",
+                        "paddingBottom": 10,
                       },
-                      {
-                        "backgroundColor": "transparent",
+                      undefined,
+                      false,
+                    ]
+                  }
+                  contentInsetEndAdjustment={
+                    {
+                      "value": 0,
+                    }
+                  }
+                  estimatedItemSize={64}
+                  initialScrollAtEnd={true}
+                  keyboardDismissMode="interactive"
+                  keyboardLiftBehavior="always"
+                  keyboardOffset={0}
+                  keyboardShouldPersistTaps="handled"
+                  maintainScrollAtEnd={
+                    {
+                      "animated": false,
+                    }
+                  }
+                  maintainVisibleContentPosition={true}
+                  onContentSizeChange={[Function]}
+                  onItemSizeChanged={[Function]}
+                  onLayout={[Function]}
+                  onMetricsChange={[Function]}
+                  onMomentumScrollBegin={[Function]}
+                  onMomentumScrollEnd={[Function]}
+                  onScrollBeginDrag={[Function]}
+                  onScrollEndDrag={[Function]}
+                  onStartReached={[Function]}
+                  onStartReachedThreshold={0.1}
+                  sharedValues={
+                    {
+                      "scrollOffset": {
+                        "value": 0,
                       },
+                    }
+                  }
+                  style={
+                    {
+                      "flex": 1,
+                    }
+                  }
+                  viewabilityConfigCallbackPairs={
+                    [
                       {
-                        "flex": 1,
+                        "onViewableItemsChanged": [Function],
+                        "viewabilityConfig": {
+                          "itemVisiblePercentThreshold": 0,
+                        },
                       },
                     ]
                   }
                 >
-                  <RCTScrollView
-                    alignItemsAtEnd={true}
-                    contentContainerStyle={
-                      {
-                        "paddingBottom": 10,
-                      }
-                    }
-                    estimatedItemSize={64}
-                    initialScrollAtEnd={true}
-                    keyboardDismissMode="interactive"
-                    keyboardShouldPersistTaps="handled"
-                    maintainScrollAtEnd={
-                      {
-                        "animated": false,
-                      }
-                    }
-                    maintainVisibleContentPosition={true}
-                    onContentSizeChange={[Function]}
-                    onItemSizeChanged={[Function]}
-                    onLayout={[Function]}
-                    onMetricsChange={[Function]}
-                    onMomentumScrollBegin={[Function]}
-                    onMomentumScrollEnd={[Function]}
-                    onScrollBeginDrag={[Function]}
-                    onScrollEndDrag={[Function]}
-                    onStartReached={[Function]}
-                    onStartReachedThreshold={0.1}
-                    sharedValues={
-                      {
-                        "scrollOffset": {
-                          "value": 0,
-                        },
-                      }
-                    }
-                    style={
-                      {
-                        "flex": 1,
-                      }
-                    }
-                    viewabilityConfigCallbackPairs={
-                      [
-                        {
-                          "onViewableItemsChanged": [Function],
-                          "viewabilityConfig": {
-                            "itemVisiblePercentThreshold": 0,
-                          },
-                        },
-                      ]
-                    }
-                  >
+                  <View>
                     <View>
                       <View>
+                        <View
+                          style={
+                            {
+                              "opacity": 1,
+                            }
+                          }
+                        >
+                          <View>
+                            <View
+                              style={
+                                [
+                                  {
+                                    "alignItems": "center",
+                                    "justifyContent": "center",
+                                  },
+                                  {
+                                    "marginBottom": 7,
+                                    "marginTop": 1,
+                                  },
+                                  undefined,
+                                ]
+                              }
+                            >
+                              <View
+                                style={
+                                  [
+                                    {
+                                      "backgroundColor": "rgba(53, 66, 81, 0.51)",
+                                      "borderRadius": 11,
+                                      "paddingHorizontal": 8,
+                                      "paddingVertical": 3,
+                                    },
+                                    undefined,
+                                  ]
+                                }
+                              >
+                                <Text
+                                  style={
+                                    [
+                                      {
+                                        "color": "#FFFFFF",
+                                        "fontSize": 14,
+                                        "fontWeight": "500",
+                                        "lineHeight": 17,
+                                      },
+                                      undefined,
+                                    ]
+                                  }
+                                >
+                                  1 January 2024
+                                </Text>
+                              </View>
+                            </View>
+                          </View>
+                        </View>
                         <View>
                           <View
+                            handlerTags={
+                              [
+                                "[handler-tag]",
+                              ]
+                            }
+                            moduleId={-1}
+                            onGestureHandlerEvent={[Function]}
+                            onGestureHandlerStateChange={[Function]}
+                            onGestureHandlerTouchEvent={[Function]}
+                            onStartShouldSetResponder={[Function]}
+                            pointerEvents="box-none"
                             style={
                               {
-                                "opacity": 1,
+                                "display": "contents",
                               }
                             }
                           >
                             <View>
                               <View
                                 style={
-                                  [
-                                    {
-                                      "alignItems": "center",
-                                      "justifyContent": "center",
-                                    },
-                                    {
-                                      "marginBottom": 7,
-                                      "marginTop": 1,
-                                    },
-                                    undefined,
-                                  ]
+                                  {
+                                    "transform": [
+                                      {
+                                        "translateX": 0,
+                                      },
+                                    ],
+                                  }
                                 }
                               >
                                 <View
+                                  collapsable={false}
                                   style={
-                                    [
-                                      {
-                                        "backgroundColor": "rgba(53, 66, 81, 0.51)",
-                                        "borderRadius": 11,
-                                        "paddingHorizontal": 8,
-                                        "paddingVertical": 3,
-                                      },
-                                      undefined,
-                                    ]
+                                    {
+                                      "alignItems": "flex-end",
+                                      "flexDirection": "row",
+                                      "justifyContent": "flex-start",
+                                      "marginBottom": 6,
+                                      "marginHorizontal": 8,
+                                    }
                                   }
                                 >
-                                  <Text
+                                  <View
                                     style={
                                       [
                                         {
-                                          "color": "#FFFFFF",
-                                          "fontSize": 14,
-                                          "fontWeight": "500",
-                                          "lineHeight": 17,
+                                          "alignItems": "flex-start",
+                                          "flex": 1,
                                         },
                                         undefined,
                                       ]
                                     }
                                   >
-                                    1 January 2024
-                                  </Text>
-                                </View>
-                              </View>
-                            </View>
-                          </View>
-                          <View>
-                            <View
-                              handlerTags={
-                                [
-                                  "[handler-tag]",
-                                ]
-                              }
-                              moduleId={-1}
-                              onGestureHandlerEvent={[Function]}
-                              onGestureHandlerStateChange={[Function]}
-                              onGestureHandlerTouchEvent={[Function]}
-                              onStartShouldSetResponder={[Function]}
-                              pointerEvents="box-none"
-                              style={
-                                {
-                                  "display": "contents",
-                                }
-                              }
-                            >
-                              <View>
-                                <View
-                                  style={
-                                    {
-                                      "transform": [
-                                        {
-                                          "translateX": 0,
-                                        },
-                                      ],
-                                    }
-                                  }
-                                >
-                                  <View
-                                    collapsable={false}
-                                    style={
-                                      {
-                                        "alignItems": "flex-end",
-                                        "flexDirection": "row",
-                                        "justifyContent": "flex-start",
-                                        "marginBottom": 6,
-                                        "marginHorizontal": 8,
-                                      }
-                                    }
-                                  >
                                     <View
-                                      style={
+                                      handlerTags={
                                         [
-                                          {
-                                            "alignItems": "flex-start",
-                                            "flex": 1,
-                                          },
-                                          undefined,
+                                          "[handler-tag]",
+                                          "[handler-tag]",
                                         ]
+                                      }
+                                      moduleId={-1}
+                                      onGestureHandlerEvent={[Function]}
+                                      onGestureHandlerStateChange={[Function]}
+                                      onGestureHandlerTouchEvent={[Function]}
+                                      onStartShouldSetResponder={[Function]}
+                                      pointerEvents="box-none"
+                                      style={
+                                        {
+                                          "display": "contents",
+                                        }
                                       }
                                     >
                                       <View
-                                        handlerTags={
-                                          [
-                                            "[handler-tag]",
-                                            "[handler-tag]",
-                                          ]
-                                        }
-                                        moduleId={-1}
-                                        onGestureHandlerEvent={[Function]}
-                                        onGestureHandlerStateChange={[Function]}
-                                        onGestureHandlerTouchEvent={[Function]}
-                                        onStartShouldSetResponder={[Function]}
-                                        pointerEvents="box-none"
                                         style={
                                           {
-                                            "display": "contents",
+                                            "alignItems": "flex-start",
+                                            "alignSelf": "stretch",
                                           }
                                         }
                                       >
-                                        <View
-                                          style={
-                                            {
-                                              "alignItems": "flex-start",
-                                              "alignSelf": "stretch",
+                                        <View>
+                                          <View
+                                            style={
+                                              [
+                                                {
+                                                  "backgroundColor": "#232E3B",
+                                                  "borderRadius": 17,
+                                                  "justifyContent": "flex-end",
+                                                  "minHeight": 20,
+                                                },
+                                                {
+                                                  "maxWidth": 688,
+                                                },
+                                                {
+                                                  "borderBottomLeftRadius": 0,
+                                                  "borderBottomRightRadius": 17,
+                                                  "borderTopLeftRadius": 17,
+                                                  "borderTopRightRadius": 17,
+                                                },
+                                                {
+                                                  "boxShadow": [
+                                                    {
+                                                      "blurRadius": 0.5,
+                                                      "color": "rgba(0, 0, 0, 0.196)",
+                                                      "offsetX": 0,
+                                                      "offsetY": 1,
+                                                    },
+                                                  ],
+                                                },
+                                                null,
+                                                null,
+                                                undefined,
+                                                false,
+                                                false,
+                                                false,
+                                              ]
                                             }
-                                          }
-                                        >
-                                          <View>
+                                          >
+                                            <View
+                                              pointerEvents="none"
+                                              style={
+                                                [
+                                                  {
+                                                    "bottom": 0,
+                                                    "height": 12,
+                                                    "marginBottom": -1,
+                                                    "position": "absolute",
+                                                    "width": 7,
+                                                  },
+                                                  {
+                                                    "left": -6,
+                                                  },
+                                                  {
+                                                    "borderRightWidth": 6,
+                                                    "borderTopColor": "transparent",
+                                                    "borderTopWidth": 11,
+                                                    "height": 0,
+                                                    "left": -6,
+                                                    "marginBottom": 0,
+                                                    "width": 0,
+                                                  },
+                                                  {
+                                                    "borderRightColor": "#232E3B",
+                                                  },
+                                                ]
+                                              }
+                                            />
                                             <View
                                               style={
                                                 [
                                                   {
-                                                    "backgroundColor": "#232E3B",
-                                                    "borderRadius": 17,
-                                                    "justifyContent": "flex-end",
-                                                    "minHeight": 20,
+                                                    "marginBottom": 8.5,
+                                                    "marginHorizontal": 9,
+                                                    "marginTop": 5,
                                                   },
-                                                  {
-                                                    "maxWidth": 688,
-                                                  },
-                                                  {
-                                                    "borderBottomLeftRadius": 0,
-                                                    "borderBottomRightRadius": 17,
-                                                    "borderTopLeftRadius": 17,
-                                                    "borderTopRightRadius": 17,
-                                                  },
-                                                  {
-                                                    "boxShadow": [
-                                                      {
-                                                        "blurRadius": 0.5,
-                                                        "color": "rgba(0, 0, 0, 0.196)",
-                                                        "offsetX": 0,
-                                                        "offsetY": 1,
-                                                      },
-                                                    ],
-                                                  },
-                                                  null,
-                                                  null,
                                                   undefined,
-                                                  false,
-                                                  false,
-                                                  false,
                                                 ]
                                               }
                                             >
-                                              <View
-                                                pointerEvents="none"
+                                              <Text
                                                 style={
                                                   [
                                                     {
-                                                      "bottom": 0,
-                                                      "height": 12,
-                                                      "marginBottom": -1,
-                                                      "position": "absolute",
-                                                      "width": 7,
+                                                      "fontSize": 16,
+                                                      "fontWeight": "400",
+                                                      "lineHeight": 19,
                                                     },
                                                     {
-                                                      "left": -6,
+                                                      "color": "#FAFAFA",
                                                     },
-                                                    {
-                                                      "borderRightWidth": 6,
-                                                      "borderTopColor": "transparent",
-                                                      "borderTopWidth": 11,
-                                                      "height": 0,
-                                                      "left": -6,
-                                                      "marginBottom": 0,
-                                                      "width": 0,
-                                                    },
-                                                    {
-                                                      "borderRightColor": "#232E3B",
-                                                    },
-                                                  ]
-                                                }
-                                              />
-                                              <View
-                                                style={
-                                                  [
-                                                    {
-                                                      "marginBottom": 8.5,
-                                                      "marginHorizontal": 9,
-                                                      "marginTop": 5,
-                                                    },
+                                                    undefined,
                                                     undefined,
                                                   ]
                                                 }
@@ -1028,80 +1053,63 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                                                     ]
                                                   }
                                                 >
-                                                  <Text
-                                                    style={
-                                                      [
-                                                        {
-                                                          "fontSize": 16,
-                                                          "fontWeight": "400",
-                                                          "lineHeight": 19,
-                                                        },
-                                                        {
-                                                          "color": "#FAFAFA",
-                                                        },
-                                                        undefined,
-                                                        undefined,
-                                                      ]
-                                                    }
-                                                  >
-                                                    Hello developer
-                                                  </Text>
-                                                  <Text
-                                                    style={
-                                                      [
-                                                        {
-                                                          "fontSize": 12,
-                                                          "fontWeight": "400",
-                                                        },
-                                                        undefined,
-                                                        {
-                                                          "color": "rgba(0, 0, 0, 0.004)",
-                                                        },
-                                                      ]
-                                                    }
-                                                  >
-                                                    ​  1:00 PM
-                                                  </Text>
+                                                  Hello developer
                                                 </Text>
-                                              </View>
-                                              <View
-                                                accessibilityElementsHidden={true}
-                                                importantForAccessibility="no-hide-descendants"
-                                                pointerEvents="none"
-                                                style={
-                                                  [
-                                                    {
-                                                      "alignItems": "center",
-                                                      "bottom": 3.5,
-                                                      "flexDirection": "row",
-                                                      "gap": 4,
-                                                      "position": "absolute",
-                                                    },
-                                                    {
-                                                      "right": 7,
-                                                    },
-                                                    undefined,
-                                                  ]
-                                                }
-                                              >
-                                                <View>
-                                                  <Text
-                                                    style={
-                                                      [
-                                                        {
-                                                          "color": "rgba(128, 145, 160, 0.85)",
-                                                          "fontSize": 12,
-                                                          "fontWeight": "400",
-                                                          "lineHeight": 14,
-                                                          "textAlign": "right",
-                                                        },
-                                                        undefined,
-                                                      ]
-                                                    }
-                                                  >
-                                                    1:00 PM
-                                                  </Text>
-                                                </View>
+                                                <Text
+                                                  style={
+                                                    [
+                                                      {
+                                                        "fontSize": 12,
+                                                        "fontWeight": "400",
+                                                      },
+                                                      undefined,
+                                                      {
+                                                        "color": "rgba(0, 0, 0, 0.004)",
+                                                      },
+                                                    ]
+                                                  }
+                                                >
+                                                  ​  1:00 PM
+                                                </Text>
+                                              </Text>
+                                            </View>
+                                            <View
+                                              accessibilityElementsHidden={true}
+                                              importantForAccessibility="no-hide-descendants"
+                                              pointerEvents="none"
+                                              style={
+                                                [
+                                                  {
+                                                    "alignItems": "center",
+                                                    "bottom": 3.5,
+                                                    "flexDirection": "row",
+                                                    "gap": 4,
+                                                    "position": "absolute",
+                                                  },
+                                                  {
+                                                    "right": 7,
+                                                  },
+                                                  undefined,
+                                                ]
+                                              }
+                                            >
+                                              <View>
+                                                <Text
+                                                  style={
+                                                    [
+                                                      {
+                                                        "color": "rgba(128, 145, 160, 0.85)",
+                                                        "fontSize": 12,
+                                                        "fontWeight": "400",
+                                                        "lineHeight": 14,
+                                                        "textAlign": "right",
+                                                      },
+                                                      undefined,
+                                                    ]
+                                                  }
+                                                >
+                                                  1:00 PM
+                                                </Text>
                                               </View>
                                             </View>
                                           </View>
@@ -1116,10 +1124,49 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                         </View>
                       </View>
                     </View>
-                  </RCTScrollView>
-                </View>
+                  </View>
+                </RCTScrollView>
+                <View
+                  collapsable={false}
+                  pointerEvents="box-none"
+                  style={
+                    [
+                      {
+                        "bottom": 0,
+                        "left": 0,
+                        "position": "absolute",
+                        "right": 0,
+                        "top": 0,
+                      },
+                      {
+                        "transform": [
+                          {
+                            "translateY": -0,
+                          },
+                        ],
+                      },
+                    ]
+                  }
+                />
               </View>
             </View>
+          </View>
+          <View
+            collapsable={false}
+            pointerEvents="box-none"
+            style={
+              [
+                undefined,
+                {
+                  "transform": [
+                    {
+                      "translateY": -0,
+                    },
+                  ],
+                },
+              ]
+            }
+          >
             <View
               collapsable={false}
             >
@@ -1699,327 +1746,345 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
           />
         </View>
         <View
-          behavior="translate-with-padding"
-          keyboardVerticalOffset={0}
+          collapsable={false}
           style={
-            {
-              "flex": 1,
-            }
+            [
+              {
+                "flex": 1,
+              },
+              {
+                "opacity": 0,
+              },
+            ]
           }
+          testID="GC_CONTENT"
         >
           <View
-            collapsable={false}
             style={
               [
                 {
                   "flex": 1,
                 },
-                {
-                  "opacity": 0,
-                },
+                undefined,
               ]
             }
-            testID="GC_CONTENT"
           >
             <View
               style={
-                [
-                  {
-                    "flex": 1,
-                  },
-                  undefined,
-                ]
+                {
+                  "flex": 1,
+                }
               }
             >
               <View
+                onTouchEnd={[Function]}
+                onTouchStart={[Function]}
                 style={
-                  {
-                    "flex": 1,
-                  }
+                  [
+                    {
+                      "flexGrow": 1,
+                      "justifyContent": "flex-start",
+                    },
+                    {
+                      "backgroundColor": "transparent",
+                    },
+                    {
+                      "flex": 1,
+                    },
+                  ]
                 }
               >
-                <View
-                  onTouchEnd={[Function]}
-                  onTouchStart={[Function]}
-                  style={
+                <RCTScrollView
+                  alignItemsAtEnd={true}
+                  contentContainerStyle={
                     [
                       {
-                        "flexGrow": 1,
-                        "justifyContent": "flex-start",
+                        "paddingBottom": 10,
                       },
-                      {
-                        "backgroundColor": "transparent",
+                      undefined,
+                      false,
+                    ]
+                  }
+                  contentInsetEndAdjustment={
+                    {
+                      "value": 0,
+                    }
+                  }
+                  estimatedItemSize={64}
+                  initialScrollAtEnd={true}
+                  keyboardDismissMode="interactive"
+                  keyboardLiftBehavior="always"
+                  keyboardOffset={0}
+                  keyboardShouldPersistTaps="handled"
+                  maintainScrollAtEnd={
+                    {
+                      "animated": false,
+                    }
+                  }
+                  maintainVisibleContentPosition={true}
+                  onContentSizeChange={[Function]}
+                  onItemSizeChanged={[Function]}
+                  onLayout={[Function]}
+                  onMetricsChange={[Function]}
+                  onMomentumScrollBegin={[Function]}
+                  onMomentumScrollEnd={[Function]}
+                  onScrollBeginDrag={[Function]}
+                  onScrollEndDrag={[Function]}
+                  onStartReached={[Function]}
+                  onStartReachedThreshold={0.1}
+                  sharedValues={
+                    {
+                      "scrollOffset": {
+                        "value": 0,
                       },
+                    }
+                  }
+                  style={
+                    {
+                      "flex": 1,
+                    }
+                  }
+                  viewabilityConfigCallbackPairs={
+                    [
                       {
-                        "flex": 1,
+                        "onViewableItemsChanged": [Function],
+                        "viewabilityConfig": {
+                          "itemVisiblePercentThreshold": 0,
+                        },
                       },
                     ]
                   }
                 >
-                  <RCTScrollView
-                    alignItemsAtEnd={true}
-                    contentContainerStyle={
-                      {
-                        "paddingBottom": 10,
-                      }
-                    }
-                    estimatedItemSize={64}
-                    initialScrollAtEnd={true}
-                    keyboardDismissMode="interactive"
-                    keyboardShouldPersistTaps="handled"
-                    maintainScrollAtEnd={
-                      {
-                        "animated": false,
-                      }
-                    }
-                    maintainVisibleContentPosition={true}
-                    onContentSizeChange={[Function]}
-                    onItemSizeChanged={[Function]}
-                    onLayout={[Function]}
-                    onMetricsChange={[Function]}
-                    onMomentumScrollBegin={[Function]}
-                    onMomentumScrollEnd={[Function]}
-                    onScrollBeginDrag={[Function]}
-                    onScrollEndDrag={[Function]}
-                    onStartReached={[Function]}
-                    onStartReachedThreshold={0.1}
-                    sharedValues={
-                      {
-                        "scrollOffset": {
-                          "value": 0,
-                        },
-                      }
-                    }
-                    style={
-                      {
-                        "flex": 1,
-                      }
-                    }
-                    viewabilityConfigCallbackPairs={
-                      [
-                        {
-                          "onViewableItemsChanged": [Function],
-                          "viewabilityConfig": {
-                            "itemVisiblePercentThreshold": 0,
-                          },
-                        },
-                      ]
-                    }
-                  >
+                  <View>
                     <View>
                       <View>
+                        <View
+                          style={
+                            {
+                              "opacity": 1,
+                            }
+                          }
+                        >
+                          <View>
+                            <View
+                              style={
+                                [
+                                  {
+                                    "alignItems": "center",
+                                    "justifyContent": "center",
+                                  },
+                                  {
+                                    "marginBottom": 7,
+                                    "marginTop": 1,
+                                  },
+                                  undefined,
+                                ]
+                              }
+                            >
+                              <View
+                                style={
+                                  [
+                                    {
+                                      "backgroundColor": "rgba(0, 0, 0, 0.18)",
+                                      "borderRadius": 11,
+                                      "paddingHorizontal": 8,
+                                      "paddingVertical": 3,
+                                    },
+                                    undefined,
+                                  ]
+                                }
+                              >
+                                <Text
+                                  style={
+                                    [
+                                      {
+                                        "color": "#FFFFFF",
+                                        "fontSize": 14,
+                                        "fontWeight": "500",
+                                        "lineHeight": 17,
+                                      },
+                                      undefined,
+                                    ]
+                                  }
+                                >
+                                  1 January 2024
+                                </Text>
+                              </View>
+                            </View>
+                          </View>
+                        </View>
                         <View>
                           <View
+                            handlerTags={
+                              [
+                                "[handler-tag]",
+                              ]
+                            }
+                            moduleId={-1}
+                            onGestureHandlerEvent={[Function]}
+                            onGestureHandlerStateChange={[Function]}
+                            onGestureHandlerTouchEvent={[Function]}
+                            onStartShouldSetResponder={[Function]}
+                            pointerEvents="box-none"
                             style={
                               {
-                                "opacity": 1,
+                                "display": "contents",
                               }
                             }
                           >
                             <View>
                               <View
                                 style={
-                                  [
-                                    {
-                                      "alignItems": "center",
-                                      "justifyContent": "center",
-                                    },
-                                    {
-                                      "marginBottom": 7,
-                                      "marginTop": 1,
-                                    },
-                                    undefined,
-                                  ]
+                                  {
+                                    "transform": [
+                                      {
+                                        "translateX": 0,
+                                      },
+                                    ],
+                                  }
                                 }
                               >
                                 <View
+                                  collapsable={false}
                                   style={
-                                    [
-                                      {
-                                        "backgroundColor": "rgba(0, 0, 0, 0.18)",
-                                        "borderRadius": 11,
-                                        "paddingHorizontal": 8,
-                                        "paddingVertical": 3,
-                                      },
-                                      undefined,
-                                    ]
+                                    {
+                                      "alignItems": "flex-end",
+                                      "flexDirection": "row",
+                                      "justifyContent": "flex-start",
+                                      "marginBottom": 6,
+                                      "marginHorizontal": 8,
+                                    }
                                   }
                                 >
-                                  <Text
+                                  <View
                                     style={
                                       [
                                         {
-                                          "color": "#FFFFFF",
-                                          "fontSize": 14,
-                                          "fontWeight": "500",
-                                          "lineHeight": 17,
+                                          "alignItems": "flex-start",
+                                          "flex": 1,
                                         },
                                         undefined,
                                       ]
                                     }
                                   >
-                                    1 January 2024
-                                  </Text>
-                                </View>
-                              </View>
-                            </View>
-                          </View>
-                          <View>
-                            <View
-                              handlerTags={
-                                [
-                                  "[handler-tag]",
-                                ]
-                              }
-                              moduleId={-1}
-                              onGestureHandlerEvent={[Function]}
-                              onGestureHandlerStateChange={[Function]}
-                              onGestureHandlerTouchEvent={[Function]}
-                              onStartShouldSetResponder={[Function]}
-                              pointerEvents="box-none"
-                              style={
-                                {
-                                  "display": "contents",
-                                }
-                              }
-                            >
-                              <View>
-                                <View
-                                  style={
-                                    {
-                                      "transform": [
-                                        {
-                                          "translateX": 0,
-                                        },
-                                      ],
-                                    }
-                                  }
-                                >
-                                  <View
-                                    collapsable={false}
-                                    style={
-                                      {
-                                        "alignItems": "flex-end",
-                                        "flexDirection": "row",
-                                        "justifyContent": "flex-start",
-                                        "marginBottom": 6,
-                                        "marginHorizontal": 8,
-                                      }
-                                    }
-                                  >
                                     <View
-                                      style={
+                                      handlerTags={
                                         [
-                                          {
-                                            "alignItems": "flex-start",
-                                            "flex": 1,
-                                          },
-                                          undefined,
+                                          "[handler-tag]",
+                                          "[handler-tag]",
                                         ]
+                                      }
+                                      moduleId={-1}
+                                      onGestureHandlerEvent={[Function]}
+                                      onGestureHandlerStateChange={[Function]}
+                                      onGestureHandlerTouchEvent={[Function]}
+                                      onStartShouldSetResponder={[Function]}
+                                      pointerEvents="box-none"
+                                      style={
+                                        {
+                                          "display": "contents",
+                                        }
                                       }
                                     >
                                       <View
-                                        handlerTags={
-                                          [
-                                            "[handler-tag]",
-                                            "[handler-tag]",
-                                          ]
-                                        }
-                                        moduleId={-1}
-                                        onGestureHandlerEvent={[Function]}
-                                        onGestureHandlerStateChange={[Function]}
-                                        onGestureHandlerTouchEvent={[Function]}
-                                        onStartShouldSetResponder={[Function]}
-                                        pointerEvents="box-none"
                                         style={
                                           {
-                                            "display": "contents",
+                                            "alignItems": "flex-start",
+                                            "alignSelf": "stretch",
                                           }
                                         }
                                       >
-                                        <View
-                                          style={
-                                            {
-                                              "alignItems": "flex-start",
-                                              "alignSelf": "stretch",
+                                        <View>
+                                          <View
+                                            style={
+                                              [
+                                                {
+                                                  "backgroundColor": "#FFFFFF",
+                                                  "borderRadius": 17,
+                                                  "justifyContent": "flex-end",
+                                                  "minHeight": 20,
+                                                },
+                                                {
+                                                  "maxWidth": 688,
+                                                },
+                                                {
+                                                  "borderBottomLeftRadius": 0,
+                                                  "borderBottomRightRadius": 17,
+                                                  "borderTopLeftRadius": 17,
+                                                  "borderTopRightRadius": 17,
+                                                },
+                                                {
+                                                  "boxShadow": [
+                                                    {
+                                                      "blurRadius": 0.5,
+                                                      "color": "rgba(29, 55, 83, 0.16)",
+                                                      "offsetX": 0,
+                                                      "offsetY": 1,
+                                                    },
+                                                  ],
+                                                },
+                                                null,
+                                                null,
+                                                undefined,
+                                                false,
+                                                false,
+                                                false,
+                                              ]
                                             }
-                                          }
-                                        >
-                                          <View>
+                                          >
+                                            <View
+                                              pointerEvents="none"
+                                              style={
+                                                [
+                                                  {
+                                                    "bottom": 0,
+                                                    "height": 12,
+                                                    "marginBottom": -1,
+                                                    "position": "absolute",
+                                                    "width": 7,
+                                                  },
+                                                  {
+                                                    "left": -6,
+                                                  },
+                                                  {
+                                                    "borderRightWidth": 6,
+                                                    "borderTopColor": "transparent",
+                                                    "borderTopWidth": 11,
+                                                    "height": 0,
+                                                    "left": -6,
+                                                    "marginBottom": 0,
+                                                    "width": 0,
+                                                  },
+                                                  {
+                                                    "borderRightColor": "#FFFFFF",
+                                                  },
+                                                ]
+                                              }
+                                            />
                                             <View
                                               style={
                                                 [
                                                   {
-                                                    "backgroundColor": "#FFFFFF",
-                                                    "borderRadius": 17,
-                                                    "justifyContent": "flex-end",
-                                                    "minHeight": 20,
+                                                    "marginBottom": 8.5,
+                                                    "marginHorizontal": 9,
+                                                    "marginTop": 5,
                                                   },
-                                                  {
-                                                    "maxWidth": 688,
-                                                  },
-                                                  {
-                                                    "borderBottomLeftRadius": 0,
-                                                    "borderBottomRightRadius": 17,
-                                                    "borderTopLeftRadius": 17,
-                                                    "borderTopRightRadius": 17,
-                                                  },
-                                                  {
-                                                    "boxShadow": [
-                                                      {
-                                                        "blurRadius": 0.5,
-                                                        "color": "rgba(29, 55, 83, 0.16)",
-                                                        "offsetX": 0,
-                                                        "offsetY": 1,
-                                                      },
-                                                    ],
-                                                  },
-                                                  null,
-                                                  null,
                                                   undefined,
-                                                  false,
-                                                  false,
-                                                  false,
                                                 ]
                                               }
                                             >
-                                              <View
-                                                pointerEvents="none"
+                                              <Text
                                                 style={
                                                   [
                                                     {
-                                                      "bottom": 0,
-                                                      "height": 12,
-                                                      "marginBottom": -1,
-                                                      "position": "absolute",
-                                                      "width": 7,
+                                                      "fontSize": 16,
+                                                      "fontWeight": "400",
+                                                      "lineHeight": 19,
                                                     },
                                                     {
-                                                      "left": -6,
+                                                      "color": "#000000",
                                                     },
-                                                    {
-                                                      "borderRightWidth": 6,
-                                                      "borderTopColor": "transparent",
-                                                      "borderTopWidth": 11,
-                                                      "height": 0,
-                                                      "left": -6,
-                                                      "marginBottom": 0,
-                                                      "width": 0,
-                                                    },
-                                                    {
-                                                      "borderRightColor": "#FFFFFF",
-                                                    },
-                                                  ]
-                                                }
-                                              />
-                                              <View
-                                                style={
-                                                  [
-                                                    {
-                                                      "marginBottom": 8.5,
-                                                      "marginHorizontal": 9,
-                                                      "marginTop": 5,
-                                                    },
+                                                    undefined,
                                                     undefined,
                                                   ]
                                                 }
@@ -2040,80 +2105,63 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                                                     ]
                                                   }
                                                 >
-                                                  <Text
-                                                    style={
-                                                      [
-                                                        {
-                                                          "fontSize": 16,
-                                                          "fontWeight": "400",
-                                                          "lineHeight": 19,
-                                                        },
-                                                        {
-                                                          "color": "#000000",
-                                                        },
-                                                        undefined,
-                                                        undefined,
-                                                      ]
-                                                    }
-                                                  >
-                                                    Hello developer
-                                                  </Text>
-                                                  <Text
-                                                    style={
-                                                      [
-                                                        {
-                                                          "fontSize": 12,
-                                                          "fontWeight": "400",
-                                                        },
-                                                        undefined,
-                                                        {
-                                                          "color": "rgba(0, 0, 0, 0.004)",
-                                                        },
-                                                      ]
-                                                    }
-                                                  >
-                                                    ​  1:00 PM
-                                                  </Text>
+                                                  Hello developer
                                                 </Text>
-                                              </View>
-                                              <View
-                                                accessibilityElementsHidden={true}
-                                                importantForAccessibility="no-hide-descendants"
-                                                pointerEvents="none"
-                                                style={
-                                                  [
-                                                    {
-                                                      "alignItems": "center",
-                                                      "bottom": 3.5,
-                                                      "flexDirection": "row",
-                                                      "gap": 4,
-                                                      "position": "absolute",
-                                                    },
-                                                    {
-                                                      "right": 7,
-                                                    },
-                                                    undefined,
-                                                  ]
-                                                }
-                                              >
-                                                <View>
-                                                  <Text
-                                                    style={
-                                                      [
-                                                        {
-                                                          "color": "#A1AAB3",
-                                                          "fontSize": 12,
-                                                          "fontWeight": "400",
-                                                          "lineHeight": 14,
-                                                          "textAlign": "right",
-                                                        },
-                                                        undefined,
-                                                      ]
-                                                    }
-                                                  >
-                                                    1:00 PM
-                                                  </Text>
-                                                </View>
+                                                <Text
+                                                  style={
+                                                    [
+                                                      {
+                                                        "fontSize": 12,
+                                                        "fontWeight": "400",
+                                                      },
+                                                      undefined,
+                                                      {
+                                                        "color": "rgba(0, 0, 0, 0.004)",
+                                                      },
+                                                    ]
+                                                  }
+                                                >
+                                                  ​  1:00 PM
+                                                </Text>
+                                              </Text>
+                                            </View>
+                                            <View
+                                              accessibilityElementsHidden={true}
+                                              importantForAccessibility="no-hide-descendants"
+                                              pointerEvents="none"
+                                              style={
+                                                [
+                                                  {
+                                                    "alignItems": "center",
+                                                    "bottom": 3.5,
+                                                    "flexDirection": "row",
+                                                    "gap": 4,
+                                                    "position": "absolute",
+                                                  },
+                                                  {
+                                                    "right": 7,
+                                                  },
+                                                  undefined,
+                                                ]
+                                              }
+                                            >
+                                              <View>
+                                                <Text
+                                                  style={
+                                                    [
+                                                      {
+                                                        "color": "#A1AAB3",
+                                                        "fontSize": 12,
+                                                        "fontWeight": "400",
+                                                        "lineHeight": 14,
+                                                        "textAlign": "right",
+                                                      },
+                                                      undefined,
+                                                    ]
+                                                  }
+                                                >
+                                                  1:00 PM
+                                                </Text>
                                               </View>
                                             </View>
                                           </View>
@@ -2128,10 +2176,49 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                         </View>
                       </View>
                     </View>
-                  </RCTScrollView>
-                </View>
+                  </View>
+                </RCTScrollView>
+                <View
+                  collapsable={false}
+                  pointerEvents="box-none"
+                  style={
+                    [
+                      {
+                        "bottom": 0,
+                        "left": 0,
+                        "position": "absolute",
+                        "right": 0,
+                        "top": 0,
+                      },
+                      {
+                        "transform": [
+                          {
+                            "translateY": -0,
+                          },
+                        ],
+                      },
+                    ]
+                  }
+                />
               </View>
             </View>
+          </View>
+          <View
+            collapsable={false}
+            pointerEvents="box-none"
+            style={
+              [
+                undefined,
+                {
+                  "transform": [
+                    {
+                      "translateY": -0,
+                    },
+                  ],
+                },
+              ]
+            }
+          >
             <View
               collapsable={false}
             >

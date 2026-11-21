@@ -13,7 +13,7 @@ jest.mock('react-native-reanimated', () => {
   const Native = require('react-native')
   return { __esModule: true, default: { View: Native.View }, useAnimatedStyle: (style: () => object) => style(), useSharedValue: (value: unknown) => ({ value }) }
 })
-jest.mock('@kesha-antonov/react-native-chat', () => ({ InputToolbar: ({ renderActions, onPressEmoji }: { renderActions: () => React.ReactNode, onPressEmoji: () => void }) => <MockView>{renderActions()}<MockPressable onPress={onPressEmoji}><MockText>表情</MockText></MockPressable></MockView>, buildAttachmentMessages: jest.fn() }))
+jest.mock('@kesha-antonov/react-native-chat', () => ({ InputToolbar: ({ renderActions, onPressEmoji }: { renderActions: () => React.ReactNode, onPressEmoji: () => void }) => <MockView>{renderActions()}<MockPressable onPress={onPressEmoji}><MockText>表情</MockText></MockPressable></MockView>, buildAttachmentMessages: jest.fn(), useCloseOnChatTap: jest.fn(), useComposerBottomInset: jest.fn() }))
 it('opens inline attachments and delegates picks to the real send callback, then inserts emoji into the draft', async () => {
   const onPick = jest.fn<(...args: unknown[]) => Promise<null>>(async () => null)
   const onChangeText = jest.fn()

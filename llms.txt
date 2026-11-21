@@ -255,9 +255,13 @@ Same props, same `IMessage`. Swap the package and rename: `GiftedChat` → `Chat
 - **Drawing a neighbour's content.** `previousMessage` / `nextMessage` are kept current only for
   grouping (sender, day, time apart); a row does not re-render when a neighbour's text or status
   changes.
-- **Setting `keyboardVerticalOffset` by hand.** Chat measures its own position on screen; a
-  manual value replaces the measured one and usually leaves the toolbar floating. Pass one only
-  to add deliberate extra space.
+- **Setting `keyboardVerticalOffset` by hand.** Chat measures where it starts on screen; a
+  manual value replaces the measurement. Only `enabled` and `keyboardVerticalOffset` of
+  `keyboardAvoidingViewProps` apply: there is no `KeyboardAvoidingView` around the chat any more.
+- **A custom composer with its own home-indicator padding.** The keyboard covers that space, so
+  tell the chat about it with `useComposerBottomInset(inset)`, or the composer floats that far
+  above the keyboard. A panel of your own in the keyboard's place closes on a tap on the chat
+  with `useCloseOnChatTap(close)`.
 - **Nesting a second `GestureHandlerRootView`.** If the app already mounts one (directly or via
   a bottom-sheet library), set `enableGestureHandlerRootView={false}` - it cannot be
   auto-detected. An existing `KeyboardProvider` *is* detected and reused automatically.

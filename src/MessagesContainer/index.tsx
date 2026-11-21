@@ -1,8 +1,11 @@
 import React, { useContext, useMemo } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { KeyboardAwareLegendList } from '@legendapp/list/keyboard'
 import { AnimatedLegendList } from '@legendapp/list/reanimated'
 import { useSharedValue } from 'react-native-reanimated'
 import { BubbleGradientContext, BubbleGradientStore } from '../components/BubbleBackground'
+import { useChatKeyboard } from '../components/chatKeyboard'
+import { ChatKeyboardLift } from '../components/ChatKeyboardLift'
 import { useIsKeyboardVisible } from '../hooks/useIsKeyboardVisible'
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
 import { IMessage } from '../Models'
@@ -71,6 +74,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     isListLaidOut,
     isLayoutAnimated,
     listHeight,
+    listLayoutHeight,
     contentHeight,
     scrollOffset,
     sharedValues,
@@ -110,6 +114,12 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
 
   const { ListHeaderComponent, ListFooterComponent, renderChatEmpty, onStartReached } = useListChrome(props)
 
+  // In a chat, the list keeps its size as the keyboard comes and goes and is padded by it from
+  // inside (see `ChatKeyboard`).
+  const keyboard = useChatKeyboard()
+
+  const ListEngine = keyboard ? KeyboardAwareLegendList : AnimatedLegendList
+
   const pageDownReturn = useContext(PageDownReturnContext)
   const {
     scrollToBottomOpacity,
@@ -123,6 +133,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     scrollOffset,
     contentHeight,
     listHeight,
+    keyboardLift: keyboard?.lift,
     scrollToBottomOffset,
     pageDownReturn,
   })
@@ -175,16 +186,32 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
   const handleMetricsChange = useChained(onMetricsChange, listProps?.onMetricsChange)
   // The app's padding goes on top of the list's own, rather than in its place.
   const listContentStyle = listProps?.contentContainerStyle
+  // With the keyboard handled, a conversation shorter than the list is held at its bottom by
+  // laying the content out at least as tall as the list, not by the space the list puts above
+  // the rows: that space is the list's height less the keyboard's padding, which it takes up as
+  // the keyboard starts opening and gives back only once the keyboard has closed, so a short chat
+  // lagged the closing keyboard and dropped by it at the end. The list's own height never changes
+  // with the keyboard, so the keyboard only scrolls the list.
+  const contentMinHeight = keyboard && alignItemsAtEnd && listLayoutHeight > 0 ? listLayoutHeight : undefined
   const contentContainerStyle = useMemo(
-    () => (listContentStyle ? [styles.messagesContainer, listContentStyle] : styles.messagesContainer),
-    [listContentStyle]
+    () => [styles.messagesContainer, listContentStyle, contentMinHeight !== undefined && { minHeight: contentMinHeight }],
+    [listContentStyle, contentMinHeight]
   )
 
   // Memoized, so a render of the container that leaves the list's inputs alone - a status
   // change or a reaction, which keep the data's identity - does not walk the list's rows.
+  const keyboardOffset = keyboard?.offset
+  const keyboardEndAdjustment = keyboard?.endAdjustment
   const listEngine = useMemo(() => (
-    <AnimatedLegendList
+    <ListEngine
       ref={forwardRef}
+      // Telegram's way: the newest messages come up with the keyboard wherever the list is
+      // scrolled, as they did when the list shrank.
+      {...(keyboardOffset !== undefined && {
+        keyboardOffset,
+        keyboardLiftBehavior: 'always' as const,
+        contentInsetEndAdjustment: keyboardEndAdjustment,
+      })}
       keyExtractor={keyExtractor}
       data={orderedData}
       renderItem={renderItem}
@@ -220,7 +247,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       viewabilityConfigCallbackPairs={viewabilityPairs}
       onLayout={onLayoutList}
     />
-  ), [forwardRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, isLayoutAnimated, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, onLayoutList])
+  ), [ListEngine, keyboardOffset, keyboardEndAdjustment, forwardRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, isLayoutAnimated, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, onLayoutList])
 
   const list = (
     <View
@@ -232,16 +259,19 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       onTouchEnd={onListTouchEnd}
     >
       {listEngine}
-      <ScrollToBottomButton
-        isEnabled={isScrollToBottomEnabled}
-        isVisible={isScrollToBottomVisible}
-        opacity={scrollToBottomOpacity}
-        unreadCount={unreadCount}
-        onPress={handleScrollToBottomPress}
-        style={scrollToBottomStyle}
-        contentStyle={scrollToBottomContentStyle}
-        scrollToBottomComponent={scrollToBottomComponentProp}
-      />
+      {/* Over the list's bottom, which the keyboard now covers: it rides up with the composer. */}
+      <ChatKeyboardLift style={StyleSheet.absoluteFill}>
+        <ScrollToBottomButton
+          isEnabled={isScrollToBottomEnabled}
+          isVisible={isScrollToBottomVisible}
+          opacity={scrollToBottomOpacity}
+          unreadCount={unreadCount}
+          onPress={handleScrollToBottomPress}
+          style={scrollToBottomStyle}
+          contentStyle={scrollToBottomContentStyle}
+          scrollToBottomComponent={scrollToBottomComponentProp}
+        />
+      </ChatKeyboardLift>
       {isDayAnimationEnabled && (
         <DayAnimated
           scrolledY={scrolledY}

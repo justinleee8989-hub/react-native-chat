@@ -2,10 +2,16 @@
 
 ## [Unreleased]
 
+### 💥 Breaking
+- The chat no longer wraps itself in a `KeyboardAvoidingView`: the message list keeps its size and scrolls with the keyboard, and the composer rides up on it. `keyboardAvoidingViewProps` takes only `enabled` and `keyboardVerticalOffset` (where the chat starts in the window)
+- A custom composer that keeps its own space for the home indicator says how much with `useComposerBottomInset(inset)`, or it floats that far above the keyboard
+
 ### ✨ Features
+- `useComposerBottomInset(inset)` and `useCloseOnChatTap(close)` for custom composers and for panels shown in the keyboard's place
 - `IMessage.listKey` sets a message's row key in the list, so a message that replaces another on screen keeps its row, its height and the scroll position
 
 ### 🐛 Fixes
+- The messages no longer jump down and back up as the keyboard opens, and a conversation shorter than the screen no longer drops at the end of the keyboard closing
 - On web, a wallpaper `pattern` given as a required image tiles over the whole chat instead of drawing once in the corner
 
 ### ⚡ Performance

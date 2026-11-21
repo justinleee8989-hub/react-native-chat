@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo } from 'react'
+import React, { useMemo } from 'react'
 import { View } from 'react-native'
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated'
 
-import { useComposerPanels } from '../components/composerPanels'
+import { useCloseOnChatTap } from '../components/composerPanels'
 import { GlassSurface } from '../components/GlassSurface'
 import { RecordingBar } from '../components/RecordingBar'
 import { VideoRecordButton } from '../components/VideoRecordButton'
@@ -51,12 +51,8 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   })
 
   // The message list closes the panel on a tap.
-  const composerPanels = useComposerPanels()
   const closeEmoji = emoji.close
-  useEffect(() => {
-    composerPanels?.setCloser(closeEmoji)
-    return () => composerPanels?.setCloser(null)
-  }, [composerPanels, closeEmoji])
+  useCloseOnChatTap(closeEmoji)
 
   const { rememberSelection, insertEmoji, deleteBackwardInComposer } =
     useComposerEditing(props.text ?? '', props.textInputProps?.onChangeText)
