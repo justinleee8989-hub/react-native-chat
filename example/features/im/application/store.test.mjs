@@ -7,6 +7,7 @@ import * as model from '../domain/model.ts'
 import { groupReadCount } from '../messages/presentation.ts'
 import { withI18n, zhT } from '../i18n/test-modules.mjs'
 import { errorMessage } from '../shared/error-message.ts'
+import { ProductError } from '../shared/product-error.ts'
 
 const conversation = { conversationType: 1, conversationID: 'chat-bob', userID: 'bob', showName: 'Bob', unreadCount: 0 }
 const message = { clientMsgID: 'offline-1', sendID: 'bob', recvID: 'me', sendTime: 123, status: 2, contentType: 101, textElem: { content: 'While offline' } }
@@ -70,7 +71,13 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
         if (name.endsWith('/openim/conversation-client')) return { conversationService: options.conversationService || {} }
         if (name === '../config') return { defaultConfig: { chat: 'http://test' }, platformID: 5 }
         if (name === '../domain/model') return model
-        if (name.endsWith('/storage/attachment-outbox')) return { attachmentOutbox: { load: async () => [], save: async () => {}, remove: async () => {}, retain: async (_scope, _id, media) => media } }
+        if (name.endsWith('/storage/attachment-outbox')) return { attachmentOutbox: { load: async () => {
+          if (options.outboxFailures > 0) {
+            options.outboxFailures--
+            throw new Error('unreadable')
+          }
+          return []
+        }, save: async () => {}, remove: async () => {}, retain: async (_scope, _id, media) => media } }
         if (name.endsWith('/openim/composer-storage')) return { setDraftStorageScope: () => {} }
         if (name.endsWith('/storage/storage')) return { storage }
         if (name.startsWith('.')) return load(new URL(name.endsWith('.ts') ? name : name + '.ts', url))
@@ -173,17 +180,72 @@ test('foreground recovery does not load history into a replacement session', asy
   assert.equal(h.historyCalls(), replacementHistoryCalls)
 })
 
-test('initial login retains a non-blocking message projection warning', async () => {
+test('edits that cannot be fetched at login are not said, and the preview is the SDK\'s', async () => {
   const latest = { clientMsgID: 'latest', status: 2, contentType: 101, textElem: { content: 'original' } }
   const { store } = harness(undefined, {
     conversations: [{ ...conversation, latestMsg: JSON.stringify(latest) }],
     projectionFailure: true,
   })
   await store.login('me', 'password', { chat: 'http://test' })
+  await store.refresh()
   const state = store.useOpenIM()
   assert.equal(state.session.userID, 'me')
-  assert.match(errorMessage(state.error, zhT), /编辑信息暂时无法同步/)
+  assert.equal(state.syncError, '')
+  assert.equal(state.error, '')
   assert.equal(JSON.parse(state.conversations[0].latestMsg).textElem.content, 'original')
+})
+
+test('attachments that cannot be read back are said until restoring them works, through refreshes and reconnects', async () => {
+  const { store, events } = harness(undefined, { outboxFailures: 2 })
+  await store.login('me', 'password', { chat: 'http://test' })
+  assert.equal(store.useOpenIM().attachmentsUnrestored, true)
+  // Not the network's: a refresh or a reconnect does not clear it.
+  await store.refresh()
+  events.get('onConnectFailed')()
+  events.get('onConnectSuccess')()
+  assert.equal(store.useOpenIM().attachmentsUnrestored, true)
+  await store.retryAttachmentRestore()
+  assert.equal(store.useOpenIM().attachmentsUnrestored, true)
+  await store.retryAttachmentRestore()
+  assert.equal(store.useOpenIM().attachmentsUnrestored, false)
+})
+
+test('what failed in a chat is cleared on leaving it', async () => {
+  const { store } = harness()
+  await store.login('me', 'password', { chat: 'http://test' })
+  store.reportError(new ProductError('recording.tooShort'))
+  store.reportSyncError(new ProductError('sync.chatsFailed'))
+  store.dismissError()
+  assert.equal(store.useOpenIM().error, '')
+  // The chat list's own failure is not the chat's.
+  assert.match(errorMessage(store.useOpenIM().syncError, zhT), /会话同步暂时失败/)
+})
+
+test('background failures are said on the chat list, not while offline, and go once connected again', async () => {
+  const { store, events } = harness()
+  await store.login('me', 'password', { chat: 'http://test' })
+  store.reportSyncError(new Error('refresh failed'))
+  assert.equal(store.useOpenIM().syncError.message, 'refresh failed')
+  // What the user does is still said where they did it (the chat), kept apart.
+  assert.equal(store.useOpenIM().error, '')
+  // Found lost: what failed just before is the same loss, and nothing more is said while offline.
+  events.get('onConnectFailed')()
+  assert.equal(store.useOpenIM().syncError, '')
+  store.reportSyncError(new Error('failed while offline'))
+  assert.equal(store.useOpenIM().syncError, '')
+  // Offline, a failure of the user's own is said as the connection, unless the app words it itself:
+  // a recording too short is not the network's.
+  store.reportError(new ProductError('recording.tooShort'))
+  assert.match(errorMessage(store.useOpenIM().error, zhT), /录音时间太短/)
+  store.reportError(new ProductError('access.youMuted'))
+  assert.match(errorMessage(store.useOpenIM().error, zhT), /禁言/)
+  store.reportError(new Error('send failed'))
+  assert.match(errorMessage(store.useOpenIM().error, zhT), /网络异常/)
+  events.get('onConnectSuccess')()
+  const state = store.useOpenIM()
+  assert.equal(state.status, 'connected')
+  assert.equal(state.syncError, '')
+  assert.equal(state.error, '')
 })
 
 test('a rejected refresh from a previous login cannot change the current account status', async () => {

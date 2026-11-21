@@ -2,7 +2,7 @@ import { mergeMessages } from '../domain/model'
 import type { Conversation, IMClient, IMMessage } from '../domain/types'
 import type { MessageKey } from '../i18n/translate.ts'
 import { diagnostic } from '../shared/diagnostics'
-import { ProductError } from '../shared/product-error.ts'
+import { isProductError, ProductError } from '../shared/product-error.ts'
 import { offlineStatus } from './connection-status'
 import { groupReadNotice } from './group-read-notice'
 import type { Messaging } from './messaging'
@@ -45,10 +45,19 @@ export function subscribeEvents (
       runtime.update({ status: 'connecting' })
   })
   on('onConnectSuccess', () => {
-    runtime.update({ status: 'connected' })
+    // What failed while the connection was down is no longer so: the refresh the sync brings says
+    // anything that still fails. A failure said only as 网络异常 goes too.
+    const { error } = runtime.state
+    runtime.update({
+      status: 'connected',
+      syncError: '',
+      ...(isProductError(error) && error.key === 'status.offline' ? { error: '' } : {}),
+    })
     connected()
   })
-  on('onConnectFailed', () => runtime.update({ status: offlineStatus }))
+  // A background failure from just before the connection was found lost is the same loss: the
+  // header says 未连接, and the sync after reconnecting says anything that still fails.
+  on('onConnectFailed', () => runtime.update({ status: offlineStatus, syncError: '' }))
   on('onSyncServerStart', () => runtime.update({ status: 'syncing' }))
   on('onSyncServerFinish', () => {
     runtime.update({ status: 'connected' })
@@ -61,10 +70,10 @@ export function subscribeEvents (
       })
       .catch(error => {
         if (epoch === runtime.generation)
-          runtime.reportError(error)
+          runtime.reportSyncError(error)
       })
   })
-  on('onSyncServerFailed', () => runtime.update({ error: new ProductError('sync.failedRefresh') }))
+  on('onSyncServerFailed', () => runtime.reportSyncError(new ProductError('sync.failedRefresh')))
   // Said apart: a user signed out because the same account signed in elsewhere could not tell it
   // from an expired login or a network problem.
   on('onKickedOffline', () => {
@@ -85,11 +94,11 @@ export function subscribeEvents (
     if (runtime.activeID)
       void client.read(runtime.activeID).catch(error => {
         if (epoch === runtime.generation)
-          runtime.reportError(error)
+          runtime.reportSyncError(error)
       })
     void messaging.refresh().catch(error => {
       if (epoch === runtime.generation)
-        runtime.reportError(error)
+        runtime.reportSyncError(error)
     })
   }
   on('onNewRecvMessageRevoked', data => {
@@ -102,7 +111,7 @@ export function subscribeEvents (
     }
     void messaging.refresh().catch(error => {
       if (epoch === runtime.generation)
-        runtime.reportError(error)
+        runtime.reportSyncError(error)
     })
   })
   on('onRecvC2CReadReceipt', data => {

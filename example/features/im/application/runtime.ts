@@ -1,7 +1,7 @@
 import { mergeMessages, routeMessages } from '../domain/model'
 import type { Conversation, GroupMessageReadGuard, GroupMessageReadInfo, IMMessage, ServerConfig, Session } from '../domain/types'
 import type { HomeSnapshot } from '../infrastructure/storage/home-snapshot'
-import { ProductError } from '../shared/product-error.ts'
+import { isProductError, ProductError } from '../shared/product-error.ts'
 import { type ConnectionStatus, offlineStatus } from './connection-status'
 import { trimMessageCache } from './message-cache'
 
@@ -14,6 +14,18 @@ interface State {
   busy: boolean
   /** A failure or warning to show, as the failure itself (put into words by the screen); empty when none. */
   error: unknown
+  /**
+   * A failure of the app's own background work on the chat list (a refresh, a sync, edits it could
+   * not fetch): said on the chat list only, not inside a chat, and not while offline, when the header
+   * already says 未连接. Empty when none.
+   */
+  syncError: unknown
+  /**
+   * Attachments waiting to send could not be read back from this device (`restoreAttachmentBatches`).
+   * Kept apart from `syncError`: it is not the network's, so no refresh or reconnect clears it; only
+   * restoring them does (the chat list offers to retry).
+   */
+  attachmentsUnrestored?: boolean
   /** The account last signed in on this device, kept through sign-out to fill the login page. */
   lastAccount?: { account: string }
   /**
@@ -39,6 +51,7 @@ export function createRuntime (config: ServerConfig) {
     status: 'signedOut',
     busy: false,
     error: '',
+    syncError: '',
     conversationsLoaded: false,
     conversations: [],
     messages: {},
@@ -58,8 +71,15 @@ export function createRuntime (config: ServerConfig) {
     listeners.forEach(listener => listener())
   }
   function reportError (error: unknown) {
-    // Offline, every request fails, mostly with a generic SDK error: say why instead.
-    update({ error: state.status === offlineStatus ? new ProductError('status.offline') : error || new ProductError('error.generic') })
+    // Offline, every request fails, mostly with a generic SDK error: say why instead. A failure the app
+    // words itself (录音太短, no microphone) is not the connection's, and is said as it is; one that
+    // offline only stands for the connection is worded so where it is made (`accessRefusal`).
+    update({ error: state.status === offlineStatus && !isProductError(error) ? new ProductError('status.offline') : error || new ProductError('error.generic') })
+  }
+  /** A failure of background work on the chat list (`syncError`); offline it is not said at all. */
+  function reportSyncError (error: unknown) {
+    if (state.status !== offlineStatus)
+      update({ syncError: error || new ProductError('error.generic') })
   }
   function mergeConversations (incoming: Conversation[]) {
     const map = new Map(state.conversations.map(item => [item.conversationID, item]))
@@ -152,6 +172,7 @@ export function createRuntime (config: ServerConfig) {
     pendingMessages: [] as IMMessage[],
     update,
     reportError,
+    reportSyncError,
     mergeConversations,
     addMessages,
     touchMessageCache,

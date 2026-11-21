@@ -59,7 +59,7 @@ export const zh = {
   'sync.signedInButFailed': '已登录，但会话同步暂时失败。可下拉会话列表重试。',
   'sync.chatsFailed': '会话同步暂时失败，可下拉会话列表重试。',
   'sync.attachmentRestoreFailed': '待发送附件恢复失败，原附件仍保留；可重试恢复或重新登录。',
-  'sync.editsUnavailable': '部分会话的编辑信息暂时无法同步，请稍后刷新',
+  'sync.retryAttachmentRestore': '重试恢复',
   'history.pageChanged': '页面或会话已变化，请重新打开消息',
   'history.signInChanged': '页面或登录已改变，请重新打开消息',
   'history.messageGone': '该消息已删除或不在当前账号可访问的历史中',

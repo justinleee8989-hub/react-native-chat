@@ -2,7 +2,8 @@ import { expect, it, jest } from '@jest/globals'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { translatorFor } from '../i18n/translate'
 import { errorMessage } from '../shared/error-message'
-import { useConversationAccess } from './useConversationAccess'
+import { ProductError } from '../shared/product-error'
+import { accessRefusal, useConversationAccess } from './useConversationAccess'
 
 const zhT = translatorFor('zh')
 const mockGroup = jest.fn<(...args: unknown[]) => Promise<unknown>>()
@@ -86,4 +87,15 @@ it('blocks sending for a group unavailable state', async () => {
   mockMember.mockResolvedValue({ roleLevel: 60 })
   const view = await renderHook(() => useConversationAccess(conversation, 'self'))
   await waitFor(() => expect(zhT(view.result.current.notice || 'error.generic')).toBe('群聊当前不可用，无法发送消息'))
+})
+
+it('says an access that offline could not be confirmed as the connection, and a refusal as it is', () => {
+  const zh = translatorFor('zh')
+  const said = (...args: Parameters<typeof accessRefusal>) => errorMessage(accessRefusal(...args), zh)
+  expect(said('access.unconfirmed', new ProductError('error.generic'), true)).toBe(zh('status.offline'))
+  expect(said('access.syncing', '', true)).toBe(zh('status.offline'))
+  expect(said('', new ProductError('error.generic'), true)).toBe(zh('status.offline'))
+  expect(said('access.youMuted', '', true)).toBe(zh('access.youMuted'))
+  // Online, a retry can work: said as it is.
+  expect(said('access.unconfirmed', '', false)).toBe(zh('access.unconfirmed'))
 })

@@ -2,6 +2,7 @@ import React from 'react'
 import { Pressable as MockPressable, Text as MockText, TextInput as MockTextInput, View as MockView } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
 import { fireEvent, render } from '@testing-library/react-native'
+import { ProductError } from '../shared/product-error'
 import ChatListScreen from './ChatListScreen'
 
 const mockPin = jest.fn<(...args: unknown[]) => Promise<void>>(async () => {})
@@ -15,9 +16,10 @@ let mockListProps: any
 let mockBusy = false
 let mockLoaded = true
 let mockError = ''
+let mockSyncError: unknown = ''
 jest.mock('../navigation/StartupReadiness', () => ({ useStartupReadiness: () => ({ markReady: mockReady }) }))
 let mockStatus = '已连接'
-jest.mock('../application/store', () => ({ prefetchConversationHistory: (id: string) => mockHistory(id), useOpenIM: () => ({ session: { userID: 'me', imToken: 'token' }, conversations: mockConversations, messages: { one: [{ clientMsgID: 'old', contentType: 101, textElem: { content: 'older unique text' } }] }, busy: mockBusy, conversationsLoaded: mockLoaded, error: mockError, status: mockStatus }), setPinned: (...args: unknown[]) => mockPin(...args as []), setArchived: (...args: unknown[]) => mockArchive(...args as []), removeConversations: (...args: unknown[]) => mockRemove(...args as []), setMuted: jest.fn(), refresh: jest.fn(), reportError: jest.fn() }))
+jest.mock('../application/store', () => ({ prefetchConversationHistory: (id: string) => mockHistory(id), useOpenIM: () => ({ session: { userID: 'me', imToken: 'token' }, conversations: mockConversations, messages: { one: [{ clientMsgID: 'old', contentType: 101, textElem: { content: 'older unique text' } }] }, busy: mockBusy, conversationsLoaded: mockLoaded, error: mockError, syncError: mockSyncError, status: mockStatus }), setPinned: (...args: unknown[]) => mockPin(...args as []), setArchived: (...args: unknown[]) => mockArchive(...args as []), removeConversations: (...args: unknown[]) => mockRemove(...args as []), setMuted: jest.fn(), refresh: jest.fn(), reportError: jest.fn(), reportSyncError: jest.fn() }))
 jest.mock('expo-router', () => ({ usePathname: () => '/chats/one', useFocusEffect: () => {}, useRouter: () => ({ push: mockPush, prefetch: (href: string) => {
   const { notifyChatEntryReady } = require('../navigation/chat-entry'); notifyChatEntryReady('me:token', decodeURIComponent(href.split('/').at(-1) || ''))
 } }) }))
@@ -48,6 +50,15 @@ it('says a lost connection in the title, in place of 消息', async () => {
     expect(view.queryByText('消息')).toBeNull()
   } finally {
     mockStatus = '已连接'
+  }
+})
+it('says a failure of its background work', async () => {
+  mockSyncError = new ProductError('sync.chatsFailed')
+  try {
+    const view = await render(<ChatListScreen autoRefresh={false} />)
+    expect(view.getByText(new ProductError('sync.chatsFailed').message)).toBeTruthy()
+  } finally {
+    mockSyncError = ''
   }
 })
 it('hides the connection status when connected', async () => {

@@ -1,9 +1,11 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { Chat, ReplyMessage } from '@kesha-antonov/react-native-chat'
 import { useRouter } from 'expo-router'
+import { offlineStatus } from '../../application/connection-status'
 import {
   cancelAttachmentBatch,
+  dismissError,
   reportError,
   retryMessage,
   revokeMessage,
@@ -35,7 +37,7 @@ import { ProductChatHeader } from '../ProductChatHeader'
 import { ProductTyping } from '../ProductMotion'
 import { useAttachmentBatches } from '../useAttachmentBatches'
 import { useChatRows } from '../useChatRows'
-import { useConversationAccess } from '../useConversationAccess'
+import { accessRefusal, useConversationAccess } from '../useConversationAccess'
 import { useMessageExtras } from '../useMessageExtras'
 import { useMessageListLayout } from '../useMessageListLayout'
 import { useMessageLocation } from '../useMessageLocation'
@@ -65,6 +67,8 @@ const EMPTY_MESSAGES: IMMessage[] = []
 function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const tr = useT()
   const state = useOpenIM()
+  // What failed in this chat is said here only: leaving it (or switching to another on PC) clears it.
+  useEffect(() => dismissError, [id])
   const entryAccount = `${state.session?.userID}:${state.session?.imToken}`
   const { chatRef, locating, requestLocation } = useMessageLocation(id, messageID)
   const messageListLayout = useMessageListLayout()
@@ -145,7 +149,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
     void task.run(async () => {
       try {
         if (access.notice || access.error)
-          throw access.error || new ProductError(access.notice || 'error.generic')
+          throw accessRefusal(access.notice, access.error, state.status === offlineStatus)
         if (!conversation)
           throw new ProductError('chat.unavailable')
         await startConversationCall(conversation, id)

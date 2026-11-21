@@ -130,10 +130,15 @@ export const calls = createServerCallController({ request: async request => {
   runtime.addMessages(conversation.conversationID, [delivered])
   void messaging.refresh().catch(error => {
     if (epoch === runtime.generation)
-      runtime.reportError(error)
+      runtime.reportSyncError(error)
   })
 } })
-export const { reportError } = runtime
+export const { reportError, reportSyncError } = runtime
+/** Leaving a chat: what failed there (`error`) belongs to it, and is not carried onto the chat list. */
+export function dismissError () {
+  if (runtime.state.error)
+    runtime.update({ error: '' })
+}
 export const {
   openConversation,
   loadHistory,
@@ -167,7 +172,7 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
   stopHomeSnapshot()
   setDraftStorageScope(JSON.stringify([config.api, config.ws]))
   disposeEvents()
-  runtime.update(quiet ? { config } : { busy: true, error: '', status: 'connecting', config })
+  runtime.update(quiet ? { config } : { busy: true, error: '', syncError: '', status: 'connecting', config })
   disposeEvents = subscribeEvents(client, runtime, { ...messaging, refresh }, logout, epoch, message => calls.receive(message), () => calls.recheck())
   let sdkLoggedIn = false
   try {
@@ -182,18 +187,10 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
     const homePersistence = watchHomeSnapshot(runtime, homeSnapshots, session.userID, config)
     stopHomeSnapshot = homePersistence.stop
     flushHomeSnapshot = homePersistence.flush
-    let recoveryWarning: ProductError | undefined
-    try {
-      await messaging.restoreAttachmentBatches()
-    } catch {
-      recoveryWarning = new ProductError('sync.attachmentRestoreFailed')
-    }
+    await restoreAttachments()
     if (epoch !== runtime.generation)
       return
-    const syncResult = await refresh()
-    const warning = [recoveryWarning, syncResult?.projectionWarning].filter(Boolean)
-    if (epoch === runtime.generation && warning.length)
-      runtime.update({ error: warning.length === 1 ? warning[0] : warning })
+    await refresh()
   } catch (error) {
     if (epoch !== runtime.generation)
       return
@@ -203,7 +200,8 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
       return
     }
     if (sdkLoggedIn) {
-      runtime.update({ busy: false, status: 'syncFailed', error: new ProductError('sync.signedInButFailed') })
+      runtime.update({ busy: false, status: 'syncFailed' })
+      runtime.reportSyncError(new ProductError('sync.signedInButFailed'))
       return
     }
     const recoveryEpoch = ++runtime.generation
@@ -216,7 +214,7 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
     if (recoveryEpoch === runtime.generation) {
       // Not a credentials problem: open the app on what it has instead of the login page.
       offline = { session, config }
-      runtime.update({ session, offline: true, initialized: true, busy: false, status: offlineStatus, error: '' })
+      runtime.update({ session, offline: true, initialized: true, busy: false, status: offlineStatus, error: '', syncError: '' })
       scheduleReconnect()
     }
     return
@@ -235,20 +233,20 @@ export async function refresh () {
   if (initial && session)
     runtime.update({ busy: true, error: '' })
   try {
-    const result = await messaging.refresh()
+    await messaging.refresh()
     if (epoch !== runtime.generation || session !== runtime.state.session)
       return
-    const projectionWarning = result?.projectionWarning
     // The SDK answers from its local database while the server is unreachable: a refresh that worked
     // says nothing about the connection, so it must not replace the failure with 已连接.
     if (session)
-      runtime.update({ status: runtime.state.status === offlineStatus ? offlineStatus : 'connected', error: projectionWarning || '' })
-    return projectionWarning ? { projectionWarning } : undefined
+      runtime.update({ status: runtime.state.status === offlineStatus ? offlineStatus : 'connected', error: '', syncError: '' })
   } catch (error) {
     if (epoch !== runtime.generation || session !== runtime.state.session)
       return
-    if (session)
-      runtime.update({ status: 'syncFailed', error: new ProductError('sync.chatsFailed') })
+    if (session) {
+      runtime.update({ status: 'syncFailed' })
+      runtime.reportSyncError(new ProductError('sync.chatsFailed'))
+    }
     throw error
   } finally {
     if (initial && epoch === runtime.generation && session === runtime.state.session)
@@ -270,7 +268,7 @@ export async function login (account: string, password: string) {
   const config = defaultConfig
   stopReconnecting()
   const epoch = ++runtime.generation
-  runtime.update({ busy: true, error: '', startupSnapshot: undefined, conversations: [], conversationsLoaded: false })
+  runtime.update({ busy: true, error: '', syncError: '', startupSnapshot: undefined, conversations: [], conversationsLoaded: false })
   try {
     const session = await authenticate(account, password, config.chat, platformID)
     if (epoch === runtime.generation) {
@@ -345,6 +343,21 @@ async function restore (retry = false) {
     runtime.update({ initialized: true })
   }
 }
+/** Reads back the attachments waiting to send; a failure is kept (`attachmentsUnrestored`) until one works. */
+async function restoreAttachments () {
+  const epoch = runtime.generation
+  try {
+    await messaging.restoreAttachmentBatches()
+    if (epoch === runtime.generation)
+      runtime.update({ attachmentsUnrestored: false })
+  } catch {
+    if (epoch === runtime.generation)
+      runtime.update({ attachmentsUnrestored: true })
+  }
+}
+export function retryAttachmentRestore () {
+  return restoreAttachments()
+}
 export async function retryRestore () {
   if (runtime.state.busy)
     return
@@ -356,7 +369,7 @@ export async function retryRestore () {
     const epoch = runtime.generation
     runtime.update({ busy: true, error: '' })
     try {
-      await messaging.restoreAttachmentBatches()
+      await restoreAttachments()
       await refresh()
     } catch (error) {
       if (epoch === runtime.generation)
@@ -391,6 +404,8 @@ export async function logout (reason?: MessageKey) {
     busy: true,
     status: 'signedOut',
     error,
+    syncError: '',
+    attachmentsUnrestored: false,
     conversationsLoaded: false,
     conversations: [],
     messages: {},

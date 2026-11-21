@@ -1,9 +1,10 @@
 import { useCallback } from 'react'
 import type { IMessage, ReplyMessage } from '@kesha-antonov/react-native-chat'
+import { offlineStatus, useConnectionStatus } from '../../application/connection-status'
 import { reportError, sendMedia, sendPreparedChecked, sendQuote, sendTextChecked } from '../../application/store'
 import type { MessageKey } from '../../i18n'
-import { ProductError } from '../../shared/product-error.ts'
 import type { useComposerEnhancements } from '../ComposerEnhancements'
+import { accessRefusal } from '../useConversationAccess'
 
 /** Sends what the composer produced: a voice note, a quoted reply, or text with its @mentions. */
 export function useChatSend ({ id, composer, accessNotice, accessError, setReply }: {
@@ -13,10 +14,11 @@ export function useChatSend ({ id, composer, accessNotice, accessError, setReply
   accessError: unknown
   setReply: (reply: ReplyMessage | null) => void
 }) {
+  const offline = useConnectionStatus() === offlineStatus
   return useCallback(
     (messages: IMessage[]) => {
       if (accessNotice || accessError) {
-        reportError(accessError || new ProductError(accessNotice || 'error.generic'))
+        reportError(accessRefusal(accessNotice, accessError, offline))
         return
       }
       messages.forEach(message => {
@@ -53,6 +55,6 @@ export function useChatSend ({ id, composer, accessNotice, accessError, setReply
             .catch(reportError)
       })
     },
-    [id, composer, accessNotice, accessError, setReply]
+    [id, composer, accessNotice, accessError, offline, setReply]
   )
 }

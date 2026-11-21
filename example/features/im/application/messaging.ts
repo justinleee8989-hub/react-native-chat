@@ -35,7 +35,6 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const epoch = runtime.generation
     let offset = 0
     let page: Conversation[]
-    let projectionUnavailable = false
     do {
       page = await client.conversations(offset)
       if (epoch !== runtime.generation)
@@ -56,7 +55,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
             if (projected.projection)
               return { ...conversation, latestMsg: JSON.stringify(projected) }
           } catch {
-            projectionUnavailable = true
+            // Not said: the user can do nothing about it, and the next refresh (a sync, a new message)
+            // fetches the edits. Meanwhile the preview keeps the edit it had, or shows the SDK's.
             const previous = runtime.state.conversations.find(item => item.conversationID === conversation.conversationID)
             try {
               const previousLatest = previous?.latestMsg ? JSON.parse(previous.latestMsg) as IMMessage : undefined
@@ -73,10 +73,6 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     } while (page.length === 100)
     if (epoch === runtime.generation)
       runtime.update({ conversationsLoaded: true })
-    const projectionWarning = projectionUnavailable ? new ProductError('sync.editsUnavailable') : undefined
-    if (projectionWarning && epoch === runtime.generation)
-      runtime.reportError(projectionWarning)
-    return { projectionWarning }
   }
   async function openConversation (userID: string, sessionType = 1) {
     const epoch = runtime.generation

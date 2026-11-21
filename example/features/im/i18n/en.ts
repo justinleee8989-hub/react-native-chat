@@ -56,7 +56,7 @@ export const en: Record<MessageKey, Entry> = {
   'sync.signedInButFailed': 'You\'re signed in, but your chats couldn\'t sync. Pull down the chat list to retry.',
   'sync.chatsFailed': 'Your chats couldn\'t sync. Pull down the chat list to retry.',
   'sync.attachmentRestoreFailed': 'Couldn\'t restore attachments waiting to send. They\'re still saved; retry or sign in again.',
-  'sync.editsUnavailable': 'Some message edits couldn\'t sync. Refresh later.',
+  'sync.retryAttachmentRestore': 'Retry restoring',
   'history.pageChanged': 'The page or chat changed. Open the messages again.',
   'history.signInChanged': 'The page or your sign-in changed. Open the messages again.',
   'history.messageGone': 'This message was deleted or isn\'t in the history you can see.',

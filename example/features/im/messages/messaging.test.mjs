@@ -13,7 +13,7 @@ runInNewContext(ts.transpileModule(readFileSync(new URL('./attachment-batch.ts',
 runInNewContext(ts.transpileModule(readFileSync(new URL('../application/messaging.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, Set, Map, Error, require: withI18n(path => path.includes('attachment-batch') ? batchExports : path.includes('composer') ? composerExports : projectionExports) })
 function setup () {
   const original = { clientMsgID: 'one', status: 2, sendID: 'me', contentType: 101 }
-  const runtime = { touchMessageCache: () => {}, pruneMessageCache: () => {}, generation: 1, historyRevision: {}, state: { config: { api: 'https://api', ws: 'wss://ws' }, session: { userID: 'me' }, conversations: [{ conversationID: 'chat' }], messages: { chat: [original] } }, addMessages: (_id, list) => { const map = new Map(runtime.state.messages.chat.map(item => [item.clientMsgID, item])); list.forEach(item => map.set(item.clientMsgID, item)); runtime.state.messages.chat = [...map.values()] }, mergeConversations: list => { runtime.state.conversations = list }, update: patch => { runtime.state = { ...runtime.state, ...patch } }, reportError: () => {} }
+  const runtime = { touchMessageCache: () => {}, pruneMessageCache: () => {}, generation: 1, historyRevision: {}, state: { config: { api: 'https://api', ws: 'wss://ws' }, session: { userID: 'me' }, conversations: [{ conversationID: 'chat' }], messages: { chat: [original] } }, addMessages: (_id, list) => { const map = new Map(runtime.state.messages.chat.map(item => [item.clientMsgID, item])); list.forEach(item => map.set(item.clientMsgID, item)); runtime.state.messages.chat = [...map.values()] }, mergeConversations: list => { runtime.state.conversations = list }, update: patch => { runtime.state = { ...runtime.state, ...patch } }, reportError: () => {}, reportSyncError: () => {} }
   const calls = []
   const client = { createMedia: async () => ({ clientMsgID: 'media', contentType: 102 }), createText: async text => ({ clientMsgID: 'caption', text, contentType: 101 }), createQuote: async (text, message) => { calls.push(['quote', text, message]); return { ...message, clientMsgID: 'new' } }, createForward: async message => ({ ...message, clientMsgID: 'forward' }), send: async message => ({ ...message, status: 2 }), revoke: async (...args) => calls.push(args), history: async (_id, cursor) => { calls.push(['history', cursor]); return { messageList: [original], isEnd: true } } }
   const projection = { load: async (_id, ids) => { calls.push(['projection', ids]); return {} } }
@@ -133,7 +133,7 @@ test('concurrent history waiters receive the original page failure', async () =>
   await assert.rejects(second, /history offline/)
 })
 
-test('preview projection failure does not fail refresh and preserves previous edited preview', async () => {
+test('preview projection failure does not fail refresh, keeps the edited preview, and is not said', async () => {
   const h = setup()
   const raw = { clientMsgID: 'latest', status: 2, contentType: 101, textElem: { content: 'raw' } }
   const oldProjection = { ...raw, projection: { text: 'edited', revision: 1 } }
@@ -141,10 +141,13 @@ test('preview projection failure does not fail refresh and preserves previous ed
   h.client.conversations = async () => [{ conversationID: 'chat', latestMsg: JSON.stringify(raw) }]
   const reported = []
   h.runtime.reportError = error => reported.push(error.message)
-  const result = await exports.createMessaging(h.runtime, h.client, undefined, { load: async () => { throw new Error('offline') } }).refresh()
-  assert.match(result.projectionWarning.message, /编辑信息暂时无法同步/)
+  h.runtime.reportSyncError = error => reported.push(error.message)
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, { load: async () => { throw new Error('offline') } })
+  await messaging.refresh()
+  await messaging.refresh()
   assert.equal(JSON.parse(h.runtime.state.conversations[0].latestMsg).projection.text, 'edited')
-  assert.deepEqual(reported, [result.projectionWarning.message])
+  // The user can do nothing about it, and the next refresh fetches the edits.
+  assert.deepEqual(reported, [])
 })
 
 test('failed forwards reject so recipient picker does not report success', async () => {
@@ -388,7 +391,8 @@ for (const stale of [false, true])
     h.client.read = () => new Promise((_resolve, reject) => { failRead = reject })
     h.runtime.activeID = 'chat'
     h.runtime.drainMessages = () => {}
-    h.runtime.reportError = error => reported.push(error.message)
+    // A background failure: said on the chat list (syncError), not inside the chat.
+    h.runtime.reportSyncError = error => reported.push(error.message)
     const unsubscribe = eventsExports.subscribeEvents(h.client, h.runtime, { refresh: async () => {} }, async () => {}, h.runtime.generation)
     handlers.get('onRecvNewMessage')(h.original)
     if (stale) h.runtime.generation++

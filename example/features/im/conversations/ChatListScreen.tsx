@@ -7,6 +7,7 @@ import {
   refresh,
   prefetchConversationHistory,
   reportError,
+  retryAttachmentRestore,
   useOpenIM,
   setPinned,
   setMuted,
@@ -94,8 +95,9 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
         refreshing.current = true
         try {
           await refresh()
-        } catch (error) {
-          reportError(error)
+        } catch {
+          // Said by the refresh itself (sync.chatsFailed, with how to retry): the failure it throws
+          // would put a vaguer wording over it.
         } finally {
           refreshing.current = false
         }
@@ -127,7 +129,9 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   )
   // Offline with nothing cached: say so instead of a skeleton that would never resolve.
   const offlineEmpty = !state.conversationsLoaded && !!state.offline
-  const initialLoading = !state.conversationsLoaded && !chats.length && !state.error && !state.offline
+  // The page's own failures and its background ones (`syncError`) are both said here.
+  const failure = state.error || state.syncError
+  const initialLoading = !state.conversationsLoaded && !chats.length && !failure && !state.offline
   const homeLaidOut = () => {
     if (!archived && !initialLoading && state.session)
       markReady(state.session)
@@ -300,7 +304,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
               onMenu={() => (selected ? toggle(String(chat.id)) : setMenu(chat))}
             />
           )}
-          renderEmpty={() => <View onLayout={homeLaidOut}>{!state.conversationsLoaded && !!state.error ? (
+          renderEmpty={() => <View onLayout={homeLaidOut}>{!state.conversationsLoaded && !!failure ? (
             <View style={{ padding: 24, alignItems: 'center' }}>
               <Text style={{ color: t.text2 }}>{tr('chats.loadFailed')}</Text>
               <Pressable accessibilityRole='button' accessibilityLabel={tr('chats.reload')} disabled={state.busy} onPress={() => {
@@ -399,10 +403,29 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
             }))}
           />
         )}
-        {!!(task.error || state.error) && (
+        {!!(task.error || failure) && (
           <Text accessibilityRole='alert' style={{ color: t.danger, padding: 12 }}>
-            {task.error || errorMessage(state.error, tr)}
+            {task.error || errorMessage(failure, tr)}
           </Text>
+        )}
+        {/* Not the network's, so it stays until restoring works; retried here rather than by signing in again. */}
+        {state.attachmentsUnrestored && (
+          <View style={{ padding: 12, gap: 4, alignItems: 'center' }}>
+            <Text accessibilityRole='alert' style={{ color: t.danger, textAlign: 'center' }}>
+              {tr('sync.attachmentRestoreFailed')}
+            </Text>
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={tr('sync.retryAttachmentRestore')}
+              disabled={task.busy}
+              onPress={() => {
+                void task.run(() => retryAttachmentRestore())
+              }}
+              style={{ padding: 8 }}
+            >
+              <Text style={{ color: t.accent }}>{tr('sync.retryAttachmentRestore')}</Text>
+            </Pressable>
+          </View>
         )}
         {!!deleting.length && (
           <Confirm

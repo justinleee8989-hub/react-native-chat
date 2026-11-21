@@ -6,6 +6,16 @@ import type { MessageKey } from '../i18n'
 import { ProductError } from '../shared/product-error.ts'
 
 const accessEvents = [...groupDirectoryEvents, 'onBlackAdded', 'onBlackDeleted']
+/**
+ * Why sending (or calling) here is refused, to say to the user. Offline, an access that is still
+ * syncing or could not be confirmed is only the connection: it is said as that, not as a retry that
+ * cannot work yet. A refusal the server gave before (禁言, 黑名单) is said as it is.
+ */
+export function accessRefusal (notice: MessageKey | '', error: unknown, offline: boolean) {
+  if (offline && (!notice || notice === 'access.syncing' || notice === 'access.unconfirmed'))
+    return new ProductError('status.offline')
+  return error || new ProductError(notice || 'error.generic')
+}
 export function useConversationAccess (conversation: Conversation | undefined, userID: string) {
   // `notice`: why this user cannot send here, as a text's key; `error`: a failure to check, put into words by the screen.
   const [state, setState] = useState<{ notice: MessageKey | '', count?: number, error: unknown }>({ notice: 'access.syncing', error: '' })
