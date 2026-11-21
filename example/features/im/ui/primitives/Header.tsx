@@ -15,6 +15,7 @@ export function ProductHeader ({
   right,
   backgroundColor,
   detail = false,
+  live = false,
 }: {
   title: string
   subtitle?: string
@@ -23,6 +24,8 @@ export function ProductHeader ({
   right?: React.ReactNode
   backgroundColor?: string
   detail?: boolean
+  /** The title and subtitle are a live region: a screen reader says their changes (the connection, in the browser). */
+  live?: boolean
 }) {
   const tr = useT()
   const t = useProductTheme()
@@ -64,7 +67,11 @@ export function ProductHeader ({
       {!onBack && !large && <View style={styles.icon} />}
       {/* Centred over the whole bar, clear of the buttons: room for a wide right action (保存,
           完成) only when there is one, or a narrow phone cuts an English title short. */}
-      <View pointerEvents='none' style={desktopLarge ? styles.heading : [styles.centeredHeading, !right && styles.centeredHeadingNarrow]}>
+      <View
+        pointerEvents='none'
+        accessibilityLiveRegion={live ? 'polite' : undefined}
+        style={desktopLarge ? styles.heading : [styles.centeredHeading, !right && styles.centeredHeadingNarrow]}
+      >
         {!!title && (
           <Text
             accessibilityRole='header'

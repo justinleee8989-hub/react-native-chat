@@ -13,12 +13,15 @@ import { useProductTheme } from '../ui/theme'
 export function ProductChatHeader ({
   conversation,
   typing,
+  notice,
   memberCount,
   onCall,
   onMore,
 }: {
   conversation: Conversation
   typing: string
+  /** The connection, when it is worth saying (`useConnectionNotice`): said in place of the line under the name. */
+  notice?: string
   memberCount?: number
   onCall: () => void
   onMore: () => void
@@ -96,12 +99,13 @@ export function ProductChatHeader ({
           </Text>
           <Text
             style={{
-              color: typing ? t.accent : t.text3,
+              color: typing && !notice ? t.accent : t.text3,
               fontSize: 12,
               textAlign: desktop ? 'left' : 'center',
             }}
           >
-            {typing ||
+            {notice ||
+              typing ||
               (conversation.groupID
                 ? memberCount === undefined
                   ? tr('header.group')

@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import { ChatList, type ChatListItem } from '@kesha-antonov/react-native-chat'
 import { type Href, useFocusEffect, usePathname, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -20,10 +20,10 @@ import { useDesktopNavigation, useMasterNavigation } from '../navigation/Desktop
 import { traceChatEntry } from '../navigation/entry-performance'
 import { useStartupReadiness } from '../navigation/StartupReadiness'
 import { useChatEntry } from '../navigation/useChatEntry'
-import { ConnectionStatus } from '../shared/ConnectionStatus'
 import { errorMessage } from '../shared/error-message'
 import { ProductToast } from '../shared/ProductToast'
 import { Confirm } from '../shared/shared'
+import { useConnectionNotice } from '../shared/useConnectionNotice'
 import { useInFront } from '../shared/useInFront'
 import { useTask } from '../shared/useTask'
 import { useProductLayout, useProductScheme } from '../ui/preferences'
@@ -82,6 +82,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   const refreshing = useRef(false)
   // A chat opened over this list shows its own toasts.
   const front = useInFront()
+  const notice = useConnectionNotice(state.status, front)
   useFocusEffect(
     useCallback(() => {
       if (!state.session || !autoRefresh)
@@ -215,7 +216,11 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
         ) : (
           <ProductHeader
             detail={archived}
-            title={archived ? tr('chats.archived') : tr('tab.chats')}
+            // The connection, when it is worth saying, in place of 消息 (and under 已归档): the bar it
+            // was before pushed the list down while connecting and back up once connected.
+            title={archived ? tr('chats.archived') : notice || tr('tab.chats')}
+            subtitle={archived ? notice : undefined}
+            live={Platform.OS === 'web'}
             large={!archived}
             backgroundColor={t.page}
             onBack={
@@ -238,7 +243,6 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
             {tr('chats.searchHint')}
           </Text>
         )}
-        <ConnectionStatus status={state.status} />
         {!archived && !query.trim() && !selected && archivedChats.length > 0 && (
           <ProductArchiveRow
             active={pathname === '/chats/archived'}

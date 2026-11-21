@@ -16,11 +16,11 @@ import type { IMMessage } from '../../domain/types'
 import { useT } from '../../i18n'
 import { traceChatEntryOnce } from '../../navigation/entry-performance'
 import { useChatEntryReady } from '../../navigation/useChatEntry'
-import { ConnectionStatus } from '../../shared/ConnectionStatus'
 import { errorMessage } from '../../shared/error-message'
 import { ProductError } from '../../shared/product-error'
 import { ProductToast, showProductToast } from '../../shared/ProductToast'
 import { Confirm } from '../../shared/shared'
+import { useConnectionNotice } from '../../shared/useConnectionNotice'
 import { useInFront } from '../../shared/useInFront'
 import { useTask } from '../../shared/useTask'
 import { usePhotoWallpaperRender } from '../../ui/ChatWallpaperView'
@@ -136,6 +136,8 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   useFocusedConversation({ id, session: state.session, available: !!conversation, onForeground: askReadersAgain })
   // A page opened over this chat shows its own toasts.
   const front = useInFront()
+  // On PC the chat list stands beside the chat and says it.
+  const notice = useConnectionNotice(state.status, front && !desktop)
   const onSend = useChatSend({ id, composer, accessNotice: access.notice, accessError: access.error, setReply })
   // One call at a time (a second tap while it starts is ignored). One that cannot start is said in a
   // passing toast: a notice pinned above the chat would stay there long after the user moved on.
@@ -180,6 +182,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
       <ProductChatHeader
         conversation={conversation}
         memberCount={access.count}
+        notice={notice}
         typing={
           composer.typingUsers.length
             ? conversation.groupID
@@ -219,7 +222,6 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           }}
         />
       )}
-      <ConnectionStatus status={state.status} />
       <ChatNotices
         accessError={errorMessage(access.error, tr)}
         onRetryAccess={() => {

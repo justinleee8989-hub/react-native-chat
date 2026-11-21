@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, Platform } from 'react-native'
+import type { ConnectionStatus } from '../application/connection-status'
+import { type MessageKey, useT } from '../i18n'
+
+// How long a step of a normal start or reconnect may take before it is said. Opening the app goes
+// through all three in a second or two, over the list it already has: said every time, they read as
+// a page that keeps loading. A failure is said at once.
+const delays: Partial<Record<ConnectionStatus, number>> = { connecting: 1500, fetching: 3000, syncing: 3000 }
+const keys: Partial<Record<ConnectionStatus, MessageKey>> = {
+  connecting: 'status.connecting',
+  fetching: 'status.fetching',
+  syncing: 'status.syncing',
+  syncFailed: 'status.syncFailed',
+  offline: 'status.offlineShort',
+}
+
+/**
+ * What a header says of the connection in place of its own title or subtitle, or nothing while the
+ * connection is fine or has been on its way only briefly. Said in the header, not in a bar above the
+ * list, so the list does not move when it comes and goes. Once said, it stays until connected.
+ *
+ * `announce`: the bar it replaces was a live region, and a header does not announce its changes by
+ * itself, so the page in front says it to a screen reader; the chat list stays mounted under a chat,
+ * and both saying it read it twice. The browser has no announcement: the chat list's header is a
+ * live region there instead (`ProductHeader`'s `live`).
+ */
+export function useConnectionNotice (status: ConnectionStatus | undefined, announce: boolean) {
+  const tr = useT()
+  const key = status && keys[status]
+  const since = useRef(0)
+  const [due, setDue] = useState(false)
+  useEffect(() => {
+    if (!key) {
+      since.current = 0
+      setDue(false)
+      return
+    }
+    if (!since.current)
+      since.current = Date.now()
+    const left = (delays[status!] ?? 0) - (Date.now() - since.current)
+    if (left <= 0) {
+      setDue(true)
+      return
+    }
+    const timer = setTimeout(() => setDue(true), left)
+    return () => clearTimeout(timer)
+  }, [key, status])
+  const notice = key && (due || !delays[status!]) ? tr(key) : undefined
+  // Said once, when it changes: a page coming back to the front does not say it again.
+  const said = useRef<string>(undefined)
+  useEffect(() => {
+    if (notice === said.current)
+      return
+    said.current = notice
+    if (notice && announce && Platform.OS !== 'web')
+      AccessibilityInfo.announceForAccessibility(notice)
+  }, [notice, announce])
+  return notice
+}

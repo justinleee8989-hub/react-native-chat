@@ -37,13 +37,13 @@ export const en: Record<MessageKey, Entry> = {
   'notice.revoked': '{name} recalled a message',
 
   // Connection, sign-in and sync (application/)
-  'status.signedOut': 'Not signed in',
   'status.connecting': 'Connecting…',
   'status.fetching': 'Receiving…',
   'status.syncing': 'Syncing…',
   'status.connected': 'Connected',
   'status.syncFailed': 'Sync failed',
   'status.offline': 'No connection to the server',
+  'status.offlineShort': 'Not connected',
   'session.signInFirst': 'Please sign in first.',
   'session.changedReloadMessages': 'Your sign-in changed. Reload the messages.',
   'session.changed': 'Your sign-in changed.',

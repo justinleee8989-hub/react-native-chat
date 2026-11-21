@@ -25,7 +25,7 @@ jest.mock('../navigation/DesktopNavigation', () => ({ useDesktopNavigation: () =
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProductScheme: () => 'light', useProductLayout: () => ({ desktop: true }) }))
 jest.mock('../ui/theme', () => ({ useProductTheme: () => mockPalette }))
 jest.mock('../ui/ProductChatTheme', () => ({ useProductChatTheme: () => ({}) }))
-jest.mock('../shared/ConnectionStatus', () => ({ ConnectionStatus: () => null }))
+jest.mock('../shared/useConnectionNotice', () => ({ useConnectionNotice: () => undefined }))
 jest.mock('../shared/shared', () => ({ Confirm: () => null }))
 jest.mock('../shared/useTask', () => ({ useTask: () => ({ run: jest.fn(), busy: false, error: undefined }) }))
 jest.mock('../calls/invitation', () => ({ parseCallInvitation: () => null }))

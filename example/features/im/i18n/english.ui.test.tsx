@@ -1,20 +1,25 @@
 import React from 'react'
+import { Text } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
-import { ConnectionStatus } from '../shared/ConnectionStatus'
+import type { ConnectionStatus } from '../application/connection-status'
 import { errorMessage } from '../shared/error-message'
 import { ProductError } from '../shared/product-error'
+import { useConnectionNotice } from '../shared/useConnectionNotice'
 import { translatorFor } from './translate'
 
 let mockChoice = 'en'
+function Notice ({ status }: { status: ConnectionStatus }) {
+  return <Text>{useConnectionNotice(status, false)}</Text>
+}
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => mockChoice, useProductLayout: () => ({ desktop: false }), useProductScheme: () => 'light' }))
 
 it('a screen picked to show English says its status in English, and follows a change back', async () => {
-  const view = await render(<ConnectionStatus status='offline' />)
-  expect(screen.getByText('No connection to the server')).toBeTruthy()
+  const view = await render(<Notice status='offline' />)
+  expect(screen.getByText('Not connected')).toBeTruthy()
   mockChoice = 'zh'
-  await view.rerender(<ConnectionStatus status='offline' />)
-  expect(screen.getByText('网络异常，无法连接服务器')).toBeTruthy()
+  await view.rerender(<Notice status='offline' />)
+  expect(screen.getByText('未连接')).toBeTruthy()
 })
 
 it('failures are said in the language asked for, from their key or server code', () => {

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-/** Where the connection to the IM server stands; screens say it with `status.<value>`. */
+/** Where the connection to the IM server stands; the chat list and a chat say it in their header (`useConnectionNotice`). */
 export type ConnectionStatus = 'signedOut' | 'connecting' | 'fetching' | 'syncing' | 'connected' | 'syncFailed' | 'offline'
 
 /**

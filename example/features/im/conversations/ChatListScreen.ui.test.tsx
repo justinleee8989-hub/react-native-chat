@@ -40,11 +40,12 @@ jest.mock('@kesha-antonov/react-native-chat', () => ({ ChatList: (props: any) =>
 } }))
 jest.mock('../shared/shared', () => ({ Confirm: ({ onConfirm, onCancel }: { onConfirm: () => void, onCancel: () => void }) => <MockView><MockPressable onPress={onConfirm}><MockText>确认删除</MockText></MockPressable><MockPressable onPress={onCancel}><MockText>取消删除</MockText></MockPressable></MockView> }))
 
-it('shows the network failure status', async () => {
+it('says a lost connection in the title, in place of 消息', async () => {
   mockStatus = 'offline'
   const view = await render(<ChatListScreen autoRefresh={false} />)
   try {
-    expect(view.getByText('网络异常，无法连接服务器')).toBeTruthy()
+    expect(view.getByText('未连接')).toBeTruthy()
+    expect(view.queryByText('消息')).toBeNull()
   } finally {
     mockStatus = '已连接'
   }

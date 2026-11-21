@@ -40,13 +40,13 @@ export const zh = {
   'notice.revoked': '{name} 撤回了一条消息',
 
   // Connection, sign-in and sync (application/)
-  'status.signedOut': '未登录',
   'status.connecting': '连接中',
   'status.fetching': '收取中…',
   'status.syncing': '同步中',
   'status.connected': '已连接',
   'status.syncFailed': '同步暂时失败',
   'status.offline': '网络异常，无法连接服务器',
+  'status.offlineShort': '未连接',
   'session.signInFirst': '请先登录',
   'session.changedReloadMessages': '登录已改变，请重新加载消息',
   'session.changed': '登录已改变',
