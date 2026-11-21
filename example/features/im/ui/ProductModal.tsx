@@ -7,6 +7,7 @@ import {
   type ModalProps,
   type ViewProps,
 } from 'react-native'
+import { isDesktopApp } from './desktopApp'
 import { useProductLayout } from './preferences'
 import { productMetrics } from './tokens'
 
@@ -16,7 +17,7 @@ export function productOverlayGeometry (
   phonePreview: boolean,
   web: boolean
 ) {
-  if (!web || width < productMetrics.desktop)
+  if (!web || width < productMetrics.desktop || (isDesktopApp && !phonePreview))
     return { width, height, topInset: 0, radius: 0 }
   return {
     width: Math.min(phonePreview ? 390 : productMetrics.frameWidth, width - 48),

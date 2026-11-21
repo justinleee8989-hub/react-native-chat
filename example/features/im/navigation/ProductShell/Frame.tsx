@@ -2,6 +2,7 @@ import React from 'react'
 import { Pressable, Text, View, useWindowDimensions } from 'react-native'
 import { usePathname } from 'expo-router'
 import { useT } from '../../i18n'
+import { isDesktopApp } from '../../ui/desktopApp'
 import { useProductLayout, setPhonePreview } from '../../ui/preferences'
 import { useProductTheme } from '../../ui/theme'
 import { DesktopNavigationProvider } from '../DesktopNavigation'
@@ -16,15 +17,16 @@ export function ProductFrame ({ children }: React.PropsWithChildren) {
   const path = usePathname()
   const product = !path.startsWith('/explore') && !path.startsWith('/chat/')
   const phonePreview = product && layout.phonePreview
-  const desktop = isDesktopProduct(width) && product
+  // In a browser tab the product stands in a frame; the desktop app's window is its frame.
+  const framed = isDesktopProduct(width) && product && (!isDesktopApp || phonePreview)
   return (
     <DesktopNavigationProvider>
-      <View style={[styles.stage, { backgroundColor: t.stage }, desktop && styles.stageDesktop]}>
+      <View style={[styles.stage, { backgroundColor: t.stage }, framed && styles.stageDesktop]}>
         <View
           style={[
             styles.frame,
             { backgroundColor: t.bg },
-            desktop && [
+            framed && [
               styles.frameDesktop,
               { boxShadow: `0 0 0 1px ${t.line}, 0 40px 90px -40px rgba(0,0,0,.4)` },
             ],
