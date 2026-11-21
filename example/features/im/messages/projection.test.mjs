@@ -53,3 +53,22 @@ test('message and conversation previews consume projection metadata and preserve
   assert.equal(revoked.system, true)
   assert.notEqual(revoked.text, 'edited')
 })
+
+function serviceAnswering (reply) {
+  const fakeExtras = {}
+  const fetch = async () => ({ ok: true, status: 200, json: async () => reply })
+  runInNewContext(ts.transpileModule(readFileSync(new URL('./extras.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: fakeExtras, Object, Array, Math, AbortController, setTimeout, clearTimeout, fetch, JSON, Error, Number, require: withI18n() })
+  const service = {}
+  runInNewContext(ts.transpileModule(readFileSync(new URL('./projection.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: service, Set, Object, require: withI18n(id => id === './extras' ? fakeExtras : undefined) })
+  return service.createMessageProjectionService({ chatToken: 't' }, 'https://chat.test')
+}
+
+test('a server without message extras has no edits to show, and loading them does not fail', async () => {
+  const service = serviceAnswering({ errCode: 20201, errMsg: 'FeatureDisabled' })
+  assert.deepEqual({ ...await service.load('si_a_b', ['m1']) }, {})
+})
+
+test('any other extras failure still fails the load', async () => {
+  const service = serviceAnswering({ errCode: 1505, errMsg: 'TokenUnknownError' })
+  await assert.rejects(service.load('si_a_b', ['m1']), error => error.errCode === 1505)
+})

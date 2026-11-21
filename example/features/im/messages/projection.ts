@@ -2,6 +2,8 @@ import type { IMMessage, Session } from '../domain/types'
 import { batchMessageIDs, messageExtras } from './extras'
 import type { MessageExtra } from './extras'
 
+const FEATURE_DISABLED = 20201
+
 export interface MessageProjectionService {
   load: (conversationID: string, messageIDs: string[]) => Promise<Record<string, MessageExtra>>
 }
@@ -13,7 +15,16 @@ export function createMessageProjectionService (session: Session, url: string): 
       for (const batch of batchMessageIDs([...new Set(messageIDs.filter(Boolean))])) {
         if (!batch.length)
           continue
-        const found = await messageExtras(session, url, { action: 'get', conversationID, messageIDs: batch })
+        let found: Record<string, MessageExtra>
+        try {
+          found = await messageExtras(session, url, { action: 'get', conversationID, messageIDs: batch })
+        } catch (error) {
+          // FeatureDisabled: this server keeps no edits or reactions, so there are none to show, and
+          // previews, quotes and forwards go on with the SDK's own messages.
+          if ((error as { errCode?: number })?.errCode === FEATURE_DISABLED)
+            return {}
+          throw error
+        }
         Object.assign(records, found)
       }
       return records
