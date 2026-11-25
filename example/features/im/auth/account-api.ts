@@ -10,6 +10,26 @@ interface AccountForm {
   nickname?: string
   invitationCode?: string
 }
+/** Posts to the chat server's signed-out `/account/*` routes (codes, registering, resetting). */
+export async function postAccount (baseURL: string, path: string, body: object, request: typeof fetch = fetch) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 15000)
+  try {
+    const response = await request(`${baseURL.replace(/\/$/, '')}/account/${path}`, {
+      method: 'POST', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', operationID: `account-${Date.now()}` },
+      body: JSON.stringify(body),
+    })
+    const result = await response.json()
+    if (!result || typeof result.errCode !== 'number')
+      throw new ProductError('error.badResponse')
+    if (!response.ok || result.errCode)
+      throw new ServerError(result, response.status)
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 export function createAccountService (baseURL: string, platform: number, verificationEnabled: boolean, request: typeof fetch = fetch) {
   function check (email: string) {
     if (!verificationEnabled)
@@ -17,24 +37,7 @@ export function createAccountService (baseURL: string, platform: number, verific
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       throw new ProductError('auth.enterValidEmail')
   }
-  async function post (path: string, body: object) {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 15000)
-    try {
-      const response = await request(`${baseURL.replace(/\/$/, '')}/account/${path}`, {
-        method: 'POST', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', operationID: `account-${Date.now()}` },
-        body: JSON.stringify(body),
-      })
-      const result = await response.json()
-      if (!result || typeof result.errCode !== 'number')
-        throw new ProductError('error.badResponse')
-      if (!response.ok || result.errCode)
-        throw new ServerError(result, response.status)
-    } finally {
-      clearTimeout(timeout)
-    }
-  }
+  const post = (path: string, body: object) => postAccount(baseURL, path, body, request)
   return {
     sendCode: async (email: string, mode: AccountMode, invitationCode: string) => {
       check(email)

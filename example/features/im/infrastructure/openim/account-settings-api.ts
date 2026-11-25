@@ -1,5 +1,5 @@
+import { postAccount } from '../../auth/account-api.ts'
 import type { Session } from '../../domain/types'
-import { ProductError, ServerError } from '../../shared/product-error.ts'
 import { call } from './account-profile-api.ts'
 
 /** 意见反馈: the text, uploaded screenshots' URLs and where it was sent from. */
@@ -51,22 +51,7 @@ export type AccountCodeUse = 4 | 5
 
 /** Sends a code to the account's own email. */
 export async function sendAccountCode (baseURL: string, email: string, usedFor: AccountCodeUse, platform: number, request: typeof fetch = fetch) {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 15000)
-  try {
-    const response = await request(`${baseURL.replace(/\/$/, '')}/account/code/send`, {
-      method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', operationID: `account-${Date.now()}` },
-      body: JSON.stringify({ email, usedFor, platform }),
-    })
-    const result = await response.json()
-    if (!result || typeof result.errCode !== 'number')
-      throw new ProductError('error.badResponse')
-    if (!response.ok || result.errCode)
-      throw new ServerError(result, response.status)
-  } finally {
-    clearTimeout(timeout)
-  }
+  await postAccount(baseURL, 'code/send', { email, usedFor, platform }, request)
 }
 
 /** 最后在线时间 as far as the viewer may see: exact (online, lastSeen) or only roughly (`recently`). */

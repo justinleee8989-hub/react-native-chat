@@ -22,6 +22,7 @@ function CreateGroup ({ session, chatURL }: { session: NonNullable<ReturnType<ty
   const task = useTask()
   const [name, setName] = useState('')
   const [createdID, setCreatedID] = useState('')
+  const [owed, setOwed] = useState<{ invite: string[], invited: number, autoDelete: boolean }>({ invite: [], invited: 0, autoDelete: false })
   const [selected, setSelected] = useState<string[]>([])
   return (
     <ProductPage
@@ -34,25 +35,33 @@ function CreateGroup ({ session, chatURL }: { session: NonNullable<ReturnType<ty
           onPress={() => {
             void task.run(async current => {
               let groupID = createdID
-              // Whoever does not let this user add them to a group gets an invitation instead.
-              let invited: string[] = []
-              const created = !groupID
+              // What is still owed once the group exists, so a retry after a failure finishes it.
+              let { invite, invited, autoDelete } = owed
               if (!groupID) {
-                const { direct, invite } = await sortInvitees(session, chatURL, selected)
-                invited = invite
+                // Whoever does not let this user add them to a group gets an invitation instead.
+                const sorted = await sortInvitees(session, chatURL, selected)
+                invite = sorted.invite
                 try {
-                  groupID = (await directory.create(name.trim(), direct)).groupID
+                  groupID = (await directory.create(name.trim(), sorted.direct)).groupID
                 } catch (error) {
-                  const refused = refusedInvitees(error, direct)
+                  const refused = refusedInvitees(error, sorted.direct)
                   if (!refused)
                     throw error
-                  invited = [...invite, ...refused]
-                  groupID = (await directory.create(name.trim(), direct.filter(id => !refused.includes(id)))).groupID
+                  invite = [...invite, ...refused]
+                  groupID = (await directory.create(name.trim(), sorted.direct.filter(id => !refused.includes(id)))).groupID
                 }
-                if (current())
+                invited = invite.length
+                autoDelete = true
+                if (current()) {
                   setCreatedID(groupID)
-                if (invited.length)
-                  await sendGroupInvitations(groupID, name.trim(), invited)
+                  setOwed({ invite, invited, autoDelete })
+                }
+              }
+              if (invite.length) {
+                await sendGroupInvitations(groupID, name.trim(), invite)
+                invite = []
+                if (current())
+                  setOwed({ invite, invited, autoDelete })
               }
               if (!current())
                 return
@@ -61,10 +70,13 @@ function CreateGroup ({ session, chatURL }: { session: NonNullable<ReturnType<ty
                 return
               const id = await openConversation(groupID, 3)
               // A new group starts with the creator's default auto-delete time.
-              if (created)
+              if (autoDelete) {
                 void startWithDefaultAutoDelete(session, chatURL, { conversationID: id })
+                if (current())
+                  setOwed({ invite, invited, autoDelete: false })
+              }
               if (current()) {
-                showProductToast(invited.length ? tr('groupInvitation.createdWithInvites', { count: invited.length }) : tr('notice.groupCreated'))
+                showProductToast(invited ? tr('groupInvitation.createdWithInvites', { count: invited }) : tr('notice.groupCreated'))
                 router.replace(`/chats/${encodeURIComponent(id)}` as Href)
               }
             })

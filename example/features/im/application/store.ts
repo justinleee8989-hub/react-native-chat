@@ -277,9 +277,16 @@ export async function login (account: string, password: string, twoStep: { passw
   const adding = !!runtime.state.session
   if (!adding)
     stopReconnecting()
-  let epoch = ++runtime.generation
+  // The account in use keeps its generation while another signs in: its events are dropped once
+  // the generation moves on, so only leave() moves it, after the new account is in.
+  let epoch = adding ? runtime.generation : ++runtime.generation
   runtime.update({ busy: true, error: '', syncError: '', ...(adding ? {} : { startupSnapshot: undefined, conversations: [], conversationsLoaded: false }) })
   try {
+    // Checked before signing in as well: signing in calls off a pending deletion and trusts this
+    // device for two-step verification, which a refused account should not get.
+    const saved = runtime.state.accounts || []
+    if (accountsFull(saved, saved.find(item => item.account === account)?.session.userID || ''))
+      throw new ProductError('accounts.full')
     const { deletionCanceled, ...session } = await authenticate(account, password, config.chat, platformID, fetch, {
       deviceID: await deviceID(),
       twoStepPassword: twoStep.password,
