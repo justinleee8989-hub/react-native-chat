@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { Chat, ReplyMessage } from '@kesha-antonov/react-native-chat'
 import { useRouter } from 'expo-router'
+import { startWithDefaultAutoDelete } from '../../application/auto-delete'
 import { offlineStatus } from '../../application/connection-status'
+import { useLastSeen } from '../../application/last-seen'
 import {
   cancelAttachmentBatch,
   dismissError,
@@ -14,6 +16,8 @@ import {
 } from '../../application/store'
 import LoginScreen from '../../auth/LoginScreen'
 import { startConversationCall } from '../../calls/CallControls'
+import { conversationAutoDelete, unexpiredMessages } from '../../domain/auto-delete'
+import { isSavedConversation, savedConversation } from '../../domain/saved-messages'
 import type { IMMessage } from '../../domain/types'
 import { useT } from '../../i18n'
 import { traceChatEntryOnce } from '../../navigation/entry-performance'
@@ -24,6 +28,7 @@ import { ProductToast, showProductToast } from '../../shared/ProductToast'
 import { Confirm } from '../../shared/shared'
 import { useConnectionNotice } from '../../shared/useConnectionNotice'
 import { useInFront } from '../../shared/useInFront'
+import { useMinute } from '../../shared/useMinute'
 import { useTask } from '../../shared/useTask'
 import { usePhotoWallpaperRender } from '../../ui/ChatWallpaperView'
 import { useProductLayout, useProductScheme } from '../../ui/preferences'
@@ -33,6 +38,7 @@ import { AttachmentBatchTray } from '../AttachmentBatchTray'
 import { useComposerEnhancements } from '../ComposerEnhancements'
 import ForwardPicker from '../ForwardPicker'
 import { MentionPicker } from '../MentionPicker'
+import { lastSeenText } from '../presentation'
 import { ProductChatHeader } from '../ProductChatHeader'
 import { ProductTyping } from '../ProductMotion'
 import { useAttachmentBatches } from '../useAttachmentBatches'
@@ -46,6 +52,7 @@ import { ChatNotices } from './ChatNotices'
 import { chatHistoryProps } from './history'
 import { renderChatInputToolbar } from './inputToolbar'
 import { MissingConversation } from './MissingConversation'
+import { SavedHint } from './SavedHint'
 import { styles } from './styles'
 import { useChatSend } from './useChatSend'
 import { useFocusedConversation } from './useFocusedConversation'
@@ -84,11 +91,16 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const { desktop } = useProductLayout()
   const background = theme.colors.background
   const renderWallpaper = usePhotoWallpaperRender()
-  const conversation = state.conversations.find(item => item.conversationID === id)
   const sessionID = state.session?.userID
+  const conversation = savedConversation(state.conversations.find(item => item.conversationID === id), sessionID, tr)
+  const saved = !!conversation && isSavedConversation(conversation, sessionID)
   const access = useConversationAccess(conversation, state.session?.userID || '')
   const batches = useAttachmentBatches().filter(batch => batch.conversationID === id)
-  const rawMessages = state.messages[id] || EMPTY_MESSAGES
+  // Past the conversation's auto-delete time a message is hidden, until the server removes it.
+  const autoDelete = conversationAutoDelete(conversation)
+  const now = useMinute(autoDelete > 0)
+  const allMessages = state.messages[id] || EMPTY_MESSAGES
+  const rawMessages = useMemo(() => unexpiredMessages(allMessages, autoDelete, now), [allMessages, autoDelete, now])
   const onEntryReady = useChatEntryReady(
     entryAccount,
     id,
@@ -142,7 +154,16 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const front = useInFront()
   // On PC the chat list stands beside the chat and says it.
   const notice = useConnectionNotice(state.status, front && !desktop)
-  const onSend = useChatSend({ id, composer, accessNotice: access.notice, accessError: access.error, setReply })
+  // The first message of a new one-to-one chat starts it with the user's default auto-delete time.
+  const session = state.session
+  const chatURL = state.config.chat
+  const fresh = !!conversation && !conversation.groupID && !saved && !autoDelete && !conversation.latestMsg && allMessages.length === 0
+  const onFirstSend = useMemo(() => fresh && session
+    ? () => {
+      void startWithDefaultAutoDelete(session, chatURL, { conversationID: id })
+    }
+    : undefined, [fresh, session, chatURL, id])
+  const onSend = useChatSend({ id, composer, accessNotice: access.notice, accessError: access.error, setReply, onFirstSend })
   // One call at a time (a second tap while it starts is ignored). One that cannot start is said in a
   // passing toast: a notice pinned above the chat would stay there long after the user moved on.
   const requestCall = () => {
@@ -158,6 +179,9 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
       }
     })
   }
+
+  // 在线 or when the other user was last online, as far as they let this user see.
+  const seen = useLastSeen(conversation && !conversation.groupID && !saved ? conversation.userID : undefined)
 
   // Everything the message rows render with, kept still across this page's frequent re-renders.
   const rows = useChatRows({
@@ -187,6 +211,8 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
         conversation={conversation}
         memberCount={access.count}
         notice={notice}
+        presence={seen ? lastSeenText(seen, tr) : undefined}
+        online={!!seen?.online}
         typing={
           composer.typingUsers.length
             ? conversation.groupID
@@ -194,7 +220,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
               : tr('typing.peerDots')
             : ''
         }
-        onCall={requestCall}
+        onCall={saved ? undefined : requestCall}
         onMore={() => router.push(`/chats/conversation/${encodeURIComponent(id)}`)}
       />
       {!!conversation.groupID && mentionOpen && (
@@ -226,6 +252,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           }}
         />
       )}
+      {saved && <SavedHint />}
       <ChatNotices
         accessError={errorMessage(access.error, tr)}
         onRetryAccess={() => {

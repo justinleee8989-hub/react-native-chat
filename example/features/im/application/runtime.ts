@@ -1,4 +1,5 @@
 import { mergeMessages, routeMessages } from '../domain/model'
+import type { SavedAccount } from '../domain/saved-accounts'
 import type { Conversation, GroupMessageReadGuard, GroupMessageReadInfo, IMMessage, ServerConfig, Session } from '../domain/types'
 import type { HomeSnapshot } from '../infrastructure/storage/home-snapshot'
 import { isProductError, ProductError } from '../shared/product-error.ts'
@@ -26,11 +27,15 @@ interface State {
    * restoring them does (the chat list offers to retry).
    */
   attachmentsUnrestored?: boolean
+  /** Signing in called off the account's deletion (注销账号); the app says so once. */
+  deletionCanceled?: boolean
   /**
    * Per conversation, the newest message sent offline that the SDK never had (`hold` in messaging):
    * the chat list shows it, failed, where the SDK's last message would be older.
    */
   heldMessages?: Record<string, IMMessage>
+  /** 多账号: every account signed in on this device, the one in use among them. */
+  accounts?: SavedAccount[]
   /** The account last signed in on this device, kept through sign-out to fill the login page. */
   lastAccount?: { account: string }
   /**

@@ -2,13 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import * as Crypto from 'expo-crypto'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { fetchPublicProfiles } from '../application/account-profile'
 import { contactDirectoryEvents, directory } from '../application/directory'
+import { useLastSeen } from '../application/last-seen'
 import { profile } from '../application/profile'
 import { calls, openConversation, useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
+import { admits, type PublicProfile } from '../domain/account-profile'
 import type { Person } from '../domain/directory'
 import { useT } from '../i18n'
+import { lastSeenText } from '../messages/presentation'
 import { profileEmail } from '../profile/profile-email'
+import { birthdayText, genderLabel } from '../profile/profile-format'
 import { ProductPromptField } from '../shared/ProductPromptField'
 import { showProductToast } from '../shared/ProductToast'
 import { Action, Confirm, Label } from '../shared/shared'
@@ -27,19 +32,26 @@ import { ContactIconButton, ContactInset, ContactLayout, ContactSection } from '
 
 export default function PersonScreen ({ more = false }: { more?: boolean }) {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { session } = useOpenIM()
+  const { session, config } = useOpenIM()
   return session ? (
     <PersonDetails
       key={`${session.userID}:${session.imToken}:${id}`}
       id={id}
-      selfID={session.userID}
+      session={session}
+      chatURL={config.chat}
       more={more}
     />
   ) : (
     <LoginScreen />
   )
 }
-function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more: boolean }) {
+function PersonDetails ({ id, session, chatURL, more }: {
+  id: string
+  session: NonNullable<ReturnType<typeof useOpenIM>['session']>
+  chatURL: string
+  more: boolean
+}) {
+  const selfID = session.userID
   const tr = useT()
   const router = useRouter()
   const t = useProductTheme()
@@ -51,19 +63,28 @@ function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more
   const [blocked, setBlocked] = useState(false)
   const [confirm, setConfirm] = useState<'block' | 'delete'>()
   const [loaded, setLoaded] = useState(false)
+  // Bio, birthday, gender and privacy choices come from the chat server; without it the page
+  // shows what OpenIM has and leaves the server to refuse what it must.
+  const [extra, setExtra] = useState<PublicProfile>()
+  const seen = useLastSeen(id === selfID ? undefined : id)
   const setNotice = showProductToast
   const refresh = useCallback(
     (quiet = false) =>
       run(async current => {
-        const [user, list] = await Promise.all([profile.person(id), profile.blacklist()])
+        const [user, list, found] = await Promise.all([
+          profile.person(id),
+          profile.blacklist(),
+          fetchPublicProfiles(session, chatURL, [id]).catch(() => []),
+        ])
         if (current()) {
           setPerson(user)
+          setExtra(found.find(item => item.userID === id))
           setRemark(user?.remark || '')
           setBlocked(list.some(item => item.userID === id))
           setLoaded(true)
         }
       }, { quiet }),
-    [id, run]
+    [id, run, session, chatURL]
   )
   useDirectoryEvents(contactDirectoryEvents, refresh, task.busy)
   useEffect(() => {
@@ -214,6 +235,11 @@ function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more
               >
                 {tr('common.idLabel', { id })}
               </Text>
+              {!!seen && (
+                <Text style={{ color: seen.online ? t.ok : t.text2, fontSize: 14, lineHeight: 20, marginTop: 2, textAlign: 'center' }}>
+                  {lastSeenText(seen, tr)}
+                </Text>
+              )}
             </View>
             {!self && (
               <View
@@ -236,6 +262,11 @@ function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more
                   title={tr('contacts.call')}
                   disabled={disabled}
                   onPress={() => {
+                    // The server refuses too; asking first spares a call screen that only fails.
+                    if (extra && !admits(extra.allowCall, !!person.isFriend)) {
+                      showProductToast(tr('serverError.20207'))
+                      return
+                    }
                     void run(async () => {
                       await calls.start(id, name, `imcall-${Crypto.randomUUID()}`)
                     })
@@ -253,6 +284,13 @@ function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more
                 <ProductRow title={tr('person.userID')} trailing={value(id)} />
                 {self && <ProductRow title={tr('person.email')} trailing={value(profileEmail(person))} />}
               </ProductCard>
+              {!!extra && (!!extra.bio || !!extra.birth || !!extra.gender) && (
+                <ProductCard>
+                  {!!extra.bio && <ProductRow title={tr('profile.bio')} subtitle={extra.bio} chevron={false} />}
+                  {!!extra.birth && <ProductRow title={tr('profile.birthday')} trailing={value(birthdayText(extra.birth, tr, self))} />}
+                  {!!extra.gender && <ProductRow title={tr('profile.gender')} trailing={value(tr(genderLabel(extra.gender)))} />}
+                </ProductCard>
+              )}
               {blocked && (
                 <Text style={{ color: t.text2 }}>{tr('person.blockedNotice')}</Text>
               )}
@@ -260,8 +298,8 @@ function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more
                 <View style={{ marginTop: 0 }}>
                   <ProductButton
                     variant='soft'
-                    title={tr('person.addToContacts')}
-                    disabled={task.busy}
+                    title={extra && !extra.allowAddFriend ? tr('person.noFriendRequests') : tr('person.addToContacts')}
+                    disabled={task.busy || (!!extra && !extra.allowAddFriend)}
                     onPress={() =>
                       router.push({ pathname: '/chats/add-friend', params: { id } } as Href)
                     }

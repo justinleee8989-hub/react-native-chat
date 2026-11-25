@@ -5,6 +5,7 @@ import { diagnostic } from '../shared/diagnostics'
 import { isProductError, ProductError } from '../shared/product-error.ts'
 import { offlineStatus } from './connection-status'
 import { groupReadNotice } from './group-read-notice'
+import { announceMessages } from './in-app-notice'
 import type { Messaging } from './messaging'
 import type { Runtime } from './runtime'
 
@@ -174,8 +175,13 @@ export function subscribeEvents (
     if (notice && known)
       runtime.readersChanged(notice.conversationID)
   })
-  on('onRecvNewMessage', receive)
-  on('onRecvNewMessages', receive)
+  // Only messages arriving now are announced; offline ones come in a batch after reconnecting.
+  const receiveNow = (data: unknown) => {
+    receive(data)
+    announceMessages((Array.isArray(data) ? data : [data]) as IMMessage[], runtime)
+  }
+  on('onRecvNewMessage', receiveNow)
+  on('onRecvNewMessages', receiveNow)
   on('onRecvOfflineNewMessage', receive)
   on('onRecvOfflineNewMessages', receive)
   return () => disposers.forEach(dispose => dispose())

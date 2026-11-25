@@ -1,29 +1,32 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { fetchAccountProfile, updateAccountProfile } from '../application/account-profile'
 import { profile } from '../application/profile'
 import { chooseAvatar } from '../application/profile-avatar'
 import { useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
+import { audiences, bioMaxLength, type AccountProfile, type Audience, type AccountProfilePatch, type Gender } from '../domain/account-profile'
 import type { Person } from '../domain/directory'
 import type { SelfProfile } from '../domain/profile'
 import { HeaderAction, SettingField, ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
+import { BirthdayPicker } from '../ui/BirthdayPicker'
 import {
   ProductAvatar,
   ProductButton,
   ProductCard,
   ProductRow,
   ProductSheet,
-  ProductSwitch,
 } from '../ui/primitives'
 import { ProductPage, ProductEmpty, ProductInset, ProductSection } from '../ui/ProductPage'
 import { ProductSkeleton } from '../ui/ProductSkeleton'
 import { useProductTheme } from '../ui/theme'
 import PasswordForm from './PasswordForm'
 import { profileEmail } from './profile-email'
+import { audienceLabel, birthdayText, genderLabel } from './profile-format'
 
 export default function SettingsScreen () {
   const { session, config } = useOpenIM()
@@ -38,9 +41,8 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
   const show = (name: string) => !section || section === name
   const titles: Record<string, string> = {
     profile: tr('settings.profile'),
-    privacy: tr('me.privacy'),
-    notifications: tr('me.notifications'),
-    security: tr('me.accountSecurity'),
+    privacy: tr('privacy.blocked'),
+    security: tr('password.title'),
   }
   const task = useTask()
   const { run } = task
@@ -48,16 +50,34 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
   const [nickname, setNickname] = useState('')
   const [faceURL, setFaceURL] = useState('')
   const [blocked, setBlocked] = useState<Person[]>([])
+  // Bio, birthday and gender live on the chat server; without it the rest still works.
+  const [account, setAccount] = useState<AccountProfile>()
+  const [bio, setBio] = useState('')
+  const [birth, setBirth] = useState(0)
+  const [gender, setGender] = useState<Gender>(0)
+  const [birthMenu, setBirthMenu] = useState(false)
+  const [genderMenu, setGenderMenu] = useState(false)
+  const [birthVisibility, setBirthVisibility] = useState<Audience>(audiences.friends)
+  const [visibilityMenu, setVisibilityMenu] = useState(false)
   const setNotice = showProductToast
   const refresh = useCallback(
     (quiet = false) =>
       run(async current => {
-        const [user, list] = await Promise.all([profile.self({ session, baseURL: chatURL }), profile.blacklist()])
+        const [user, list, extra] = await Promise.all([
+          profile.self({ session, baseURL: chatURL }),
+          profile.blacklist(),
+          fetchAccountProfile(session, chatURL).catch(() => undefined),
+        ])
         if (current()) {
           setSelf(user)
           setNickname(user.nickname || '')
           setFaceURL(user.faceURL || '')
           setBlocked(list)
+          setAccount(extra)
+          setBio(extra?.bio || '')
+          setBirth(extra?.birth || 0)
+          setGender(extra?.gender || 0)
+          setBirthVisibility(extra?.birthVisibility || audiences.friends)
         }
       }, { quiet }),
     [run, session, chatURL]
@@ -79,9 +99,23 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
       }
     })
   }
+  const accountPatch: AccountProfilePatch = {}
+  if (account && bio.trim() !== account.bio)
+    accountPatch.bio = bio.trim()
+  if (account && birth !== account.birth)
+    accountPatch.birth = birth
+  if (account && gender !== account.gender)
+    accountPatch.gender = gender
+  if (account && birthVisibility !== account.birthVisibility)
+    accountPatch.birthVisibility = birthVisibility
+  const nameChanged = !!self && (nickname.trim() !== self.nickname || faceURL.trim() !== (self.faceURL || ''))
+  const changed = nameChanged || Object.keys(accountPatch).length > 0
   const save = () => {
     void run(async current => {
-      await profile.updateSelf(nickname, faceURL)
+      if (Object.keys(accountPatch).length)
+        await updateAccountProfile(session, chatURL, accountPatch)
+      if (nameChanged)
+        await profile.updateSelf(nickname, faceURL)
       if (current()) {
         setSelf(user => user && { ...user, nickname: nickname.trim(), faceURL: faceURL.trim() })
         setNotice(tr('settings.saved'))
@@ -94,7 +128,7 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
   }
   return (
     <ProductPage
-      backHref='/(tabs)/me'
+      backHref={section === 'privacy' || section === 'security' ? '/chats/privacy' : '/(tabs)/me'}
       title={titles[section || ''] || tr('settings.title')}
       {...task}
       // The sections are there from the first frame; only the values and the blacklist wait.
@@ -106,12 +140,7 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
         show('profile') ? (
           <HeaderAction
             title={tr('common.save')}
-            disabled={
-              task.busy ||
-              !self ||
-              !nickname.trim() ||
-              (nickname.trim() === self.nickname && faceURL.trim() === (self.faceURL || ''))
-            }
+            disabled={task.busy || !self || !nickname.trim() || !changed}
             onPress={save}
           />
         ) : undefined
@@ -124,6 +153,48 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
             { title: tr('wallpaper.choosePhoto'), onPress: () => pickAvatar('library') },
             { title: tr('settings.takePhoto'), onPress: () => pickAvatar('camera') },
           ]}
+        />
+      )}
+      {birthMenu && (
+        <BirthdayPicker
+          value={birth}
+          onClose={() => setBirthMenu(false)}
+          onClear={birth ? () => {
+            setBirth(0)
+            setBirthMenu(false)
+          } : undefined}
+          onPick={value => {
+            setBirth(value)
+            setBirthMenu(false)
+          }}
+        />
+      )}
+      {visibilityMenu && (
+        <ProductSheet
+          title={tr('privacy.birthVisibility')}
+          onClose={() => setVisibilityMenu(false)}
+          items={[audiences.everyone, audiences.friends, audiences.nobody].map(value => ({
+            key: String(value),
+            title: tr(audienceLabel(value)),
+            onPress: () => {
+              setBirthVisibility(value)
+              setVisibilityMenu(false)
+            },
+          }))}
+        />
+      )}
+      {genderMenu && (
+        <ProductSheet
+          title={tr('profile.gender')}
+          onClose={() => setGenderMenu(false)}
+          items={([1, 2, 0] as Gender[]).map(value => ({
+            key: String(value),
+            title: tr(genderLabel(value)),
+            onPress: () => {
+              setGender(value)
+              setGenderMenu(false)
+            },
+          }))}
         />
       )}
       {show('profile') && (
@@ -179,6 +250,37 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
             </ProductCard>
           </ProductInset>
           <ProductHint>{tr('settings.idEmailFixed')}</ProductHint>
+          <ProductInset>
+            <ProductCard>
+              <SettingField
+                editable={!task.busy && !!account}
+                label={tr('profile.bio')}
+                value={bio}
+                onChangeText={value => setBio(value.slice(0, bioMaxLength))}
+                maxLength={bioMaxLength}
+                multiline
+                placeholder={tr('profile.bioPlaceholder')}
+              />
+              <ProductRow
+                title={tr('profile.birthday')}
+                onPress={task.busy || !account ? undefined : () => setBirthMenu(true)}
+                trailing={<Text style={{ color: t.text2, fontSize: 15 }}>{birth ? birthdayText(birth, tr, true) : tr('profile.notSet')}</Text>}
+              />
+              <ProductRow
+                title={tr('privacy.birthVisibility')}
+                onPress={task.busy || !account ? undefined : () => setVisibilityMenu(true)}
+                trailing={account ? <Text style={{ color: t.text2, fontSize: 15 }}>{tr(audienceLabel(birthVisibility))}</Text> : undefined}
+              />
+              <ProductRow
+                title={tr('profile.gender')}
+                onPress={task.busy || !account ? undefined : () => setGenderMenu(true)}
+                trailing={<Text style={{ color: t.text2, fontSize: 15 }}>{tr(genderLabel(gender))}</Text>}
+              />
+            </ProductCard>
+          </ProductInset>
+          <ProductHint>
+            {account ? tr('profile.bioHint', { count: bio.length, max: bioMaxLength }) : tr('profile.extraUnavailable')}
+          </ProductHint>
         </>
       )}
       {show('privacy') && (
@@ -231,41 +333,6 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
           </ProductInset>
           <ProductHint>
             {tr('settings.blockHint')}
-          </ProductHint>
-        </>
-      )}
-      {show('notifications') && (
-        <>
-          <View style={{ height: 12 }} />
-          <ProductInset>
-            <ProductCard>
-              <ProductRow
-                title={tr('me.doNotDisturb')}
-                trailing={
-                  <ProductSwitch
-                    accessibilityLabel={tr('me.doNotDisturb')}
-                    value={self?.globalRecvMsgOpt === 2}
-                    disabled={task.busy || !self}
-                    onValueChange={muted => {
-                      void run(async current => {
-                        await profile.muteNotifications(muted)
-                        if (current()) {
-                          setSelf(user => user && { ...user, globalRecvMsgOpt: muted ? 2 : 0 })
-                          setNotice(muted ? tr('settings.dndOn') : tr('settings.dndOff'))
-                        }
-                      })
-                    }}
-                  />
-                }
-              />
-            </ProductCard>
-          </ProductInset>
-          <ProductHint>
-            {self?.globalRecvMsgOpt === 2
-              ? tr('settings.dndOnHint')
-              : self?.globalRecvMsgOpt === 1
-                ? tr('settings.notReceivingHint')
-                : tr('settings.receivingHint')}
           </ProductHint>
         </>
       )}

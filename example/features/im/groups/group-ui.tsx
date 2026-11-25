@@ -73,10 +73,12 @@ export function ProductHint ({ children, error }: React.PropsWithChildren<{ erro
 export function HeaderAction ({
   title,
   disabled,
+  danger,
   onPress,
 }: {
   title: string
   disabled?: boolean
+  danger?: boolean
   onPress: () => void
 }) {
   const t = useProductTheme()
@@ -90,7 +92,7 @@ export function HeaderAction ({
     >
       <Text
         style={{
-          color: disabled ? t.text3 : t.accent,
+          color: disabled ? t.text3 : danger ? t.danger : t.accent,
           fontSize: 16,
           lineHeight: 22,
           fontWeight: '500',

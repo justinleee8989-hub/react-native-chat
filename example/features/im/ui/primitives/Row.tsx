@@ -21,6 +21,7 @@ export function ProductRow ({
   chevron,
   big = false,
   centered = false,
+  titleLines,
 }: {
   title: string
   subtitle?: string
@@ -35,6 +36,8 @@ export function ProductRow ({
   chevron?: boolean
   big?: boolean
   centered?: boolean
+  /** Keeps the title to this many lines, cut in the middle (an email keeps its domain). */
+  titleLines?: number
 }) {
   const t = useProductTheme()
   const groupedSeparator = useContext(RowSeparator)
@@ -55,6 +58,8 @@ export function ProductRow ({
         ]}
       >
         <Text
+          numberOfLines={titleLines}
+          ellipsizeMode='middle'
           style={{
             fontSize: big ? 20 : 16,
             lineHeight: big ? 26 : 22,
@@ -117,6 +122,8 @@ export function ProductRow ({
           {leading}
           <View style={styles.heading}>
             <Text
+              numberOfLines={titleLines}
+              ellipsizeMode='middle'
               style={{
                 fontSize: big ? 20 : 16,
                 lineHeight: big ? 26 : 22,

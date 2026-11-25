@@ -8,7 +8,9 @@ import { KeyboardProvider } from 'react-native-keyboard-controller'
 import 'react-native-reanimated'
 
 import CallOverlay from '@/features/im/calls/CallOverlay'
+import AppLock from '@/features/im/navigation/AppLock'
 import { chatPushAnimation } from '@/features/im/navigation/chat-transition'
+import InAppNoticeBanner from '@/features/im/navigation/InAppNoticeBanner'
 import { ProductFrame } from '@/features/im/navigation/ProductShell'
 import SessionGuard from '@/features/im/navigation/SessionGuard'
 import { StartupReadinessProvider } from '@/features/im/navigation/StartupReadiness'
@@ -40,7 +42,10 @@ export default function RootLayout () {
             <Stack.Screen name='modal' options={{ headerShown: true, presentation: 'modal', title: 'Modal' }} />
           </Stack></ProductFrame>
           <CallOverlay />
+          <InAppNoticeBanner />
           <SessionGuard />
+          {/* Last, so a closed passcode lock covers everything else. */}
+          <AppLock />
           <StatusBar style='auto' />
         </ThemeProvider></StartupReadinessProvider>
       </KeyboardProvider>

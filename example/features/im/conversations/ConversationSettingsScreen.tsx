@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { setAutoDelete } from '../application/auto-delete'
 import { directory } from '../application/directory'
 import {
   clearConversation,
@@ -11,12 +12,15 @@ import {
   useOpenIM,
 } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
+import { autoDeleteTimes } from '../domain/account-profile'
+import { conversationAutoDelete } from '../domain/auto-delete'
 import { isConversationArchived } from '../domain/conversation-archive'
 import type { Group, Person } from '../domain/directory'
 import { useT } from '../i18n'
+import { autoDeleteLabel } from '../profile/profile-format'
 import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
-import { ProductAvatar, ProductCard, ProductRow, ProductSwitch } from '../ui/primitives'
+import { ProductAvatar, ProductCard, ProductRow, ProductSheet, ProductSwitch } from '../ui/primitives'
 import { ProductIcon } from '../ui/ProductIcon'
 import { ProductPage } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
@@ -36,6 +40,7 @@ function Settings ({ id }: { id: string }) {
   const router = useRouter()
   const task = useTask()
   const [confirmation, setConfirmation] = useState<'clear' | 'delete'>()
+  const [pickingAutoDelete, setPickingAutoDelete] = useState(false)
   const conversation = state.conversations.find(item => item.conversationID === id)
   const t = useProductTheme()
   const { run } = task
@@ -57,6 +62,11 @@ function Settings ({ id }: { id: string }) {
   }, [groupID, run])
   const groupLink = () => router.push(`/chats/groups/${encodeURIComponent(groupID || '')}` as Href)
   const archived = isConversationArchived(conversation?.ex, state.session?.userID || '')
+  const selfID = state.session?.userID || ''
+  const autoDelete = conversationAutoDelete(conversation)
+  // A group's time is its owner's or an admin's to change; a one-to-one chat's is either user's.
+  const selfRole = members.find(member => member.userID === selfID)?.roleLevel || 0
+  const canSetAutoDelete = !groupID || (!!group && (group.ownerUserID === selfID || selfRole >= 60))
   return (
     <ProductPage title={tr('chatInfo.title')} {...task} backHref='/chats'>
       {!conversation ? (
@@ -223,6 +233,13 @@ function Settings ({ id }: { id: string }) {
               }
             />
             <ProductRow
+              title={tr('autoDelete.title')}
+              subtitle={canSetAutoDelete ? undefined : tr('autoDelete.adminsOnly')}
+              chevron={canSetAutoDelete}
+              trailing={<Text style={{ color: t.text2, fontSize: 15 }}>{tr(autoDeleteLabel(autoDelete))}</Text>}
+              onPress={canSetAutoDelete && !task.busy ? () => setPickingAutoDelete(true) : undefined}
+            />
+            <ProductRow
               title={tr('chatInfo.archive')}
               trailing={
                 <ProductSwitch
@@ -259,6 +276,33 @@ function Settings ({ id }: { id: string }) {
             />
           </ProductCard>
         </View>
+      )}
+      {pickingAutoDelete && (
+        <ProductSheet
+          title={tr('autoDelete.title')}
+          subtitle={tr('autoDelete.chatHint')}
+          busy={task.busy}
+          error={task.error}
+          onClose={() => setPickingAutoDelete(false)}
+          items={autoDeleteTimes.map(time => ({
+            key: String(time),
+            title: tr(autoDeleteLabel(time)),
+            // Every row keeps the check's place, so the times line up whichever is chosen.
+            trailing: time === autoDelete ? <ProductIcon name='check' size={20} color={t.accent} /> : <View style={{ width: 20, height: 20 }} />,
+            onPress: () => {
+              const session = state.session
+              if (time === autoDelete || !session) {
+                setPickingAutoDelete(false)
+                return
+              }
+              void run(async current => {
+                await setAutoDelete(session, state.config.chat, id, time)
+                if (current())
+                  setPickingAutoDelete(false)
+              })
+            },
+          }))}
+        />
       )}
       {confirmation && (
         <Confirm

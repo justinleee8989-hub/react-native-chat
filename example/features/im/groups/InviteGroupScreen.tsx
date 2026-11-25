@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { directory } from '../application/directory'
+import { refusedInvitees, sendGroupInvitations, sortInvitees } from '../application/group-invitations'
 import { useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
 import { groupPermissions } from '../domain/directory'
@@ -12,19 +13,25 @@ import { useTask } from '../shared/useTask'
 import { ProductPage } from '../ui/ProductPage'
 import { HeaderAction, ProductHint } from './group-ui'
 export default function InviteGroupScreen () {
-  const { session } = useOpenIM()
+  const { session, config } = useOpenIM()
   const { id } = useLocalSearchParams<{ id: string }>()
   return session ? (
     <Invite
       key={`${session.userID}:${session.imToken}:${id}`}
       groupID={id}
-      userID={session.userID}
+      session={session}
+      chatURL={config.chat}
     />
   ) : (
     <LoginScreen />
   )
 }
-function Invite ({ groupID, userID }: { groupID: string, userID: string }) {
+function Invite ({ groupID, session, chatURL }: {
+  groupID: string
+  session: NonNullable<ReturnType<typeof useOpenIM>['session']>
+  chatURL: string
+}) {
+  const userID = session.userID
   const tr = useT()
   const router = useRouter()
   const task = useTask()
@@ -97,14 +104,32 @@ function Invite ({ groupID, userID }: { groupID: string, userID: string }) {
               setSelected(invitees)
               if (!invitees.length)
                 throw new ProductError('invite.alreadyMembers')
-              await directory.invite(groupID, invitees)
+              // Whoever does not let this user add them to a group gets an invitation instead.
+              const { direct, invite } = await sortInvitees(session, chatURL, invitees)
+              let invited = invite
+              try {
+                if (direct.length)
+                  await directory.invite(groupID, direct)
+              } catch (error) {
+                const refused = refusedInvitees(error, direct)
+                if (!refused)
+                  throw error
+                invited = [...invite, ...refused]
+                const rest = direct.filter(id => !refused.includes(id))
+                if (rest.length)
+                  await directory.invite(groupID, rest)
+              }
+              if (invited.length)
+                await sendGroupInvitations(groupID, group.groupName || groupID, invited)
               if (current()) {
                 setAllowed(false)
                 setSelected([])
                 showProductToast(
-                  permissions.inviteNeedsApproval
-                    ? tr('invite.submitted')
-                    : tr('invite.sent')
+                  invited.length
+                    ? tr('groupInvitation.invitedInstead', { count: invited.length })
+                    : permissions.inviteNeedsApproval
+                      ? tr('invite.submitted')
+                      : tr('invite.sent')
                 )
                 if (router.canGoBack())
                   router.back()

@@ -48,6 +48,11 @@ const chatTheme = stored<ChatThemeId>('openim.product.chat-theme', 'default', pa
 const chatWallpaperPhoto = stored<string>('openim.product.chat-wallpaper-photo', '', value => value ?? '')
 // 我的 → 语言: a language, or the system's.
 const language = stored<LanguageChoice>('openim.product.language', 'auto', parseLanguageChoice)
+// 我的 → 消息通知 → App 内提醒: how a new message shows while the app is open on another screen.
+const onOff = (value: string | null): 'on' | 'off' => value === 'off' ? 'off' : 'on'
+const noticeSound = stored<'on' | 'off'>('openim.product.notice-sound', 'on', onOff)
+const noticeVibrate = stored<'on' | 'off'>('openim.product.notice-vibrate', 'on', onOff)
+const noticePreview = stored<'on' | 'off'>('openim.product.notice-preview', 'on', onOff)
 function restore () {
   if (initialized)
     return
@@ -57,6 +62,9 @@ function restore () {
   chatTheme.restore()
   chatWallpaperPhoto.restore()
   language.restore()
+  noticeSound.restore()
+  noticeVibrate.restore()
+  noticePreview.restore()
 }
 function useStored<T extends string> (choice: ReturnType<typeof stored<T>>) {
   useEffect(restore, [])
@@ -72,6 +80,17 @@ export const setChatTheme = chatTheme.set
 export const useChatTheme = () => useStored(chatTheme)
 export const setLanguageChoice = language.set
 export const useLanguageChoice = () => useStored(language)
+export const noticePreferences = {
+  sound: () => noticeSound.get() === 'on',
+  vibrate: () => noticeVibrate.get() === 'on',
+  preview: () => noticePreview.get() === 'on',
+}
+export const setNoticeSound = (on: boolean) => noticeSound.set(on ? 'on' : 'off')
+export const useNoticeSound = () => useStored(noticeSound) === 'on'
+export const setNoticeVibrate = (on: boolean) => noticeVibrate.set(on ? 'on' : 'off')
+export const useNoticeVibrate = () => useStored(noticeVibrate) === 'on'
+export const setNoticePreview = (on: boolean) => noticePreview.set(on ? 'on' : 'off')
+export const useNoticePreview = () => useStored(noticePreview) === 'on'
 export const setProductAppearance = appearance.set
 export const useProductAppearance = () => useStored(appearance)
 export function setPhonePreview (value: boolean) {

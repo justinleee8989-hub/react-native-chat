@@ -7,12 +7,14 @@ import type { useComposerEnhancements } from '../ComposerEnhancements'
 import { accessRefusal } from '../useConversationAccess'
 
 /** Sends what the composer produced: a voice note, a quoted reply, or text with its @mentions. */
-export function useChatSend ({ id, composer, accessNotice, accessError, setReply }: {
+export function useChatSend ({ id, composer, accessNotice, accessError, setReply, onFirstSend }: {
   id: string
   composer: ReturnType<typeof useComposerEnhancements>
   accessNotice: MessageKey | ''
   accessError: unknown
   setReply: (reply: ReplyMessage | null) => void
+  /** Called once messages go to a conversation that had none. */
+  onFirstSend?: () => void
 }) {
   const offline = useConnectionStatus() === offlineStatus
   return useCallback(
@@ -61,7 +63,9 @@ export function useChatSend ({ id, composer, accessNotice, accessError, setReply
             .catch(reportSendError)
         }
       })
+      if (messages.length)
+        onFirstSend?.()
     },
-    [id, composer, accessNotice, accessError, offline, setReply]
+    [id, composer, accessNotice, accessError, offline, setReply, onFirstSend]
   )
 }

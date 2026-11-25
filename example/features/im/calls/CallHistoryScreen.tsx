@@ -3,14 +3,15 @@ import { Platform, Pressable, Text, View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { calls, openConversation, useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
-import { ProductHint } from '../groups/group-ui'
+import { HeaderAction, ProductHint } from '../groups/group-ui'
 import type { MessageKey } from '../i18n'
 import { useT } from '../i18n'
 import { shortTime } from '../messages/presentation'
 import { ProductError } from '../shared/product-error'
 import { rememberedValue } from '../shared/remembered'
+import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
-import { ProductAvatar } from '../ui/primitives'
+import { ProductAvatar, ProductSegment } from '../ui/primitives'
 import { ProductEmpty, ProductIconButton, ProductPage } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
 import { callAuthority } from './authority-api'
@@ -65,6 +66,35 @@ function History ({
   const task = useTask()
   const { run } = task
   const [pulling, setPulling] = useState(false)
+  // 未接: calls to this user that nobody answered, the ones worth calling back.
+  const [filter, setFilter] = useState<'all' | 'missed'>('all')
+  // 编辑: each row gets a delete button and the header 清空. Both only take the calls off this
+  // user's own list; the other side keeps theirs.
+  const [editing, setEditing] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const keep = (next: ServerCall[]) => {
+    setRecords(next)
+    remembered.set(account, next)
+  }
+  const remove = (room: string) => run(async current => {
+    await callAuthority(session, url, { action: 'hide', room })
+    if (!current())
+      return
+    const next = records.filter(call => call.room !== room)
+    keep(next)
+    if (!next.length)
+      setEditing(false)
+  })
+  const clear = () => run(async current => {
+    await callAuthority(session, url, { action: 'clear' })
+    if (current()) {
+      // A call still ringing or in progress stays.
+      keep(records.filter(call => call.status === 'ringing' || call.status === 'accepted'))
+      setEditing(false)
+      setConfirmClear(false)
+    }
+  })
+  const shown = filter === 'all' ? records : records.filter(call => call.status === 'missed' && call.caller !== session.userID)
   const load = useCallback((quiet = false) => run(async current => {
     try {
       const result = await callAuthority(session, url, { action: 'list' })
@@ -104,28 +134,52 @@ function History ({
       }}
       // Refreshed by pulling the list, like 消息; the page also reloads on every visit. The browser
       // has no pull-to-refresh, so it keeps a refresh button there.
-      right={Platform.OS === 'web' ? (
-        <ProductIconButton
-          name='retry'
-          label={tr('common.refresh')}
-          busy={task.busy}
-          onPress={() => {
-            void load()
-          }}
-        />
-      ) : undefined}
+      right={unavailable ? undefined : editing ? (
+        <View style={{ flexDirection: 'row' }}>
+          <HeaderAction title={tr('callHistory.clear')} danger disabled={task.busy || !records.length} onPress={() => setConfirmClear(true)} />
+          <HeaderAction title={tr('common.done')} onPress={() => setEditing(false)} />
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {Platform.OS === 'web' && (
+            <ProductIconButton
+              name='retry'
+              label={tr('common.refresh')}
+              busy={task.busy}
+              onPress={() => {
+                void load()
+              }}
+            />
+          )}
+          <HeaderAction title={tr('callHistory.edit')} disabled={!records.length} onPress={() => setEditing(true)} />
+        </View>
+      )}
       // The header button shows the browser's reload, so the page's own floating spinner stays away.
       refreshing={pulling || (Platform.OS === 'web' && task.busy)}
       onRefresh={() => {
         setPulling(true)
         void load().finally(() => setPulling(false))
       }}
+      headerContent={unavailable ? undefined : (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          <ProductSegment
+            value={filter}
+            onChange={value => setFilter(value as 'all' | 'missed')}
+            options={[
+              { value: 'all', label: tr('callHistory.all') },
+              { value: 'missed', label: tr('callHistory.missed') },
+            ]}
+          />
+        </View>
+      )}
     >
       {unavailable && (
         <ProductEmpty title={tr('callHistory.disabledTitle')} subtitle={tr('callHistory.disabledHint')} />
       )}
-      {!unavailable && !records.length && (task.hasSucceeded || !!kept) && <ProductEmpty title={tr('callHistory.none')} />}
-      {!unavailable && records.map((call, index) => {
+      {!unavailable && !shown.length && (task.hasSucceeded || !!kept) && (
+        <ProductEmpty title={tr(filter === 'missed' ? 'callHistory.noMissed' : 'callHistory.none')} />
+      )}
+      {!unavailable && shown.map((call, index) => {
         const peer = call.caller === session.userID ? call.callee : call.caller
         const conversation =
           call.groupID || peer
@@ -140,7 +194,7 @@ function History ({
             key={call.room}
             accessibilityRole='button'
             accessibilityLabel={tr('callHistory.callAgain', { name })}
-            disabled={task.busy}
+            disabled={task.busy || editing}
             onPress={() => {
               void run(async current => {
                 const targetID = call.groupID || peer
@@ -164,6 +218,28 @@ function History ({
               alignItems: 'center',
             }}
           >
+            {editing && (
+              <Pressable
+                accessibilityRole='button'
+                accessibilityLabel={tr('callHistory.deleteOne', { name })}
+                disabled={task.busy || call.status === 'ringing' || call.status === 'accepted'}
+                hitSlop={8}
+                onPress={() => {
+                  void remove(call.room)
+                }}
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 11,
+                  backgroundColor: t.danger,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: call.status === 'ringing' || call.status === 'accepted' ? 0.35 : 1,
+                }}
+              >
+                <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: '#fff' }} />
+              </Pressable>
+            )}
             <ProductAvatar
               group={!!call.groupID}
               id={call.groupID || peer || call.room}
@@ -178,7 +254,7 @@ function History ({
                 gap: 3,
                 alignSelf: 'stretch',
                 justifyContent: 'center',
-                borderBottomWidth: index === records.length - 1 ? 0 : 0.5,
+                borderBottomWidth: index === shown.length - 1 ? 0 : 0.5,
                 borderColor: t.line,
               }}
             >
@@ -209,7 +285,20 @@ function History ({
           </Pressable>
         )
       })}
-      {!unavailable && records.length > 0 && <ProductHint>{tr('callHistory.window')}</ProductHint>}
+      {!unavailable && shown.length > 0 && <ProductHint>{tr(editing ? 'callHistory.deleteHint' : 'callHistory.window')}</ProductHint>}
+      {confirmClear && (
+        <Confirm
+          title={tr('callHistory.clearTitle')}
+          message={tr('callHistory.clearMessage')}
+          confirmLabel={tr('callHistory.clear')}
+          busy={task.busy}
+          error={task.error}
+          onCancel={() => setConfirmClear(false)}
+          onConfirm={() => {
+            void clear()
+          }}
+        />
+      )}
     </ProductPage>
   )
 }

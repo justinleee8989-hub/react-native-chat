@@ -1,50 +1,70 @@
 import React, { useCallback, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Href, useFocusEffect, useRouter } from 'expo-router'
+import { fetchAccountProfile } from '../application/account-profile'
+import { useAppLock } from '../application/app-lock'
+import { setNoticeGlobalMuted } from '../application/in-app-notice'
 import { profile } from '../application/profile'
-import { logout, useOpenIM } from '../application/store'
+import { logout, openConversation, rememberAccountProfile, switchAccount, useOpenIM } from '../application/store'
 import type { SelfProfile } from '../domain/profile'
+import { maxAccounts } from '../domain/saved-accounts'
+import { ProductHint } from '../groups/group-ui'
 import { languageNames, useLanguage, useT } from '../i18n'
+import { appName, appVersion } from '../profile/AboutScreen'
 import { rememberedValue } from '../shared/remembered'
 import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
 import { useProductLayout } from '../ui/preferences'
 import { ProductAvatar, ProductCard, ProductRow } from '../ui/primitives'
+import { ProductIcon } from '../ui/ProductIcon'
+import { ProductSection } from '../ui/ProductPage'
 import { ProductIconButton, ProductPage } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
 import { useMasterNavigation } from './DesktopNavigation'
 
 // Kept so that the page, mounted again on PC as navigation moves in and out of 我的, starts filled.
-const remembered = rememberedValue<{ self: SelfProfile, blacklistCount: number }>()
+const remembered = rememberedValue<{ self: SelfProfile, bio?: string }>()
 
 export default function MyScreen () {
-  const { session } = useOpenIM()
+  const { session, config } = useOpenIM()
   return session ? (
-    <MyAccount key={`${session.userID}:${session.imToken}`} account={`${session.userID}:${session.imToken}`} userID={session.userID} />
+    <MyAccount key={`${session.userID}:${session.imToken}`} account={`${session.userID}:${session.imToken}`} session={session} chatURL={config.chat} />
   ) : null
 }
-function MyAccount ({ userID, account }: { userID: string, account: string }) {
+function MyAccount ({ session, chatURL, account }: {
+  session: NonNullable<ReturnType<typeof useOpenIM>['session']>
+  chatURL: string
+  account: string
+}) {
+  const userID = session.userID
   const tr = useT()
   const language = useLanguage()
   const t = useProductTheme()
   const { desktop } = useProductLayout()
   const router = useRouter()
   const openMaster = useMasterNavigation()
-  const { busy } = useOpenIM()
+  const { busy, accounts = [] } = useOpenIM()
   const task = useTask()
   const { run } = task
   const [kept] = useState(() => remembered.get(account))
-  const [blacklistCount, setBlacklistCount] = useState(kept?.blacklistCount ?? 0)
   const [self, setSelf] = useState<SelfProfile | undefined>(kept?.self)
+  const [bio, setBio] = useState(kept?.bio || '')
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const lock = useAppLock()
   const refresh = useCallback((quiet = false) => run(async current => {
-    const [result, list] = await Promise.all([profile.self(), profile.blacklist()])
+    const [result, extra] = await Promise.all([
+      profile.self(),
+      // The bio lives on the chat server; the card does without it.
+      fetchAccountProfile(session, chatURL).catch(() => undefined),
+    ])
+    setNoticeGlobalMuted(result.globalRecvMsgOpt === 2)
     if (current()) {
       setSelf(result)
-      setBlacklistCount(list.length)
-      remembered.set(account, { self: result, blacklistCount: list.length })
+      setBio(extra?.bio || '')
+      rememberAccountProfile(userID, result.nickname || '', result.faceURL)
+      remembered.set(account, { self: result, bio: extra?.bio })
     }
-  }, { quiet }), [run, account])
+  }, { quiet }), [run, account, session, chatURL, userID])
   // Quiet: the page already shows the profile, or its placeholders the first time.
   useFocusEffect(useCallback(() => {
     void refresh(true)
@@ -60,7 +80,7 @@ function MyAccount ({ userID, account }: { userID: string, account: string }) {
           <ProductRow
             big
             title={self?.nickname || userID}
-            subtitle={tr('common.idLabel', { id: userID })}
+            subtitle={bio ? `${tr('common.idLabel', { id: userID })}\n${bio}` : tr('common.idLabel', { id: userID })}
             leading={
               <ProductAvatar
                 id={userID}
@@ -78,26 +98,42 @@ function MyAccount ({ userID, account }: { userID: string, account: string }) {
         </ProductCard>
         <ProductCard>
           <ProductRow
+            title={tr('saved.title')}
+            onPress={() => {
+              void run(async current => {
+                const id = await openConversation(userID)
+                if (current())
+                  router.push(`/chats/${encodeURIComponent(id)}` as Href)
+              })
+            }}
+          />
+          <ProductRow
+            title={tr('devices.title')}
+            onPress={() => openMaster('/chats/devices' as Href)}
+          />
+        </ProductCard>
+        <ProductCard>
+          <ProductRow
             title={tr('me.notifications')}
             trailing={
               self?.globalRecvMsgOpt === 2 ? (
                 <Text style={{ color: t.text2, fontSize: 15 }}>{tr('me.doNotDisturb')}</Text>
               ) : undefined
             }
-            onPress={() => openMaster('/chats/settings?section=notifications' as Href)}
+            onPress={() => openMaster('/chats/notifications' as Href)}
           />
           <ProductRow
-            title={tr('me.privacy')}
+            title={tr('me.privacySecurity')}
             trailing={
-              blacklistCount ? (
-                <Text style={{ color: t.text2, fontSize: 15 }}>{tr('me.blockedCount', { count: blacklistCount })}</Text>
+              lock.settings ? (
+                <Text style={{ color: t.text2, fontSize: 15 }}>{tr('me.lockOn')}</Text>
               ) : undefined
             }
-            onPress={() => openMaster('/chats/settings?section=privacy' as Href)}
+            onPress={() => openMaster('/chats/privacy' as Href)}
           />
           <ProductRow
-            title={tr('me.accountSecurity')}
-            onPress={() => openMaster('/chats/settings?section=security' as Href)}
+            title={tr('storage.title')}
+            onPress={() => openMaster('/chats/storage' as Href)}
           />
         </ProductCard>
         <ProductCard>
@@ -111,6 +147,53 @@ function MyAccount ({ userID, account }: { userID: string, account: string }) {
             onPress={() => openMaster('/chats/language' as Href)}
           />
         </ProductCard>
+        <ProductCard>
+          <ProductRow
+            title={tr('help.title')}
+            onPress={() => openMaster('/chats/help' as Href)}
+          />
+          <ProductRow
+            title={tr('about.title', { name: appName })}
+            trailing={<Text style={{ color: t.text2, fontSize: 15 }}>{appVersion}</Text>}
+            onPress={() => openMaster('/chats/about' as Href)}
+          />
+        </ProductCard>
+        {/* Out to the page's edges, where a section's title and hint line up. */}
+        <View style={{ marginHorizontal: desktop ? -12 : -16, marginTop: -24 }}>
+          <ProductSection>{tr('accounts.title')}</ProductSection>
+          <View style={{ marginHorizontal: desktop ? 12 : 16 }}><ProductCard>
+            {accounts.map(item => {
+              const id = item.session.userID
+              const name = id === userID ? self?.nickname || item.name || id : item.name || id
+              return (
+                <ProductRow
+                  key={id}
+                  leading={<ProductAvatar id={id} title={name} uri={id === userID ? self?.faceURL || item.faceURL : item.faceURL} size={34} />}
+                  title={name}
+                  subtitle={item.account || tr('common.idLabel', { id })}
+                  chevron={false}
+                  trailing={id === userID ? <ProductIcon name='check' size={20} color={t.accent} /> : undefined}
+                  onPress={id === userID || busy ? undefined : () => {
+                    void switchAccount(id)
+                  }}
+                />
+              )
+            })}
+            {accounts.length < maxAccounts && (
+              <ProductRow
+                leading={(
+                  <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accentWeak }}>
+                    <ProductIcon name='plus' size={18} color={t.accent} />
+                  </View>
+                )}
+                title={tr('accounts.add')}
+                chevron={false}
+                onPress={busy ? undefined : () => router.push('/chats/add-account' as Href)}
+              />
+            )}
+          </ProductCard></View>
+          <ProductHint>{tr('accounts.hint', { count: maxAccounts })}</ProductHint>
+        </View>
         <ProductCard>
           <ProductRow
             title={tr('me.signOut')}
@@ -131,7 +214,13 @@ function MyAccount ({ userID, account }: { userID: string, account: string }) {
           busy={busy}
           onCancel={() => setConfirmLogout(false)}
           onConfirm={() => {
-            void logout().then(() => router.replace('/auth/login' as Href))
+            // With another account signed in here, the app goes on with it.
+            void logout().then(switched => {
+              if (switched)
+                setConfirmLogout(false)
+              else
+                router.replace('/auth/login' as Href)
+            })
           }}
         />
       )}

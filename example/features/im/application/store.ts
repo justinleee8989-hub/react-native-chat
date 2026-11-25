@@ -6,6 +6,7 @@ import { assertJoinableInvitation, parseCallInvitation } from '../calls/invitati
 import { createServerCallController } from '../calls/server-controller'
 import { encodeSignal } from '../calls/signaling'
 import { defaultConfig, platformID } from '../config'
+import { accountsFull, readSavedAccounts, type SavedAccount, withAccount, withoutAccount } from '../domain/saved-accounts'
 import type { GroupMessageReadGuard, ServerConfig, Session } from '../domain/types'
 import { isMessageKey, type MessageKey } from '../i18n/translate.ts'
 import { client } from '../infrastructure/openim/client'
@@ -20,6 +21,7 @@ import { fetchServerHistory, type ServerHistoryRequest } from '../messages/serve
 import { ProductError } from '../shared/product-error.ts'
 import { offlineStatus, provideConnectionStatus } from './connection-status'
 import { createConversationActions } from './conversation-actions'
+import { deviceID } from './device-id'
 import { subscribeEvents } from './events'
 import { createConversationRecovery } from './foreground-recovery'
 import { watchHomeSnapshot } from './home-persistence'
@@ -39,6 +41,8 @@ const signOutReasonKey = 'openim-example-signout-reason-v1'
  * and only the password is asked. The saved login holds the user ID and tokens only.
  */
 const lastAccountKey = 'openim-example-last-account-v1'
+/** 多账号: every account signed in on this device (`SavedAccount`), the current one among them. */
+const accountsKey = 'openim-example-accounts-v1'
 const homeSnapshots = createHomeSnapshots(storage)
 // The saved account could not reach the IM server for a reason other than its credentials. The user
 // stays in the app on the cached list and is told only that; the store connects again by itself,
@@ -174,7 +178,9 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
   setDraftStorageScope(JSON.stringify([config.api, config.ws]))
   disposeEvents()
   runtime.update(quiet ? { config } : { busy: true, error: '', syncError: '', status: 'connecting', config })
-  disposeEvents = subscribeEvents(client, runtime, { ...messaging, refresh }, logout, epoch, message => calls.receive(message), () => calls.recheck())
+  disposeEvents = subscribeEvents(client, runtime, { ...messaging, refresh }, async reason => {
+    await logout(reason)
+  }, epoch, message => calls.receive(message), () => calls.recheck())
   let sdkLoggedIn = false
   try {
     await client.login(session, config)
@@ -263,16 +269,34 @@ export function resumeConversation (conversationID: string, session: Session) {
   return recoverConversation({ conversationID, generation: runtime.generation, session })
 }
 /** Signs in to the servers the app was built for (`defaultConfig`); there is no choosing one. */
-export async function login (account: string, password: string) {
+export async function login (account: string, password: string, twoStep: { password?: string, resetCode?: string } = {}) {
   if (runtime.state.busy)
     return
   const config = defaultConfig
-  stopReconnecting()
-  const epoch = ++runtime.generation
-  runtime.update({ busy: true, error: '', syncError: '', startupSnapshot: undefined, conversations: [], conversationsLoaded: false })
+  // Adding an account (多账号) keeps the one in use, and its chats, until the new one signs in.
+  const adding = !!runtime.state.session
+  if (!adding)
+    stopReconnecting()
+  let epoch = ++runtime.generation
+  runtime.update({ busy: true, error: '', syncError: '', ...(adding ? {} : { startupSnapshot: undefined, conversations: [], conversationsLoaded: false }) })
   try {
-    const session = await authenticate(account, password, config.chat, platformID)
+    const { deletionCanceled, ...session } = await authenticate(account, password, config.chat, platformID, fetch, {
+      deviceID: await deviceID(),
+      twoStepPassword: twoStep.password,
+      twoStepResetCode: twoStep.resetCode,
+    })
     if (epoch === runtime.generation) {
+      const accounts = runtime.state.accounts || []
+      if (accountsFull(accounts, session.userID))
+        throw new ProductError('accounts.full')
+      if (runtime.state.session) {
+        epoch = await leave({ busy: true })
+        if (epoch !== runtime.generation)
+          return
+      }
+      if (deletionCanceled)
+        runtime.update({ deletionCanceled: true })
+      await saveAccounts(withAccount(accounts, { session, account }))
       runtime.update({ lastAccount: { account } })
       await storage.setItem(lastAccountKey, JSON.stringify({ account })).catch(() => {})
       await storage.setItem(key, JSON.stringify({ session, config }))
@@ -321,6 +345,10 @@ async function restore (retry = false) {
       // signs out to the login page with the account filled in.
       const { session } = JSON.parse(saved)
       const config = defaultConfig
+      const accounts = readSavedAccounts(await storage.getItem(accountsKey).catch(() => null))
+      runtime.update({ accounts: accounts.some(item => item.session.userID === session.userID)
+        ? accounts
+        : withAccount(accounts, { session, account: runtime.state.lastAccount?.account || '' }) })
       const startupSnapshot = await homeSnapshots.load(session.userID, config)
       if (epoch !== runtime.generation)
         return
@@ -329,6 +357,7 @@ async function restore (retry = false) {
       await connect(session, config)
       return
     }
+    runtime.update({ accounts: readSavedAccounts(await storage.getItem(accountsKey).catch(() => null)) })
     // A lost reason must not turn into "could not read the saved login".
     const reason = await storage.getItem(signOutReasonKey).catch(() => null)
     if (reason)
@@ -387,11 +416,12 @@ export async function retryRestore () {
   }
   await restore(true)
 }
-/** `reason`: why the user is signed out, said on the login page (kept through a reload). */
-export async function logout (reason?: MessageKey) {
-  const error = reason ? new ProductError(reason) : ''
-  const previousSession = runtime.state.session
-  const previousConfig = runtime.state.config
+/**
+ * Stops everything the account in use runs and signs the SDK out; its saved login and home snapshot
+ * stay, for switching back. Returns the new generation.
+ */
+async function leave (patch: Parameters<typeof runtime.update>[0] = {}) {
+  await flushHomeSnapshot().catch(() => {})
   stopReconnecting()
   stopHomeSnapshot()
   void calls.finish().catch(() => {})
@@ -406,8 +436,6 @@ export async function logout (reason?: MessageKey) {
     offline: false,
     startupSnapshot: undefined,
     busy: true,
-    status: 'signedOut',
-    error,
     syncError: '',
     attachmentsUnrestored: false,
     conversationsLoaded: false,
@@ -416,7 +444,60 @@ export async function logout (reason?: MessageKey) {
     historyEnd: {},
     historyLoading: {},
     historyPaging: {},
+    ...patch,
   })
+  try {
+    await client.logout()
+  } catch {
+    /* Local logout must work even when the server is unreachable. */
+  }
+  return epoch
+}
+async function saveAccounts (accounts: SavedAccount[]) {
+  runtime.update({ accounts })
+  await storage.setItem(accountsKey, JSON.stringify(accounts)).catch(() => {})
+}
+/** Opens a saved account: its home snapshot at once, then its connection. */
+async function enter (target: SavedAccount, epoch: number) {
+  const config = defaultConfig
+  await storage.setItem(key, JSON.stringify({ session: target.session, config })).catch(() => {})
+  await storage.setItem(lastAccountKey, JSON.stringify({ account: target.account })).catch(() => {})
+  const startupSnapshot = await homeSnapshots.load(target.session.userID, config).catch(() => undefined)
+  if (epoch !== runtime.generation)
+    return
+  runtime.update({ lastAccount: { account: target.account }, startupSnapshot,
+    conversations: startupSnapshot?.conversations || [], conversationsLoaded: !!startupSnapshot })
+  await connect(target.session, config)
+}
+/** 多账号: switches to another account signed in on this device, with no password asked. */
+export async function switchAccount (userID: string) {
+  const target = runtime.state.accounts?.find(item => item.session.userID === userID)
+  if (!target || runtime.state.busy || runtime.state.session?.userID === userID)
+    return
+  const epoch = await leave({ status: 'connecting', error: '' })
+  if (epoch === runtime.generation)
+    await enter(target, epoch)
+}
+/** Keeps the name and photo the account list shows for a signed-in account. */
+export function rememberAccountProfile (userID: string, name: string, faceURL?: string) {
+  const accounts = runtime.state.accounts || []
+  const entry = accounts.find(item => item.session.userID === userID)
+  if (!entry || (entry.name === name && entry.faceURL === faceURL))
+    return
+  void saveAccounts(withAccount(accounts, { ...entry, name, ...(faceURL ? { faceURL } : {}) }))
+}
+/**
+ * Signs the account in use out and forgets it. `reason`: why, said on the login page (kept through
+ * a reload). Signed out by the user, the app goes on with the next account signed in here, if any;
+ * `everyone` forgets them all. Returns whether another account is now in use.
+ */
+export async function logout (reason?: MessageKey, everyone = false) {
+  const error = reason ? new ProductError(reason) : ''
+  const previousSession = runtime.state.session
+  const previousConfig = runtime.state.config
+  const rest = everyone ? [] : withoutAccount(runtime.state.accounts || [], previousSession?.userID || '')
+  const epoch = await leave({ status: 'signedOut', error })
+  await saveAccounts(rest)
   try {
     await storage.removeItem(key)
     if (reason)
@@ -424,15 +505,16 @@ export async function logout (reason?: MessageKey) {
     if (previousSession)
       await homeSnapshots.remove(previousSession.userID, previousConfig)
   } catch {
-    /* SDK logout still runs when local storage is unavailable. */
+    /* Signing out works when local storage is unavailable. */
   }
-  try {
-    await client.logout()
-  } catch {
-    /* Local logout must work even when the server is unreachable. */
+  if (epoch !== runtime.generation)
+    return false
+  if (!reason && rest[0]) {
+    await enter(rest[0], epoch)
+    return true
   }
-  if (epoch === runtime.generation)
-    runtime.update({ busy: false })
+  runtime.update({ busy: false })
+  return false
 }
 export function useOpenIM () {
   useEffect(() => {
@@ -520,3 +602,7 @@ if (typeof module !== 'undefined' && module.hot)
     disposeEvents()
     calls.reset('')
   })
+/** The notice that signing in called off the account's deletion has been shown. */
+export function deletionCancelNoticeShown () {
+  runtime.update({ deletionCanceled: false })
+}

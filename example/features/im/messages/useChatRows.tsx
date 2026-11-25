@@ -1,12 +1,14 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { ChatProps, IMessage, MessageMenuItem } from '@kesha-antonov/react-native-chat'
 import { useRouter } from 'expo-router'
-import { calls, loadServerHistory, reportError, retryMessage } from '@/features/im/application/store'
+import { calls, forwardMessage, loadServerHistory, openConversation, reportError, retryMessage } from '@/features/im/application/store'
 import { toMessage } from '@/features/im/domain/model'
 import type { GroupMessageReadInfo, IMMessage } from '@/features/im/domain/types'
 import { parseCallInvitation } from '../calls/invitation'
 import { messageCallSignal, projectCallMessages } from '../calls/message-projection'
+import { parseGroupInvitation } from '../domain/group-invitation'
 import { useT } from '../i18n'
+import { showProductToast } from '../shared/ProductToast'
 import { resolveExtraSequence } from './extras'
 import { MessageCustomContent } from './MessageCustomContent'
 import { groupReadCount } from './presentation'
@@ -90,7 +92,7 @@ export function useChatRows ({
           Math.abs(message.locationElem.longitude) <= 180)
       )
         return { ...mapped, text: '' }
-      return messageCallSignal(message) || parseCallInvitation(message.textElem?.content || '')
+      return messageCallSignal(message) || parseCallInvitation(message.textElem?.content || '') || parseGroupInvitation(message.textElem?.content || '')
         ? { ...mapped, text: '' }
         : mapped
     })
@@ -155,9 +157,24 @@ export function useChatRows ({
           raw.contentType === 101 &&
           raw.sendID === selfID &&
           !parseCallInvitation(raw.textElem?.content || '') &&
+          !parseGroupInvitation(raw.textElem?.content || '') &&
           !messageCallSignal(raw) &&
           action.key === 'edit')
     )
+    // 收藏: a copy in the chat with oneself, saying whom it came from. Not offered there itself.
+    const inSaved = !raw.groupID && raw.sendID === selfID && raw.recvID === selfID
+    if (raw.status === 2 && !inSaved && !messageCallSignal(raw) && !parseCallInvitation(raw.textElem?.content || ''))
+      actions.push({
+        key: 'save',
+        label: tr('message.save'),
+        onPress: () => {
+          void (async () => {
+            const saved = await openConversation(selfID)
+            await forwardMessage(saved, raw, { userID: raw.sendID || '', name: raw.senderNickname || raw.sendID || '' })
+            showProductToast(tr('message.saved'))
+          })().catch(reportError)
+        },
+      })
     if (raw.sendID === selfID && raw.status === 2)
       actions.push({
         key: 'revoke',
@@ -180,7 +197,7 @@ export function useChatRows ({
             params: { id, messageID: raw.clientMsgID, seq: String(raw.seq) },
           }),
       })
-    const order = ['retry', 'reply', 'copy', 'forward', 'edit', 'readers', 'revoke']
+    const order = ['retry', 'reply', 'copy', 'forward', 'save', 'edit', 'readers', 'revoke']
     return actions.sort((a, b) => order.indexOf(a.key || '') - order.indexOf(b.key || ''))
   }, [selfID, onRevoke, router, id, tr])
 

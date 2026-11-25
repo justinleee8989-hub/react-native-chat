@@ -36,6 +36,7 @@ export function ProductPage ({
   overlay,
   backHref = '/(tabs)/contacts',
   headerHidden = false,
+  onBack,
 }: React.PropsWithChildren<{
   title: string
   subtitle?: string
@@ -72,6 +73,8 @@ export function ProductPage ({
   backHref?: Href
   /** No header row: the page's own content opens it (我的 starts with the profile card). */
   headerHidden?: boolean
+  /** Back stays on this route and undoes a step of the page instead (a code typed twice). */
+  onBack?: () => void
 }>) {
   const tr = useT()
   const router = useRouter()
@@ -102,7 +105,7 @@ export function ProductPage ({
           subtitle={subtitle}
           large={root}
           right={right}
-          onBack={
+          onBack={onBack ?? (
             !alwaysShowBack && (root || (desktop && navigation?.canGoBackInSection === false))
               ? undefined
               : () => {
@@ -110,7 +113,7 @@ export function ProductPage ({
                   router.back()
                 else
                   router.replace(backHref)
-              }
+              })
           }
         />}
         {headerContent}

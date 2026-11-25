@@ -12,6 +12,7 @@ const icons = {
   reply: 'reply',
   copy: 'copy',
   forward: 'forward',
+  save: 'bookmark',
   edit: 'edit',
   readers: 'eye',
   revoke: 'undo',

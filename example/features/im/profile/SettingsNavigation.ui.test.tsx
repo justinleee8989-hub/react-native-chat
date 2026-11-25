@@ -1,6 +1,7 @@
 import React from 'react'
 import { beforeEach, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fetchAccountProfile, updateAccountProfile } from '../application/account-profile'
 import { profile } from '../application/profile'
 import SettingsScreen from './SettingsScreen'
 
@@ -14,6 +15,7 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('../application/store', () => ({ useOpenIM: () => ({ session: { userID: 'self', imToken: 'token', chatToken: 'chat-token' }, config: { chat: 'https://chat.example.test' } }) }))
 jest.mock('../application/profile', () => ({ profile: { self: jest.fn(), blacklist: jest.fn(), updateSelf: jest.fn() } }))
+jest.mock('../application/account-profile', () => ({ fetchAccountProfile: jest.fn(), updateAccountProfile: jest.fn() }))
 jest.mock('../application/profile-avatar', () => ({ chooseAvatar: jest.fn() }))
 jest.mock('../auth/LoginScreen', () => () => null)
 
@@ -23,6 +25,8 @@ beforeEach(() => {
   jest.mocked(profile.self).mockResolvedValue({ userID: 'self', nickname: '原昵称' })
   jest.mocked(profile.blacklist).mockResolvedValue([])
   jest.mocked(profile.updateSelf).mockResolvedValue(undefined)
+  jest.mocked(fetchAccountProfile).mockRejectedValue(new Error('no chat server'))
+  jest.mocked(updateAccountProfile).mockResolvedValue(undefined)
 })
 
 async function saveChangedNickname () {
@@ -54,4 +58,18 @@ it('loads the self email with the active ChatServer session and displays it', as
     session: { userID: 'self', imToken: 'token', chatToken: 'chat-token' },
     baseURL: 'https://chat.example.test',
   })
+})
+
+it('saves only the bio when only the bio changed, without touching the name', async () => {
+  jest.mocked(fetchAccountProfile).mockResolvedValue({
+    userID: 'self', email: '', gender: 0, birth: 0, bio: '', birthVisibility: 2,
+    allowAddFriend: true, allowCall: 2, allowGroupInvite: 1, allowLastSeen: 2, autoDelete: 0, twoStep: false,
+  })
+  await render(<SettingsScreen />)
+  await waitFor(() => expect(screen.getByLabelText('个人简介')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText('个人简介 0/70 字，好友和陌生人都能在你的资料页看到。')).toBeTruthy())
+  await fireEvent.changeText(screen.getByLabelText('个人简介'), '  你好  ')
+  await fireEvent.press(screen.getByRole('button', { name: '保存' }))
+  await waitFor(() => expect(updateAccountProfile).toHaveBeenCalledWith(expect.anything(), 'https://chat.example.test', { bio: '你好' }))
+  expect(profile.updateSelf).not.toHaveBeenCalled()
 })

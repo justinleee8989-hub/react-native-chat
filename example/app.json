@@ -95,6 +95,12 @@
       ],
       "expo-document-picker",
       "expo-sharing",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "$(PRODUCT_NAME) uses Face ID to unlock the app when the passcode lock is on."
+        }
+      ],
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc"
     ],

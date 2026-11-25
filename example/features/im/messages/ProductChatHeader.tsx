@@ -15,6 +15,8 @@ export function ProductChatHeader ({
   typing,
   notice,
   memberCount,
+  presence,
+  online,
   onCall,
   onMore,
 }: {
@@ -23,7 +25,11 @@ export function ProductChatHeader ({
   /** The connection, when it is worth saying (`useConnectionNotice`): said in place of the line under the name. */
   notice?: string
   memberCount?: number
-  onCall: () => void
+  /** A one-to-one chat's 在线 or last seen, said in place of 单聊 once known. */
+  presence?: string
+  online?: boolean
+  /** Left out where there is no one to call (收藏夹). */
+  onCall?: () => void
   onMore: () => void
 }) {
   const tr = useT()
@@ -99,7 +105,7 @@ export function ProductChatHeader ({
           </Text>
           <Text
             style={{
-              color: typing && !notice ? t.accent : t.text3,
+              color: typing && !notice ? t.accent : online && !notice ? t.ok : t.text3,
               fontSize: 12,
               textAlign: desktop ? 'left' : 'center',
             }}
@@ -110,10 +116,10 @@ export function ProductChatHeader ({
                 ? memberCount === undefined
                   ? tr('header.group')
                   : tr('header.memberCount', { count: memberCount })
-                : tr('header.private'))}
+                : presence || tr('header.private'))}
           </Text>
         </Pressable>
-        <ProductIconButton name='phone' label={tr('contacts.call')} onPress={onCall} />
+        {!!onCall && <ProductIconButton name='phone' label={tr('contacts.call')} onPress={onCall} />}
         <ProductIconButton name='more' label={tr('chatInfo.title')} onPress={onMore} />
       </View>
     </View>

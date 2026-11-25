@@ -45,6 +45,9 @@ export interface Conversation {
   isPinned?: boolean
   recvMsgOpt?: number
   ex?: string
+  /** 自动删除消息: whether it is on and its time in seconds. */
+  isMsgDestruct?: boolean
+  msgDestructTime?: number
 }
 export interface Session {
   userID: string

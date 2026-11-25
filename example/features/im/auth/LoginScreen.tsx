@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from 'react'
 import type { TextInput } from 'react-native'
 import { useLocalSearchParams, useNavigation, useRouter, type Href } from 'expo-router'
 import { login, useOpenIM } from '../application/store'
+import { platformID } from '../config'
 import { useT } from '../i18n'
+import { sendAccountCode } from '../infrastructure/openim/account-settings-api'
 import { type NavigationWithTransitions, onOpeningTransition } from '../navigation/opening-transition'
 import { errorKey, errorMessage } from '../shared/error-message'
+import { ServerError } from '../shared/product-error'
 import { useInFront } from '../shared/useInFront'
 import {
   AuthButton,
@@ -15,26 +18,37 @@ import {
   AuthPrompt,
 } from './AuthForm'
 
-export default function LoginScreen () {
+/**
+ * `adding`: 多账号's 添加账号, opened while signed in. The page starts empty and goes back to the
+ * app once the new account is in use.
+ */
+export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
   const tr = useT()
   const router = useRouter()
   const params = useLocalSearchParams<{ email?: string }>()
   const state = useOpenIM()
   // The account last signed in here, unless the page was opened with one (from 注册 or 忘记密码):
   // a sign-out for an expired login then only asks for the password.
-  const last = params.email ? undefined : state.lastAccount
+  const last = params.email || adding ? undefined : state.lastAccount
   const [account, setAccount] = useState(params.email || last?.account || '')
   const [password, setPassword] = useState('')
   // The last account is read from storage alongside startup and can arrive after this page mounts;
   // it fills the form then, unless the user has started typing.
   const touched = useRef(!!(params.email || last))
-  const lastAccount = state.lastAccount
+  const lastAccount = adding ? undefined : state.lastAccount
   useEffect(() => {
     if (touched.current || params.email || !lastAccount)
       return
     touched.current = true
     setAccount(lastAccount.account)
   }, [lastAccount, params.email])
+  // Added: the account the page opened with is no longer the one in use.
+  const [openedAs] = useState(state.session?.userID)
+  const addedAs = adding && state.session && state.session.userID !== openedAs ? state.session.userID : ''
+  useEffect(() => {
+    if (addedAs)
+      router.dismissTo('/(tabs)/chats')
+  }, [addedAs, router])
   // A failed sign-in slumps the sprite until the user types again. Only the field the server said
   // is wrong is edged in red: an unknown account the email, a wrong password both (the server does
   // not say which). A connection problem or a timeout is not the user's typing, so neither is red.
@@ -46,11 +60,27 @@ export default function LoginScreen () {
   // Typing again also puts away the refusal's notice. A notice the page opened with (why the user
   // was signed out) stays: it was never a refusal. The next refusal is a new error, and shows.
   const [dismissed, setDismissed] = useState<unknown>()
-  const notice = state.error && state.error !== dismissed ? state.error : undefined
+  // 两步验证: the server asked for the extra password (20211, its hint in errDlt). The page stays
+  // on that step once the user answers, through a wrong one, until they go back.
+  const asked = failed && state.error instanceof ServerError && state.error.errCode === 20211 ? state.error : undefined
+  const [twoStep, setTwoStep] = useState<{ hint: string, reset: boolean }>()
+  const step = asked ? { hint: asked.errDlt, reset: twoStep?.reset ?? false } : twoStep
+  const [extra, setExtra] = useState('')
+  const [code, setCode] = useState('')
+  const [wait, setWait] = useState(0)
+  useEffect(() => {
+    if (!wait)
+      return
+    const timer = setTimeout(() => setWait(value => Math.max(0, value - 1)), 1000)
+    return () => clearTimeout(timer)
+  }, [wait])
+  const [sendError, setSendError] = useState<unknown>()
+  const notice = sendError || (state.error && state.error !== dismissed && !asked ? state.error : undefined)
   const edit = () => {
     if (refused)
       setDismissed(state.error)
     setRefused(false)
+    setSendError(undefined)
   }
   const type = (value: string) => {
     touched.current = true
@@ -99,14 +129,121 @@ export default function LoginScreen () {
     setRefused(true)
     void login(account.trim(), password)
   }
+  if (step) {
+    // Typing clears the refusal that brought the page here; the step is kept in state first.
+    const stay = () => {
+      setTwoStep(current => current ?? step)
+      edit()
+    }
+    const leave = () => {
+      edit()
+      setTwoStep(undefined)
+      setExtra('')
+      setCode('')
+    }
+    const submitStep = () => {
+      if (state.busy || (step.reset ? !/^\d{6}$/.test(code) : !extra))
+        return
+      setTwoStep(step)
+      setRefused(true)
+      void login(account.trim(), password, step.reset ? { resetCode: code } : { password: extra })
+    }
+    return (
+      <AuthPage
+        title={tr('twoStep.loginTitle')}
+        subtitle={step.reset ? tr('twoStep.resetSubtitle', { email: account.trim() }) : tr('twoStep.loginSubtitle')}
+        mood={state.busy ? 'busy' : failed ? 'error' : 'password'}
+        typed={0}
+        covered={covered}
+        end={<AuthLink title={tr('common.back')} disabled={state.busy} onPress={leave} />}
+      >
+        {step.reset ? (
+          <>
+            <AuthField
+              label={tr('deleteAccount.code')}
+              showLabel
+              placeholder={tr('deleteAccount.codePlaceholder')}
+              keyboardType='number-pad'
+              maxLength={6}
+              autoFocus
+              value={code}
+              onChangeText={value => {
+                stay()
+                setCode(value.replace(/\D/g, '').slice(0, 6))
+              }}
+              editable={!state.busy}
+              returnKeyType='go'
+              onSubmitEditing={submitStep}
+            />
+            <AuthLink
+              title={wait ? tr('deleteAccount.resendIn', { seconds: wait }) : tr('deleteAccount.sendCode')}
+              trailing
+              disabled={state.busy || wait > 0}
+              onPress={() => {
+                stay()
+                setWait(60)
+                sendAccountCode(state.config.chat, account.trim(), 5, platformID).catch(error => {
+                  setWait(0)
+                  setSendError(error)
+                })
+              }}
+            />
+          </>
+        ) : (
+          <>
+            {!!step.hint && <AuthNotice>{tr('twoStep.hintIs', { hint: step.hint })}</AuthNotice>}
+            <AuthField
+              label={tr('twoStep.password')}
+              showLabel
+              placeholder={tr('twoStep.passwordPlaceholder')}
+              password
+              reveal
+              autoFocus
+              value={extra}
+              onChangeText={value => {
+                stay()
+                setExtra(value)
+              }}
+              editable={!state.busy}
+              returnKeyType='go'
+              onSubmitEditing={submitStep}
+            />
+            <AuthLink
+              title={tr('twoStep.forgot')}
+              trailing
+              disabled={state.busy}
+              onPress={() => {
+                edit()
+                setTwoStep({ hint: step.hint, reset: true })
+              }}
+            />
+          </>
+        )}
+        {!!notice && <AuthNotice error>{errorMessage(notice, tr)}</AuthNotice>}
+        <AuthButton
+          title={state.busy ? tr('auth.connecting') : step.reset ? tr('twoStep.resetSignIn') : tr('auth.signIn')}
+          busy={state.busy}
+          disabled={step.reset ? !/^\d{6}$/.test(code) : !extra}
+          onPress={submitStep}
+        />
+      </AuthPage>
+    )
+  }
   return (
     <AuthPage
-      title={tr('auth.welcomeBack')}
-      subtitle={tr('auth.loginSubtitle')}
+      title={adding ? tr('accounts.addTitle') : tr('auth.welcomeBack')}
+      subtitle={adding ? tr('accounts.addSubtitle') : tr('auth.loginSubtitle')}
+      onBack={adding && !state.busy ? () => {
+        if (router.canGoBack())
+          router.back()
+        else
+          router.replace('/(tabs)/me')
+      } : undefined}
       mood={mood}
       typed={account.length}
       covered={covered}
-      end={(
+      // Adding an account: 注册 and 忘记密码 are pages for the signed-out app, so only signing in.
+      end={adding ? undefined : (
         <AuthPrompt text={tr('auth.noAccount')}>
           <AuthLink title={tr('auth.register')} disabled={state.busy} onPress={() => navigate('register')} />
         </AuthPrompt>
@@ -144,7 +281,7 @@ export default function LoginScreen () {
         returnKeyType='go'
         onSubmitEditing={submit}
       />
-      <AuthLink title={tr('auth.forgotPassword')} trailing disabled={state.busy} onPress={() => navigate('reset')} />
+      {!adding && <AuthLink title={tr('auth.forgotPassword')} trailing disabled={state.busy} onPress={() => navigate('reset')} />}
       {!!notice && <AuthNotice error>{errorMessage(notice, tr)}</AuthNotice>}
       <AuthButton
         title={state.busy ? tr('auth.connecting') : tr('auth.signIn')}

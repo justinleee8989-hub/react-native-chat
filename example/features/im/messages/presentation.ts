@@ -38,3 +38,19 @@ export function messageTimestamp (date: Date, tr: Translate, now = Date.now()) {
     return tr('time.yesterdayAt', { time })
   return `${new Intl.DateTimeFormat(tr.locale, { month: 'long', day: 'numeric' }).format(date)} ${time}`
 }
+
+/** 最后在线时间 in words: 在线, minutes ago, the time, or only roughly when that is all that is shown. */
+export function lastSeenText (seen: { online: boolean, lastSeen: number, recently?: 'recently' | 'week' | 'month' | 'long' }, tr: Translate, now = Date.now()) {
+  if (seen.recently)
+    return tr(seen.recently === 'recently' ? 'lastSeen.recently' : seen.recently === 'week' ? 'lastSeen.week' : seen.recently === 'month' ? 'lastSeen.month' : 'lastSeen.long')
+  if (seen.online)
+    return tr('lastSeen.online')
+  if (!seen.lastSeen)
+    return tr('lastSeen.long')
+  const minutes = Math.floor((now - seen.lastSeen) / 60000)
+  if (minutes < 1)
+    return tr('lastSeen.justNow')
+  if (minutes < 60)
+    return tr('lastSeen.minutes', { count: minutes })
+  return tr('lastSeen.at', { time: messageTimestamp(new Date(seen.lastSeen), tr, now) })
+}

@@ -3,8 +3,17 @@ import { signalSummary } from '../calls/signaling.ts'
 import type { MessageKey, Translate } from '../i18n/translate.ts'
 import { readReply } from '../messages/composer.ts'
 import { applyExtras } from '../messages/extras.ts'
+import { parseAutoDeleteNotice } from './auto-delete.ts'
 import { isConversationArchived } from './conversation-archive.ts'
+import { parseGroupInvitation } from './group-invitation.ts'
+import { isSavedConversation } from './saved-messages.ts'
 import type { Conversation, IMMessage } from './types'
+
+/** A group invitation reads as one in previews and the chat list, not as its wire text. */
+function invitationSummary (text: string, tr: Translate) {
+  const invitation = parseGroupInvitation(text)
+  return invitation ? tr('preview.groupInvitation', { name: invitation.name || invitation.groupID }) : undefined
+}
 
 export function mergeMessages (current: IMMessage[], incoming: IMMessage[]): IMMessage[] {
   const byID = new Map(current.map(message => [message.clientMsgID, message]))
@@ -37,6 +46,10 @@ const notices: Record<number, MessageKey> = {
   1701: 'notice.burnAfterReading',
 }
 
+function autoDeleteTimeKey (seconds: number): MessageKey {
+  return seconds >= 2592000 ? 'autoDelete.month' : seconds >= 604800 ? 'autoDelete.week' : 'autoDelete.day'
+}
+
 /** The chat library's view of a message; every word it adds (notices, previews) is in `tr`'s language. */
 export function toMessage (message: IMMessage, tr: Translate): IMessage {
   const key = notices[message.contentType]
@@ -49,6 +62,13 @@ export function toMessage (message: IMMessage, tr: Translate): IMessage {
     notice = detail.revokedBySelf
       ? tr('notice.revokedBySelf')
       : tr('notice.revoked', { name: detail.revokerNickname || tr('notice.someone') })
+  }
+  const autoDelete = message.contentType === 101 ? parseAutoDeleteNotice(message.textElem?.content ?? '') : undefined
+  if (autoDelete) {
+    const name = message.senderNickname || message.sendID || tr('notice.someone')
+    notice = autoDelete.seconds
+      ? tr('autoDelete.noticeOn', { name, time: tr(autoDeleteTimeKey(autoDelete.seconds)) })
+      : tr('autoDelete.noticeOff', { name })
   }
   if (notice)
     return { _id: message.clientMsgID, text: notice, system: true,
@@ -67,7 +87,7 @@ export function toMessage (message: IMMessage, tr: Translate): IMessage {
         : message.contentType === 114
           ? (message.quoteElem?.text ?? '')
           : message.contentType === 101
-            ? signalSummary(message.textElem?.content ?? '', tr)
+            ? invitationSummary(message.textElem?.content ?? '', tr) ?? signalSummary(message.textElem?.content ?? '', tr)
             : message.contentType === 108
               ? tr('preview.card', { name: message.cardElem?.nickname || message.cardElem?.userID || '' })
               : message.contentType === 109
@@ -121,7 +141,7 @@ export function toChat (conversation: Conversation, tr: Translate, userID?: stri
   return {
     id: conversation.conversationID,
     avatarID: conversation.groupID || conversation.userID || conversation.conversationID,
-    title: conversation.showName || conversation.userID || conversation.groupID || 'Chat',
+    title: isSavedConversation(conversation, userID) ? tr('saved.title') : conversation.showName || conversation.userID || conversation.groupID || 'Chat',
     kind: conversation.groupID ? 'group' : 'private',
     avatar: conversation.faceURL,
     unreadCount: conversation.unreadCount,

@@ -5974,6 +5974,7 @@ __metadata:
     expo-image-manipulator: "npm:~58.0.16"
     expo-image-picker: "npm:~58.0.10"
     expo-linking: "npm:~58.0.15"
+    expo-local-authentication: "npm:~58.0.3"
     expo-localization: "npm:~58.0.5"
     expo-location: "npm:~58.0.20"
     expo-media-library: "npm:~58.0.13"
@@ -6253,6 +6254,17 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10c0/f743006175951c80d60d958307c94dc985841030fc757a04a0c69a95cfa4d481d43b5c0e22ebb271727f36c8c441d6f065e92a6fa1680172809037fd80d8897b
+  languageName: node
+  linkType: hard
+
+"expo-local-authentication@npm:~58.0.3":
+  version: 58.0.3
+  resolution: "expo-local-authentication@npm:58.0.3"
+  dependencies:
+    invariant: "npm:^2.2.4"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/8c55c134806a57603569bf63c2f55e458a801365476f5d2c614aa117e2828b343a32c16d153fd4d7ad8a462a477140620032080da49f30e571cad63f73cf3d98
   languageName: node
   linkType: hard
 

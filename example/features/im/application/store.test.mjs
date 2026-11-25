@@ -67,6 +67,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
         if (/shared\/(product-error|error-message)|i18n\/translate/.test(name)) return withI18n()(name)
         if (name === 'react') return { useEffect: effect => effects.push(effect), useSyncExternalStore: (_subscribe, snapshot) => snapshot() }
         if (name === 'md5') return () => 'test-only'
+        if (name === 'expo-crypto') return { randomUUID: () => 'test-device' }
         if (name.endsWith('/openim/client')) return { client }
         if (name.endsWith('/openim/conversation-client')) return { conversationService: options.conversationService || {} }
         if (name === '../config') return { defaultConfig: { chat: 'http://test' }, platformID: 5 }

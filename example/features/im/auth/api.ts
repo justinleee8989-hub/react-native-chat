@@ -8,8 +8,13 @@ export async function authenticate (
   password: string,
   baseURL: string,
   platform: number,
-  request: typeof fetch = fetch
-): Promise<Session> {
+  request: typeof fetch = fetch,
+  /**
+   * `deviceID` is this install's; on a device two-step verification does not trust yet, the
+   * extra password, or an email code that turns it off.
+   */
+  extra: { deviceID?: string, twoStepPassword?: string, twoStepResetCode?: string } = {}
+): Promise<Session & { deletionCanceled?: boolean }> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15000)
   try {
@@ -22,8 +27,10 @@ export async function authenticate (
         email: account.includes('@') ? account : '',
         password: md5(password),
         platform,
-        deviceID: '',
+        deviceID: extra.deviceID || '',
         verifyCode: '',
+        ...(extra.twoStepPassword ? { twoStepPassword: md5(extra.twoStepPassword) } : {}),
+        ...(extra.twoStepResetCode ? { twoStepResetCode: extra.twoStepResetCode } : {}),
         areaCode: '',
         phoneNumber: '',
       }),
@@ -46,7 +53,12 @@ export async function authenticate (
       )
     )
       throw new ProductError('auth.badLoginResponse')
-    return { userID: data.userID, imToken: data.imToken, chatToken: data.chatToken }
+    return {
+      userID: data.userID,
+      imToken: data.imToken,
+      chatToken: data.chatToken,
+      ...(data.deletionCanceled === true ? { deletionCanceled: true } : {}),
+    }
   } finally {
     clearTimeout(timeout)
   }

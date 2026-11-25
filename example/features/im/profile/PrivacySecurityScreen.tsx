@@ -1,0 +1,110 @@
+import React, { useCallback, useState } from 'react'
+import { Text } from 'react-native'
+import { type Href, useFocusEffect } from 'expo-router'
+import { fetchAccountProfile } from '../application/account-profile'
+import { useAppLock } from '../application/app-lock'
+import { profile } from '../application/profile'
+import { useOpenIM } from '../application/store'
+import type { AccountProfile } from '../domain/account-profile'
+import { ProductHint } from '../groups/group-ui'
+import { useT } from '../i18n'
+import { useMasterNavigation } from '../navigation/DesktopNavigation'
+import { useTask } from '../shared/useTask'
+import { ProductCard, ProductRow } from '../ui/primitives'
+import { ProductInset, ProductPage, ProductSection } from '../ui/ProductPage'
+import { useProductTheme } from '../ui/theme'
+import { privacyOptions, type PrivacySetting } from './PrivacyOptionScreen'
+import { audienceLabel, autoDeleteLabel } from './profile-format'
+
+/** 我的 → 隐私与安全: what was 隐私与黑名单 and 账户安全, with the passcode lock. */
+export default function PrivacySecurityScreen () {
+  const { session, config } = useOpenIM()
+  return session ? <PrivacySecurity key={`${session.userID}:${session.imToken}`} session={session} chatURL={config.chat} /> : null
+}
+
+const settings: PrivacySetting[] = ['lastSeen', 'birth', 'addFriend', 'call', 'groupInvite']
+
+function PrivacySecurity ({ session, chatURL }: { session: NonNullable<ReturnType<typeof useOpenIM>['session']>, chatURL: string }) {
+  const tr = useT()
+  const t = useProductTheme()
+  const open = useMasterNavigation()
+  const lock = useAppLock()
+  const task = useTask()
+  const { run } = task
+  const [blocked, setBlocked] = useState<number>()
+  // The privacy choices live on the chat server; without it 黑名单 still works.
+  const [account, setAccount] = useState<AccountProfile>()
+  const refresh = useCallback((quiet = false) => run(async current => {
+    const [list, found] = await Promise.all([
+      profile.blacklist(),
+      fetchAccountProfile(session, chatURL).catch(() => undefined),
+    ])
+    if (current()) {
+      setBlocked(list.length)
+      setAccount(found)
+    }
+  }, { quiet }), [run, session, chatURL])
+  // Again on every visit: 黑名单 and each privacy choice are changed on their own pages.
+  useFocusEffect(useCallback(() => {
+    void refresh(true)
+  }, [refresh]))
+  const value = (text?: string) => text ? <Text style={{ color: t.text2, fontSize: 15 }}>{text}</Text> : undefined
+  return (
+    <ProductPage title={tr('me.privacySecurity')} backHref='/(tabs)/me' {...task} onRetry={() => {
+      void refresh()
+    }}
+    >
+      <ProductSection>{tr('privacy.security')}</ProductSection>
+      <ProductInset>
+        <ProductCard>
+          <ProductRow
+            title={tr('lock.title')}
+            trailing={value(lock.settings ? tr('common.on') : tr('common.off'))}
+            onPress={() => open('/chats/passcode' as Href)}
+          />
+          <ProductRow
+            title={tr('twoStep.title')}
+            trailing={value(account ? tr(account.twoStep ? 'common.on' : 'common.off') : undefined)}
+            onPress={() => open('/chats/two-step' as Href)}
+          />
+          <ProductRow title={tr('password.title')} onPress={() => open('/chats/settings?section=security' as Href)} />
+        </ProductCard>
+      </ProductInset>
+      <ProductSection>{tr('privacy.privacy')}</ProductSection>
+      <ProductInset>
+        <ProductCard>
+          <ProductRow
+            title={tr('privacy.blocked')}
+            trailing={value(blocked === undefined ? undefined : tr('me.blockedCount', { count: blocked }))}
+            onPress={() => open('/chats/settings?section=privacy' as Href)}
+          />
+          {settings.map(setting => (
+            <ProductRow
+              key={setting}
+              title={tr(privacyOptions[setting].title)}
+              trailing={value(account ? tr(audienceLabel(privacyOptions[setting].value(account))) : undefined)}
+              onPress={account ? () => open(`/chats/privacy-option?setting=${setting}` as Href) : undefined}
+            />
+          ))}
+        </ProductCard>
+      </ProductInset>
+      <ProductSection>{tr('privacy.messages')}</ProductSection>
+      <ProductInset>
+        <ProductCard>
+          <ProductRow
+            title={tr('autoDelete.title')}
+            trailing={value(account ? tr(autoDeleteLabel(account.autoDelete)) : undefined)}
+            onPress={account ? () => open('/chats/auto-delete' as Href) : undefined}
+          />
+        </ProductCard>
+      </ProductInset>
+      <ProductHint>{tr('autoDelete.privacyHint')}</ProductHint>
+      <ProductSection>{tr('privacy.account')}</ProductSection>
+      <ProductInset>
+        <ProductCard>
+          <ProductRow title={tr('deleteAccount.title')} danger onPress={() => open('/chats/delete-account' as Href)} />
+        </ProductCard>
+      </ProductInset>
+    </ProductPage>
+  )
+}

@@ -15,6 +15,7 @@ export interface Group {
   memberCount?: number
   needVerification?: number
   status?: number
+  ownerUserID?: string
 }
 export interface FriendRequest {
   fromUserID: string

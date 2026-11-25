@@ -382,7 +382,7 @@ for (const stale of [false, true])
   })
 
 const eventsExports = {}
-runInNewContext(ts.transpileModule(readFileSync(new URL('../application/events.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: eventsExports, require: withI18n(() => ({ mergeMessages: (_old, incoming) => incoming })) })
+runInNewContext(ts.transpileModule(readFileSync(new URL('../application/events.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: eventsExports, require: withI18n(path => path.includes('in-app-notice') ? { announceMessages: () => {} } : { mergeMessages: (_old, incoming) => incoming }) })
 for (const stale of [false, true])
   test(`incoming message read failure is ${stale ? 'ignored after account change' : 'reported for current account'}`, async () => {
     const h = setup()

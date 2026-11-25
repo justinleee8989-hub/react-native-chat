@@ -1,3 +1,4 @@
+import { withForwardOrigin } from '../domain/forward-origin'
 import type { IMClient, IMMessage, MediaInput, Conversation, LocationInput, ContactCard } from '../domain/types'
 import { createAttachmentBatchManager } from '../messages/attachment-batch'
 import type { AttachmentPersistence } from '../messages/attachment-batch'
@@ -365,7 +366,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       throw new ProductError('session.changedResend')
     await sendPreparedChecked(id, message, onShown)
   }
-  async function forwardMessage (id: string, source: IMMessage) {
+  /** `origin`: who wrote it, kept on the copy (收藏夹 says 转发自 them). */
+  async function forwardMessage (id: string, source: IMMessage, origin?: { userID: string, name: string }) {
     if (!runtime.state.session || source.status !== 2 || source.contentType >= 1000)
       throw new ProductError('forward.notAllowed')
     const epoch = runtime.generation
@@ -374,9 +376,10 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const extra = projection && sourceConversation ? (await projection.load(sourceConversation, [source.clientMsgID]))[source.clientMsgID] : storedSource.projection
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedRetry')
-    const message = await client.createForward(sdkMessageWithProjection(storedSource, extra))
+    const created = await client.createForward(sdkMessageWithProjection(storedSource, extra))
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedRetry')
+    const message = origin ? { ...created, ex: withForwardOrigin(created.ex, origin) } : created
     await retryMessage(id, message)
     if (runtime.state.messages[id]?.find(item => item.clientMsgID === message.clientMsgID)?.status !== 2)
       throw new ProductError('forward.failed')
