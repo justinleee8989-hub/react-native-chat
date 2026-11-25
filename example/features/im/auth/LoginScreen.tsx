@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { TextInput } from 'react-native'
 import { useLocalSearchParams, useNavigation, useRouter, type Href } from 'expo-router'
-import { login, useOpenIM } from '../application/store'
+import { dismissError, login, useOpenIM } from '../application/store'
 import { platformID } from '../config'
 import { useT } from '../i18n'
 import { sendAccountCode } from '../infrastructure/openim/account-settings-api'
@@ -59,7 +59,10 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
   const wrongPassword = failure === 'serverError.20001'
   // Typing again also puts away the refusal's notice. A notice the page opened with (why the user
   // was signed out) stays: it was never a refusal. The next refusal is a new error, and shows.
-  const [dismissed, setDismissed] = useState<unknown>()
+  // 添加账号 opens over the app, so what failed before it opened is not its own, and what failed on
+  // it is put away when it closes.
+  const [dismissed, setDismissed] = useState<unknown>(adding ? state.error : undefined)
+  useEffect(() => adding ? dismissError : undefined, [adding])
   // 两步验证: the server asked for the extra password (20211, its hint in errDlt). The page stays
   // on that step once the user answers, through a wrong one, until they go back.
   const asked = failed && state.error instanceof ServerError && state.error.errCode === 20211 ? state.error : undefined

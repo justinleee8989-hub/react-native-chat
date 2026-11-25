@@ -10,7 +10,12 @@ let mockTransitionEnd: ((event: { data?: { closing?: boolean } }) => void) | und
 const mockFocus = jest.fn()
 let mockBlur: (() => void) | undefined
 const mockLogin = jest.fn()
-jest.mock('../application/store', () => ({ login: (...args: unknown[]) => mockLogin(...args), useOpenIM: () => mockState }))
+const mockDismissError = jest.fn()
+jest.mock('../application/store', () => ({
+  dismissError: () => mockDismissError(),
+  login: (...args: unknown[]) => mockLogin(...args),
+  useOpenIM: () => mockState,
+}))
 jest.mock('expo-router', () => ({
   // Focused on mount, like a page that has just opened; `mockBlur` covers it with another.
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual<typeof import('react')>('react').useEffect(() => {
@@ -78,6 +83,7 @@ beforeEach(() => {
   mockTransitionEnd = undefined
   mockFocus.mockClear()
   mockLogin.mockClear()
+  mockDismissError.mockClear()
   mockState = { busy: false, error: '', config: servers }
 })
 
@@ -201,4 +207,19 @@ it('keeps why the user was signed out while they type', async () => {
   await fireEvent.changeText(view.getByLabelText('密码'), 'secret')
   await fireEvent.changeText(view.getByLabelText('邮箱账号'), 'bob@example.com')
   expect(view.getByText('登录已失效，请重新登录')).toBeTruthy()
+})
+
+it('添加账号 opens without the last refusal and puts its own away when it closes', async () => {
+  mockState = { ...mockState, session: { userID: 'alice', imToken: 'token' }, error: new ProductError('serverError.20001') }
+  const view = await render(<LoginScreen adding />)
+  expect(view.queryByText('账号或密码错误')).toBeNull()
+  await fireEvent.changeText(view.getByLabelText('邮箱账号'), 'bob@example.com')
+  await fireEvent.changeText(view.getByLabelText('密码'), 'wrong')
+  await fireEvent.press(view.getByRole('button', { name: '登录' }))
+  mockState = { ...mockState, error: new ProductError('serverError.20001') }
+  await view.rerender(<LoginScreen adding />)
+  expect(view.getByText('账号或密码错误')).toBeTruthy()
+  expect(mockDismissError).not.toHaveBeenCalled()
+  await view.unmount()
+  expect(mockDismissError).toHaveBeenCalledTimes(1)
 })
