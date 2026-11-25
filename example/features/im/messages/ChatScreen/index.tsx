@@ -16,7 +16,7 @@ import {
 } from '../../application/store'
 import LoginScreen from '../../auth/LoginScreen'
 import { startConversationCall } from '../../calls/CallControls'
-import { conversationAutoDelete, unexpiredMessages } from '../../domain/auto-delete'
+import { conversationAutoDelete, nothingSaidYet, unexpiredMessages } from '../../domain/auto-delete'
 import { isSavedConversation, savedConversation } from '../../domain/saved-messages'
 import type { IMMessage } from '../../domain/types'
 import { useT } from '../../i18n'
@@ -154,10 +154,11 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const front = useInFront()
   // On PC the chat list stands beside the chat and says it.
   const notice = useConnectionNotice(state.status, front && !desktop)
-  // The first message of a new one-to-one chat starts it with the user's default auto-delete time.
+  // The first message of a new one-to-one chat starts it with the user's default auto-delete time;
+  // notices such as 已添加为好友 do not make it old.
   const session = state.session
   const chatURL = state.config.chat
-  const fresh = !!conversation && !conversation.groupID && !saved && !autoDelete && !conversation.latestMsg && allMessages.length === 0
+  const fresh = !!conversation && !conversation.groupID && !saved && !autoDelete && nothingSaidYet(conversation.latestMsg, allMessages)
   const onFirstSend = useMemo(() => fresh && session
     ? () => {
       void startWithDefaultAutoDelete(session, chatURL, { conversationID: id })

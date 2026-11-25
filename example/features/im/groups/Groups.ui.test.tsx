@@ -1,6 +1,7 @@
 import React from 'react'
 import { beforeEach, expect, it, jest } from '@jest/globals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { startWithDefaultAutoDelete } from '../application/auto-delete'
 import { directory } from '../application/directory'
 import { sendGroupInvitations, sortInvitees } from '../application/group-invitations'
 import { checkGroupManagement, groupManagement } from '../application/group-management'
@@ -27,6 +28,7 @@ jest.mock('../application/group-invitations', () => ({
 jest.mock('../application/directory', () => ({ directory: { groups: jest.fn(), member: jest.fn(), friends: jest.fn(), create: jest.fn(), members: jest.fn(), group: jest.fn(), update: jest.fn(), dismiss: jest.fn(), leave: jest.fn(), invite: jest.fn() }, groupDirectoryEvents: [], subscribeDirectory: () => () => {} }))
 jest.mock('../application/group-management', () => ({ checkGroupManagement: jest.fn(), groupApplicationEvents: [], groupManagement: { requests: jest.fn(async () => []), muteGroup: jest.fn(), role: jest.fn(), muteMember: jest.fn(), join: jest.fn() } }))
 jest.mock('../auth/LoginScreen', () => () => null)
+jest.mock('../application/auto-delete', () => ({ startWithDefaultAutoDelete: jest.fn() }))
 beforeEach(() => {
   jest.clearAllMocks(); mockCanGoBack = false; mockManage = ''; jest.mocked(directory.friends).mockResolvedValue([{ userID: 'friend', nickname: '好友' }]); jest.mocked(directory.create).mockResolvedValue({ groupID: 'new', groupName: '新群' }); jest.mocked(openConversation).mockResolvedValue('real-conversation'); jest.mocked(refresh).mockResolvedValue(undefined); jest.mocked(directory.member).mockResolvedValue({ userID: 'self', roleLevel: 100 }); jest.mocked(directory.members).mockResolvedValue([{ userID: 'friend', nickname: '好友', roleLevel: 20 }]); jest.mocked(directory.group).mockResolvedValue({ groupID: 'g1', groupName: '测试群', memberCount: 2 }); jest.mocked(directory.update).mockResolvedValue(undefined); jest.mocked(checkGroupManagement).mockResolvedValue(undefined); jest.mocked(groupManagement.requests).mockResolvedValue([]); jest.mocked(directory.groups).mockResolvedValue([{ groupID: 'g1', groupName: '测试群', memberCount: 3 }]); jest.mocked(sortInvitees).mockImplementation(async (_session, _url, ids) => ({ direct: ids, invite: [] })); jest.mocked(sendGroupInvitations).mockResolvedValue([])
 })
@@ -76,6 +78,25 @@ it('sends a group invitation to whom the server refuses to add directly', async 
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/chats/real-conversation'))
   expect(directory.create).toHaveBeenLastCalledWith('新群', [])
   expect(sendGroupInvitations).toHaveBeenCalledWith('new', '新群', ['friend'])
+})
+it('finishes the invitations and the default auto-delete on Open after sending them failed', async () => {
+  jest.mocked(sortInvitees).mockResolvedValueOnce({ direct: [], invite: ['friend'] })
+  jest.mocked(sendGroupInvitations).mockRejectedValueOnce(new Error('offline'))
+  await render(<CreateGroupScreen />)
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: '好友' })).toBeTruthy())
+  await fireEvent.changeText(screen.getByLabelText('给群聊起个名字'), '新群')
+  await fireEvent.press(screen.getByRole('checkbox', { name: '好友' }))
+  await fireEvent.press(screen.getByRole('button', { name: '创建' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: '打开群聊' })).toBeTruthy())
+  expect(mockReplace).not.toHaveBeenCalled()
+  expect(startWithDefaultAutoDelete).not.toHaveBeenCalled()
+  await fireEvent.press(screen.getByRole('button', { name: '打开群聊' }))
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/chats/real-conversation'))
+  expect(directory.create).toHaveBeenCalledTimes(1)
+  expect(sendGroupInvitations).toHaveBeenCalledTimes(2)
+  expect(sendGroupInvitations).toHaveBeenLastCalledWith('new', '新群', ['friend'])
+  expect(startWithDefaultAutoDelete).toHaveBeenCalledTimes(1)
+  expect(startWithDefaultAutoDelete).toHaveBeenCalledWith({ userID: 'self', imToken: 'token' }, 'http://chat', { conversationID: 'real-conversation' })
 })
 it('invites directly only whom their setting lets in and sends the rest an invitation', async () => {
   jest.mocked(directory.members).mockResolvedValue([])

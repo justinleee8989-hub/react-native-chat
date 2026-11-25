@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { conversationAutoDelete, formatAutoDeleteNotice, parseAutoDeleteNotice, unexpiredMessages } from './auto-delete.ts'
+import { conversationAutoDelete, formatAutoDeleteNotice, nothingSaidYet, parseAutoDeleteNotice, unexpiredMessages } from './auto-delete.ts'
 import { accountsFull, maxAccounts, readSavedAccounts, withAccount, withoutAccount } from './saved-accounts.ts'
 
 test('an auto-delete notice reads back, and ordinary text is not one', () => {
@@ -26,6 +26,16 @@ test('messages past the auto-delete time are hidden; unsent ones stay', () => {
   assert.deepEqual(unexpiredMessages(all, 86400, now).map(m => m.clientMsgID), ['fresh', 'unsent'])
   assert.equal(unexpiredMessages(all, 0, now), all)
   assert.equal(unexpiredMessages([fresh], 86400, now).length, 1)
+})
+
+test('a chat holding only notices (已添加为好友) is still new; one with a message is not', () => {
+  const friendAdded = { contentType: 1201 }
+  const text = { contentType: 101 }
+  assert.equal(nothingSaidYet(undefined, []), true)
+  assert.equal(nothingSaidYet(JSON.stringify(friendAdded), [friendAdded]), true)
+  assert.equal(nothingSaidYet(JSON.stringify(text), []), false)
+  assert.equal(nothingSaidYet(JSON.stringify(friendAdded), [friendAdded, text]), false)
+  assert.equal(nothingSaidYet('not json', []), false)
 })
 
 test('saved accounts keep their order, update in place and stop at the limit', () => {

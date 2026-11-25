@@ -28,6 +28,20 @@ export function conversationAutoDelete (conversation?: Pick<Conversation, 'isMsg
 }
 
 /**
+ * Whether nobody has said anything in the conversation yet: only notices such as 已添加为好友
+ * (content types from 1000) are in it, so it still starts with the user's default time.
+ */
+export function nothingSaidYet (latestMsg: string | undefined, messages: Pick<IMMessage, 'contentType'>[]) {
+  let latest: Pick<IMMessage, 'contentType'> | undefined
+  try {
+    latest = latestMsg ? JSON.parse(latestMsg) : undefined
+  } catch { /* A latest message that cannot be read counts as something said. */
+    return false
+  }
+  return [...messages, ...latest ? [latest] : []].every(message => message.contentType >= 1000)
+}
+
+/**
  * The messages still within the conversation's auto-delete time. The server removes older ones
  * only on its next sweep, so until then they are hidden here. A message not sent yet stays.
  */
