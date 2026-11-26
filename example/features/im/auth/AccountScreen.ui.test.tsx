@@ -7,11 +7,12 @@ import { createAccountService } from './account-api'
 import AccountScreen from './AccountScreen'
 
 const mockReplace = jest.fn()
+const mockPush = jest.fn()
 const mockLogin = jest.fn<(...args: unknown[]) => Promise<void>>()
 let mockSession: object | undefined
 const sendCode = jest.fn<ReturnType<typeof createAccountService>['sendCode']>()
 const submit = jest.fn<ReturnType<typeof createAccountService>['submit']>()
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }), useLocalSearchParams: () => ({}) }))
+jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, push: mockPush }), useLocalSearchParams: () => ({}) }))
 jest.mock('../application/store', () => ({ login: (...args: unknown[]) => mockLogin(...args), useOpenIM: () => ({ session: mockSession, config: { chat: 'http://test', api: 'http://test', ws: 'ws://test' } }) }))
 jest.mock('./AccountScreen', () => {
   process.env.EXPO_PUBLIC_OPENIM_EMAIL_VERIFICATION_ENABLED = 'true'
@@ -40,6 +41,9 @@ it('registration validates fields and retries only login after account creation'
   await fireEvent.press(screen.getByRole('button', { name: '创建账户' }))
   expect(submit).not.toHaveBeenCalled()
   await fireEvent.changeText(screen.getByLabelText('昵称'), '测试用户')
+  await fireEvent.press(screen.getByRole('button', { name: '创建账户' }))
+  expect(submit).not.toHaveBeenCalled()
+  await fireEvent.press(screen.getByRole('checkbox', { name: '我已阅读并同意用户协议和隐私政策' }))
   await fireEvent.press(screen.getByRole('button', { name: '创建账户' }))
   await waitFor(() => expect(screen.getByRole('button', { name: '重试登录' })).toBeTruthy())
   expect(mockLogin).toHaveBeenCalledWith('person@example.com', 'secret')
@@ -100,4 +104,15 @@ it('edges an email that is not one in red, along with saying so', async () => {
   await fireEvent.changeText(screen.getByLabelText('邮箱'), 'person@example.com')
   expect(screen.queryByText('请填写有效的邮箱地址')).toBeNull()
   expect(edge()).toBe('transparent')
+})
+
+it('the agreements open from the registration page', async () => {
+  await render(<AccountScreen mode='register' />)
+  await fireEvent.press(screen.getByRole('link', { name: '《隐私政策》' }))
+  expect(mockPush).toHaveBeenCalledWith('/legal/privacy')
+})
+
+it('a password reset does not ask for the agreements', async () => {
+  await render(<AccountScreen mode='reset' />)
+  expect(screen.queryByRole('checkbox')).toBeNull()
 })

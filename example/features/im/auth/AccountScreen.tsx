@@ -8,7 +8,7 @@ import { errorMessage } from '../shared/error-message'
 import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
 import { createAccountService, type AccountMode } from './account-api'
-import { AuthButton, AuthField, AuthLink, AuthNotice, AuthPage } from './AuthForm'
+import { AuthButton, AuthConsent, AuthField, AuthLink, AuthNotice, AuthPage } from './AuthForm'
 
 const emailEnabled = process.env.EXPO_PUBLIC_OPENIM_EMAIL_VERIFICATION_ENABLED === 'true'
 export default function AccountScreen ({ mode: requestedMode }: { mode?: AccountMode }) {
@@ -27,6 +27,8 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
   const [repeat, setRepeat] = useState('')
   const [notice, setNotice] = useState<MessageKey>()
   const [created, setCreated] = useState(false)
+  // Registering needs the agreements accepted; a reset does not.
+  const [agreed, setAgreed] = useState(false)
   useEffect(() => {
     if (session)
       router.replace('/(tabs)/chats')
@@ -52,7 +54,7 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
       loginBusy ||
       !emailEnabled ||
       !validEmail ||
-      (registering && !nickname.trim()) ||
+      (registering && (!nickname.trim() || !agreed)) ||
       !code.trim() ||
       password.length < 6 ||
       password !== repeat
@@ -180,6 +182,14 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
           <AuthNotice error>{task.error || errorMessage(loginError, tr)}</AuthNotice>
         )}
         {created && !session && <AuthNotice>{tr('auth.createdRetryLogin')}</AuthNotice>}
+        {registering && (
+          <AuthConsent
+            checked={agreed}
+            onChange={setAgreed}
+            onOpen={doc => router.push(`/legal/${doc}` as Href)}
+            disabled={task.busy || loginBusy || created}
+          />
+        )}
         <AuthButton
           title={
             task.busy || loginBusy
@@ -194,7 +204,7 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
           disabled={
             !emailEnabled ||
             !validEmail ||
-            (registering && !nickname.trim()) ||
+            (registering && (!nickname.trim() || !agreed)) ||
             !code.trim() ||
             password.length < 6 ||
             password !== repeat

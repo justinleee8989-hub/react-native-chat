@@ -1,9 +1,7 @@
 import React from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
-
-
-
-
+import { useT } from '../../i18n'
+import { ProductIcon } from '../../ui/ProductIcon'
 import { useProductColors as useChatListColors, useProductTheme } from '../../ui/theme'
 import { styles } from './styles'
 
@@ -120,6 +118,47 @@ export function AuthNotice ({
         <Text style={[styles.errorMarkText, { color: t.onAccent }]}>!</Text>
       </View>
       {text}
+    </View>
+  )
+}
+
+/**
+ * 我已阅读并同意《用户协议》和《隐私政策》: a box to tick before an account is made; the two names
+ * open the texts.
+ */
+export function AuthConsent ({
+  checked,
+  onChange,
+  onOpen,
+  disabled,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  onOpen: (doc: 'terms' | 'privacy') => void
+  disabled?: boolean
+}) {
+  const tr = useT()
+  const t = useProductTheme()
+  const link = { color: t.accent, fontWeight: '500' as const }
+  return (
+    <View style={styles.consent}>
+      <Pressable
+        accessibilityRole='checkbox'
+        accessibilityLabel={tr('auth.agreeLabel')}
+        accessibilityState={{ checked, disabled }}
+        disabled={disabled}
+        hitSlop={10}
+        onPress={() => onChange(!checked)}
+        style={[styles.consentBox, { borderColor: checked ? t.accent : t.text3, backgroundColor: checked ? t.accent : undefined }]}
+      >
+        {checked && <ProductIcon name='check' size={14} color={t.onAccent} />}
+      </Pressable>
+      <Text style={[styles.consentText, { color: t.text2 }]} onPress={disabled ? undefined : () => onChange(!checked)}>
+        {tr('auth.agreePrefix')}
+        <Text accessibilityRole='link' style={link} onPress={() => onOpen('terms')}>{tr('auth.termsLink')}</Text>
+        {tr('auth.agreeAnd')}
+        <Text accessibilityRole='link' style={link} onPress={() => onOpen('privacy')}>{tr('auth.privacyLink')}</Text>
+      </Text>
     </View>
   )
 }

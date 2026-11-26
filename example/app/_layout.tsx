@@ -36,6 +36,7 @@ export default function RootLayout () {
           <ProductFrame><Stack screenOptions={{ headerShown: false }} activityEnabled>
             <Stack.Screen name='(tabs)' />
             <Stack.Screen name='auth' />
+            <Stack.Screen name='legal' />
             <Stack.Screen name='chat' />
             <Stack.Screen name='explore' />
             <Stack.Screen name='chats' options={{ animation: chatPushAnimation }} />

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import Constants from 'expo-constants'
-import { ProductHint } from '../groups/group-ui'
+import { type Href, useRouter } from 'expo-router'
 import { useT } from '../i18n'
 import { ProductCard, ProductRow } from '../ui/primitives'
 import { ProductInset, ProductPage } from '../ui/ProductPage'
@@ -11,11 +11,11 @@ export const appVersion = Constants.expoConfig?.version ?? '1.0.0'
 // The product's name, as the texts write it; the dev client's manifest may name the project instead.
 export const appName = 'XIM'
 
-/** 我的 → 关于: the version, and the agreements once their texts exist. */
+/** 我的 → 关于: the version and the agreements. */
 export default function AboutScreen () {
   const tr = useT()
   const t = useProductTheme()
-  const pending = <Text style={{ color: t.text3, fontSize: 15 }}>{tr('about.pending')}</Text>
+  const router = useRouter()
   return (
     <ProductPage title={tr('about.title', { name: appName })} backHref='/(tabs)/me' busy={false} error=''>
       <View style={styles.head}>
@@ -25,11 +25,10 @@ export default function AboutScreen () {
       </View>
       <ProductInset>
         <ProductCard>
-          <ProductRow title={tr('about.terms')} chevron={false} trailing={pending} />
-          <ProductRow title={tr('about.privacy')} chevron={false} trailing={pending} />
+          <ProductRow title={tr('about.terms')} onPress={() => router.push('/legal/terms' as Href)} />
+          <ProductRow title={tr('about.privacy')} onPress={() => router.push('/legal/privacy' as Href)} />
         </ProductCard>
       </ProductInset>
-      <ProductHint>{tr('about.pendingHint')}</ProductHint>
     </ProductPage>
   )
 }

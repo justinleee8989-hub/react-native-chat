@@ -44,6 +44,9 @@ export const styles = StyleSheet.create({
   errorCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
   errorMark: { width: 16, height: 16, borderRadius: 8, marginTop: 1, alignItems: 'center', justifyContent: 'center' },
   errorMarkText: { fontSize: 11, lineHeight: 16, fontWeight: '700' },
+  consent: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 4 },
+  consentBox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, marginTop: 1, alignItems: 'center', justifyContent: 'center' },
+  consentText: { flex: 1, fontSize: 13, lineHeight: 21 },
   footer: { fontSize: 12, textAlign: 'center', marginTop: 20 },
   // On a phone the page's end is pushed down to the bottom of the screen; on a desktop it follows the form.
   endSpacer: { flexGrow: 1, minHeight: 24 },

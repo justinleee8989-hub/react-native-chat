@@ -12,7 +12,8 @@ export default function SessionGuard () {
   const router = useRouter()
   const navigation = useRootNavigationState()
   const auth = segments[0] === 'auth'
-  const development = segments[0] === 'chat' || segments[0] === 'explore'
+  // The agreements open from the registration page and from 关于: signed in or not, they stay.
+  const development = segments[0] === 'chat' || segments[0] === 'explore' || segments[0] === 'legal'
   useEffect(() => {
     if (!navigation?.key || !initialized || (!session && busy) || development)
       return
