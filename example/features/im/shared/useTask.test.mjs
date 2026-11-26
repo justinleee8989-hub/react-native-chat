@@ -58,3 +58,13 @@ test('a quiet run is still busy, so controls wait, but asks for no spinner', asy
   await task.run(async () => { during = { busy: values[0], quiet: values[3] } })
   assert.deepEqual(during, { busy: true, quiet: false })
 })
+
+test('a failure remembers whether the page loaded by itself or the user asked', async () => {
+  const { task, values } = harness()
+  await task.run(async () => { throw new Error('离线') }, { quiet: true })
+  assert.equal(values[4], true)
+  await task.run(async () => { throw new Error('离线') }, { background: true })
+  assert.equal(values[4], true)
+  await task.run(async () => { throw new Error('离线') })
+  assert.equal(values[4], false)
+})

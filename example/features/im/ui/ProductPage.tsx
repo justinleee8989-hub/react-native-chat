@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { type Href, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { offlineStatus, useConnectionStatus } from '../application/connection-status'
+import { useConnectionStatus } from '../application/connection-status'
 import { useT } from '../i18n'
 import { useDesktopNavigation } from '../navigation/DesktopNavigation'
 import { ProductToast } from '../shared/ProductToast'
+import { useUnreachable } from '../shared/useConnectionNotice'
 import { useProductLayout } from './preferences'
 import { ProductHeader } from './primitives'
 import { ProductIcon } from './ProductIcon'
@@ -20,6 +21,7 @@ export function ProductPage ({
   busy,
   spinning,
   error,
+  backgroundError = false,
   right,
   children,
   headerContent,
@@ -30,6 +32,7 @@ export function ProductPage ({
   skeleton = 'list',
   skeletonGroup = false,
   onRetry,
+  onReconnect = onRetry,
   onRefresh,
   refreshing = false,
   scrollRef,
@@ -45,6 +48,11 @@ export function ProductPage ({
   /** Whether the floating spinner shows `busy`: false for a quiet refresh (`useTask`). Defaults to `busy`. */
   spinning?: boolean
   error: string
+  /**
+   * `error` is the failure of a load the page made by itself (`useTask`): while the server cannot be
+   * reached it is not said, and the load runs again once it can. A failure of what the user did is.
+   */
+  backgroundError?: boolean
   right?: React.ReactNode
   headerContent?: React.ReactNode
   white?: boolean
@@ -60,6 +68,8 @@ export function ProductPage ({
   /** The `profile` skeleton stands in for a group (rounded-square avatar). */
   skeletonGroup?: boolean
   onRetry?: () => void
+  /** Run when the server can be reached again and the page's last load failed; `onRetry` by default. */
+  onReconnect?: () => void
   /**
    * Pull to refresh (iOS, Android). `refreshing` while a refresh the page shows itself runs (the
    * pull's spinner, or a header button's); the floating busy spinner then stays hidden.
@@ -84,10 +94,24 @@ export function ProductPage ({
   // The inset is padded from JS, not by SafeAreaView: a native SafeAreaView applies it a frame after
   // it mounts, so a tab opened for the first time drew its title under the status bar, then jumped.
   const insets = useSafeAreaInsets()
-  // Offline, every page's requests fail with whatever the SDK says (often 操作失败); the page says
-  // only that the network is down, the same as the chat list.
-  const connection = useConnectionStatus()
-  const shownError = error && connection === offlineStatus ? tr('status.offline') : error
+  // While the server cannot be reached, the page says so in its header as the chat list does, over
+  // whatever it has. A load it made by itself (or its first load) that failed for want of the server
+  // is not said, and runs again once the server answers. What the user did and failed is said
+  // (`useTask` words it as the want of the server).
+  const unreachable = useUnreachable(useConnectionStatus())
+  const quietFailure = !!error && (backgroundError || loading || initialLoading)
+  const shownError = unreachable && quietFailure ? '' : error
+  const failedOffline = useRef(false)
+  if (unreachable && quietFailure)
+    failedOffline.current = true
+  const reconnect = useRef(onReconnect)
+  reconnect.current = onReconnect
+  useEffect(() => {
+    if (unreachable || !failedOffline.current)
+      return
+    failedOffline.current = false
+    reconnect.current?.()
+  }, [unreachable])
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: white ? t.page : t.bg }}>
       <View
@@ -102,7 +126,7 @@ export function ProductPage ({
           detail={!root}
           backgroundColor={white ? t.page : t.bg}
           title={title}
-          subtitle={subtitle}
+          subtitle={unreachable ? tr('status.offlineShort') : subtitle}
           large={root}
           right={right}
           onBack={onBack ?? (
@@ -128,12 +152,12 @@ export function ProductPage ({
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
             )}
           >
-            {!!error && (
+            {!!shownError && (
               <Text accessibilityRole='alert' style={{ padding: 16, color: t.danger }}>
                 {shownError}
               </Text>
             )}
-            {(initialLoading || loading) && !!error && onRetry && (
+            {(initialLoading || loading) && !!shownError && onRetry && (
               <Pressable accessibilityRole='button' accessibilityLabel={tr('common.reload')} disabled={busy} onPress={onRetry} style={{ padding: 20, alignItems: 'center' }}>
                 <Text style={{ color: t.accent }}>{tr('common.reload')}</Text>
               </Pressable>

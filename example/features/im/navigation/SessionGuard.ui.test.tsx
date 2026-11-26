@@ -9,7 +9,8 @@ const mockSession = { userID: 'qa', imToken: 'qa-token' }
 let mockState: any = { initialized: true, session: mockSession, busy: true }
 let mockSegments = ['(tabs)', 'chats']
 const mockReplace = jest.fn()
-jest.mock('../application/store', () => ({ useOpenIM: () => mockState }))
+jest.mock('../application/store', () => ({ useOpenIM: () => mockState, resumeConnection: () => {} }))
+jest.mock('../application/foreground', () => ({ subscribeForeground: () => () => {} }))
 jest.mock('expo-router', () => ({ useSegments: () => mockSegments, useRootNavigationState: () => ({ key: 'root' }), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('expo-splash-screen', () => ({ hide: jest.fn() }))
 jest.mock('./StartupScreen', () => ({ StartupScreen: ({ onContinue }: { onContinue?: () => void }) => <><MockText>启动页</MockText>{onContinue && <MockPressable accessibilityLabel='继续进入' onPress={onContinue} />}</> }))

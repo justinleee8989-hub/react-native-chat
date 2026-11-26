@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { calls, openConversation, useOpenIM } from '../application/store'
@@ -6,6 +6,7 @@ import LoginScreen from '../auth/LoginScreen'
 import { HeaderAction, ProductHint } from '../groups/group-ui'
 import type { MessageKey } from '../i18n'
 import { useT } from '../i18n'
+import { storage } from '../infrastructure/storage/storage'
 import { shortTime } from '../messages/presentation'
 import { ProductError } from '../shared/product-error'
 import { rememberedValue } from '../shared/remembered'
@@ -29,10 +30,12 @@ const labels: Record<string, MessageKey> = {
   disconnected: 'callHistory.dropped',
 }
 // Kept so that the list, mounted again on PC as navigation moves in and out of 通话, starts filled.
-const remembered = rememberedValue<ServerCall[]>()
+// Saved on the device too: the calls live on the chat server only, and offline after a cold start
+// the list still shows.
+const remembered = rememberedValue<ServerCall[]>({ name: 'calls', storage })
 // Also kept, so a visit after the server said it has no call service shows that at once instead of
 // the skeleton; the visit still asks once, quietly, in case the service has been turned on since.
-const serviceOff = rememberedValue<boolean>()
+const serviceOff = rememberedValue<boolean>({ name: 'calls-off', storage })
 
 /** The 通话 section's page: the tab on a phone, the master list on PC. */
 export default function CallHistoryScreen () {
@@ -60,9 +63,25 @@ function History ({
   const tr = useT()
   const { conversations } = useOpenIM()
   const t = useProductTheme()
-  const [kept] = useState(() => remembered.get(account))
+  const [kept, setKept] = useState(() => remembered.get(account))
   const [records, setRecords] = useState<ServerCall[]>(kept ?? [])
   const [unavailable, setUnavailable] = useState(() => !!serviceOff.get(account))
+  // What the server answered is newer than what the device kept, whichever comes first.
+  const fresh = useRef(false)
+  useEffect(() => {
+    if (remembered.get(account) || serviceOff.get(account) !== undefined)
+      return
+    void Promise.all([remembered.load(account), serviceOff.load(account)]).then(([list, off]) => {
+      if (fresh.current)
+        return
+      if (list) {
+        setKept(list)
+        setRecords(list)
+      }
+      if (off)
+        setUnavailable(true)
+    })
+  }, [account])
   const task = useTask()
   const { run } = task
   const [pulling, setPulling] = useState(false)
@@ -98,6 +117,7 @@ function History ({
   const load = useCallback((quiet = false) => run(async current => {
     try {
       const result = await callAuthority(session, url, { action: 'list' })
+      fresh.current = true
       serviceOff.set(account, false)
       // The service is back: incoming calls are watched again without signing in again.
       calls.serviceAnswered()
@@ -107,10 +127,14 @@ function History ({
         remembered.set(account, result)
       }
     } catch (error) {
-      const off = isCallServiceUnavailable(error)
-      serviceOff.set(account, off)
-      if (current())
-        setUnavailable(off)
+      // Only the server saying it has no call service is an answer: a request that did not get
+      // through leaves what the page (and the device) kept.
+      if (isCallServiceUnavailable(error)) {
+        fresh.current = true
+        serviceOff.set(account, true)
+        if (current())
+          setUnavailable(true)
+      }
       throw error
     }
   }, { quiet }), [run, session, url, account])

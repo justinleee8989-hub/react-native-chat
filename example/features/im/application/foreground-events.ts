@@ -12,17 +12,21 @@ type VisibilityDocument = EventTargetLike & {
   hasFocus?: () => boolean
 }
 
-function activeStateObserver (initiallyActive: boolean, onResume: () => void) {
+/** `onResume` is told how long the app was away, in ms. */
+function activeStateObserver (initiallyActive: boolean, onResume: (away: number) => void) {
   let active = initiallyActive
+  let left = 0
   return (nextActive: boolean) => {
     const resumed = !active && nextActive
+    if (active && !nextActive)
+      left = Date.now()
     active = nextActive
     if (resumed)
-      onResume()
+      onResume(left ? Date.now() - left : 0)
   }
 }
 
-export function watchNativeForeground (appState: NativeAppState, onResume: () => void) {
+export function watchNativeForeground (appState: NativeAppState, onResume: (away: number) => void) {
   const update = activeStateObserver(appState.currentState === 'active', onResume)
   const subscription = appState.addEventListener('change', state => update(state === 'active'))
   return () => subscription.remove()
@@ -31,7 +35,7 @@ export function watchNativeForeground (appState: NativeAppState, onResume: () =>
 export function watchWebForeground (
   document: VisibilityDocument,
   window: EventTargetLike,
-  onResume: () => void
+  onResume: (away: number) => void
 ) {
   const visible = () => document.visibilityState === 'visible'
   const hasFocus = () => document.hasFocus?.() ?? true

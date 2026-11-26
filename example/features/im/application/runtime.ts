@@ -186,6 +186,11 @@ export function createRuntime (config: ServerConfig) {
     },
     generation: 0,
     activeID: '',
+    /**
+     * Where the SDK's own connection to the server stands, from its events. A refresh answered from
+     * the SDK's local database says nothing about it, and must not say 已连接 over it (`refresh`).
+     */
+    link: 'unknown' as 'unknown' | 'connecting' | 'connected' | 'failed',
     historyRevision: {} as Record<string, number>,
     pendingMessages: [] as IMMessage[],
     update,

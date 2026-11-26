@@ -17,7 +17,7 @@ jest.mock('./theme', () => ({ useProductTheme: () => ({}) }))
 jest.mock('../shared/ProductToast', () => ({ ProductToast: () => null }))
 jest.mock('./primitives', () => {
   const { Pressable, Text, View } = jest.requireActual<typeof import('react-native')>('react-native')
-  return { ProductHeader: ({ title, onBack }: { title: string, onBack?: () => void }) => <View><Text>{title}</Text>{onBack && <Pressable accessibilityLabel='返回' onPress={onBack} />}</View> }
+  return { ProductHeader: ({ title, subtitle, onBack }: { title: string, subtitle?: string, onBack?: () => void }) => <View><Text>{title}</Text>{subtitle && <Text>{subtitle}</Text>}{onBack && <Pressable accessibilityLabel='返回' onPress={onBack} />}</View> }
 })
 jest.mock('expo-router', () => ({ useRouter: () => ({ canGoBack: () => mockRouterCanGoBack, back: mockBack, replace: mockReplace }) }))
 
@@ -103,16 +103,43 @@ it('floats no spinner over the content for a quiet refresh, which is still busy'
   expect(view.queryByLabelText('正在处理')).toBeNull()
 })
 
-it('says only that the network is down when a page fails while the app is offline', async () => {
+it('says only 未连接 in its header while the server cannot be reached, and loads again once it can', async () => {
   const { provideConnectionStatus } = jest.requireActual<typeof import('../application/connection-status')>('../application/connection-status')
   let status: ConnectionStatus = 'offline'
-  provideConnectionStatus({ subscribe: () => () => {}, status: () => status })
+  const listeners = new Set<() => void>()
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
+  provideConnectionStatus({ subscribe, status: () => status })
+  const retry = jest.fn()
   try {
-    const view = await render(<ProductPage title='通讯录' busy={false} error='操作失败，请稍后重试' />)
-    expect(view.getByRole('alert').props.children).toBe('网络异常，无法连接服务器')
+    const view = await render(<ProductPage title='通讯录' busy={false} error='操作失败，请稍后重试' loading onRetry={retry} />)
+    expect(view.getByText('未连接')).toBeTruthy()
+    expect(view.queryByRole('alert')).toBeNull()
+    expect(view.queryByText('重新加载')).toBeNull()
+    expect(retry).not.toHaveBeenCalled()
     status = 'connected'
-    await view.rerender(<ProductPage title='通讯录' busy={false} error='操作失败，请稍后重试' />)
+    await act(async () => listeners.forEach(listener => listener()))
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(view.queryByText('未连接')).toBeNull()
     expect(view.getByRole('alert').props.children).toBe('操作失败，请稍后重试')
+  } finally {
+    provideConnectionStatus({ subscribe: () => () => {}, status: () => 'signedOut' })
+  }
+})
+
+it('still says what the user did and failed while the server cannot be reached', async () => {
+  const { provideConnectionStatus } = jest.requireActual<typeof import('../application/connection-status')>('../application/connection-status')
+  provideConnectionStatus({ subscribe: () => () => {}, status: () => 'offline' })
+  const retry = jest.fn()
+  try {
+    const view = await render(<ProductPage title='通讯录' busy={false} error='网络异常，无法连接服务器' onRetry={retry}><Text>好友</Text></ProductPage>)
+    expect(view.getByText('未连接')).toBeTruthy()
+    expect(view.getByRole('alert').props.children).toBe('网络异常，无法连接服务器')
+    expect(view.getByText('好友')).toBeTruthy()
+    await view.rerender(<ProductPage title='通讯录' busy={false} error='网络异常，无法连接服务器' backgroundError onRetry={retry}><Text>好友</Text></ProductPage>)
+    expect(view.queryByRole('alert')).toBeNull()
   } finally {
     provideConnectionStatus({ subscribe: () => () => {}, status: () => 'signedOut' })
   }

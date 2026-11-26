@@ -58,7 +58,7 @@ function Settings ({ id }: { id: string }) {
           setGroup(info)
           setMembers(people)
         }
-      })
+      }, { background: true })
   }, [groupID, run])
   const groupLink = () => router.push(`/chats/groups/${encodeURIComponent(groupID || '')}` as Href)
   const archived = isConversationArchived(conversation?.ex, state.session?.userID || '')

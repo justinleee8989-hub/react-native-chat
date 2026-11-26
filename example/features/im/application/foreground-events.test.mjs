@@ -50,3 +50,16 @@ test('web visibility and focus events coalesce into one foreground transition', 
   assert.equal(document.count(), 0)
   assert.equal(window.count(), 0)
 })
+
+test('a resume says how long the app was away', async () => {
+  const listeners = new Map()
+  const appState = { currentState: 'active', addEventListener: (name, listener) => { listeners.set(name, listener); return { remove: () => listeners.delete(name) } } }
+  const aways = []
+  const unsubscribe = watchNativeForeground(appState, away => aways.push(away))
+  listeners.get('change')('background')
+  await new Promise(resolve => setTimeout(resolve, 30))
+  listeners.get('change')('active')
+  assert.equal(aways.length, 1)
+  assert.ok(aways[0] >= 25, String(aways[0]))
+  unsubscribe()
+})

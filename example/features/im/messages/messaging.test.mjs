@@ -587,3 +587,61 @@ test('an attachment batch keeps its own message offline: nothing is held for it'
   assert.equal(h.saved.size, 0)
   assert.deepEqual(h.sends, [])
 })
+test('a history read the SDK never answers stops loading without saying anything', async () => {
+  const h = setup()
+  const reported = []
+  h.runtime.reportError = error => reported.push(error)
+  h.client.history = () => new Promise(() => {})
+  h.client.read = async () => {}
+  h.focusConversation('chat')
+  assert.equal(h.runtime.state.historyLoading.chat, true)
+  const timer = [...timers].find(item => item.ms === exports.HISTORY_TIMEOUT)
+  assert.ok(timer, 'the read is timed')
+  timers.delete(timer)
+  timer.action()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(h.runtime.state.historyLoading.chat, false)
+  assert.deepEqual(reported, [])
+})
+
+test('history the SDK reads after the wait is given up is still shown', async () => {
+  const h = setup()
+  let answer
+  h.client.history = () => new Promise(resolve => { answer = resolve })
+  h.client.read = async () => {}
+  h.focusConversation('chat')
+  const timer = [...timers].find(item => item.ms === exports.HISTORY_TIMEOUT)
+  timers.delete(timer)
+  timer.action()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(h.runtime.state.historyLoading.chat, false)
+  answer({ messageList: [{ clientMsgID: 'late', status: 2, sendID: 'bob', contentType: 101, sendTime: 5 }], isEnd: true })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.ok(h.runtime.state.messages.chat.some(item => item.clientMsgID === 'late'))
+})
+
+test('earlier history the user asked for is said when it fails, offline as the want of the server', () => {
+  const h = setup()
+  const reported = []
+  h.runtime.reportError = error => reported.push(error)
+  h.runtime.state.status = 'connected'
+  h.reportEarlierHistoryError(exports.historyTimedOut)
+  assert.equal(reported[0].key, 'error.network')
+  h.runtime.state.status = 'offline'
+  h.reportEarlierHistoryError(exports.historyTimedOut)
+  assert.equal(reported[1], exports.historyTimedOut)
+})
+
+test('history failing offline is not said: the header already says 未连接', () => {
+  const h = setup()
+  const reported = []
+  h.runtime.reportError = error => reported.push(error)
+  h.runtime.state.status = 'offline'
+  h.reportHistoryError(new Error('network'))
+  h.runtime.state.status = 'connecting'
+  h.reportHistoryError(new Error('network'))
+  assert.deepEqual(reported, [])
+  h.runtime.state.status = 'connected'
+  h.reportHistoryError(new Error('broken'))
+  assert.equal(reported.length, 1)
+})

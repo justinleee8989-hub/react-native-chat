@@ -45,6 +45,22 @@ it('keeps the page shape while friends load: only the friend rows are placeholde
   expect(screen.queryByText('还没有好友')).toBeNull()
 })
 
+it('shows the friends on the device while the group count waits on the server', async () => {
+  // Offline the SDK asks the server for groups it lacks; that hangs, or fails.
+  jest.mocked(directory.groups).mockReturnValue(new Promise(() => {}))
+  await render(<ContactsScreen root />)
+  await waitFor(() => expect(screen.getByText('同事')).toBeTruthy())
+  expect(screen.getByText('Bob')).toBeTruthy()
+  expect(screen.queryByLabelText('正在加载内容')).toBeNull()
+})
+
+it('keeps the friends when a count fails, without saying the page failed', async () => {
+  jest.mocked(groupManagement.requests).mockRejectedValue(new Error('network'))
+  await render(<ContactsScreen root />)
+  await waitFor(() => expect(screen.getByText('同事')).toBeTruthy())
+  expect(screen.queryByText('重新加载')).toBeNull()
+})
+
 it('filters loaded friends by nickname and keeps actions on separate routes', async () => {
   await render(<ContactsScreen root />)
   await waitFor(() => expect(screen.getByText('同事')).toBeTruthy())

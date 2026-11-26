@@ -62,6 +62,8 @@ export interface ServerConfig {
 export interface IMClient {
   login: (session: Session, config: ServerConfig) => Promise<void>
   logout: () => Promise<void>
+  /** Tells the SDK the network may have changed, so it reconnects now rather than at its next retry. */
+  networkChanged?: () => Promise<unknown>
   on: (event: string, handler: (data: unknown) => void) => () => void
   conversations: (offset: number) => Promise<Conversation[]>
   conversation: (sourceID: string, sessionType?: number) => Promise<Conversation>

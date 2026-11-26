@@ -26,6 +26,10 @@ export interface MessageProjectionService {
 }
 const SEARCH_PAGE_SIZE = 30
 const SEARCH_MAX_PAGES = 10000
+/** The longest a page of history is waited for (`loadHistory`); the SDK's own server wait is 10s. */
+export const HISTORY_TIMEOUT = 12000
+/** A page of history not read within `HISTORY_TIMEOUT`: it stops loading (`reportHistoryError`). */
+export const historyTimedOut = new Error('history timed out')
 // How long a message sent offline waits for the connection before it is shown failed (`connectionWithin`).
 const OFFLINE_SEND_WAIT = 10000
 function compareMessagesNewestFirst (a: IMMessage, b: IMMessage) {
@@ -122,11 +126,9 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const messages = runtime.state.messages[id] || []
     let failure: unknown
     try {
-      const result = await client.history(
-        id,
-        earlier ? [...messages].sort(compareMessagesNewestFirst).at(-1)?.clientMsgID || '' : ''
-      )
-      if (epoch === runtime.generation && revision === (runtime.historyRevision?.[id] || 0)) {
+      const apply = (result: { messageList: IMMessage[], isEnd: boolean }) => {
+        if (epoch !== runtime.generation || revision !== (runtime.historyRevision?.[id] || 0))
+          return
         runtime.addMessages(id, result.messageList || [])
         showHeld(id, result.messageList || [], !earlier)
         runtime.update({
@@ -136,6 +138,23 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
           },
         })
       }
+      // Offline the SDK fills gaps in the history from the server, retrying for minutes; past this the
+      // chat stops loading. What the SDK reads in the end is still shown, if it comes.
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const read = client.history(
+        id,
+        earlier ? [...messages].sort(compareMessagesNewestFirst).at(-1)?.clientMsgID || '' : ''
+      )
+      const result = await Promise.race([
+        read,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            read.then(apply, () => {})
+            reject(historyTimedOut)
+          }, HISTORY_TIMEOUT)
+        }),
+      ]).finally(() => clearTimeout(timer))
+      apply(result)
     } catch (error) {
       failure = error
       throw error
@@ -186,16 +205,35 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       throw new ProductError('history.localScanLimit')
     throw new ProductError('history.messageNotLocal')
   }
+  /**
+   * A read of history the chat made by itself that failed while the server cannot be reached, or took
+   * too long: the header already says 未连接, the chat shows what it has, and the sync after
+   * reconnecting reads it again; an error on top would say the same twice.
+   */
+  function reportHistoryError (error: unknown) {
+    const status = runtime.state.status
+    if (error === historyTimedOut || status === offlineStatus || status === 'connecting')
+      return
+    runtime.reportError(error)
+  }
+  /** Earlier history the user asked for: a failure is said, offline as the want of the server. */
+  function reportEarlierHistoryError (error: unknown) {
+    runtime.reportError(error === historyTimedOut && runtime.state.status !== offlineStatus ? new ProductError('error.network') : error)
+  }
   function focusConversation (id: string) {
     const epoch = runtime.generation
     const reportCurrentError = (error: unknown) => {
       if (epoch === runtime.generation)
         runtime.reportError(error)
     }
+    const reportHistory = (error: unknown) => {
+      if (epoch === runtime.generation)
+        reportHistoryError(error)
+    }
     runtime.activeID = id
     runtime.touchMessageCache(id)
     runtime.pruneMessageCache()
-    void loadHistory(id).catch(reportCurrentError)
+    void loadHistory(id).catch(reportHistory)
     const conversation = runtime.state.conversations.find(item => item.conversationID === id)
     if (conversation?.latestMsg || conversation?.unreadCount || runtime.state.messages[id]?.length)
       void client.read(id).catch(reportCurrentError)
@@ -545,6 +583,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     refresh,
     openConversation,
     loadHistory,
+    reportHistoryError,
+    reportEarlierHistoryError,
     focusConversation,
     sendText,
     sendTextChecked,

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Href, useRootNavigationState, useRouter, useSegments } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
-import { useOpenIM } from '../application/store'
+import { subscribeForeground } from '../application/foreground'
+import { resumeConnection, useOpenIM } from '../application/store'
 import { sessionKey, useStartupReadiness } from './StartupReadiness'
 import { StartupScreen } from './StartupScreen'
 
@@ -9,6 +10,8 @@ import { StartupScreen } from './StartupScreen'
 export default function SessionGuard () {
   const { initialized, session, busy } = useOpenIM()
   const segments = useSegments()
+  // Back in the front, a connection that was lost is tried again at once.
+  useEffect(() => subscribeForeground(resumeConnection), [])
   const router = useRouter()
   const navigation = useRootNavigationState()
   const auth = segments[0] === 'auth'

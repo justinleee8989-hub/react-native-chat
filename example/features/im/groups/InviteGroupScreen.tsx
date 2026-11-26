@@ -67,7 +67,7 @@ function Invite ({ groupID, session, chatURL }: {
         setAllowed(true)
         setApproval(permissions.inviteNeedsApproval)
       }
-    })
+    }, { background: true })
   }, [groupID, userID, run])
   return (
     <ProductPage

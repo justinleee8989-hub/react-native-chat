@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { type Href, useRouter } from 'expo-router'
+import { useConnectionStatus } from '../application/connection-status'
 import { directory, contactDirectoryEvents } from '../application/directory'
 import { useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
@@ -8,6 +9,7 @@ import { mergeDirectory, type FriendRequest } from '../domain/directory'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
 import { Action } from '../shared/shared'
+import { useUnreachable } from '../shared/useConnectionNotice'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { useTask } from '../shared/useTask'
 import { ProductAvatar, ProductListRow, ProductButton, ProductSegment } from '../ui/primitives'
@@ -25,6 +27,8 @@ function Requests () {
   const router = useRouter()
   const t = useProductTheme()
   const task = useTask()
+  // While the server cannot be reached the header says 未连接 (`ProductPage`), and nothing to retry.
+  const unreachable = useUnreachable(useConnectionStatus())
   const { run } = task
   const [received, setReceived] = useState(true)
   const [requests, setRequests] = useState<FriendRequest[]>([])
@@ -70,6 +74,9 @@ function Requests () {
       title={tr('contacts.newFriends')}
       {...task}
       loading={!task.hasSucceeded}
+      onReconnect={() => {
+        void refresh(true)
+      }}
       right={
         <ContactIconButton
           name='userPlus'
@@ -140,7 +147,7 @@ function Requests () {
       {/* The segment above is there from the first frame; only the rows wait. */}
       {!task.hasSucceeded && !task.error && <ProductSkeleton kind='list' small />}
       {task.hasSucceeded && !requests.length && !task.busy && <ProductEmpty title={tr('requests.none')} />}
-      {!!task.error && (
+      {!!task.error && !unreachable && (
         <Action
           title={tr('common.reload')}
           disabled={task.busy}

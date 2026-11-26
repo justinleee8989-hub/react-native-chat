@@ -7,6 +7,12 @@ import { isChatEntryReady, registerChatEntryReady, waitForChatEntry } from './ch
 import { useDesktopNavigation } from './DesktopNavigation'
 import { traceChatEntry } from './entry-performance'
 
+/**
+ * How long opening a chat waits for its history before showing the page anyway (`useChatEntryReady`
+ * gives up on it after as long). Well inside `waitForChatEntry`'s 1.5s, which would refuse the entry.
+ */
+export const HISTORY_WAIT = 800
+
 /** Native preloads the actual route; Web already renders its selected pane in place. */
 export function useChatEntry (account: string, open: (href: Href) => void, hasHistory: (id: string) => boolean = () => false, warmConversationID?: string) {
   const router = useRouter()
@@ -118,10 +124,12 @@ export function useChatEntry (account: string, open: (href: Href) => void, hasHi
     void Promise.resolve().then(async () => {
       if (intent.current !== current)
         return
-      // Start the real page alongside the initial SDK read, not after it.
+      // Start the real page alongside the initial SDK read, not after it. The read is waited for a
+      // moment only: offline the SDK fills gaps in the history from the server and can take minutes,
+      // and the chat opened on nothing at all; the page shows the read still loading instead.
       if (!cached) {
         prepare(id)
-        await history
+        await Promise.race([history, new Promise(resolve => setTimeout(resolve, HISTORY_WAIT))])
       }
       if (intent.current !== current)
         return
@@ -151,8 +159,17 @@ export function useChatEntry (account: string, open: (href: Href) => void, hasHi
   return { open: openChat, prepare }
 }
 
-export function useChatEntryReady (account: string, id: string, historyReady: boolean) {
+export function useChatEntryReady (account: string, id: string, historyLoaded: boolean) {
   const [listReady, setListReady] = useState(false)
+  // History that has not come within `HISTORY_WAIT` (offline, the SDK filling gaps from the server)
+  // no longer holds the page back: it opens with the history still loading.
+  const [historyLate, setHistoryLate] = useState(false)
+  useEffect(() => {
+    setHistoryLate(false)
+    const timer = setTimeout(() => setHistoryLate(true), HISTORY_WAIT)
+    return () => clearTimeout(timer)
+  }, [account, id])
+  const historyReady = historyLoaded || historyLate
   const [retiring, setRetiring] = useState(false)
   const release = useRef<(() => void) | undefined>(undefined)
   useFocusEffect(useCallback(() => {

@@ -2,7 +2,7 @@ import { useEffect as mockEffect } from 'react'
 import { afterEach, expect, it, jest } from '@jest/globals'
 import { act, renderHook } from '@testing-library/react-native'
 import { isChatEntryReady, notifyChatEntryReady } from './chat-entry'
-import { useChatEntry, useChatEntryReady } from './useChatEntry'
+import { HISTORY_WAIT, useChatEntry, useChatEntryReady } from './useChatEntry'
 
 let mockFocused = true
 afterEach(() => {
@@ -154,4 +154,25 @@ it('revokes readiness immediately on blur even while the old page stays mounted'
   await page.rerender(undefined)
   expect(isChatEntryReady('lifecycle', 'one')).toBe(false)
   await page.unmount()
+})
+
+it('opens a chat whose history the SDK is slow to read instead of waiting on it', async () => {
+  jest.useFakeTimers()
+  try {
+    mockHistory.mockImplementationOnce(() => new Promise(() => {}))
+    const open = jest.fn()
+    const entry = await renderHook(() => useChatEntry('slow-qa', open))
+    await act(async () => entry.result.current.open('slow'))
+    expect(open).not.toHaveBeenCalled()
+    // The page mounted for the entry has no history yet; it gives up waiting on it as well.
+    const page = await renderHook(() => useChatEntryReady('slow-qa', 'slow', false))
+    await act(() => page.result.current())
+    await act(async () => jest.advanceTimersByTime(HISTORY_WAIT))
+    await act(() => Promise.resolve())
+    expect(open).toHaveBeenCalledWith('/chats/slow')
+    expect(mockReport).not.toHaveBeenCalled()
+    await page.unmount()
+  } finally {
+    jest.useRealTimers()
+  }
 })

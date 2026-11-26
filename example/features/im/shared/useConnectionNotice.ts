@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Platform } from 'react-native'
-import type { ConnectionStatus } from '../application/connection-status'
+import { type ConnectionStatus, offlineStatus } from '../application/connection-status'
 import { type MessageKey, useT } from '../i18n'
 
 // How long a step of a normal start or reconnect may take before it is said. Opening the app goes
@@ -13,6 +13,14 @@ const keys: Partial<Record<ConnectionStatus, MessageKey>> = {
   syncing: 'status.syncing',
   syncFailed: 'status.syncFailed',
   offline: 'status.offlineShort',
+}
+
+/**
+ * Whether the server cannot be reached: it refused, or the SDK has been connecting for so long that
+ * the store calls it so (`watchUnreachable`). A page then says 未连接 over what it has.
+ */
+export function useUnreachable (status: ConnectionStatus | undefined) {
+  return status === offlineStatus
 }
 
 /**

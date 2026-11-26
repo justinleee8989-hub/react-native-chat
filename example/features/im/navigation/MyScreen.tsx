@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Href, useFocusEffect, useRouter } from 'expo-router'
 import { fetchAccountProfile } from '../application/account-profile'
@@ -10,6 +10,7 @@ import type { SelfProfile } from '../domain/profile'
 import { maxAccounts } from '../domain/saved-accounts'
 import { ProductHint } from '../groups/group-ui'
 import { languageNames, useLanguage, useT } from '../i18n'
+import { storage } from '../infrastructure/storage/storage'
 import { appName, appVersion } from '../profile/AboutScreen'
 import { rememberedValue } from '../shared/remembered'
 import { Confirm } from '../shared/shared'
@@ -23,7 +24,8 @@ import { useProductTheme } from '../ui/theme'
 import { useMasterNavigation } from './DesktopNavigation'
 
 // Kept so that the page, mounted again on PC as navigation moves in and out of 我的, starts filled.
-const remembered = rememberedValue<{ self: SelfProfile, bio?: string }>()
+// Saved on the device too: offline after a cold start, the card still shows who is signed in.
+const remembered = rememberedValue<{ self: SelfProfile, bio?: string }>({ name: 'me', storage })
 
 export default function MyScreen () {
   const { session, config } = useOpenIM()
@@ -46,9 +48,22 @@ function MyAccount ({ session, chatURL, account }: {
   const { busy, accounts = [] } = useOpenIM()
   const task = useTask()
   const { run } = task
-  const [kept] = useState(() => remembered.get(account))
+  const [kept, setKept] = useState(() => remembered.get(account))
   const [self, setSelf] = useState<SelfProfile | undefined>(kept?.self)
   const [bio, setBio] = useState(kept?.bio || '')
+  // What a refresh read is newer than what the device kept, whichever comes first.
+  const fresh = useRef(false)
+  useEffect(() => {
+    if (remembered.get(account))
+      return
+    void remembered.load(account).then(value => {
+      if (!value || fresh.current)
+        return
+      setKept(value)
+      setSelf(value.self)
+      setBio(value.bio || '')
+    })
+  }, [account])
   const [confirmLogout, setConfirmLogout] = useState(false)
   const lock = useAppLock()
   const refresh = useCallback((quiet = false) => run(async current => {
@@ -59,6 +74,7 @@ function MyAccount ({ session, chatURL, account }: {
     ])
     setNoticeGlobalMuted(result.globalRecvMsgOpt === 2)
     if (current()) {
+      fresh.current = true
       setSelf(result)
       setBio(extra?.bio || '')
       rememberAccountProfile(userID, result.nickname || '', result.faceURL)

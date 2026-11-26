@@ -37,6 +37,7 @@ export const client: IMClient = {
       await SDK.unInitSDK()
     }
   },
+  networkChanged: () => SDK.networkStatusChanged(),
   on(event, handler) {
     // Only the Web SDK emits group read receipts. iOS rejects listeners for events missing
     // from the native module's supportedEvents (a red screen in debug), and Android never

@@ -1,6 +1,6 @@
 import React from 'react'
 import type { ChatProps, IMessage } from '@kesha-antonov/react-native-chat'
-import { loadHistory, reportError } from '../../application/store'
+import { loadHistory, reportEarlierHistoryError } from '../../application/store'
 import type { Translate } from '../../i18n'
 import type { useProductChatTheme } from '../../ui/ProductChatTheme'
 import { HistoryLoadIndicator } from '../HistoryLoadIndicator'
@@ -21,7 +21,7 @@ export function chatHistoryProps ({ id, available, loading, paging, theme, tr }:
       isLoading: loading,
       isInfiniteScrollEnabled: true,
       onPress: () => {
-        void loadHistory(id, true).catch(reportError)
+        void loadHistory(id, true).catch(reportEarlierHistoryError)
       },
       label: tr('chat.loadEarlier'),
       containerStyle: { marginTop: 6, marginBottom: 10 },

@@ -537,6 +537,104 @@ test('cold restore without a reachable server opens on the cached list and recon
   await second.store.logout()
 })
 
+test('a cold restore whose SDK login is slow opens on the cached list, and carries on when it finishes', async () => {
+  const first = harness()
+  await first.store.login('me', 'password', { chat: 'http://test' })
+  await new Promise(resolve => setTimeout(resolve, 300))
+  const second = harness(undefined, { savedSession: first.savedSession(), snapshotEntries: first.snapshotEntries() })
+  let attempts = 0
+  let finishLogin
+  let conversationReads = 0
+  // The login hangs (a network that answers nothing) until the network comes back.
+  second.client.login = () => { attempts++; return new Promise(resolve => { finishLogin = resolve }) }
+  const conversations = second.client.conversations
+  second.client.conversations = async offset => { conversationReads++; return conversations(offset) }
+  second.mount()
+  await settle()
+  assert.equal(second.store.useOpenIM().initialized, false)
+  await new Promise(resolve => setTimeout(resolve, 5100))
+  const waiting = second.store.useOpenIM()
+  assert.equal(waiting.initialized, true)
+  assert.equal(waiting.busy, false)
+  assert.equal(waiting.offline, true)
+  assert.equal(waiting.session.userID, 'me')
+  assert.equal(waiting.conversations[0].conversationID, 'chat-bob')
+  // Nothing to read while the SDK is still signing in, and no second login on top of it.
+  await second.store.refresh()
+  assert.equal(conversationReads, 0)
+  second.store.resumeConnection()
+  await settle()
+  assert.equal(attempts, 1)
+  // The same login finishing is the connection: no retry to wait for.
+  finishLogin()
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(attempts, 1)
+  assert.equal(second.store.useOpenIM().offline, false)
+  assert.equal(second.store.useOpenIM().status, 'connected')
+  await second.store.logout()
+})
+
+test('back in the front, an offline app reconnects at once, and a connection left a while is opened again', async () => {
+  const first = harness()
+  await first.store.login('me', 'password', { chat: 'http://test' })
+  await new Promise(resolve => setTimeout(resolve, 300))
+  const second = harness(undefined, { savedSession: first.savedSession(), snapshotEntries: first.snapshotEntries() })
+  let fail = true
+  let nudges = 0
+  second.client.login = async () => {
+    if (fail)
+      throw new Error('network request failed')
+  }
+  second.client.networkChanged = async () => { nudges++ }
+  second.mount()
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(second.store.useOpenIM().offline, true)
+  fail = false
+  second.store.resumeConnection(500)
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(second.store.useOpenIM().offline, false)
+  assert.equal(second.store.useOpenIM().status, 'connected')
+  // A connection the SDK has not called open is left to it: it closes only an open one.
+  assert.equal(nudges, 0)
+  second.events.get('onConnectSuccess')()
+  // Back after a moment, the open connection is trusted; after a while away, it is opened again.
+  second.store.resumeConnection(2000)
+  assert.equal(nudges, 0)
+  second.store.resumeConnection(60000)
+  assert.equal(nudges, 1)
+  await second.store.logout()
+})
+
+test('a connection still not through after 10s is said as 未连接 everywhere, until it succeeds', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  h.events.get('onConnecting')()
+  assert.equal(h.store.useOpenIM().status, 'connecting')
+  await new Promise(resolve => setTimeout(resolve, 9800))
+  assert.equal(h.store.useOpenIM().status, 'connecting')
+  await new Promise(resolve => setTimeout(resolve, 300))
+  assert.equal(h.store.useOpenIM().status, 'offline')
+  // The SDK trying again does not turn it back into 连接中.
+  h.events.get('onConnecting')()
+  assert.equal(h.store.useOpenIM().status, 'offline')
+  h.events.get('onConnectSuccess')()
+  assert.equal(h.store.useOpenIM().status, 'connected')
+  await h.store.logout()
+})
+
+test('a refresh answered from the SDK database does not say connected while the SDK is still connecting', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  // A server that never answers: the SDK says it is connecting, and nothing after.
+  h.events.get('onConnecting')()
+  await h.store.refresh()
+  assert.equal(h.store.useOpenIM().status, 'connecting')
+  h.events.get('onConnectSuccess')()
+  await h.store.refresh()
+  assert.equal(h.store.useOpenIM().status, 'connected')
+  await h.store.logout()
+})
+
 test('a lost connection says only that the network is down until the SDK connects again', async () => {
   const h = harness()
   await h.store.login('me', 'password', { chat: 'http://test' })

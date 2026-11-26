@@ -23,3 +23,8 @@ export function provideConnectionStatus (next: Source) {
 export function useConnectionStatus () {
   return useSyncExternalStore(source?.subscribe ?? unsubscribed, source?.status ?? unknown, source?.status ?? unknown)
 }
+
+/** The connection status now, outside React: what a failure is put down to when it happens (`useTask`). */
+export function connectionStatus () {
+  return source?.status() ?? unknown()
+}

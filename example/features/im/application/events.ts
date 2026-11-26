@@ -42,10 +42,12 @@ export function subscribeEvents (
   // While the server is unreachable the SDK keeps retrying; each attempt would flip the bar between
   // 连接中 and the failure. It says the failure until a connection succeeds.
   on('onConnecting', () => {
+    runtime.link = 'connecting'
     if (runtime.state.status !== offlineStatus)
       runtime.update({ status: 'connecting' })
   })
   on('onConnectSuccess', () => {
+    runtime.link = 'connected'
     // What failed while the connection was down is no longer so: the refresh the sync brings says
     // anything that still fails. A failure said only as 网络异常 goes too.
     const { error } = runtime.state
@@ -58,7 +60,10 @@ export function subscribeEvents (
   })
   // A background failure from just before the connection was found lost is the same loss: the
   // header says 未连接, and the sync after reconnecting says anything that still fails.
-  on('onConnectFailed', () => runtime.update({ status: offlineStatus, syncError: '' }))
+  on('onConnectFailed', () => {
+    runtime.link = 'failed'
+    runtime.update({ status: offlineStatus, syncError: '' })
+  })
   on('onSyncServerStart', () => runtime.update({ status: 'syncing' }))
   on('onSyncServerFinish', () => {
     runtime.update({ status: 'connected' })

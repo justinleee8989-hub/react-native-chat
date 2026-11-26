@@ -65,6 +65,28 @@ function scheduleReconnect () {
     void reconnect()
   }, reconnectDelay)
 }
+/**
+ * Away this long, the connection the SDK still calls open is likely dead (the system suspends the app,
+ * the network changes meanwhile), and the SDK would find out only when its next read times out, up to
+ * 30s later. It is closed and opened again instead.
+ */
+const STALE_AFTER_AWAY = 10000
+/**
+ * The app came back to the front after `away` ms. A connection likely dead is opened again at once
+ * (the SDK closes only an open one: one still being made, or waiting to retry, is left to it), and
+ * the app's own offline retries go now instead of after up to 30s.
+ */
+export function resumeConnection (away = 0) {
+  if (!runtime.state.session)
+    return
+  if (away >= STALE_AFTER_AWAY && runtime.link === 'connected')
+    void client.networkChanged?.().catch(() => {})
+  if (offline && !reconnecting) {
+    clearTimeout(reconnectTimer)
+    reconnectDelay = 0
+    void reconnect()
+  }
+}
 function reconnect () {
   const target = offline
   if (!target)
@@ -75,10 +97,50 @@ function reconnect () {
     })
   return reconnecting
 }
+/**
+ * The SDK signs in over the network, and with a network that answers nothing (Wi-Fi without internet,
+ * a weak signal) it can wait a minute or more. Past `SDK_LOGIN_SLOW` the app opens on what it has
+ * while the login goes on, and carries on the moment it finishes: no retry to wait for. Only past
+ * `SDK_LOGIN_GIVE_UP` is it given up for the offline retries (`scheduleReconnect`).
+ */
+const SDK_LOGIN_SLOW = 5000
+const SDK_LOGIN_GIVE_UP = 60000
+/** The generation whose SDK login is still running: a refresh then has nothing to read (`refresh`). */
+let loginPending = -1
+function loginWithin (login: Promise<void>) {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new ProductError('status.offline')), SDK_LOGIN_GIVE_UP)
+    login.then(resolve, reject).finally(() => clearTimeout(timer))
+  })
+}
 let stopHomeSnapshot = () => {}
 let flushHomeSnapshot = async () => {}
 const runtime = createRuntime(defaultConfig)
 provideConnectionStatus({ subscribe: runtime.subscribe, status: () => runtime.snapshot().status })
+/**
+ * Still connecting after this long, the server is as good as unreachable (a network that answers
+ * nothing, which the SDK may never call a failure): it is said the same as one that refuses, at once
+ * on every page, until a connection succeeds (`onConnecting` keeps it, `onConnectSuccess` ends it).
+ */
+const UNREACHABLE_AFTER = 10000
+function watchUnreachable () {
+  let watched = runtime.state.status
+  let timer: ReturnType<typeof setTimeout> | undefined
+  runtime.subscribe(() => {
+    const { status } = runtime.state
+    if (status === watched)
+      return
+    watched = status
+    clearTimeout(timer)
+    timer = undefined
+    if (status === 'connecting')
+      timer = setTimeout(() => {
+        if (runtime.state.status === 'connecting')
+          runtime.update({ status: offlineStatus, syncError: '' })
+      }, UNREACHABLE_AFTER)
+  })
+}
+watchUnreachable()
 if (typeof module !== 'undefined' && module.hot?.data?.snapshot) {
   runtime.update({ ...module.hot.data.snapshot, busy: false })
   const { offline: wasOffline, session, config } = module.hot.data.snapshot
@@ -147,6 +209,8 @@ export function dismissError () {
 export const {
   openConversation,
   loadHistory,
+  reportHistoryError,
+  reportEarlierHistoryError,
   focusConversation,
   sendText,
   sendLocation,
@@ -177,13 +241,25 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
   stopHomeSnapshot()
   setDraftStorageScope(JSON.stringify([config.api, config.ws]))
   disposeEvents()
+  runtime.link = 'unknown'
   runtime.update(quiet ? { config } : { busy: true, error: '', syncError: '', status: 'connecting', config })
   disposeEvents = subscribeEvents(client, runtime, { ...messaging, refresh }, async reason => {
     await logout(reason)
   }, epoch, message => calls.receive(message), () => calls.recheck())
   let sdkLoggedIn = false
+  const slow = setTimeout(() => {
+    if (epoch === runtime.generation)
+      runtime.update({ session, offline: true, initialized: true, busy: false })
+  }, SDK_LOGIN_SLOW)
+  loginPending = epoch
   try {
-    await client.login(session, config)
+    try {
+      await loginWithin(client.login(session, config))
+    } finally {
+      clearTimeout(slow)
+      if (loginPending === epoch)
+        loginPending = -1
+    }
     if (epoch !== runtime.generation)
       return
     sdkLoggedIn = true
@@ -230,6 +306,10 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
     runtime.update({ busy: false })
 }
 export async function refresh () {
+  // The SDK is still signing in: what it would read is what the app already shows, and the login
+  // finishing refreshes by itself. Read now, it could wait as long as the login.
+  if (loginPending === runtime.generation)
+    return undefined
   if (offline) {
     await reconnect()
     return undefined
@@ -244,9 +324,15 @@ export async function refresh () {
     if (epoch !== runtime.generation || session !== runtime.state.session)
       return
     // The SDK answers from its local database while the server is unreachable: a refresh that worked
-    // says nothing about the connection, so it must not replace the failure with 已连接.
-    if (session)
-      runtime.update({ status: runtime.state.status === offlineStatus ? offlineStatus : 'connected', error: '', syncError: '' })
+    // says nothing about the connection, so it says what the SDK last said of it (`runtime.link`):
+    // 已连接 over 连接中 hid a server that never answered, with no notice at all.
+    if (session) {
+      const { link } = runtime
+      const status = runtime.state.status === offlineStatus || link === 'failed'
+        ? offlineStatus
+        : link === 'connecting' ? 'connecting' : 'connected'
+      runtime.update({ status, error: '', syncError: '' })
+    }
   } catch (error) {
     if (epoch !== runtime.generation || session !== runtime.state.session)
       return

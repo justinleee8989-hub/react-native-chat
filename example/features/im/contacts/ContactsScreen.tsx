@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { type ScrollView, Text, View } from 'react-native'
 import { type Href, useRouter } from 'expo-router'
+import { useConnectionStatus } from '../application/connection-status'
 import { directory, contactDirectoryEvents, groupDirectoryEvents } from '../application/directory'
 import { groupApplicationEvents, groupManagement } from '../application/group-management'
 import { useOpenIM } from '../application/store'
@@ -10,6 +11,7 @@ import { useT } from '../i18n'
 import { useMasterNavigation } from '../navigation/DesktopNavigation'
 import { rememberedValue } from '../shared/remembered'
 import { Action } from '../shared/shared'
+import { useUnreachable } from '../shared/useConnectionNotice'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { useTask } from '../shared/useTask'
 import { ProductAvatar, ProductListRow, ProductSearch } from '../ui/primitives'
@@ -53,6 +55,8 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
   const open = root ? openMaster : (href: Href) => router.push(href)
   const t = useProductTheme()
   const task = useTask()
+  // While the server cannot be reached the header says 未连接 (`ProductPage`), and nothing to retry.
+  const unreachable = useUnreachable(useConnectionStatus())
   const { run } = task
   const [kept] = useState(() => remembered.get(account))
   const [friends, setFriends] = useState<Person[]>(kept?.friends ?? [])
@@ -63,11 +67,20 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
   const [offset, setOffset] = useState(kept?.friends.length ?? 0)
   const [more, setMore] = useState(kept?.more ?? false)
   const [query, setQuery] = useState('')
+  // What the page last showed, kept for the next visit once the friends have loaded.
+  const latest = useRef(kept)
   const refresh = useCallback(
     (quiet = false) =>
       run(async current => {
-        const [people, requests, groupCount, groupRequests] = await Promise.all([
-          directory.friends(),
+        const remember = (patch: Partial<NonNullable<typeof kept>>) => {
+          latest.current = { friends: [], more: false, pending: 0, groups: 0, groupPending: 0, ...latest.current, ...patch }
+          if (patch.friends || remembered.get(account))
+            remembered.set(account, latest.current)
+        }
+        // The counts beside 新的朋友 and 群聊 come apart from the friends: offline the SDK asks the
+        // server for groups it lacks, and that failing, or hanging for a long while, emptied the list
+        // of friends it had on the device all along. A count that fails keeps what it showed.
+        void Promise.all([
           directorySummary(
             offset => directory.requests(true, offset),
             current,
@@ -79,16 +92,21 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
             current,
             item => item.handleResult === 0
           ),
-        ])
+        ]).then(([requests, groupCount, groupRequests]) => {
+          if (!current())
+            return
+          setPending(requests)
+          setGroups(groupCount)
+          setGroupPending(groupRequests)
+          remember({ pending: requests, groups: groupCount, groupPending: groupRequests })
+        }, () => {})
+        const people = await directory.friends()
         if (!current())
           return
         setFriends(people)
         setOffset(people.length)
         setMore(people.length === 30)
-        setPending(requests)
-        setGroups(groupCount)
-        setGroupPending(groupRequests)
-        remembered.set(account, { friends: people, more: people.length === 30, pending: requests, groups: groupCount, groupPending: groupRequests })
+        remember({ friends: people, more: people.length === 30 })
       }, { quiet }),
     [run, account]
   )
@@ -171,6 +189,9 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
       // Search, 新的朋友 and 群聊 show from the first frame; only the friend rows wait for data. A
       // whole-page skeleton was swapped for a differently shaped page once friends arrived.
       loading={loading}
+      onReconnect={() => {
+        void refresh(true)
+      }}
       scrollRef={scroll}
       overlay={letterIndex}
       right={
@@ -254,7 +275,7 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
           }}
         />
       )}
-      {!!task.error && (
+      {!!task.error && !unreachable && (
         <Action
           title={tr('common.reload')}
           disabled={task.busy}
