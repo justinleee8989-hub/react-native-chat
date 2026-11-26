@@ -1,12 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { type Href, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useConnectionStatus } from '../application/connection-status'
 import { useT } from '../i18n'
 import { useDesktopNavigation } from '../navigation/DesktopNavigation'
 import { ProductToast } from '../shared/ProductToast'
-import { useUnreachable } from '../shared/useConnectionNotice'
+import { useAwaitingServer, useShownError, useUnreachable } from '../shared/useConnectionNotice'
 import { useProductLayout } from './preferences'
 import { ProductHeader } from './primitives'
 import { ProductIcon } from './ProductIcon'
@@ -49,8 +48,9 @@ export function ProductPage ({
   spinning?: boolean
   error: string
   /**
-   * `error` is the failure of a load the page made by itself (`useTask`): while the server cannot be
-   * reached it is not said, and the load runs again once it can. A failure of what the user did is.
+   * `error` is the failure of a load the page made by itself (`useTask`): while the server has not
+   * answered (`useAwaitingServer`) it is not said, and the load runs again once it does. A failure of
+   * what the user did is.
    */
   backgroundError?: boolean
   right?: React.ReactNode
@@ -68,7 +68,7 @@ export function ProductPage ({
   /** The `profile` skeleton stands in for a group (rounded-square avatar). */
   skeletonGroup?: boolean
   onRetry?: () => void
-  /** Run when the server can be reached again and the page's last load failed; `onRetry` by default. */
+  /** Run when the server answers again and the page's last load failed; `onRetry` by default. */
   onReconnect?: () => void
   /**
    * Pull to refresh (iOS, Android). `refreshing` while a refresh the page shows itself runs (the
@@ -95,23 +95,26 @@ export function ProductPage ({
   // it mounts, so a tab opened for the first time drew its title under the status bar, then jumped.
   const insets = useSafeAreaInsets()
   // While the server cannot be reached, the page says so in its header as the chat list does, over
-  // whatever it has. A load it made by itself (or its first load) that failed for want of the server
-  // is not said, and runs again once the server answers. What the user did and failed is said
-  // (`useTask` words it as the want of the server).
-  const unreachable = useUnreachable(useConnectionStatus())
+  // whatever it has. A load it made by itself (or its first load) that failed before the server
+  // answered (`useAwaitingServer`) is not said, and runs again once the server answers. What the user
+  // did and failed is said (`useTask` words it as the want of the server).
+  const unreachable = useUnreachable()
+  const awaiting = useAwaitingServer()
   const quietFailure = !!error && (backgroundError || loading || initialLoading)
-  const shownError = unreachable && quietFailure ? '' : error
-  const failedOffline = useRef(false)
-  if (unreachable && quietFailure)
-    failedOffline.current = true
-  const reconnect = useRef(onReconnect)
-  reconnect.current = onReconnect
+  const shownError = useShownError(error, quietFailure)
+  const failedAwaiting = useRef(false)
+  const reconnect = useEffectEvent(() => onReconnect?.())
   useEffect(() => {
-    if (unreachable || !failedOffline.current)
+    if (awaiting) {
+      if (quietFailure)
+        failedAwaiting.current = true
       return
-    failedOffline.current = false
-    reconnect.current?.()
-  }, [unreachable])
+    }
+    if (!failedAwaiting.current)
+      return
+    failedAwaiting.current = false
+    reconnect()
+  }, [awaiting, quietFailure])
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: white ? t.page : t.bg }}>
       <View
@@ -162,8 +165,9 @@ export function ProductPage ({
                 <Text style={{ color: t.accent }}>{tr('common.reload')}</Text>
               </Pressable>
             )}
+            {/* A failure that is not said (see `shownError`) leaves the skeleton up: the load runs again. */}
             {initialLoading
-              ? !error && <ProductSkeleton kind={skeleton} group={skeletonGroup} />
+              ? !shownError && <ProductSkeleton kind={skeleton} group={skeletonGroup} />
               : children}
           </ScrollView>
           {overlay}

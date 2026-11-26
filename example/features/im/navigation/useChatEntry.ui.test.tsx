@@ -176,3 +176,13 @@ it('opens a chat whose history the SDK is slow to read instead of waiting on it'
     jest.useRealTimers()
   }
 })
+
+it('stays ready for an open chat whose messages go after its history came', async () => {
+  const page = await renderHook<() => void, { loaded: boolean }>(({ loaded }) => useChatEntryReady('cleared-qa', 'cleared', loaded), { initialProps: { loaded: true } })
+  await act(() => page.result.current())
+  expect(isChatEntryReady('cleared-qa', 'cleared')).toBe(true)
+  // The chat cleared, or every message past its auto-delete time.
+  await page.rerender({ loaded: false })
+  expect(isChatEntryReady('cleared-qa', 'cleared')).toBe(true)
+  await page.unmount()
+})

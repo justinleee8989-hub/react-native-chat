@@ -1,19 +1,32 @@
 import React from 'react'
+import { useWindowDimensions } from 'react-native'
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOpenIM } from '../application/store'
 import { useT } from '../i18n'
+import { badgeCount } from '../ui/badge-count'
 import { useProductLayout } from '../ui/preferences'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductColors } from '../ui/theme'
 import ProductShell from './ProductShell'
 import { usePendingRequests } from './usePendingRequests'
 
+// The tab badge is placed against the icon's right edge and measured inside the icon's width, which
+// cut 99+ down to "9…". A count past 99 gets the width its three characters need, which grow with
+// the system text size. React Navigation's `Badge` is 18pt with 13pt text (three quarters of it):
+// "99+" at that size is about 20pt wide, and keeps 6pt each side.
+const WIDE_BADGE_TEXT = 20
+const WIDE_BADGE_INSET = 6
+const badge = (count: number) => (count ? badgeCount(count) : undefined)
+const badgeStyle = (count: number, fontScale: number) =>
+  (count > 99 ? { width: Math.ceil(WIDE_BADGE_TEXT * fontScale + 2 * WIDE_BADGE_INSET), paddingHorizontal: 0 } : undefined)
+
 export default function ProductTabs () {
   const tr = useT()
   const { desktop } = useProductLayout()
   const pending = usePendingRequests(!desktop)
   const insets = useSafeAreaInsets()
+  const { fontScale } = useWindowDimensions()
   const colors = useProductColors()
   const { session, conversations } = useOpenIM()
   const unread = conversations.reduce(
@@ -45,7 +58,8 @@ export default function ProductTabs () {
           name='chats'
           options={{
             title: tr('tab.chats'),
-            tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
+            tabBarBadge: badge(unread),
+            tabBarBadgeStyle: badgeStyle(unread, fontScale),
             tabBarIcon: ({ focused, size }) => (
               <ProductIcon name='chat' size={size} color={focused ? colors.badge : colors.date} />
             ),
@@ -64,7 +78,8 @@ export default function ProductTabs () {
           name='contacts'
           options={{
             title: tr('tab.contacts'),
-            tabBarBadge: pending ? (pending > 99 ? '99+' : pending) : undefined,
+            tabBarBadge: badge(pending),
+            tabBarBadgeStyle: badgeStyle(pending, fontScale),
             tabBarIcon: ({ focused, size }) => (
               <ProductIcon name='users' size={size} color={focused ? colors.badge : colors.date} />
             ),

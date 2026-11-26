@@ -176,3 +176,54 @@ it('keeps the spinner up for 0.6s even when the reload answers at once', async (
     jest.useRealTimers()
   }
 })
+
+it('keeps the skeleton up when the first load fails while the server cannot be reached', async () => {
+  const { provideConnectionStatus } = jest.requireActual<typeof import('../application/connection-status')>('../application/connection-status')
+  provideConnectionStatus({ subscribe: () => () => {}, status: () => 'offline' })
+  try {
+    const view = await render(<ProductPage title='群聊' busy={false} error='操作失败，请稍后重试' initialLoading onRetry={() => {}}><Text>还没有群聊</Text></ProductPage>)
+    expect(view.getByLabelText('正在加载内容')).toBeTruthy()
+    expect(view.queryByRole('alert')).toBeNull()
+    expect(view.queryByText('还没有群聊')).toBeNull()
+  } finally {
+    provideConnectionStatus({ subscribe: () => () => {}, status: () => 'signedOut' })
+  }
+})
+
+it('does not say a load of its own that failed while still connecting, and loads again once connected', async () => {
+  const { provideConnectionStatus } = jest.requireActual<typeof import('../application/connection-status')>('../application/connection-status')
+  let status: ConnectionStatus = 'connecting'
+  const listeners = new Set<() => void>()
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
+  provideConnectionStatus({ subscribe, status: () => status })
+  const retry = jest.fn()
+  try {
+    const view = await render(<ProductPage title='通讯录' busy={false} error='连接暂时失败，请检查网络后重试' backgroundError onRetry={retry}><Text>好友</Text></ProductPage>)
+    // Connecting is not yet unreachable: the header keeps its own words, and the failure waits.
+    expect(view.queryByText('未连接')).toBeNull()
+    expect(view.queryByRole('alert')).toBeNull()
+    status = 'offline'
+    await act(async () => listeners.forEach(listener => listener()))
+    expect(view.queryByRole('alert')).toBeNull()
+    expect(retry).not.toHaveBeenCalled()
+    status = 'connected'
+    await act(async () => listeners.forEach(listener => listener()))
+    expect(retry).toHaveBeenCalledTimes(1)
+  } finally {
+    provideConnectionStatus({ subscribe: () => () => {}, status: () => 'signedOut' })
+  }
+})
+
+it('still says what the user did and failed while connecting', async () => {
+  const { provideConnectionStatus } = jest.requireActual<typeof import('../application/connection-status')>('../application/connection-status')
+  provideConnectionStatus({ subscribe: () => () => {}, status: () => 'connecting' })
+  try {
+    const view = await render(<ProductPage title='通讯录' busy={false} error='连接暂时失败，请检查网络后重试' onRetry={() => {}}><Text>好友</Text></ProductPage>)
+    expect(view.getByRole('alert').props.children).toBe('连接暂时失败，请检查网络后重试')
+  } finally {
+    provideConnectionStatus({ subscribe: () => () => {}, status: () => 'signedOut' })
+  }
+})

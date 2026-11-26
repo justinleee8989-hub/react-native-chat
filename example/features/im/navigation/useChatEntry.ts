@@ -161,15 +161,20 @@ export function useChatEntry (account: string, open: (href: Href) => void, hasHi
 
 export function useChatEntryReady (account: string, id: string, historyLoaded: boolean) {
   const [listReady, setListReady] = useState(false)
-  // History that has not come within `HISTORY_WAIT` (offline, the SDK filling gaps from the server)
-  // no longer holds the page back: it opens with the history still loading.
-  const [historyLate, setHistoryLate] = useState(false)
+  // The chat whose history has come, or has not come within `HISTORY_WAIT` (offline, the SDK filling
+  // gaps from the server): from then on its history no longer holds the page back, which opens with it
+  // still loading, nor again once its messages go (cleared, expired).
+  const chat = `${account}\n${id}`
+  const [settled, setSettled] = useState<string>()
+  if (historyLoaded && settled !== chat)
+    setSettled(chat)
+  const historyReady = settled === chat
   useEffect(() => {
-    setHistoryLate(false)
-    const timer = setTimeout(() => setHistoryLate(true), HISTORY_WAIT)
+    if (historyReady)
+      return
+    const timer = setTimeout(() => setSettled(chat), HISTORY_WAIT)
     return () => clearTimeout(timer)
-  }, [account, id])
-  const historyReady = historyLoaded || historyLate
+  }, [chat, historyReady])
   const [retiring, setRetiring] = useState(false)
   const release = useRef<(() => void) | undefined>(undefined)
   useFocusEffect(useCallback(() => {

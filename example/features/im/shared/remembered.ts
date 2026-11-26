@@ -15,26 +15,57 @@ export type KeptStorage = {
   getItem: (key: string) => Promise<string | null>
   setItem: (key: string, value: string) => Promise<void>
 }
+const prefix = 'openim-kept-v1:'
+// Every value kept in memory, so that signing out forgets them all (`forgetRemembered`).
+const forgetters = new Set<(userID: string) => void>()
+// When each user was last signed out, counted in sign-outs: a device read started before it is of
+// data no longer there, and is not kept.
+let signOuts = 0
+const signedOut = new Map<string, number>()
 export function rememberedValue<T> (persist?: { name: string, storage: KeptStorage }) {
   let kept: { account: string, value: T } | undefined
-  const key = (account: string) => `openim-kept-v1:${persist?.name}:${account.split(':')[0]}`
+  const userOf = (account: string) => account.split(':')[0]
+  const key = (account: string) => `${prefix}${persist?.name}:${userOf(account)}`
+  // The last JSON saved, so a visit that reads the same data again does not write it again.
+  let written: string | undefined
+  // The account the device has nothing saved for, so a screen mounted again does not read it again.
+  let absent: string | undefined
+  forgetters.add(userID => {
+    if (kept && userOf(kept.account) === userID) {
+      kept = undefined
+      written = undefined
+    }
+  })
   return {
     get: (account: string) => (kept?.account === account ? kept.value : undefined),
     set: (account: string, value: T) => {
       kept = { account, value }
-      if (persist)
-        void persist.storage.setItem(key(account), JSON.stringify(value)).catch(() => {})
+      if (!persist)
+        return
+      absent = undefined
+      const json = JSON.stringify(value)
+      if (`${key(account)}\n${json}` === written)
+        return
+      written = `${key(account)}\n${json}`
+      void persist.storage.setItem(key(account), json).catch(() => {
+        written = undefined
+      })
     },
     /** What was kept, from the device when nothing is in memory: undefined when there is none. */
     load: async (account: string): Promise<T | undefined> => {
       if (kept?.account === account)
         return kept.value
-      if (!persist)
+      if (!persist || absent === account)
         return undefined
+      const started = signOuts
       try {
         const saved = await persist.storage.getItem(key(account))
-        if (saved === null)
+        if ((signedOut.get(userOf(account)) ?? 0) > started)
           return undefined
+        if (saved === null) {
+          absent = account
+          return undefined
+        }
         const value = JSON.parse(saved) as T
         // Something set while it was read is newer.
         if (kept?.account !== account)
@@ -45,4 +76,19 @@ export function rememberedValue<T> (persist?: { name: string, storage: KeptStora
       }
     },
   }
+}
+
+/**
+ * Forgets what was kept for a user who signs out, in memory and on the device, including values of
+ * screens not opened since the app started.
+ */
+export async function forgetRemembered (
+  storage: { getAllKeys: () => Promise<readonly string[]>, removeMany: (keys: string[]) => Promise<void> },
+  userID: string
+) {
+  signedOut.set(userID, ++signOuts)
+  forgetters.forEach(forget => forget(userID))
+  const keys = (await storage.getAllKeys()).filter(key => key.startsWith(prefix) && key.endsWith(`:${userID}`))
+  if (keys.length)
+    await storage.removeMany(keys)
 }

@@ -52,19 +52,20 @@ test('first failure is not successful data and later success survives refresh fa
 test('a quiet run is still busy, so controls wait, but asks for no spinner', async () => {
   const { task, values } = harness()
   let during
-  await task.run(async () => { during = { busy: values[0], quiet: values[3] } }, { quiet: true })
+  await task.run(async () => { during = { busy: values[0], quiet: !!values[3].quiet } }, { quiet: true })
   assert.deepEqual(during, { busy: true, quiet: true })
   assert.equal(values[0], false)
-  await task.run(async () => { during = { busy: values[0], quiet: values[3] } })
+  await task.run(async () => { during = { busy: values[0], quiet: !!values[3].quiet } })
   assert.deepEqual(during, { busy: true, quiet: false })
 })
 
 test('a failure remembers whether the page loaded by itself or the user asked', async () => {
   const { task, values } = harness()
+  const background = () => !!(values[3].quiet || values[3].background)
   await task.run(async () => { throw new Error('离线') }, { quiet: true })
-  assert.equal(values[4], true)
+  assert.equal(background(), true)
   await task.run(async () => { throw new Error('离线') }, { background: true })
-  assert.equal(values[4], true)
+  assert.equal(background(), true)
   await task.run(async () => { throw new Error('离线') })
-  assert.equal(values[4], false)
+  assert.equal(background(), false)
 })

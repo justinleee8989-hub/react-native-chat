@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { rememberedValue } from './remembered.ts'
+import { forgetRemembered, rememberedValue } from './remembered.ts'
 
 test('a remembered value is read back only by the account that kept it', () => {
   const remembered = rememberedValue()
@@ -29,4 +29,51 @@ test('a persisted value is read back from the device by the same user, with a ne
 test('an unreadable saved value is no value', async () => {
   const storage = { getItem: async () => '{', setItem: async () => {} }
   assert.equal(await rememberedValue({ name: 'calls', storage }).load('a:token'), undefined)
+})
+
+test('signing out forgets what was kept for that user only, in memory and on the device', async () => {
+  const saved = new Map([['openim-kept-v1:me:b', '1'], ['other:a', '2']])
+  const storage = {
+    getItem: async key => saved.get(key) ?? null,
+    setItem: async (key, value) => { saved.set(key, value) },
+    getAllKeys: async () => [...saved.keys()],
+    removeMany: async keys => { keys.forEach(key => saved.delete(key)) },
+  }
+  const calls = rememberedValue({ name: 'calls', storage })
+  calls.set('a:token', [1])
+  await new Promise(resolve => setImmediate(resolve))
+  await forgetRemembered(storage, 'a')
+  assert.equal(calls.get('a:token'), undefined)
+  assert.equal(await calls.load('a:token'), undefined)
+  assert.deepEqual([...saved.keys()].sort(), ['openim-kept-v1:me:b', 'other:a'])
+})
+
+test('a device read that signing out overtook keeps nothing', async () => {
+  let answer
+  const storage = {
+    getItem: () => new Promise(resolve => { answer = resolve }),
+    setItem: async () => {},
+    getAllKeys: async () => [],
+    removeMany: async () => {},
+  }
+  const me = rememberedValue({ name: 'me', storage })
+  const reading = me.load('c:token')
+  await forgetRemembered(storage, 'c')
+  answer(JSON.stringify({ name: 'old' }))
+  assert.equal(await reading, undefined)
+  assert.equal(me.get('c:token'), undefined)
+})
+
+test('the device is asked once whether it has anything for an account', async () => {
+  let reads = 0
+  const storage = { getItem: async () => { reads += 1; return null }, setItem: async () => {} }
+  const calls = rememberedValue({ name: 'calls', storage })
+  assert.equal(await calls.load('d:token'), undefined)
+  assert.equal(await calls.load('d:token'), undefined)
+  assert.equal(reads, 1)
+  // Saved since: the device is asked again once memory holds another account.
+  calls.set('d:token', [1])
+  calls.set('e:token', [2])
+  await calls.load('d:token')
+  assert.equal(reads, 2)
 })

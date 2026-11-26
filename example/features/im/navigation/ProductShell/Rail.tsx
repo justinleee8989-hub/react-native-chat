@@ -4,6 +4,7 @@ import { profile } from '../../application/profile'
 import { useOpenIM } from '../../application/store'
 import type { SelfProfile } from '../../domain/profile'
 import { useT } from '../../i18n'
+import { badgeCount } from '../../ui/badge-count'
 import { useProductScheme, setProductAppearance, setPhonePreview } from '../../ui/preferences'
 import { ProductAvatar } from '../../ui/primitives'
 import { ProductIcon } from '../../ui/ProductIcon'
@@ -92,11 +93,7 @@ export function Rail ({ section }: { section: ProductSection }) {
           )}
           {(item.key === 'chats' ? unread : item.key === 'contacts' ? pending : 0) > 0 && (
             <Text style={[styles.badge, { backgroundColor: t.danger }]}>
-              {(item.key === 'chats' ? unread : pending) > 99
-                ? '99+'
-                : item.key === 'chats'
-                  ? unread
-                  : pending}
+              {badgeCount(item.key === 'chats' ? unread : pending)}
             </Text>
           )}
         </Pressable>

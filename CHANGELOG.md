@@ -13,6 +13,7 @@
 ### 🐛 Fixes
 - The messages no longer jump down and back up as the keyboard opens, and a conversation shorter than the screen no longer drops at the end of the keyboard closing
 - On web, a wallpaper `pattern` given as a required image tiles over the whole chat instead of drawing once in the corner
+- A long conversation opens at its newest message without scrolling away and back while its rows are first measured, also when its history comes after it opens (the scroll-to-bottom button no longer flashes)
 
 ### ⚡ Performance
 - On iOS and Android, an open chat no longer runs a callback on every frame while nothing moves, so the app can go idle and the screen can lower its refresh rate

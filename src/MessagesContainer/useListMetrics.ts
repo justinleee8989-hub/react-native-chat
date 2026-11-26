@@ -66,11 +66,21 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
   }, [footerSize])
 
   // New messages keep the list at the newest one while it is there (or near), and the newest
-  // message comes up from below with the scroll, as the rows above it make room. While the
-  // whole conversation still fits, the follow is immediate: an animated one holds back the space
-  // that keeps a short chat at the bottom until it ends, and a reply streaming in restarts it
-  // every few frames, so the reply grew off screen until it was done.
-  const maintainScrollAtEnd = useMemo(() => ({ animated: !isContentShort }), [isContentShort])
+  // message comes up from below with the scroll, as the rows above it make room. The follow is
+  // immediate while the whole conversation still fits (an animated one holds back the space that
+  // keeps a short chat at the bottom, and a reply streaming in restarts it every few frames), and
+  // until the first rows past the list's height have settled (they grow from their estimated height
+  // as they are measured, and an animated follow played that as the chat scrolling away from its
+  // newest message and back). Counted from when they came, not from the first layout: a chat whose
+  // history comes later (offline, a slow read) opens empty and lays those rows out then.
+  const [isFollowAnimated, setIsFollowAnimated] = useState(false)
+  useEffect(() => {
+    if (!isListLaidOut || isContentShort || isFollowAnimated)
+      return
+    const timer = setTimeout(() => setIsFollowAnimated(true), LAYOUT_SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [isListLaidOut, isContentShort, isFollowAnimated])
+  const maintainScrollAtEnd = useMemo(() => ({ animated: !isContentShort && isFollowAnimated }), [isContentShort, isFollowAnimated])
 
   return {
     isListLaidOut,

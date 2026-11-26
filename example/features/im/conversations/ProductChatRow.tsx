@@ -8,6 +8,7 @@ import {
 } from '@kesha-antonov/react-native-chat'
 import { useT } from '../i18n'
 import { shortTime } from '../messages/presentation'
+import { badgeCount } from '../ui/badge-count'
 import { useProductLayout } from '../ui/preferences'
 import { ProductAvatar } from '../ui/primitives'
 import { ProductIcon } from '../ui/ProductIcon'
@@ -170,7 +171,7 @@ export function ProductChatRow ({
                 }}
               >
                 <Text style={{ color: t.onAccent, fontSize: 12, lineHeight: 20 }}>
-                  {chat.unreadCount > 99 ? '99+' : chat.unreadCount}
+                  {badgeCount(chat.unreadCount)}
                 </Text>
               </View>
             ) : (

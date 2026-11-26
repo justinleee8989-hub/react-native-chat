@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { type ScrollView, Text, View } from 'react-native'
 import { type Href, useRouter } from 'expo-router'
-import { useConnectionStatus } from '../application/connection-status'
 import { directory, contactDirectoryEvents, groupDirectoryEvents } from '../application/directory'
 import { groupApplicationEvents, groupManagement } from '../application/group-management'
 import { useOpenIM } from '../application/store'
@@ -11,7 +10,7 @@ import { useT } from '../i18n'
 import { useMasterNavigation } from '../navigation/DesktopNavigation'
 import { rememberedValue } from '../shared/remembered'
 import { Action } from '../shared/shared'
-import { useUnreachable } from '../shared/useConnectionNotice'
+import { useShownError } from '../shared/useConnectionNotice'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { useTask } from '../shared/useTask'
 import { ProductAvatar, ProductListRow, ProductSearch } from '../ui/primitives'
@@ -55,8 +54,6 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
   const open = root ? openMaster : (href: Href) => router.push(href)
   const t = useProductTheme()
   const task = useTask()
-  // While the server cannot be reached the header says 未连接 (`ProductPage`), and nothing to retry.
-  const unreachable = useUnreachable(useConnectionStatus())
   const { run } = task
   const [kept] = useState(() => remembered.get(account))
   const [friends, setFriends] = useState<Person[]>(kept?.friends ?? [])
@@ -177,6 +174,9 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
     </Text>
   )
   const loading = !task.hasSucceeded && !kept
+  // What the page says of a failure (`ProductPage`): offline a load it made by itself is not said,
+  // keeps its placeholders and runs again once the server answers; a reload the user asked for is.
+  const shownError = useShownError(task.error, task.backgroundError || loading)
   const letterIndex = indexed && !loading
     ? <LetterIndex letters={sections.map(section => section.letter)} onSelect={jump} />
     : undefined
@@ -240,7 +240,7 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
         {loading ? '' : ` · ${visible.length}`}
         {more ? tr('contacts.loadedSoFar') : ''}
       </ContactSection>
-      {loading && !task.error && <ProductSkeleton kind='list' small />}
+      {loading && !shownError && <ProductSkeleton kind='list' small />}
       {indexed
         ? sections.map(section => (
           <React.Fragment key={section.letter}>
@@ -275,7 +275,7 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
           }}
         />
       )}
-      {!!task.error && !unreachable && (
+      {!!shownError && (
         <Action
           title={tr('common.reload')}
           disabled={task.busy}

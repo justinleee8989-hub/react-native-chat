@@ -122,6 +122,17 @@ it('checks all outgoing request pages and says a pending application on the row,
   expect(directory.add).not.toHaveBeenCalled()
 })
 
+it('searches while the applications already sent are still being read', async () => {
+  // Offline that read waits on the server for a while.
+  jest.mocked(directory.requests).mockImplementation(() => new Promise(() => {}))
+  await render(<AddFriendScreen />)
+  expect(screen.getByLabelText(SEARCH).props.editable).not.toBe(false)
+  await fireEvent.changeText(screen.getByLabelText(SEARCH), 'alice')
+  await fireEvent(screen.getByLabelText(SEARCH), 'submitEditing')
+  await waitFor(() => expect(screen.getByRole('button', { name: '发送好友申请' })).toBeTruthy())
+  expect(directory.users).toHaveBeenCalledWith('alice')
+})
+
 it('opens a Latin keyboard for the ID, email or phone number, so no pinyin IME gets in the way', async () => {
   await render(<AddFriendScreen />)
   const field = screen.getByLabelText(SEARCH)

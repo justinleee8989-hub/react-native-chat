@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { calls, openConversation, useOpenIM } from '../application/store'
@@ -66,14 +66,11 @@ function History ({
   const [kept, setKept] = useState(() => remembered.get(account))
   const [records, setRecords] = useState<ServerCall[]>(kept ?? [])
   const [unavailable, setUnavailable] = useState(() => !!serviceOff.get(account))
-  // What the server answered is newer than what the device kept, whichever comes first.
-  const fresh = useRef(false)
   useEffect(() => {
     if (remembered.get(account) || serviceOff.get(account) !== undefined)
       return
+    // What the server answered while the device was read wins (`load`).
     void Promise.all([remembered.load(account), serviceOff.load(account)]).then(([list, off]) => {
-      if (fresh.current)
-        return
       if (list) {
         setKept(list)
         setRecords(list)
@@ -117,11 +114,11 @@ function History ({
   const load = useCallback((quiet = false) => run(async current => {
     try {
       const result = await callAuthority(session, url, { action: 'list' })
-      fresh.current = true
-      serviceOff.set(account, false)
       // The service is back: incoming calls are watched again without signing in again.
       calls.serviceAnswered()
+      // Kept only while the page is there: an answer that comes after signing out is not saved again.
       if (current()) {
+        serviceOff.set(account, false)
         setUnavailable(false)
         setRecords(result)
         remembered.set(account, result)
@@ -129,11 +126,9 @@ function History ({
     } catch (error) {
       // Only the server saying it has no call service is an answer: a request that did not get
       // through leaves what the page (and the device) kept.
-      if (isCallServiceUnavailable(error)) {
-        fresh.current = true
+      if (isCallServiceUnavailable(error) && current()) {
         serviceOff.set(account, true)
-        if (current())
-          setUnavailable(true)
+        setUnavailable(true)
       }
       throw error
     }

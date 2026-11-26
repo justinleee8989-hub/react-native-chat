@@ -45,7 +45,10 @@ function AddFriend ({ session, chatURL, initialID }: { session: Session, chatURL
   const router = useRouter()
   const t = useProductTheme()
   const task = useTask()
-  const { run } = task
+  // The applications already sent are read apart from what the user does: offline that read waits on
+  // the server for a while, and on the same task it held the search field and the send button.
+  const sentTask = useTask()
+  const { run } = sentTask
   const [query, setQuery] = useState(initialID)
   const [message, setMessage] = useState(tr('addFriend.defaultMessage'))
   const [results, setResults] = useState<Person[]>([])
@@ -66,10 +69,12 @@ function AddFriend ({ session, chatURL, initialID }: { session: Session, chatURL
             break
           offset += page.length
         }
-        const people = await Promise.all(resultIDs.current.map(id => profile.person(id)))
+        const ids = resultIDs.current
+        const people = await Promise.all(ids.map(id => profile.person(id)))
         if (current()) {
           setSent(pending)
-          if (resultIDs.current.length) {
+          // A search that ended meanwhile shows its own results.
+          if (ids.length && ids === resultIDs.current) {
             setResults(people.filter(person => person !== undefined))
             setSearched(kind => kind ?? 'id')
           }
@@ -77,7 +82,7 @@ function AddFriend ({ session, chatURL, initialID }: { session: Session, chatURL
       }, { quiet }),
     [run]
   )
-  useDirectoryEvents(contactDirectoryEvents, refreshPending, task.busy)
+  useDirectoryEvents(contactDirectoryEvents, refreshPending, task.busy || sentTask.busy)
   useEffect(() => {
     void refreshPending(true)
   }, [refreshPending])
@@ -108,6 +113,13 @@ function AddFriend ({ session, chatURL, initialID }: { session: Session, chatURL
     <ContactLayout
       title={tr('addFriend.title')}
       {...task}
+      busy={task.busy || sentTask.busy}
+      spinning={task.spinning || sentTask.spinning}
+      error={task.error || sentTask.error}
+      backgroundError={task.error ? task.backgroundError : sentTask.backgroundError}
+      onReconnect={() => {
+        void refreshPending(true)
+      }}
       // 扫一扫 sits in the header, as a scan action does in most apps; a browser cannot scan.
       right={Platform.OS === 'web' ? undefined : (
         <ContactIconButton name='scan' label={tr('contacts.scan')} onPress={() => router.push('/chats/scan' as Href)} />

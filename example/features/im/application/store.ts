@@ -19,6 +19,7 @@ import { storage } from '../infrastructure/storage/storage'
 import { createMessageProjectionService } from '../messages/projection'
 import { fetchServerHistory, type ServerHistoryRequest } from '../messages/server-history'
 import { ProductError } from '../shared/product-error.ts'
+import { forgetRemembered } from '../shared/remembered'
 import { offlineStatus, provideConnectionStatus } from './connection-status'
 import { createConversationActions } from './conversation-actions'
 import { deviceID } from './device-id'
@@ -209,7 +210,6 @@ export function dismissError () {
 export const {
   openConversation,
   loadHistory,
-  reportHistoryError,
   reportEarlierHistoryError,
   focusConversation,
   sendText,
@@ -590,6 +590,9 @@ export async function logout (reason?: MessageKey, everyone = false) {
   const previousConfig = runtime.state.config
   const rest = everyone ? [] : withoutAccount(runtime.state.accounts || [], previousSession?.userID || '')
   const epoch = await leave({ status: 'signedOut', error })
+  // What screens kept for the account (我的, 通话) goes with it, as its home snapshot does; read
+  // alongside the rest, and done before another account starts.
+  const forgetting = previousSession && forgetRemembered(storage, previousSession.userID).catch(() => {})
   await saveAccounts(rest)
   try {
     await storage.removeItem(key)
@@ -600,6 +603,7 @@ export async function logout (reason?: MessageKey, everyone = false) {
   } catch {
     /* Signing out works when local storage is unavailable. */
   }
+  await forgetting
   if (epoch !== runtime.generation)
     return false
   if (!reason && rest[0]) {

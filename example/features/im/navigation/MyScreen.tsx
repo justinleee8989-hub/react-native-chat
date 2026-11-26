@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Href, useFocusEffect, useRouter } from 'expo-router'
 import { fetchAccountProfile } from '../application/account-profile'
@@ -48,18 +48,15 @@ function MyAccount ({ session, chatURL, account }: {
   const { busy, accounts = [] } = useOpenIM()
   const task = useTask()
   const { run } = task
-  const [kept, setKept] = useState(() => remembered.get(account))
-  const [self, setSelf] = useState<SelfProfile | undefined>(kept?.self)
-  const [bio, setBio] = useState(kept?.bio || '')
-  // What a refresh read is newer than what the device kept, whichever comes first.
-  const fresh = useRef(false)
+  const [self, setSelf] = useState<SelfProfile | undefined>(() => remembered.get(account)?.self)
+  const [bio, setBio] = useState(() => remembered.get(account)?.bio || '')
   useEffect(() => {
     if (remembered.get(account))
       return
+    // What a refresh read while the device was read wins (`load`).
     void remembered.load(account).then(value => {
-      if (!value || fresh.current)
+      if (!value)
         return
-      setKept(value)
       setSelf(value.self)
       setBio(value.bio || '')
     })
@@ -74,7 +71,6 @@ function MyAccount ({ session, chatURL, account }: {
     ])
     setNoticeGlobalMuted(result.globalRecvMsgOpt === 2)
     if (current()) {
-      fresh.current = true
       setSelf(result)
       setBio(extra?.bio || '')
       rememberAccountProfile(userID, result.nickname || '', result.faceURL)
@@ -87,7 +83,7 @@ function MyAccount ({ session, chatURL, account }: {
   }, [refresh]))
   return (
     // A phone opens on the profile card; PC keeps the title, as every master list there has one.
-    <ProductPage title={tr('tab.me')} root headerHidden={!desktop} {...task} loading={!task.hasSucceeded && !kept} onRetry={() => {
+    <ProductPage title={tr('tab.me')} root headerHidden={!desktop} {...task} loading={!task.hasSucceeded && !self} onRetry={() => {
       void refresh()
     }}
     >

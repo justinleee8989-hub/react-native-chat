@@ -16,6 +16,7 @@ function harness (overrides = {}) {
   const loginCalls = []
   const statusCalls = []
   const registered = new Map()
+  const limits = []
   const sdk = {
     on: (event, listener) => {
       const listeners = registered.get(event) || new Set()
@@ -60,6 +61,7 @@ function harness (overrides = {}) {
         if (name === '../../config') return { platformID: 5 }
         if (name === './media.web') return { createWebMedia: async () => ({}) }
         if (name === './web-session') return { endWebSession: async () => {} }
+        if (name === './web-socket-deadline') return { limitHandshake: (_scope, isServer) => limits.push(isServer) }
         throw new Error(`Unexpected dependency ${name}`)
       },
     })
@@ -92,8 +94,24 @@ function harness (overrides = {}) {
     loginCalls,
     statusCalls,
     registered,
+    limits,
   }
 }
+
+test('the handshake deadline is installed once per page and covers only the login server', async () => {
+  const h = harness()
+  const first = h.loadClient()
+  const session = { userID: 'me', imToken: 'test-only' }
+  const login = first.client.login(session, { api: 'https://api.test', ws: 'wss://ws.test' })
+  await h.finishLoading()
+  await login
+  await h.loadClient().getSDKClient()
+
+  assert.equal(h.limits.length, 1, 'a module reload must not wrap WebSocket again')
+  const [isServer] = h.limits
+  assert.equal(isServer('wss://ws.test?compression=gzip'), true)
+  assert.equal(isServer('wss://media.test/rtc'), false)
+})
 
 test('reloading the web client while ready is pending initializes the page SDK once', async () => {
   const h = harness()

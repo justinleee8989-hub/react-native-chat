@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Platform } from 'react-native'
-import { type ConnectionStatus, offlineStatus } from '../application/connection-status'
+import { type ConnectionStatus, offlineStatus, useConnectionStatus } from '../application/connection-status'
 import { type MessageKey, useT } from '../i18n'
 
 // How long a step of a normal start or reconnect may take before it is said. Opening the app goes
@@ -19,8 +19,27 @@ const keys: Partial<Record<ConnectionStatus, MessageKey>> = {
  * Whether the server cannot be reached: it refused, or the SDK has been connecting for so long that
  * the store calls it so (`watchUnreachable`). A page then says 未连接 over what it has.
  */
-export function useUnreachable (status: ConnectionStatus | undefined) {
-  return status === offlineStatus
+export function useUnreachable () {
+  return useConnectionStatus() === offlineStatus
+}
+
+/**
+ * Whether the server has not answered: still connecting, or unreachable. A load that fails meanwhile is
+ * put down to it. Unreachable alone was not enough: a load failing in the seconds before the store
+ * calls the server so (`watchUnreachable`) was said, then taken back a moment later.
+ */
+export function useAwaitingServer () {
+  const status = useConnectionStatus()
+  return status === offlineStatus || status === 'connecting'
+}
+
+/**
+ * The failure a page says (`ProductPage`): not one of a load it made by itself, or of its first load,
+ * while the server has not answered (`useAwaitingServer`); that load runs again once it does.
+ * `quiet`: the failure is one.
+ */
+export function useShownError (error: string, quiet: boolean) {
+  return useAwaitingServer() && quiet ? '' : error
 }
 
 /**

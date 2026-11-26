@@ -5,6 +5,7 @@ import type { MessageKey } from '../../i18n'
 import { ProductError } from '../../shared/product-error.ts'
 import { createWebMedia } from './media.web'
 import { endWebSession } from './web-session'
+import { limitHandshake } from './web-socket-deadline'
 
 type SDK = ReturnType<typeof getSDK>
 type Subscription = { event: SdkEvent, listener: (response: { data: unknown }) => void }
@@ -14,6 +15,9 @@ interface WebRuntime {
   handlers: Set<Subscription>
   login?: { key: string, promise: Promise<void> }
   authenticatedKey?: string
+  // The IM server address of the current login; only its sockets get the handshake deadline.
+  ws?: string
+  handshakeLimited?: boolean
 }
 // WASM and its database worker live for the page, not the Metro module lifetime.
 const browserRuntime = typeof window === 'undefined' ? undefined : window as Window & { __openIMRuntime?: WebRuntime }
@@ -59,6 +63,11 @@ function loadScript (src: string, module = false) {
   })
 }
 function ready () {
+  if (!state.handshakeLimited) {
+    // Once per page, before the SDK can dial.
+    limitHandshake(window, url => !!state.ws && url.startsWith(state.ws))
+    state.handshakeLimited = true
+  }
   if (!state.loading)
     state.loading = loadScript('/wasm_exec.js')
       .then(() => loadScript('/openim-sdk-loader.js', true))
@@ -96,6 +105,7 @@ export const client: IMClient = {
       if (state.authenticatedKey === key && (await instance.getLoginStatus()).data === 3)
         return
       state.authenticatedKey = undefined
+      state.ws = config.ws
       await instance.login({
         userID: session.userID,
         token: session.imToken,

@@ -3,7 +3,7 @@ import type { SavedAccount } from '../domain/saved-accounts'
 import type { Conversation, GroupMessageReadGuard, GroupMessageReadInfo, IMMessage, ServerConfig, Session } from '../domain/types'
 import type { HomeSnapshot } from '../infrastructure/storage/home-snapshot'
 import { isProductError, ProductError } from '../shared/product-error.ts'
-import { type ConnectionStatus, offlineStatus } from './connection-status'
+import { type ConnectionStatus, offlineStatus, offlineWorded } from './connection-status'
 import { trimMessageCache } from './message-cache'
 
 interface State {
@@ -84,7 +84,7 @@ export function createRuntime (config: ServerConfig) {
     // Offline, every request fails, mostly with a generic SDK error: say why instead. A failure the app
     // words itself (录音太短, no microphone) is not the connection's, and is said as it is; one that
     // offline only stands for the connection is worded so where it is made (`accessRefusal`).
-    update({ error: state.status === offlineStatus && !isProductError(error) ? new ProductError('status.offline') : error || new ProductError('error.generic') })
+    update({ error: offlineWorded(error, state.status) || new ProductError('error.generic') })
   }
   /**
    * A message that failed to send: it says so itself (未发送, with its retry) and the header says

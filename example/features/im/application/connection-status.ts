@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isProductError, ProductError } from '../shared/product-error.ts'
 
 /** Where the connection to the IM server stands; the chat list and a chat say it in their header (`useConnectionNotice`). */
 export type ConnectionStatus = 'signedOut' | 'connecting' | 'fetching' | 'syncing' | 'connected' | 'syncFailed' | 'offline'
@@ -27,4 +28,12 @@ export function useConnectionStatus () {
 /** The connection status now, outside React: what a failure is put down to when it happens (`useTask`). */
 export function connectionStatus () {
   return source?.status() ?? unknown()
+}
+
+/**
+ * Offline nearly every request fails, mostly with a generic SDK error (操作失败): it is said as the
+ * want of the server. A failure the app words itself is not the connection's, and is said as it is.
+ */
+export function offlineWorded (error: unknown, status: ConnectionStatus) {
+  return status === offlineStatus && !isProductError(error) ? new ProductError('status.offline') : error
 }
