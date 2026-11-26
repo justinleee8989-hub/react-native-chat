@@ -21,7 +21,7 @@ export default function LegalScreen () {
   const router = useRouter()
   const params = useLocalSearchParams<{ doc?: string }>()
   const doc = isLegalDoc(params.doc) ? params.doc : 'terms'
-  const blocks = useMemo(() => parseLegal(legalTexts[doc]), [doc])
+  const blocks = useMemo(() => parseLegal(legalTexts[language][doc]), [doc, language])
   const back = () => router.canGoBack() ? router.back() : router.replace('/auth/login' as Href)
   const spans = (parts: LegalSpan[]) => parts.map((span, index) => (
     <Text key={index} style={span.bold ? { fontWeight: '600', color: t.text } : undefined}>{span.text}</Text>
@@ -32,9 +32,6 @@ export default function LegalScreen () {
       <View style={{ width: '100%', maxWidth: desktop ? 720 : undefined, alignSelf: 'center', flex: 1 }}>
         <ProductHeader detail title={tr(doc === 'terms' ? 'about.terms' : 'about.privacy')} onBack={back} backgroundColor={t.page} />
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, gap: 10 }}>
-          {language !== 'zh' && (
-            <Text style={{ color: t.text3, fontSize: 13, lineHeight: 19 }}>{tr('legal.chineseOnly')}</Text>
-          )}
           {blocks.map((block, index) => {
             if (block.kind === 'heading')
               return (

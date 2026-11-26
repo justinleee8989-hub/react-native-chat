@@ -927,7 +927,6 @@ export const zh = {
   'about.version': '版本 {version}',
   'about.terms': '用户协议',
   'about.privacy': '隐私政策',
-  'legal.chineseOnly': '目前仅提供中文版本。',
   'callHistory.all': '全部',
   'callHistory.missed': '未接',
   'callHistory.noMissed': '没有未接来电',

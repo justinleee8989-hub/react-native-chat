@@ -13,12 +13,27 @@ test('bold runs, headings, items and tables come apart', () => {
 })
 
 test('the agreements have no placeholder or stray bold left', () => {
-  for (const [doc, text] of Object.entries(legalTexts)) {
-    assert.ok(!/【/.test(text), doc)
-    for (const line of text.split('\n'))
-      assert.equal(line.split('**').length % 2, 1, `${doc}: ${line}`)
-    for (const block of parseLegal(text).filter(block => block.kind === 'table'))
-      for (const row of block.rows)
-        assert.equal(row.length, block.header.length, doc)
-  }
+  for (const [language, docs] of Object.entries(legalTexts))
+    for (const [doc, text] of Object.entries(docs)) {
+      const name = `${language}/${doc}`
+      assert.ok(!/【/.test(text), name)
+      for (const line of text.split('\n'))
+        assert.equal(line.split('**').length % 2, 1, `${name}: ${line}`)
+      for (const block of parseLegal(text).filter(block => block.kind === 'table'))
+        for (const row of block.rows)
+          assert.equal(row.length, block.header.length, name)
+    }
+})
+
+test('each translation has the same headings, items and table rows as the Chinese', () => {
+  const shape = text => parseLegal(text).map(block =>
+    block.kind === 'table' ? `table ${block.header.length}x${block.rows.length}` : block.kind === 'item' ? `item ${block.marker}` : block.kind)
+  for (const [language, docs] of Object.entries(legalTexts))
+    for (const doc of ['terms', 'privacy'])
+      assert.deepEqual(shape(docs[doc]), shape(legalTexts.zh[doc]), `${language}/${doc}`)
+})
+
+test('no page offers a list of past versions', () => {
+  for (const docs of Object.values(legalTexts))
+    assert.ok(!/历史版本|past versions|previous versions/i.test(docs.privacy))
 })

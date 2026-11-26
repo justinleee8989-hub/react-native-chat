@@ -924,7 +924,6 @@ export const en: Record<MessageKey, Entry> = {
   'about.version': 'Version {version}',
   'about.terms': 'Terms of service',
   'about.privacy': 'Privacy policy',
-  'legal.chineseOnly': 'These texts are available in Chinese only for now.',
   'callHistory.all': 'All',
   'callHistory.missed': 'Missed',
   'callHistory.noMissed': 'No missed calls',
