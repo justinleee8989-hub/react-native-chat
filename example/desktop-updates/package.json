@@ -1,0 +1,13 @@
+{
+  "name": "xim-desktop-updates",
+  "private": true,
+  "description": "XIM desktop self-update (electron-updater, generic feed served by the chat API) and its release script.",
+  "packageManager": "yarn@4.17.0",
+  "scripts": {
+    "test": "node --test",
+    "release": "node release.mjs"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
+  }
+}

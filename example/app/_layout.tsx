@@ -7,8 +7,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import 'react-native-reanimated'
 
+import { startAppUpdates } from '@/features/im/application/app-update'
+import { startVersionChecks } from '@/features/im/application/app-version'
 import CallOverlay from '@/features/im/calls/CallOverlay'
 import AppLock from '@/features/im/navigation/AppLock'
+import AppUpdateBanner from '@/features/im/navigation/AppUpdateBanner'
+import AppUpgradePrompt from '@/features/im/navigation/AppUpgradePrompt'
 import { chatPushAnimation } from '@/features/im/navigation/chat-transition'
 import InAppNoticeBanner from '@/features/im/navigation/InAppNoticeBanner'
 import { ProductFrame } from '@/features/im/navigation/ProductShell'
@@ -21,6 +25,10 @@ SplashScreen.setOptions({ fade: false, duration: 0 })
 void SplashScreen.preventAutoHideAsync()
 
 LogBox.ignoreLogs(['Open debugger to view warnings'])
+
+// 热更新: launch reports and the check on coming back to the front (the cold start checks natively).
+startAppUpdates()
+startVersionChecks()
 
 export default function RootLayout () {
   const colorScheme = useColorScheme()
@@ -44,6 +52,8 @@ export default function RootLayout () {
           </Stack></ProductFrame>
           <CallOverlay />
           <InAppNoticeBanner />
+          <AppUpdateBanner />
+          <AppUpgradePrompt />
           <SessionGuard />
           {/* Last, so a closed passcode lock covers everything else. */}
           <AppLock />

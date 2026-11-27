@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from 'react'
 import { parseCallInvitation } from '../calls/invitation'
 import { belongsToConversation } from '../domain/model'
 import type { Conversation, IMMessage } from '../domain/types'
+import { valueStore } from '../shared/value-store'
 import type { Runtime } from './runtime'
 
 /**
@@ -14,18 +14,10 @@ export interface InAppNotice {
   message: IMMessage
 }
 
-let current: InAppNotice | null = null
+const current = valueStore<InAppNotice | null>(null)
 let globalMuted = false
 let seq = 0
 let hideTimer: ReturnType<typeof setTimeout> | undefined
-const listeners = new Set<() => void>()
-const emit = () => listeners.forEach(listener => listener())
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
 const shownFor = 3500
 
 /** 全局免打扰, as the account last reported it: on, nothing is announced. */
@@ -36,20 +28,14 @@ export function setNoticeGlobalMuted (muted: boolean) {
 export function showInAppNotice (notice: Omit<InAppNotice, 'key'>) {
   clearTimeout(hideTimer)
   seq += 1
-  current = { ...notice, key: String(seq) }
-  emit()
+  current.set({ ...notice, key: String(seq) })
   hideTimer = setTimeout(dismissInAppNotice, shownFor)
 }
 export function dismissInAppNotice () {
   clearTimeout(hideTimer)
-  if (current) {
-    current = null
-    emit()
-  }
+  current.set(null)
 }
-export function useInAppNotice () {
-  return useSyncExternalStore(subscribe, () => current, () => null)
-}
+export const useInAppNotice = current.useValue
 
 // Signing in, the SDK hands over what it syncs as new messages too; only something said just now
 // is news.

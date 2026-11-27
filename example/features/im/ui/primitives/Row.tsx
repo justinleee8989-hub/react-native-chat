@@ -22,6 +22,7 @@ export function ProductRow ({
   big = false,
   centered = false,
   titleLines,
+  accessibilityLabel,
 }: {
   title: string
   subtitle?: string
@@ -38,6 +39,8 @@ export function ProductRow ({
   centered?: boolean
   /** Keeps the title to this many lines, cut in the middle (an email keeps its domain). */
   titleLines?: number
+  /** What a screen reader says for a pressable row, when its texts alone leave something out. */
+  accessibilityLabel?: string
 }) {
   const t = useProductTheme()
   const groupedSeparator = useContext(RowSeparator)
@@ -106,6 +109,7 @@ export function ProductRow ({
     return (
       <View style={rowStyle}>
         <Pressable
+          accessibilityLabel={accessibilityLabel}
           accessibilityRole='button'
           onPress={onPress}
           onLongPress={onLongPress}
@@ -165,6 +169,7 @@ export function ProductRow ({
     )
   return onPress ? (
     <Pressable
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole='button'
       onPress={onPress}
       onLongPress={onLongPress}

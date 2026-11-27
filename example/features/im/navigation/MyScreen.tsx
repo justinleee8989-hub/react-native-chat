@@ -6,12 +6,13 @@ import { useAppLock } from '../application/app-lock'
 import { setNoticeGlobalMuted } from '../application/in-app-notice'
 import { profile } from '../application/profile'
 import { logout, openConversation, rememberAccountProfile, switchAccount, useOpenIM } from '../application/store'
+import { useUpdateDeferred } from '../application/update-notice'
 import type { SelfProfile } from '../domain/profile'
 import { maxAccounts } from '../domain/saved-accounts'
 import { ProductHint } from '../groups/group-ui'
 import { languageNames, useLanguage, useT } from '../i18n'
 import { storage } from '../infrastructure/storage/storage'
-import { appName, appVersion } from '../profile/AboutScreen'
+import { appName, appVersion } from '../shared/app-info'
 import { rememberedValue } from '../shared/remembered'
 import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
@@ -42,6 +43,7 @@ function MyAccount ({ session, chatURL, account }: {
   const tr = useT()
   const language = useLanguage()
   const t = useProductTheme()
+  const updateDeferred = useUpdateDeferred()
   const { desktop } = useProductLayout()
   const router = useRouter()
   const openMaster = useMasterNavigation()
@@ -166,7 +168,14 @@ function MyAccount ({ session, chatURL, account }: {
           />
           <ProductRow
             title={tr('about.title', { name: appName })}
-            trailing={<Text style={{ color: t.text2, fontSize: 15 }}>{appVersion}</Text>}
+            // The dot is a picture: say it.
+            accessibilityLabel={updateDeferred ? `${tr('about.title', { name: appName })}, ${tr('about.updateDot')}, ${appVersion}` : undefined}
+            trailing={(
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {updateDeferred && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.danger }} />}
+                <Text style={{ color: t.text2, fontSize: 15 }}>{appVersion}</Text>
+              </View>
+            )}
             onPress={() => openMaster('/chats/about' as Href)}
           />
         </ProductCard>

@@ -8,6 +8,7 @@ import { platformID } from '../config'
 import { HeaderAction, ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { sendFeedback } from '../infrastructure/openim/account-settings-api'
+import { appVersion } from '../shared/app-info'
 import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
 import { ProductCard } from '../ui/primitives'
@@ -15,7 +16,6 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { ProductInset, ProductPage } from '../ui/ProductPage'
 import { ProductPressable as Pressable } from '../ui/ProductPressable'
 import { useProductTheme } from '../ui/theme'
-import { appVersion } from './AboutScreen'
 
 const minLength = 5
 const maxLength = 500

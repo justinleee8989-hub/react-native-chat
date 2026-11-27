@@ -1,44 +1,32 @@
-import React, { useLayoutEffect, useSyncExternalStore } from 'react'
+import React, { useLayoutEffect } from 'react'
 import { Text, View } from 'react-native'
 import { useProductLayout, useProductScheme } from '../ui/preferences'
+import { valueStore } from './value-store'
 
-let message = ''
+const message = valueStore('')
 let timer: ReturnType<typeof setTimeout> | undefined
 // Hosts inside a modal (the call page) that are mounted now. While one is, it alone shows the
 // toast: the pages under the modal still host theirs, and a screen reader would hear it twice.
 let modalHosts = 0
-const listeners = new Set<() => void>()
-const snapshot = () => message
-const covered = () => modalHosts > 0
-const notify = () => listeners.forEach(listener => listener())
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+const covered = valueStore(false)
+const countModalHosts = (change: number) => {
+  modalHosts += change
+  covered.set(modalHosts > 0)
 }
 export function showProductToast (text: string) {
   clearTimeout(timer)
-  message = text
-  notify()
-  timer = setTimeout(() => {
-    message = ''
-    notify()
-  }, 1900)
+  message.set(text)
+  timer = setTimeout(() => message.set(''), 1900)
 }
 /** `modal`: this host is in a modal over every page, and shows the toast in their place. */
 export function ProductToast ({ modal = false }: { modal?: boolean }) {
-  const text = useSyncExternalStore(subscribe, snapshot, snapshot)
-  const hidden = useSyncExternalStore(subscribe, covered, covered) && !modal
+  const text = message.useValue()
+  const hidden = covered.useValue() && !modal
   useLayoutEffect(() => {
     if (!modal)
       return
-    modalHosts++
-    notify()
-    return () => {
-      modalHosts--
-      notify()
-    }
+    countModalHosts(1)
+    return () => countModalHosts(-1)
   }, [modal])
   const { desktop } = useProductLayout()
   const dark = useProductScheme() === 'dark'

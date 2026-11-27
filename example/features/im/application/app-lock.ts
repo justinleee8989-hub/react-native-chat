@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Crypto from 'expo-crypto'
+import { valueStore } from '../shared/value-store'
 
 /**
  * 隐私与安全 → 密码锁: a 4-digit code that this device asks for before showing the app. Only a
@@ -26,18 +26,8 @@ let locked = false as boolean
 let backgroundAt = 0
 let tries = 0
 let waitUntil = 0
-let snapshot: { loaded: boolean, settings: AppLockSettings | null, locked: boolean, waitUntil: number } = { loaded, settings, locked, waitUntil }
-const listeners = new Set<() => void>()
-const emit = () => {
-  snapshot = { loaded, settings, locked, waitUntil }
-  listeners.forEach(listener => listener())
-}
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const snapshot = valueStore<{ loaded: boolean, settings: AppLockSettings | null, locked: boolean, waitUntil: number }>({ loaded, settings, locked, waitUntil })
+const emit = () => snapshot.set({ loaded, settings, locked, waitUntil })
 
 function parse (value: string | null): AppLockSettings | null {
   try {
@@ -89,9 +79,7 @@ export function startAppLock () {
   })
 }
 
-export function useAppLock () {
-  return useSyncExternalStore(subscribe, () => snapshot, () => snapshot)
-}
+export const useAppLock = snapshot.useValue
 
 export async function setAppLockCode (code: string) {
   const salt = Crypto.randomUUID()

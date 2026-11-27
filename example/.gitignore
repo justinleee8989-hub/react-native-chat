@@ -66,3 +66,16 @@ app-example
 
 /public/openim-sdk/
 /public/openim-sdk-loader.js
+
+# 热更新 code signing: only the certificate (certs/certificate.pem) belongs here. The private key
+# stays on the release machine or in CI secrets (see docs/openim/APP_UPDATES.md).
+private-key.pem
+*.private-key.pem
+/keys/
+!/certs/certificate.pem
+
+# The desktop updater is a yarn project of its own: its install cache stays out like ours.
+/desktop-updates/.yarn/*
+!/desktop-updates/.yarn/patches
+!/desktop-updates/.yarn/plugins
+!/desktop-updates/.yarn/releases

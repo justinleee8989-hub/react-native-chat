@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+// XIM desktop release (self-update). Three steps around the existing macOS signing and
+// notarization, which this script does not do:
+//
+//   node release.mjs stage <resources-dir> --feed <url>
+//       Adds self-update to a resource directory made by desktop/stage.cjs (not yet signed):
+//       the updater, its preload part, electron-updater, and the feed URL in package.json.
+//       --feed is the chat API's feed for one channel, e.g.
+//       https://chat.example.com/app_update/desktop/production/
+//   (sign and notarize the app with these resources as usual)
+//   node release.mjs upload <XIM.app> [--channel production] [--arch arm64]
+//       Checks the app is signed by a Developer ID, zips it, uploads the zip and its feed as
+//       latest-mac.<version>.yml. Nothing changes for users yet.
+//   node release.mjs publish <version> [--channel production]
+//       Makes that version the feed (latest-mac.yml): running apps download it.
+//
+// Uses the admin token `yarn app-update login` keeps (~/.xim-release/admin-token, or
+// XIM_ADMIN_TOKEN). XIM_ADMIN_URL (default http://127.0.0.1:10009) and XIM_CHAT_URL (default
+// http://127.0.0.1:10008). Prints no token.
+
+import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { appendFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const adminURL = (process.env.XIM_ADMIN_URL || 'http://127.0.0.1:10009').replace(/\/$/, '')
+const chatURL = (process.env.XIM_CHAT_URL || 'http://127.0.0.1:10008').replace(/\/$/, '')
+const tokenFile = join(homedir(), '.xim-release', 'admin-token')
+const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/
+const channelPattern = /^[a-z0-9][a-z0-9_-]{0,31}$/
+
+function fail (message) {
+  console.error(`desktop-release: ${message}`)
+  process.exit(1)
+}
+
+function parseArgs (argv) {
+  const flags = {}
+  const positional = []
+  for (let i = 0; i < argv.length; i++) {
+    if (!argv[i].startsWith('--')) {
+      positional.push(argv[i])
+      continue
+    }
+    if (i + 1 >= argv.length)
+      fail(`${argv[i]} needs a value`)
+    flags[argv[i].slice(2)] = argv[++i]
+  }
+  return { flags, positional }
+}
+
+function channelOf (flags) {
+  const channel = flags.channel || 'production'
+  if (!channelPattern.test(channel))
+    fail('--channel is not a channel name')
+  return channel
+}
+
+function token () {
+  const value = process.env.XIM_ADMIN_TOKEN || (existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : '')
+  if (!value)
+    fail('no admin token: run `yarn app-update login` in example (or set XIM_ADMIN_TOKEN)')
+  return value
+}
+
+/** The production dependencies the updater needs at run time, from this project's node_modules. */
+function runtimeModules () {
+  const seen = new Set()
+  const visit = name => {
+    if (seen.has(name))
+      return
+    const dir = join(here, 'node_modules', name)
+    if (!existsSync(join(dir, 'package.json')))
+      fail(`${name} is not installed: run yarn install in desktop-updates`)
+    seen.add(name)
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    for (const dep of Object.keys(pkg.dependencies || {}))
+      visit(dep)
+  }
+  visit('electron-updater')
+  return [...seen]
+}
+
+const { validFeedURL } = createRequire(import.meta.url)('./updater.cjs')
+
+/** A feed the app accepts (updater.cjs), and the feed of one channel on the chat server. */
+export function feedURLValid (value) {
+  return validFeedURL(value) && /\/app_update\/desktop\/[a-z0-9][a-z0-9_-]{0,31}\/$/.test(new URL(value).pathname)
+}
+
+function stage (dir, flags) {
+  const root = resolve(dir)
+  if (!feedURLValid(flags.feed))
+    fail('--feed must be the https feed of one channel, ending in /app_update/desktop/<channel>/')
+  for (const file of ['main.cjs', 'shell.cjs', 'origin.cjs', 'e2ee/preload.cjs', 'package.json', 'web/index.html'])
+    if (!existsSync(join(root, file)))
+      fail(`${root} is not a resource directory from desktop/stage.cjs (no ${file})`)
+  if (existsSync(join(root, 'updates')) || existsSync(join(root, 'node_modules')))
+    fail(`${root} already has updates or node_modules: stage a new directory`)
+  if (root.split('/').some(part => part.endsWith('.app')))
+    fail('stage the resource directory before it goes into a signed app')
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  if (!versionPattern.test(pkg.version ?? ''))
+    fail(`package.json has no release version (${pkg.version})`)
+  mkdirSync(join(root, 'updates'))
+  cpSync(join(here, 'updater.cjs'), join(root, 'updates', 'updater.cjs'))
+  writeFileSync(join(root, 'main.cjs'), readFileSync(join(here, 'main.cjs')))
+  appendFileSync(join(root, 'e2ee', 'preload.cjs'), '\n' + readFileSync(join(here, 'preload-updates.cjs'), 'utf8'))
+  for (const name of runtimeModules())
+    cpSync(join(here, 'node_modules', name), join(root, 'node_modules', name), { recursive: true, verbatimSymlinks: false })
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ ...pkg, ximUpdates: { url: flags.feed } }, null, 2) + '\n')
+  console.log(`staged self-update into ${root} (version ${pkg.version}, feed ${flags.feed})`)
+  console.log('next: sign and notarize the app with these resources, then `node release.mjs upload <XIM.app>`')
+}
+
+function plist (app, key) {
+  return execFileSync('/usr/libexec/PlistBuddy', ['-c', `Print :${key}`, join(app, 'Contents', 'Info.plist')]).toString().trim()
+}
+
+function checkSigned (app) {
+  try {
+    execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], { stdio: 'ignore' })
+  } catch {
+    fail(`${app} does not pass codesign --verify --deep --strict`)
+  }
+  // codesign writes its details to stderr.
+  const { stdout, stderr } = spawnSync('/usr/bin/codesign', ['-dvv', app], { encoding: 'utf8' })
+  const authority = (stdout + stderr).match(/^Authority=(Developer ID Application: .+)$/m)?.[1]
+  if (!authority)
+    fail(`${app} is not signed with a Developer ID Application certificate; it could not update itself`)
+  return authority
+}
+
+async function sha512 (file) {
+  const hash = createHash('sha512')
+  for await (const chunk of createReadStream(file))
+    hash.update(chunk)
+  return hash.digest('base64')
+}
+
+/** latest-mac.yml as electron-updater's generic provider reads it. */
+export function feedYAML ({ version, file, sha512: sum, size, releaseDate }) {
+  return [
+    `version: ${version}`,
+    'files:',
+    `  - url: ${file}`,
+    `    sha512: ${sum}`,
+    `    size: ${size}`,
+    `path: ${file}`,
+    `sha512: ${sum}`,
+    `releaseDate: '${releaseDate}'`,
+    '',
+  ].join('\n')
+}
+
+async function uploadFile (channel, name, path, type) {
+  const form = new FormData()
+  form.append('channel', channel)
+  form.append('name', name)
+  form.append('file', new Blob([readFileSync(path)], { type }), name)
+  const response = await fetch(`${adminURL}/app_update/desktop/upload`, {
+    method: 'POST', headers: { token: token(), operationID: `desktop-release-${Date.now()}` }, body: form,
+  })
+  const result = await response.json().catch(() => ({ errCode: response.status }))
+  if (!response.ok || result.errCode)
+    fail(`upload ${name}: ${result.errDlt || result.errMsg || `HTTP ${response.status}`}`)
+}
+
+async function upload (appPath, flags) {
+  const app = resolve(appPath)
+  if (!app.endsWith('.app') || !lstatSync(app).isDirectory())
+    fail('give the signed XIM.app')
+  const channel = channelOf(flags)
+  const arch = flags.arch || 'arm64'
+  if (!['arm64', 'x64'].includes(arch))
+    fail('--arch must be arm64 or x64')
+  const version = plist(app, 'CFBundleShortVersionString')
+  if (!versionPattern.test(version))
+    fail(`the app's version ${version} is not a release version`)
+  const pkg = JSON.parse(readFileSync(join(app, 'Contents', 'Resources', 'app', 'package.json'), 'utf8'))
+  if (pkg.version !== version || !pkg.ximUpdates?.url)
+    fail('the app was not staged with self-update (release.mjs stage), or its versions differ')
+  const authority = checkSigned(app)
+  const work = mkdtempSync(join(tmpdir(), 'xim-desktop-'))
+  try {
+    const file = `XIM-${version}-${arch}-mac.zip`
+    const zip = join(work, file)
+    // ditto keeps the signature and extended attributes the way Squirrel.Mac expects.
+    execFileSync('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, zip])
+    const feed = feedYAML({ version, file, sha512: await sha512(zip), size: statSync(zip).size, releaseDate: new Date().toISOString() })
+    writeFileSync(join(work, 'feed.yml'), feed)
+    console.log(`uploading ${file} (${(statSync(zip).size / 1048576).toFixed(1)} MB, ${authority}) to ${channel}`)
+    await uploadFile(channel, file, zip, 'application/zip')
+    await uploadFile(channel, `latest-mac.${version}.yml`, join(work, 'feed.yml'), 'text/yaml')
+    console.log(`uploaded; to ship it:  node release.mjs publish ${version} --channel ${channel}`)
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+}
+
+async function publish (version, flags) {
+  if (!versionPattern.test(version ?? ''))
+    fail('give the version to publish')
+  const channel = channelOf(flags)
+  const response = await fetch(`${chatURL}/app_update/desktop/${channel}/latest-mac.${version}.yml`)
+  if (!response.ok)
+    fail(`${version} is not uploaded to ${channel} (HTTP ${response.status})`)
+  const feed = await response.text()
+  if (!feed.startsWith(`version: ${version}\n`))
+    fail('the uploaded feed is not for that version')
+  const zip = feed.match(/^path: (.+)$/m)?.[1]
+  const head = await fetch(`${chatURL}/app_update/desktop/${channel}/${zip}`, { method: 'HEAD' })
+  if (!head.ok)
+    fail(`${zip} is missing on the server`)
+  const work = mkdtempSync(join(tmpdir(), 'xim-desktop-'))
+  try {
+    writeFileSync(join(work, 'latest-mac.yml'), feed)
+    await uploadFile(channel, 'latest-mac.yml', join(work, 'latest-mac.yml'), 'text/yaml')
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+  console.log(`${channel} now serves ${version}; running apps download it within hours and install it when they quit or restart`)
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isMain) {
+  const [command, ...rest] = process.argv.slice(2)
+  const { flags, positional } = parseArgs(rest)
+  if (command === 'stage')
+    stage(positional[0] ?? fail('give the resource directory'), flags)
+  else if (command === 'upload')
+    await upload(positional[0] ?? fail('give the signed XIM.app'), flags)
+  else if (command === 'publish')
+    await publish(positional[0], flags)
+  else
+    fail('commands: stage <resources-dir> --feed <url> | upload <XIM.app> [--channel] [--arch] | publish <version> [--channel]')
+}
+

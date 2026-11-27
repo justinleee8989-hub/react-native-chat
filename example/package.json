@@ -19,7 +19,10 @@
     "ios": "expo run:ios",
     "prepare:openim-web": "node ./scripts/prepare-openim-web.cjs",
     "start:openim:web": "yarn prepare:openim-web && expo start --web --host localhost --port 35881",
-    "test:openim": "node scripts/test-openim.cjs"
+    "test:openim": "node scripts/test-openim.cjs",
+    "app-update": "node scripts/app-update.mjs",
+    "web-release": "node scripts/web-release.mjs",
+    "web-serve": "node scripts/web-serve.mjs"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",
@@ -66,6 +69,7 @@
     "expo-status-bar": "~58.0.4",
     "expo-symbols": "~58.0.4",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.19",
     "expo-video": "~58.0.13",
     "expo-web-browser": "~58.0.7",
     "katex": "^0.19.1",

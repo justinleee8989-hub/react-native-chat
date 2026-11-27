@@ -1,8 +1,9 @@
 import React from 'react'
-import { useWindowDimensions } from 'react-native'
+import { StyleSheet, useWindowDimensions } from 'react-native'
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOpenIM } from '../application/store'
+import { useUpdateDeferred } from '../application/update-notice'
 import { useT } from '../i18n'
 import { badgeCount } from '../ui/badge-count'
 import { useProductLayout } from '../ui/preferences'
@@ -28,6 +29,7 @@ export default function ProductTabs () {
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
   const colors = useProductColors()
+  const updateDeferred = useUpdateDeferred()
   const { session, conversations } = useOpenIM()
   const unread = conversations.reduce(
     (total, conversation) => total + (conversation.unreadCount || 0),
@@ -99,6 +101,10 @@ export default function ProductTabs () {
           name='me'
           options={{
             title: tr('tab.me'),
+            // An update put off with "Later": a dot, no number, until the About page is opened.
+            tabBarBadge: updateDeferred ? '' : undefined,
+            tabBarBadgeStyle: updateDeferred ? styles.dot : undefined,
+            tabBarAccessibilityLabel: updateDeferred ? `${tr('tab.me')}, ${tr('about.updateDot')}` : undefined,
             tabBarIcon: ({ focused, size }) => (
               <ProductIcon name='user' size={size} color={focused ? colors.badge : colors.date} />
             ),
@@ -109,3 +115,8 @@ export default function ProductTabs () {
     </ProductShell>
   )
 }
+
+const styles = StyleSheet.create({
+  // React Navigation's badge with no text, shrunk to a dot at the icon's corner.
+  dot: { minWidth: 10, width: 10, height: 10, borderRadius: 5, paddingHorizontal: 0, marginTop: 2 },
+})
