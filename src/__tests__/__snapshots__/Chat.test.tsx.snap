@@ -780,6 +780,7 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                   onScrollEndDrag={[Function]}
                   onStartReached={[Function]}
                   onStartReachedThreshold={0.1}
+                  recycleItems={false}
                   sharedValues={
                     {
                       "scrollOffset": {
@@ -1832,6 +1833,7 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                   onScrollEndDrag={[Function]}
                   onStartReached={[Function]}
                   onStartReachedThreshold={0.1}
+                  recycleItems={false}
                   sharedValues={
                     {
                       "scrollOffset": {

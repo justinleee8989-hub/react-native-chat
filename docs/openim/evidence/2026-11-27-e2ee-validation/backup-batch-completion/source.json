@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "sourceSHA256": {
+    "example/features/im/infrastructure/e2ee/web/history-backup.ts": "62ca2bea4d653b6d27034aa94eccf7b9abf59db1658fc163b518a7f41927f54e",
+    "example/features/im/infrastructure/e2ee/web/history-backup.test.mjs": "729907e1f1710fdbe120c4432f31d79a701d05253564a6c7c3ed848626d6b2e4",
+    "example/features/im/infrastructure/e2ee/web/history-migration.ts": "be929ea853e2f3fa2705583c6d456d6d8cca3b9ec9d695a6c02780a29e4f2dd5",
+    "example/features/im/infrastructure/e2ee/web/history-migration.test.mjs": "da84a7cd2344dcc5320b84c599d90b221c8af2d1ebec6afaeb4965f6fae6f96e",
+    "example/features/im/infrastructure/e2ee/backup-scheduler.ts": "f67a37a9ccedd0b79a5a4b22f731953c19441e1b9ef48b8eed496217dee92ade",
+    "example/features/im/infrastructure/e2ee/backup-scheduler.ui.test.ts": "d1157807b700353a4352eb80512508a5b7108665dd7af7553fd6ed5e1e45d5c0"
+  },
+  "rustCoverageGuardChanged": false,
+  "releaseGateChanged": false,
+  "actualIntegrationAndBuildsPending": true
+}

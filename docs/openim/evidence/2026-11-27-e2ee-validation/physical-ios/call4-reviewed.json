@@ -1,0 +1,41 @@
+{
+  "passed": false,
+  "case": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/ios-physical-call4-aH8ge6",
+  "nativeUITestPassed": true,
+  "nativeExitCode": 0,
+  "phoneHangupObserved": true,
+  "allActiveSamplesEncrypted": true,
+  "activeSamples": 91,
+  "nativeClosedEvents": 2,
+  "webDecodedPhoneAudio": {
+    "peak": 0,
+    "productionSources": 1
+  },
+  "browserAudioContexts": [
+    {
+      "state": "running",
+      "time": 92.25066666666666,
+      "sampleRate": 48000
+    },
+    {
+      "state": "closed",
+      "time": 0.21066666666666667,
+      "sampleRate": 48000
+    },
+    {
+      "state": "closed",
+      "time": 0.21066666666666667,
+      "sampleRate": 48000
+    }
+  ],
+  "failure": "No decoded phone microphone signal measured",
+  "macAudioExcluded": true,
+  "userAudibilityReplyPending": true,
+  "originalDeviceSetRetained": true,
+  "newActiveDeviceCount": 0,
+  "ownedServicesStopped": true,
+  "ownedBrowserStopped": true,
+  "ownedProxiesStopped": true,
+  "ownedUDPRelayStopped": true,
+  "screenshotReview": "Connected call UI; microphone and speaker controls active; iOS orange microphone indicator visible. This is not proof of nonzero captured or decoded speech."
+}

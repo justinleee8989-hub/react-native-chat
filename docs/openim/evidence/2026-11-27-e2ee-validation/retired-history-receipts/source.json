@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "sourceSHA256": {
+    "example/modules/xim-e2ee/src/portable/history_upload.rs": "343182ad9437cb852b20b36c152443f09ef380eacee4ab03ae67dcdac65d5ae3",
+    "example/modules/xim-e2ee/src/portable/history_migration.rs": "b13505ea48482c11b4deba418bf55c194bdbc89c21a45c7162d845605d1cd08e",
+    "example/modules/xim-e2ee/src/portable/history_migration_tests.rs": "143299bcac801bc848c0dcd2453adefa6ebdad8642148dbd625301b9acd6509a"
+  },
+  "oldMessagesDatabasesDraftsDeleted": false,
+  "prunedOnlyReceiptMetadataBelowConfirmedKeyFloor": true,
+  "wireOrFFIChanged": false,
+  "wasmAndActualStoragePending": true,
+  "fullMembershipModelNotRerun": true,
+  "releaseGateChanged": false
+}

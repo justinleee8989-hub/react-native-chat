@@ -1,0 +1,10 @@
+{
+  "installedDiagnosticQA": "QA18",
+  "bundleVersion": "19",
+  "exitCode": 0,
+  "upgradeWithoutUninstall": true,
+  "appLaunched": false,
+  "callPlaced": false,
+  "cleanQA19Installed": false,
+  "audibleConfirmationPending": true
+}

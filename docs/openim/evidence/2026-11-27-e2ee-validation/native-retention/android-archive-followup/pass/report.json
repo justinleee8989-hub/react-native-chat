@@ -1,0 +1,52 @@
+{
+  "success": true,
+  "phases": [
+    "web-main-login-and-enrollment",
+    "native-main-login-and-pairing",
+    "native-revocation-and-web-rekey"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/Android emulator UI; not a Release activation or physical-device acceptance",
+    "Network origin assertions observe Web requests only; Android uses compiled loopback endpoints with owned adb reverse; no packet capture"
+  ],
+  "harness": {
+    "driver": "428d88fe52104f8b8b1261346c9411d671b9e507dbf916e1b791e7ecb6f5b45d",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "651c7ea8c1c1924b65ea03831f4f027106445d43a6ac09613f0c149293b19d3f"
+  },
+  "nativeArchiveRetained": {
+    "databaseFiles": 1,
+    "pairedDeviceDatabasePresent": true,
+    "plainSQLiteHeaderAbsent": true,
+    "limit": "Database file presence only; not post-revocation decryption"
+  },
+  "explicitArchiveDeletionCompleted": true,
+  "nativeRunner": {
+    "passed": true,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "hierarchyTimeoutRetries": 1,
+    "pairedDatabaseFiles": 1,
+    "revokedDatabaseFiles": 1,
+    "stage": "explicit-archive-deletion-complete",
+    "cancelPreservedFilesAndWrappedKeys": true,
+    "selectedOldFilesAndWrappedKeyRemoved": true,
+    "currentFilesAndWrappedKeyUnchanged": true,
+    "currentDatabaseReopenedAfterExplicitDeletion": true
+  },
+  "runnerExit": {
+    "code": 0,
+    "signal": null
+  },
+  "nativePhases": [
+    "android-main-launched"
+  ],
+  "nativePaired": true,
+  "nativeRevoked": true
+}

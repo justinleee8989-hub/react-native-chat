@@ -2,6 +2,8 @@ import md5 from 'md5'
 import { ProductError, ServerError } from '../shared/product-error.ts'
 
 export type AccountMode = 'register' | 'reset'
+export const emailVerificationEnabled = process.env.EXPO_PUBLIC_OPENIM_EMAIL_VERIFICATION_ENABLED === 'true'
+export const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 interface AccountForm {
   mode: AccountMode
   email: string
@@ -39,9 +41,10 @@ export function createAccountService (baseURL: string, platform: number, verific
   }
   const post = (path: string, body: object) => postAccount(baseURL, path, body, request)
   return {
-    sendCode: async (email: string, mode: AccountMode, invitationCode: string) => {
+    /** `encryptionReset` codes only authorize replacing lost encryption keys (chat usedFor 4). */
+    sendCode: async (email: string, mode: AccountMode | 'encryptionReset', invitationCode: string) => {
       check(email)
-      await post('code/send', { email, usedFor: mode === 'register' ? 1 : 2, platform, invitationCode })
+      await post('code/send', { email, usedFor: { register: 1, reset: 2, encryptionReset: 4 }[mode], platform, invitationCode })
     },
     submit: async (form: AccountForm) => {
       check(form.email)

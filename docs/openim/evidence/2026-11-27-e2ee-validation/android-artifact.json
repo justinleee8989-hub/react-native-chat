@@ -1,0 +1,11 @@
+{
+  "artifact": "XIM-E2EE-QA-arm64-release.apk",
+  "sha256": "40393c96981f9126c1bb3a3d65f7ef18f66ebffb5b31572c0e14d45124f08b92",
+  "bytes": 133606895,
+  "purpose": "local compilation/isolated functional QA; not a signed distribution release",
+  "e2eeReleaseGateEnabled": false,
+  "nativeLibraries": [
+    "lib/arm64-v8a/libxim-e2ee.so",
+    "lib/arm64-v8a/libxim_e2ee.so"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "productLoaded": false,
+  "realMicrophoneUsed": false,
+  "audioServiceSandboxDisabledForSyntheticFile": true,
+  "capture": {
+    "peak": 1,
+    "time": 3.04
+  },
+  "success": true,
+  "ownedBrowserStopped": true
+}

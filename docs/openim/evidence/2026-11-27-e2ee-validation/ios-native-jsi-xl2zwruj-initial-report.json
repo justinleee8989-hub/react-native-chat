@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "platform": "native",
+  "phase": "initial",
+  "stage": "begin-alice",
+  "passed": false,
+  "finished": true,
+  "hermes": true,
+  "checks": [],
+  "failure": {
+    "name": "Error",
+    "code": "ERR_KEY_CHAIN"
+  }
+}

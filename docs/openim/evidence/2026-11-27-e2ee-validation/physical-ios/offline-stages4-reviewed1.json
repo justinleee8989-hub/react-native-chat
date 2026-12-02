@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "diagnosticOnly": true,
+  "commits": 100,
+  "diagnosticStages": {
+    "immutableRead": {
+      "count": 315,
+      "totalMs": 54.86500006914139,
+      "maxMs": 2.1299999952316284
+    },
+    "coreMutation": {
+      "count": 116,
+      "totalMs": 328.06999975442886,
+      "maxMs": 14.685000002384186
+    },
+    "snapshot": {
+      "count": 116,
+      "totalMs": 180.06999969482422,
+      "maxMs": 1.9449999928474426
+    },
+    "snapshotDigest": {
+      "count": 116,
+      "totalMs": 222.54000043869019,
+      "maxMs": 4.504999995231628
+    },
+    "durableCommit": {
+      "count": 116,
+      "totalMs": 2382.194999873638,
+      "maxMs": 41.74500000476837
+    }
+  },
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "limit": "100 updates; not formal performance acceptance"
+}

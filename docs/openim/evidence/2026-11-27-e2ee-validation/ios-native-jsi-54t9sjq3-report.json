@@ -1,0 +1,42 @@
+{
+  "physicalDevice": false,
+  "device": "DF2BA9B8-73EE-42B3-8582-F5130B29B1D2",
+  "bundle": "com.anonymous.example",
+  "nativeBinarySha256": "61bc1b0f7e2ba883a73bb655b27ec88aafeae29c99e16a96810ae72ab66979a5",
+  "qaBundleSha256": "caa623880d2ccfafca583867f98da6e86b8391e37131e8a9a8ebdf1dd9fd92b9",
+  "phases": [
+    {
+      "schema": 1,
+      "platform": "native",
+      "phase": "initial",
+      "stage": "complete",
+      "passed": true,
+      "finished": true,
+      "hermes": true,
+      "checks": [
+        "bootstrap-restore-and-certificates",
+        "device-pairing",
+        "certified-group",
+        "outbox-and-exact-retry",
+        "self-update-and-bidirectional-message",
+        "reject-tampered-message-without-consuming-state",
+        "close"
+      ]
+    },
+    {
+      "schema": 1,
+      "platform": "native",
+      "phase": "reopen",
+      "stage": "keychain-sqlcipher-reopen",
+      "passed": false,
+      "finished": true,
+      "hermes": true,
+      "checks": [],
+      "failure": {
+        "name": "Error"
+      }
+    }
+  ],
+  "simulatorOnlyAdhocSigning": true,
+  "qaExecutableSha256": "f95744252b2deeb3ef49f13ef39d58163a67e59e28d4c66fb834d6074839254e"
+}

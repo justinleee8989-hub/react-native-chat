@@ -2439,7 +2439,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@livekit/react-native-webrtc@npm:^150.1.1":
+"@livekit/react-native-webrtc@npm:150.1.1":
   version: 150.1.1
   resolution: "@livekit/react-native-webrtc@npm:150.1.1"
   dependencies:
@@ -2451,7 +2451,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@livekit/react-native@npm:^3.1.0":
+"@livekit/react-native-webrtc@patch:@livekit/react-native-webrtc@npm%3A150.1.1#~/.yarn/patches/@livekit-react-native-webrtc-npm-150.1.1-xim-sender-init.patch":
+  version: 150.1.1
+  resolution: "@livekit/react-native-webrtc@patch:@livekit/react-native-webrtc@npm%3A150.1.1#~/.yarn/patches/@livekit-react-native-webrtc-npm-150.1.1-xim-sender-init.patch::version=150.1.1&hash=1c0d50"
+  dependencies:
+    base64-js: "npm:1.5.1"
+    debug: "npm:4.3.4"
+  peerDependencies:
+    react-native: ">=0.60.0"
+  checksum: 10c0/e1953aa453ea60302855f9af727ea7e54aac743b772b483c43903ebb1eed36e451c1aadf836dd5af671fd0545def3c58790259f80294c78d88d80ad88b353be3
+  languageName: node
+  linkType: hard
+
+"@livekit/react-native@npm:3.1.0":
   version: 3.1.0
   resolution: "@livekit/react-native@npm:3.1.0"
   dependencies:
@@ -2472,6 +2484,30 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10c0/31900e06563943e159fec68824b5f6b522198bdde9f8c9c6fabe2fa59bfe9446eacac150633d00ef41371ed385ab1ac59546a4a109adc6637acacd9d38f2ee48
+  languageName: node
+  linkType: hard
+
+"@livekit/react-native@patch:@livekit/react-native@npm%3A3.1.0#~/.yarn/patches/@livekit-react-native-npm-3.1.0-d58b7ddac3.patch":
+  version: 3.1.0
+  resolution: "@livekit/react-native@patch:@livekit/react-native@npm%3A3.1.0#~/.yarn/patches/@livekit-react-native-npm-3.1.0-d58b7ddac3.patch::version=3.1.0&hash=f67906"
+  dependencies:
+    "@livekit/components-react": "npm:^2.9.17"
+    "@livekit/mutex": "npm:^1.1.1"
+    array.prototype.at: "npm:^1.1.1"
+    base64-js: "npm:1.5.1"
+    events: "npm:^3.3.0"
+    loglevel: "npm:^1.8.0"
+    promise.allsettled: "npm:^1.0.5"
+    react-native-url-polyfill: "npm:^3.0.0"
+    typed-emitter: "npm:^2.1.0"
+    web-streams-polyfill: "npm:^4.3.0"
+    well-known-symbols: "npm:^4.1.0"
+  peerDependencies:
+    "@livekit/react-native-webrtc": ^150.1.0
+    livekit-client: ^2.20.0
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/dcadadf1e93fdd370eab1ff8d5388150f30e9e2b44c850780c8db3708ac0c7551fb21c6a741d6f4201f5645aa26aa30954bdc1f113a95fc278e6e88b84e95ab1
   languageName: node
   linkType: hard
 
@@ -2598,13 +2634,13 @@ __metadata:
 
 "@openim/rn-client-sdk@patch:@openim/rn-client-sdk@npm%3A3.8.3-patch.12.4#~/.yarn/patches/@openim-rn-client-sdk-npm-3.8.3-patch.12.4-bac3fad1bc.patch":
   version: 3.8.3-patch.12.4
-  resolution: "@openim/rn-client-sdk@patch:@openim/rn-client-sdk@npm%3A3.8.3-patch.12.4#~/.yarn/patches/@openim-rn-client-sdk-npm-3.8.3-patch.12.4-bac3fad1bc.patch::version=3.8.3-patch.12.4&hash=b9531e"
+  resolution: "@openim/rn-client-sdk@patch:@openim/rn-client-sdk@npm%3A3.8.3-patch.12.4#~/.yarn/patches/@openim-rn-client-sdk-npm-3.8.3-patch.12.4-bac3fad1bc.patch::version=3.8.3-patch.12.4&hash=21ce71"
   dependencies:
     react-native-uuid: "npm:^2.0.3"
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10c0/de9807ac7b41bd6da1c43bdd711bc78818c7a1696a731d76d229c5b0634d2a3695c565c4a9a98f274cf0eadaaa023db9bce791e2410819d33e6220f425c42ef6
+  checksum: 10c0/262f2811dc7938f728f83736b89c278946870de0e46e8feaf64a6b80395658b2ab81e8a62b0f11a45478838bb098a2b61a56a9756ca5299a77d562ab5315cbe0
   languageName: node
   linkType: hard
 
@@ -3821,6 +3857,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ubjs/core@npm:0.31.0-7":
+  version: 0.31.0-7
+  resolution: "@ubjs/core@npm:0.31.0-7"
+  checksum: 10c0/6a3aac000bb0d95083d6b289928c739cff3f7403ce987c447a95267a3dd1437e05f1575d2a3faca79d12d74aeb2e758a1a8813bc98dc35b57ef82c8f01e4c357
+  languageName: node
+  linkType: hard
+
 "@ungap/structured-clone@npm:^1.3.0":
   version: 1.3.0
   resolution: "@ungap/structured-clone@npm:1.3.0"
@@ -3962,6 +4005,18 @@ __metadata:
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
+
+"@xim/e2ee@portal:./modules/xim-e2ee::locator=example%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@xim/e2ee@portal:./modules/xim-e2ee::locator=example%40workspace%3A."
+  dependencies:
+    "@ubjs/core": "npm:0.31.0-7"
+    uniffi-bindgen-react-native: "npm:0.31.0-7"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  languageName: node
+  linkType: soft
 
 "@xmldom/xmldom@npm:^0.8.8":
   version: 0.8.11
@@ -5962,9 +6017,9 @@ __metadata:
     "@expo/vector-icons": "npm:^15.1.1"
     "@kesha-antonov/react-native-chat": "link:.."
     "@legendapp/list": "npm:3.7.1"
-    "@livekit/react-native": "npm:^3.1.0"
+    "@livekit/react-native": "patch:@livekit/react-native@npm%3A3.1.0#~/.yarn/patches/@livekit-react-native-npm-3.1.0-d58b7ddac3.patch"
     "@livekit/react-native-expo-plugin": "npm:^1.1.0"
-    "@livekit/react-native-webrtc": "npm:^150.1.1"
+    "@livekit/react-native-webrtc": "patch:@livekit/react-native-webrtc@npm%3A150.1.1#~/.yarn/patches/@livekit-react-native-webrtc-npm-150.1.1-xim-sender-init.patch"
     "@lodev09/react-native-true-sheet": "npm:^4.0.1"
     "@openim/rn-client-sdk": "patch:@openim/rn-client-sdk@npm%3A3.8.3-patch.12.4#~/.yarn/patches/@openim-rn-client-sdk-npm-3.8.3-patch.12.4-bac3fad1bc.patch"
     "@openim/wasm-client-sdk": "npm:3.8.3-patch.15.1"
@@ -5978,6 +6033,7 @@ __metadata:
     "@types/md5": "npm:^2.3.5"
     "@types/qrcode": "npm:1.5.6"
     "@types/react": "npm:~19.3.0"
+    "@xim/e2ee": "portal:./modules/xim-e2ee"
     babel-plugin-module-resolver: "npm:^5.0.3"
     dayjs: "npm:^1.11.23"
     emoji-datasource: "npm:16.0.0"
@@ -5998,7 +6054,7 @@ __metadata:
     expo-font: "npm:~58.0.11"
     expo-haptics: "npm:~58.0.7"
     expo-image: "npm:~58.0.18"
-    expo-image-manipulator: "npm:~58.0.16"
+    expo-image-manipulator: "patch:expo-image-manipulator@npm%3A58.0.16#~/.yarn/patches/expo-image-manipulator-npm-58.0.16-xim-cache.patch"
     expo-image-picker: "npm:~58.0.10"
     expo-linking: "npm:~58.0.15"
     expo-local-authentication: "npm:~58.0.3"
@@ -6006,6 +6062,7 @@ __metadata:
     expo-location: "npm:~58.0.20"
     expo-media-library: "npm:~58.0.13"
     expo-router: "npm:~58.0.28"
+    expo-secure-store: "npm:~58.0.2"
     expo-sharing: "npm:~58.0.21"
     expo-splash-screen: "npm:~58.0.12"
     expo-status-bar: "npm:~58.0.4"
@@ -6227,7 +6284,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-image-manipulator@npm:~58.0.16":
+"expo-image-manipulator@npm:58.0.16":
   version: 58.0.16
   resolution: "expo-image-manipulator@npm:58.0.16"
   dependencies:
@@ -6237,6 +6294,19 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10c0/2f0a67655b809bd607c16027a1663b963b10f3c9208ea8c930d67b3bb0a93729f8933bc0b744252369d0acf4f42d625bce933edbf9b43af5dc4113e3daf6a625
+  languageName: node
+  linkType: hard
+
+"expo-image-manipulator@patch:expo-image-manipulator@npm%3A58.0.16#~/.yarn/patches/expo-image-manipulator-npm-58.0.16-xim-cache.patch":
+  version: 58.0.16
+  resolution: "expo-image-manipulator@patch:expo-image-manipulator@npm%3A58.0.16#~/.yarn/patches/expo-image-manipulator-npm-58.0.16-xim-cache.patch::version=58.0.16&hash=4cc87d"
+  dependencies:
+    expo-image-loader: "npm:~58.0.3"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/2f3c012cadac7e72baa6595e01e9c605834c711f95fd60c50717cdb1e8c864b28d2326b85ba6669c2db10b48ab896368f1bc69d1b34f9ce3ac78c936bffa8aec
   languageName: node
   linkType: hard
 
@@ -6497,6 +6567,15 @@ __metadata:
     react-server-dom-webpack:
       optional: true
   checksum: 10c0/91b58b33f3b8ab949655adc367a70db2bc635ce5b3a66e890d7dcb31dd112840ed3033d1ab4cb5c7ad42f3b25908d6bdcec3530aeb69735a4d89d5bfa90ce82c
+  languageName: node
+  linkType: hard
+
+"expo-secure-store@npm:~58.0.2":
+  version: 58.0.3
+  resolution: "expo-secure-store@npm:58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/9a8a37d6d97e95e0b7e5dacf730b1b6c5321189ba4100effc29afbb419e6e5d7fe5e147717997121eef9e019e1f4a3bc0cbfd3434e34312befc92f74f7dd94ce
   languageName: node
   linkType: hard
 
@@ -11174,6 +11253,16 @@ __metadata:
   version: 2.2.0
   resolution: "unicode-property-aliases-ecmascript@npm:2.2.0"
   checksum: 10c0/b338529831c988ac696f2bdbcd4579d1c5cc844b24eda7269973c457fa81989bdb49a366af37a448eb1a60f1dae89559ea2a5854db2797e972a0162eee0778c6
+  languageName: node
+  linkType: hard
+
+"uniffi-bindgen-react-native@npm:0.31.0-7":
+  version: 0.31.0-7
+  resolution: "uniffi-bindgen-react-native@npm:0.31.0-7"
+  bin:
+    ubrn: bin/cli.cjs
+    uniffi-bindgen-react-native: bin/cli.cjs
+  checksum: 10c0/1f294eb06c97a1ac8bd9afcafc5143212feb1ff9681afe147336712924efa73ca609ad1326501aa57ca85aa557172c123d659f330c8263aa54024978d6dd95fd
   languageName: node
   linkType: hard
 

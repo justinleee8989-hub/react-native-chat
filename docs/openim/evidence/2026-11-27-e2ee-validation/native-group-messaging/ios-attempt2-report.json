@@ -1,0 +1,27 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual iOS simulator and Web main UI over isolated real SDK services; synthetic messages only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "5d47135052f442c7994c2605813c49e7410f888c128e3a449e48a1bd53fc2835",
+    "nativeArtifact": "791c5aa263a9b3ab0c8f50f7e8c8a957c54f8383a1126a02fc132518310cb60b",
+    "webBuild": "c8ab2b69979ee4880fe73d7d4e4243f22be5016a7410b33febf2ca7b9ba7a6c9"
+  },
+  "initialPeerSignInRequired": true,
+  "fixtureFriendRemarkConfigured": true,
+  "failure": {
+    "phase": "web-peer-enrolled",
+    "type": "Error",
+    "message": "UI condition timed out: unique intended UI target"
+  },
+  "ownedBrowserStopped": true
+}

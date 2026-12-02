@@ -1,0 +1,1 @@
+{"passed": true, "steps": ["wal-final-lint", "wal-final-types", "wal-final-example-types", "wal-final-library-tests", "wal-final-openim-tests", "wal-final-ui-tests", "wal-final-library-build"]}

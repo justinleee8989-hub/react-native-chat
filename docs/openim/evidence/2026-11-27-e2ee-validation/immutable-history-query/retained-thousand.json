@@ -1,0 +1,70 @@
+{
+  "case": "MCetYh",
+  "continuedCase": "browser-result-4MmgHL",
+  "success": true,
+  "ownedBrowsersStopped": true,
+  "catchup": {
+    "elapsedMs": 31573.35499995947,
+    "pulls": 11,
+    "commits": 1000,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 329.2849999666214,
+          "maxMs": 26.615000009536743
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 77.83499997854233,
+          "maxMs": 27.339999973773956
+        },
+        "historyCursor": {
+          "count": 1000,
+          "totalMs": 523.1749998927116,
+          "maxMs": 24.37000000476837
+        },
+        "saveHistoryCursor": {
+          "count": 1000,
+          "totalMs": 478.0000007748604,
+          "maxMs": 25.00499999523163
+        },
+        "applyUpdate": {
+          "count": 1000,
+          "totalMs": 22036.239999234676,
+          "maxMs": 44.144999980926514
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 41.830000042915344,
+          "maxMs": 17.605000019073486
+        },
+        "commit/pull": {
+          "count": 11,
+          "totalMs": 130.84500008821487,
+          "maxMs": 18.680000007152557
+        },
+        "message/pull": {
+          "count": 1000,
+          "totalMs": 7699.969999909401,
+          "maxMs": 15.019999980926514
+        }
+      }
+    }
+  },
+  "formalP95": false,
+  "thirtySecondTargetMet": false,
+  "harness": {
+    "driverSha256": "2bc30bb6b65b8a574536e330b5d12cda6bce14d76e0e8dfb789a5281a167221b",
+    "chatBuildProvenanceSha256": "692af48cf0565484397a123aa3f82f34039bfb1a0d38193fe1abad90ba481296",
+    "pageSha256": "fbe212b15d3240cd1838bfe938eabb365e6f751d0a5f1e0af2aff7cbf83da276",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f6c7a7a979ba297390177e6bf89f4d16613d4ea6f748ce7de41717273002f0b4",
+    "workerManifestSha256": "982907b148645732958072ff8b00e8eb8e0e429b4de126b869c3d62a524a7ef6",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "reportSHA256": "db0622cd67e8de806f3a6fb8b2d0c10a31190e9beb18c848e478710bbbf31f79"
+}

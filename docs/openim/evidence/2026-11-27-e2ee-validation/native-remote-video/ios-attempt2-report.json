@@ -1,0 +1,46 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "native-registered",
+    "remote-file-ciphertext-message-confirmed"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual iOS simulator and Web main UI video send, remote range playback, seek, close and corrupted-response rejection over isolated SDK/MinIO; synthetic file only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "47dd3e37d8eee1bb02aa0ce0ddeb18b49833d5380c245d0d80a31d31ae36002b",
+    "nativeArtifact": "e757f0e00511fd234a6192e3ca226892ecb34a6d43e1a9d8279ed16e5f37707d",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "initialPeerSignInRequired": true,
+  "statusMetadata": [
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": false
+    }
+  ],
+  "failure": {
+    "phase": "remote-file-ciphertext-message-confirmed",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "native": {
+    "passed": false,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

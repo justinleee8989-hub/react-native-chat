@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "scope": "Owned iOS app data container while simulator shut down; UTF8/UTF16 literal unique synthetic message markers only",
+  "filesScanned": 25,
+  "bytesScanned": 8039408,
+  "matchingFiles": [],
+  "nonRegularEntriesSkipped": 0,
+  "symlinkDirectoriesSkipped": 0,
+  "rawFilesCopied": false,
+  "limit": "Does not detect compressed/encoded strings, pixels, keychain, swap, deleted blocks or prove absence of all secrets",
+  "checkedUnix": 1795850720.1031349
+}

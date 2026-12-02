@@ -1,0 +1,25 @@
+{
+  "success": false,
+  "phases": [
+    "android-main-launched"
+  ],
+  "physicalDevice": false,
+  "externalEmailDelivery": false,
+  "releaseGateChanged": false,
+  "runnerExitCode": 1,
+  "native": {
+    "passed": false,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "loginStorage": {
+      "rkStoragePresent": false
+    },
+    "beforeLoginDatabaseCount": 2,
+    "neededLoginAfterInterruptedReset": true,
+    "failure": {
+      "type": "AssertionError",
+      "message": "Expected product control is absent: ['This device is registered for end-to-end encryption.', '\u6b64\u8bbe\u5907\u5df2\u767b\u8bb0\uff0c\u53ef\u7528\u4e8e\u7aef\u5230\u7aef\u52a0\u5bc6\u3002']"
+    }
+  }
+}

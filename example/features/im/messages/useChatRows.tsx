@@ -1,4 +1,5 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { Platform } from 'react-native'
 import type { ChatProps, IMessage, MessageMenuItem } from '@kesha-antonov/react-native-chat'
 import { useRouter } from 'expo-router'
 import { calls, forwardMessage, loadServerHistory, openConversation, reportError, retryMessage } from '@/features/im/application/store'
@@ -170,7 +171,7 @@ export function useChatRows ({
         onPress: () => {
           void (async () => {
             const saved = await openConversation(selfID)
-            await forwardMessage(saved, raw, { userID: raw.sendID || '', name: raw.senderNickname || raw.sendID || '' })
+            await forwardMessage(saved, raw, id, { userID: raw.sendID || '', name: raw.senderNickname || raw.sendID || '' })
             showProductToast(tr('message.saved'))
           })().catch(reportError)
         },
@@ -197,7 +198,9 @@ export function useChatRows ({
             params: { id, messageID: raw.clientMsgID, seq: String(raw.seq) },
           }),
       })
-    const order = ['retry', 'reply', 'copy', 'forward', 'save', 'edit', 'readers', 'revoke']
+    if (Platform.OS !== 'web' && raw.encryptedText && !raw.encryptedUnavailable && raw.status === 2 && raw.sendID !== selfID)
+      actions.push({ key: 'report', label: tr('e2ee.report'), onPress: () => router.push({ pathname: '/chats/report/[id]', params: { id, messageID: raw.clientMsgID } }) })
+    const order = ['retry', 'reply', 'copy', 'forward', 'save', 'edit', 'readers', 'revoke', 'report']
     return actions.sort((a, b) => order.indexOf(a.key || '') - order.indexOf(b.key || ''))
   }, [selfID, onRevoke, router, id, tr])
 

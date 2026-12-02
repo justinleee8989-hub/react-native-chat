@@ -1,0 +1,1171 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_fdd7502c70a52b1a59606ae05755f032"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_e7f13709ff4d01d2eb7e84511bb98026"
+      }
+    },
+    {
+      "phase": "simultaneous-initial-direct-sends",
+      "value": [
+        {
+          "messageID": "2b565653490b49bd9076c5f9eea36048",
+          "conversationID": "si_qaalice920610048c82_qabobed57114308ce",
+          "sdkCiphertextOnly": true
+        },
+        {
+          "messageID": "38237c91820b4c8fb760b804f8f3b1f1",
+          "conversationID": "si_qaalice920610048c82_qabobed57114308ce",
+          "sdkCiphertextOnly": true
+        }
+      ]
+    },
+    {
+      "phase": "bob-receive",
+      "value": {
+        "received": true,
+        "messageID": "2b565653490b49bd9076c5f9eea36048"
+      }
+    },
+    {
+      "phase": "alice-receive",
+      "value": {
+        "received": true,
+        "messageID": "38237c91820b4c8fb760b804f8f3b1f1"
+      }
+    },
+    {
+      "phase": "bob-repeated-wire-history",
+      "value": {
+        "injectedProductReceives": 2,
+        "persistedCopies": 1
+      }
+    },
+    {
+      "phase": "group-create-and-authorize",
+      "value": {
+        "groupID": "1295347110"
+      }
+    },
+    {
+      "phase": "group-send",
+      "value": {
+        "messageID": "efef1342a69f42a09e37abbbe55f582e",
+        "conversationID": "sg_1295347110",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "group-receive",
+      "value": {
+        "received": true,
+        "messageID": "efef1342a69f42a09e37abbbe55f582e"
+      }
+    },
+    {
+      "phase": "concurrent-group-rotations",
+      "value": [
+        {
+          "rotated": true
+        },
+        {
+          "rotated": true
+        }
+      ]
+    },
+    {
+      "phase": "group-message-after-epoch-contention",
+      "value": {
+        "messageID": "8041ade19ad44c7da43981b796f36733",
+        "conversationID": "sg_1295347110",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "group-receive-after-epoch-contention",
+      "value": {
+        "received": true,
+        "messageID": "8041ade19ad44c7da43981b796f36733"
+      }
+    },
+    {
+      "phase": "group-members-before-removal",
+      "value": {
+        "epoch": 3,
+        "members": [
+          "qaalice920610048c82:xd_fdd7502c70a52b1a59606ae05755f032",
+          "qabobed57114308ce:xd_e7f13709ff4d01d2eb7e84511bb98026"
+        ]
+      }
+    },
+    {
+      "phase": "group-remove-bob",
+      "value": {
+        "removed": true
+      }
+    },
+    {
+      "phase": "group-send-after-removal",
+      "value": {
+        "messageID": "d899fb829ec84dd3986cdfd322f85eb4",
+        "conversationID": "sg_1295347110",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "group-members-after-removal",
+      "value": {
+        "epoch": 4,
+        "members": [
+          "qaalice920610048c82:xd_fdd7502c70a52b1a59606ae05755f032"
+        ]
+      }
+    },
+    {
+      "phase": "removed-bob-rejects-later-wire",
+      "value": {
+        "rejected": true,
+        "workerRejected": true,
+        "workerTag": "Message"
+      }
+    },
+    {
+      "phase": "bob-direct-message-after-group-removal",
+      "value": {
+        "messageID": "b98489b5892e4f52978316f5597b98ba",
+        "conversationID": "si_qaalice920610048c82_qabobed57114308ce",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "alice-receives-after-group-removal",
+      "value": {
+        "received": true,
+        "messageID": "b98489b5892e4f52978316f5597b98ba"
+      }
+    },
+    {
+      "phase": "arm-accepted-commit-response-loss",
+      "value": {
+        "armed": true
+      }
+    },
+    {
+      "phase": "reinvite-removed-member",
+      "value": {
+        "admitted": true
+      }
+    },
+    {
+      "phase": "resume-exact-pending-admission",
+      "value": {
+        "resumed": true
+      }
+    },
+    {
+      "phase": "group-send-after-rejoin",
+      "value": {
+        "messageID": "25637e82d692446da4b0c4dd134f6b15",
+        "conversationID": "sg_1295347110",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "inspect-rejoin-projection",
+      "value": {
+        "targetUnavailable": false,
+        "priorUnavailable": 1
+      }
+    },
+    {
+      "phase": "rejoined-bob-receives-current-message",
+      "value": {
+        "received": true,
+        "messageID": "25637e82d692446da4b0c4dd134f6b15"
+      }
+    },
+    {
+      "phase": "verify-exact-commit-retry",
+      "value": {
+        "acceptedResponseLost": true,
+        "identicalBodyRetries": 0,
+        "sameDraftRetried": true,
+        "pulledExactCommit": true,
+        "conflictingAttempts": 0
+      }
+    },
+    {
+      "phase": "rejoined-bob-cannot-decrypt-absence",
+      "value": {
+        "rejected": true,
+        "workerRejected": true,
+        "workerTag": "Message"
+      }
+    },
+    {
+      "phase": "rejoined-bob-retains-old-local-history",
+      "value": {
+        "restored": true,
+        "messageID": "efef1342a69f42a09e37abbbe55f582e"
+      }
+    },
+    {
+      "phase": "group-members-after-rejoin",
+      "value": {
+        "epoch": 5,
+        "members": [
+          "qaalice920610048c82:xd_fdd7502c70a52b1a59606ae05755f032",
+          "qabobed57114308ce:xd_e7f13709ff4d01d2eb7e84511bb98026"
+        ]
+      }
+    },
+    {
+      "phase": "alice-chat-owned-backup",
+      "value": {
+        "uploaded": 2,
+        "manifestChunks": 4,
+        "verifiedBytes": 4084,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    },
+    {
+      "phase": "rotate-account-with-existing-cloud-backup",
+      "value": {
+        "version": 2,
+        "retainedVersions": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-0",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-1",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-2",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-3",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-4",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-5",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-6",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-7",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-8",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-9",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-10",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-11",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-12",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-13",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-14",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-15",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-16",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-17",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-18",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-19",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-20",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-21",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-22",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-23",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-24",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-25",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-26",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-27",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-28",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-29",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-30",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-31",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-32",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-33",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-34",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-35",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-36",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-37",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-38",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-39",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-40",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-41",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-42",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-43",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-44",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-45",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-46",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-47",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-48",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-49",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-50",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-51",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-52",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-53",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-54",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-55",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-56",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-57",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-58",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-59",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-60",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-61",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-62",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-63",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-64",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-65",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-66",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-67",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-68",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-69",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-70",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-71",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-72",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-73",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-74",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-75",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-76",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-77",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-78",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-79",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-80",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-81",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-82",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-83",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-84",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-85",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-86",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-87",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-88",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-89",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-90",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-91",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-92",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-93",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-94",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-95",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-96",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-97",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-98",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-99",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-100",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-101",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-102",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-103",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-104",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-105",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-106",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-107",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-108",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-109",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-110",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-111",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-112",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-113",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-114",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-115",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-116",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-117",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-118",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    },
+    {
+      "phase": "bounded-cloud-migration-119",
+      "value": {
+        "phase": "cleanup",
+        "localKeysRetired": false
+      }
+    }
+  ],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "aac0bbbe32383c44057a2b68f46230159e6d426188ae29fd1fa3e1b0bd2d956c",
+    "pageSha256": "a05c4cc98046f7eb63fa5d7f574720611d35e5b0051a722ad1abac2bca084cc3",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "bounded-cloud-migration-119",
+  "initialCommitContention": {
+    "independentPendingRequests": 2,
+    "requestBodiesUnmodified": true,
+    "serverResponsesUnmodified": true
+  },
+  "noninitialCommitContention": {
+    "clients": [
+      {
+        "epoch": 1,
+        "replies": [
+          {
+            "epoch": 1,
+            "code": 20207
+          },
+          {
+            "epoch": 2,
+            "code": 0,
+            "seq": 2
+          }
+        ]
+      },
+      {
+        "epoch": 1,
+        "replies": [
+          {
+            "epoch": 1,
+            "code": 0,
+            "seq": 1
+          }
+        ]
+      }
+    ],
+    "requestBodiesUnmodified": true,
+    "serverResponsesUnmodified": true
+  },
+  "acceptedCommitLoss": {
+    "acceptedResponseLost": true,
+    "identicalBodyRetries": 0,
+    "sameDraftRetried": true,
+    "pulledExactCommit": true,
+    "conflictingAttempts": 0
+  },
+  "rotationBeforeMigration": {
+    "version": 2,
+    "retainedVersions": [
+      1,
+      2
+    ]
+  },
+  "failure": "Cloud migration never completed\n+ actual - expected\n\n+ 'cleanup'\n- 'complete'\n",
+  "ownedBrowsersStopped": true
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { IMessage } from '@kesha-antonov/react-native-chat'
-import { refresh, reportError, useOpenIM, loadServerHistory } from '../application/store'
+import { refresh, editEncryptedMessage, reportError, useOpenIM, loadServerHistory } from '../application/store'
 import { parseCallInvitation } from '../calls/invitation'
 import type { IMMessage } from '../domain/types'
 import { ProductError } from '../shared/product-error.ts'
@@ -17,7 +17,7 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
   }, [session, conversationID])
   const mounted = useRef(true)
   const pending = useRef(new Set<string>())
-  const ids = messages.filter(m => m.status === 2 && m.contentType < 1000).flatMap(m => [m.clientMsgID, ...(m.quoteElem?.quoteMessage?.clientMsgID ? [m.quoteElem.quoteMessage.clientMsgID] : [])]).join(',')
+  const ids = messages.filter(m => m.status === 2 && m.contentType < 1000 && !m.encryptedText).flatMap(m => [m.clientMsgID, ...(m.quoteElem?.quoteMessage?.clientMsgID ? [m.quoteElem.quoteMessage.clientMsgID] : [])]).join(',')
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -52,7 +52,9 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
     if (!session || pending.current.has(String(message._id)))
       throw new ProductError('extras.saving')
     const raw = messages.find(m => m.clientMsgID === message._id)
-    if (!raw || raw.status !== 2 || raw.contentType >= 1000 || parseCallInvitation(raw.textElem?.content || ''))
+    if (raw?.encryptedText && action === 'edit')
+      return editEncryptedMessage(conversationID, raw.clientMsgID, value)
+    if (!raw || raw.encryptedText || raw.status !== 2 || raw.contentType >= 1000 || parseCallInvitation(raw.textElem?.content || ''))
       throw new ProductError('extras.cantEdit')
     const id = raw.clientMsgID
     pending.current.add(id)

@@ -1,0 +1,6 @@
+{
+  "artifact": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-release-business-entry-7/XIM-E2EE-QA-arm64-release.apk",
+  "sha256": "fe5c32f141899037d2e2a91e2b56e2edf4b6293442bfa74c2bbb1d96be437e6c",
+  "e2eeReleaseGateEnabled": false,
+  "purpose": "local QA only, not distribution"
+}

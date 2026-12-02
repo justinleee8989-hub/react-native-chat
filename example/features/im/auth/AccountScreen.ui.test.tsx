@@ -14,11 +14,7 @@ const sendCode = jest.fn<ReturnType<typeof createAccountService>['sendCode']>()
 const submit = jest.fn<ReturnType<typeof createAccountService>['submit']>()
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, push: mockPush }), useLocalSearchParams: () => ({}) }))
 jest.mock('../application/store', () => ({ login: (...args: unknown[]) => mockLogin(...args), useOpenIM: () => ({ session: mockSession, config: { chat: 'http://test', api: 'http://test', ws: 'ws://test' } }) }))
-jest.mock('./AccountScreen', () => {
-  process.env.EXPO_PUBLIC_OPENIM_EMAIL_VERIFICATION_ENABLED = 'true'
-  return jest.requireActual('./AccountScreen')
-})
-jest.mock('./account-api', () => ({ createAccountService: jest.fn() }))
+jest.mock('./account-api', () => ({ ...jest.requireActual<object>('./account-api'), emailVerificationEnabled: true, createAccountService: jest.fn() }))
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -95,10 +91,14 @@ it('successful reset returns to login and does not authenticate', async () => {
   expect(mockLogin).not.toHaveBeenCalled()
 })
 
-it('edges an email that is not one in red, along with saying so', async () => {
+it('edges an email that is not one in red, along with saying so, once the field is left', async () => {
   await render(<AccountScreen mode='register' />)
   const edge = () => StyleSheet.flatten(screen.getByLabelText('邮箱').parent?.props.style).borderColor
   await fireEvent.changeText(screen.getByLabelText('邮箱'), 'person@')
+  // Still being typed: not a mistake yet.
+  expect(screen.queryByText('请填写有效的邮箱地址')).toBeNull()
+  expect(edge()).toBe('transparent')
+  await fireEvent(screen.getByLabelText('邮箱'), 'blur')
   expect(screen.getByText('请填写有效的邮箱地址')).toBeTruthy()
   expect([productPalette.light.danger, productPalette.dark.danger]).toContain(edge())
   await fireEvent.changeText(screen.getByLabelText('邮箱'), 'person@example.com')

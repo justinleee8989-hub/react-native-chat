@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "steps": [
+    {
+      "label": "nullable-lookup-web-fixed1",
+      "exitCode": 0
+    },
+    {
+      "label": "nullable-lookup-native-fixed1",
+      "exitCode": 0
+    },
+    {
+      "label": "nullable-lookup-business1",
+      "exitCode": 0
+    },
+    {
+      "label": "nullable-lookup-ui1",
+      "exitCode": 0
+    },
+    {
+      "label": "nullable-lookup-types1",
+      "exitCode": 0
+    },
+    {
+      "label": "nullable-lookup-lint1",
+      "exitCode": 0
+    }
+  ],
+  "productFiles": [
+    "example/features/im/application/messaging.ts",
+    "example/features/im/infrastructure/e2ee/openim.ts",
+    "example/features/im/infrastructure/e2ee/web/message-delivery.ts"
+  ],
+  "testFiles": [
+    "example/features/im/messages/messaging.test.mjs",
+    "example/features/im/infrastructure/e2ee/openim.ui.test.ts",
+    "example/features/im/infrastructure/e2ee/web/message-delivery.test.mjs"
+  ],
+  "sourceSha256": {
+    "example/features/im/application/messaging.ts": "09887357b727d30f5adb329b25efe705567faf297cc342ec7489223435beb86b",
+    "example/features/im/infrastructure/e2ee/openim.ts": "95d820e1ce5a705645c633ca27d202dccdf9c53185a0de125f6dea5ead00f99e",
+    "example/features/im/infrastructure/e2ee/web/message-delivery.ts": "24df75503847bd0bb6a796551774061845a6684ba3c0bc5bd541de84831755f9",
+    "example/features/im/messages/messaging.test.mjs": "7906bb0cc003d89cc9c96869162fd7ec28531524a43f7d33fed6de26fb04092d",
+    "example/features/im/infrastructure/e2ee/openim.ui.test.ts": "45ef529ba49a8b89294f098811bce4950e0296540965983aee7443a99eb234e1",
+    "example/features/im/infrastructure/e2ee/web/message-delivery.test.mjs": "79fc3f7a4ca57e62f4f07c082bfb90f73ff53ac4d997b560ccfcf08837cc55c1"
+  }
+}

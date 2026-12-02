@@ -61,7 +61,11 @@ function projectQuotedSource (message: IMMessage, records: Record<string, Messag
 export function sdkMessageWithProjection (message: IMMessage, extra?: MessageExtra): IMMessage {
   const source = { ...message }
   delete source.projection
-  const projected = extra || message.projection
+  // Decrypted control records are authoritative for encrypted messages. A
+  // delayed plaintext extras response must not overwrite them or a newer edit.
+  const projected = message.encryptedText || (message.projection && (!extra || message.projection.revision > extra.revision))
+    ? message.projection
+    : extra
   if (!projected?.text || source.contentType >= 1000 || source.contentType === 2101)
     return source
   if (source.contentType === 106 && source.atTextElem)

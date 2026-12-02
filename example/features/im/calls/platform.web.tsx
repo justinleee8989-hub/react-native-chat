@@ -13,18 +13,19 @@ export async function setCallSpeaker (enabled: boolean) {
 }
 export function MediaTrack ({
   publication,
+  track,
   participant,
   audible = true,
   layout,
 }: {
   publication: TrackPublication
+  track: TrackPublication['track']
   participant: Participant
   audible?: boolean
   layout?: 'stage' | 'inset'
 }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const track = publication.track
     const target = host.current
     if (!track || !target)
       return
@@ -53,6 +54,6 @@ export function MediaTrack ({
       track.detach(element)
       element.remove()
     }
-  }, [publication, publication.track, participant, audible, layout])
+  }, [publication, track, participant, audible, layout])
   return <div ref={host} style={layout ? { width: '100%', height: '100%' } : undefined} />
 }

@@ -1,0 +1,133 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "android-main-launched",
+    "native-registered",
+    "web-called-native",
+    "native-call-answered"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual owned Android emulator and Web main UI call over isolated LiveKit; passive native stats observer and synthetic browser media",
+    "Receive video decode is asserted; no claim of physical microphone capture or audible bidirectional speech"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "bff9846819b28e7a8c9faa9f7ac2fc7c3e132762a8d7a45c7104172f60e22afa",
+    "nativeArtifact": "3f0e1245cc9f4356422d733326c8bc24c3bcf59dca5dc3cc398b65b775dce258",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "failure": {
+    "phase": "native-call-answered",
+    "type": "Error",
+    "message": "UI condition timed out: browser encrypted media ready"
+  },
+  "callResponses": [
+    {
+      "action": "other",
+      "httpStatus": 200,
+      "bodyUnavailable": true
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "disconnected",
+          "participants": 2
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "create",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ringing",
+          "participants": 0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "end",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ended",
+          "participants": 2
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ended",
+          "participants": 2
+        },
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "disconnected",
+          "participants": 2
+        }
+      ],
+      "truncated": false
+    }
+  ],
+  "native": {
+    "passed": false,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "ownedAppMicrophonePermissionGranted": true,
+    "knownDevelopmentWarningsDismissed": 2,
+    "baselineDatabaseFiles": 4
+  },
+  "nativeEvents": [
+    {
+      "event": "started",
+      "encrypted": false
+    },
+    {
+      "event": "sample",
+      "sequence": 1,
+      "encrypted": false,
+      "connected": false,
+      "media": []
+    },
+    {
+      "event": "closed"
+    },
+    {
+      "event": "closed"
+    }
+  ],
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

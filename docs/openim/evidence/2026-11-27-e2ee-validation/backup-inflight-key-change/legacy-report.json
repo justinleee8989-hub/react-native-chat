@@ -1,0 +1,119 @@
+{
+  "phases": [
+    {
+      "phase": "alice-reopen-original-account",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-reopen-original-account",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "sibling-reopen-original-account",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "old-device-keeps-version-one",
+      "value": {
+        "version": 1,
+        "retainedVersions": [
+          1
+        ]
+      }
+    },
+    {
+      "phase": "legacy-share-now-has-current-root-generation",
+      "value": {
+        "shares": [
+          {
+            "version": 2,
+            "senderPresent": true,
+            "amkVersion": 1,
+            "amkVersionType": "number",
+            "deviceStatuses": [
+              1
+            ],
+            "senderFields": [
+              "userID",
+              "amkPub",
+              "amkVersion",
+              "sskPub",
+              "sskSig",
+              "devices",
+              "revocations"
+            ],
+            "envelopeBytes": 177
+          }
+        ]
+      }
+    },
+    {
+      "phase": "previously-rejected-share-syncs-after-server-fix",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_2254e8f3685f4e37687a2e7102e140f1"
+      }
+    },
+    {
+      "phase": "old-device-installs-version-two",
+      "value": {
+        "version": 2,
+        "retainedVersions": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "phase": "same-local-history-retained",
+      "value": {
+        "messageID": "e7678e39ba6c4ebe9a6bb3ffc09fed1c",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "interrupted-backup-retries-under-new-key",
+      "value": {
+        "uploaded": 1,
+        "manifestChunks": 1,
+        "verifiedBytes": 1303,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1600,
+        "bytes": 159358882,
+        "skippedSpecialEntries": 12,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "ae37c4ccd395b65620a9696ef8392ecaf5d3242a470dc57389a3b1591ced8dca",
+    "chatBuildProvenanceSha256": "09372295656520be41d2ae848b8d59c8b669873156a054dc8fe7ebff933ca8a8",
+    "pageSha256": "98fac6dc1c5efe74039055c07f15f070563e23df8144ebbd08faee84e87c3f40",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "ownedBrowsersStopped": true
+}

@@ -1,0 +1,13 @@
+{
+  "example/features/im/infrastructure/e2ee/web/worker-backup.ts": "27ba9d9cb392b444b7be6177012c4fa9ef239c742f3e916b622b3930f527e5d9",
+  "example/features/im/infrastructure/e2ee/web/worker-backup.test.mjs": "815e74152ae4ef4fe936fad39e70b207961626e45c1aa01ebcba8378e2dcba55",
+  "example/features/im/infrastructure/e2ee/web/worker-backup-rpc.test.mjs": "6be4c45f6857bc6128fe2b2a3227c3c9a6e464e069cda3607c59a920949af1ab",
+  "example/features/im/infrastructure/e2ee/web/history-receipts.ts": "4838476a1566ba93654353bdb4adf0dcfdaf8ec5c48e3adc9d1a07fc33741c98",
+  "example/features/im/infrastructure/e2ee/web/history-receipts.test.mjs": "37b94d2dd2aa0d3c5610aa2a5a817eb6facba30cda2514375d62b5e7fad9d110",
+  "example/features/im/infrastructure/e2ee/web/history-restore.ts": "495d5c1339e205b617a7b87ad93846b3b2242bac81ce7e65fad7cbda34e88854",
+  "example/features/im/infrastructure/e2ee/web/history-restore.test.mjs": "7c78ac22b2ee5949762fc0c563423e248180edaa47d47abcd548d966e7f67c3a",
+  "example/features/im/infrastructure/e2ee/web/history-migration.ts": "2531e34ef60040d8a9d0a9bbe3638e934833057cf6c5f23f66f981b7927a0591",
+  "example/features/im/infrastructure/e2ee/web/worker-client.ts": "c48fd7b9004ae689513583b8924c660198ad301ec9db3648096adbc1e8a6d97d",
+  "example/features/im/infrastructure/e2ee/web/worker-owner.ts": "ce977bac18c9ae04b9c41bf3cb82760851a7fed6967fb36f5f7f61cf993bf0fe",
+  "example/features/im/infrastructure/e2ee/web/worker-rpc.ts": "747f641e06647ec190e8f7294b23023840b73845241aef3063056b7defc85462"
+}

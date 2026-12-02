@@ -1,0 +1,15 @@
+{
+  "passed": false,
+  "case": "uB3NBT",
+  "previousCase": "Hwh0vp",
+  "version": 12,
+  "failure": "Overall automatic migration observation budget exceeded",
+  "prepareFailures": 15,
+  "historyReceiptCalls": 469,
+  "historyReceiptElapsedMs": 45283.595000088215,
+  "historyRetireCalls": 0,
+  "ownedServicesStopped": true,
+  "ownedBrowsersStopped": true,
+  "dataRetained": true,
+  "limitations": "Elapsed counters include setup and concurrent work, not exclusive migration timings"
+}

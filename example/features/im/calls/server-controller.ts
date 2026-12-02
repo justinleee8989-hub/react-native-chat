@@ -79,9 +79,9 @@ export function createServerCallController ({ request, record, now = Date.now }:
   }
   /**
    * `listed` is true for the list of all this user's calls, which has those of their other devices
-   * too: a one-to-one call there is taken up here only while it rings for this user, so that any of
-   * their devices can answer it, or when it is already the one on here. Every other answer is about
-   * the one call this device acted on.
+   * too: only an incoming one-to-one ring or this device's current call is taken up here. Group
+   * membership belongs to the account, so it cannot prove this device joined the media. Every
+   * other answer is about the one call this device acted on.
    */
   function apply (calls: ServerCall[], listed = false) {
     // Any answer from the authority means the call service is there again.
@@ -97,7 +97,7 @@ export function createServerCallController ({ request, record, now = Date.now }:
       update({ active: undefined, notice: unseen ? 'call.endedBeforeConnect' : results[existing.status], ...withOutcome(existing) })
     }
     // Dialed or answered on another of this user's devices: that device's call, not this one's.
-    const elsewhere = (c: ServerCall) => listed && !c.groupID && c.room !== previous?.room && !(c.status === 'ringing' && c.callee === self)
+    const elsewhere = (c: ServerCall) => listed && c.room !== previous?.room && !(!c.groupID && c.status === 'ringing' && c.callee === self)
     const active = calls.find(c => !ignored.has(c.room) && (c.status === 'ringing' || c.status === 'accepted') && (!c.groupID || !!c.members[self]) && !elsewhere(c))
     if (active) {
       const peer = active.caller === self ? active.callee || '' : active.caller
@@ -193,7 +193,8 @@ export function createServerCallController ({ request, record, now = Date.now }:
       unavailable = true
     if (generation === epoch && state.active && now() - lastOK > 15000) {
       ignored.add(state.active.room)
-      update({ active: undefined, error: new ProductError('call.serverUnconfirmed') })
+      // Unreachable for that long, the network is gone: said like a call the server says dropped.
+      update({ active: undefined, notice: 'call.droppedEnded' })
     }
   }
   /** Leaves `call` here at once, saying `notice`, then ends it with the server, whose answer names how it ended. */

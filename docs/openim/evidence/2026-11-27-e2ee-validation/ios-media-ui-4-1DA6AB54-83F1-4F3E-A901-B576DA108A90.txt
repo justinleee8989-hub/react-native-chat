@@ -1,0 +1,19 @@
+Attributes: Application, 0x108485f40, pid: 70806, label: 'XIM'
+Element subtree:
+ →Application, 0x108485f40, pid: 70806, label: 'XIM'
+    Window (Main), 0x108487200, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108487340, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1084870c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x108485cc0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x108487700, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1084861c0, {{0.0, 0.0}, {402.0, 874.0}}
+                StaticText, 0x108486580, {{24.0, 80.0}, {354.0, 17.0}}, label: 'Native reader rejected playback'
+                  StaticText, 0x108487840, {{24.0, 80.0}, {354.0, 17.0}}, label: 'Native reader rejected playback'
+                Button, 0x108484c80, {{24.0, 121.0}, {354.0, 37.7}}, label: 'Start with corrupted ciphertext'
+Path to element:
+ →Application, 0x108485f40, pid: 70806, label: 'XIM'
+Query chain:
+ →Find: Application 'com.anonymous.example'
+  Output: {
+    Application, 0x108484500, pid: 70806, label: 'XIM'
+  }

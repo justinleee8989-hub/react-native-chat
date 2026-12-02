@@ -1,0 +1,14 @@
+{
+  "label": "history-query-membership-million1",
+  "exitCode": 0,
+  "processExitCode": 0,
+  "allHundredSeedsCompleted": true,
+  "elapsedSeconds": 2723.7,
+  "startedUnix": 1795922650.0768352,
+  "pauseCount": 0,
+  "seeds": 100,
+  "stepsPerSeed": 10000,
+  "sourceTreeSha256": "64567633ffe02bef6f32882d6fbee06aef6050a2f8b9f017771632d559937245",
+  "sourceUnchanged": true,
+  "scope": "Deterministic 100-seed membership/device model, 10000 steps per seed; not real 1000-client deployment or complete security audit"
+}

@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "scenario": "No-explicit-ack-wait immediate phone restart, then further four-message exchange",
+  "case": "ios-physical-chat43-HjxgnF",
+  "nativeXCTestSeconds": 530.614,
+  "nativeXCTestPassed": true,
+  "wire": {
+    "fourDistinctEncryptedMessages": true,
+    "plaintextMarkersAbsentInServerContent": true,
+    "nativeMessages": 2,
+    "webMessages": 2,
+    "ciphertextBytes": [
+      348,
+      348,
+      348,
+      348
+    ]
+  },
+  "devicesRetained": true,
+  "activeDeviceCount": 6,
+  "ownedServicesStopped": true,
+  "screenshotReview": "First phone reply read and Web response already visible before termination; final second reply read. Old failed placeholders retained.",
+  "limits": [
+    "Does NOT prove restart before delivery acknowledgment: screenshot demonstrates delivery already occurred",
+    "Repeated60s XCTest animation-idle waits; no performance acceptance"
+  ]
+}

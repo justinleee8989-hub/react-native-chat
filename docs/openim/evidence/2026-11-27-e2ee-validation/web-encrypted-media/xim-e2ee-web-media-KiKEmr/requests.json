@@ -1,0 +1,346 @@
+[
+  {
+    "method": "GET",
+    "path": "/"
+  },
+  {
+    "method": "GET",
+    "path": "/favicon.ico"
+  },
+  {
+    "method": "GET",
+    "path": "/fixture.mjs"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/modules/xim-e2ee/web/vendor/xim_e2ee.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/web/media-range.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/web/media-read-port.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/media-range-reader.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/web/media-stream.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/web/media-read-queue.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/binary.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/media-read-queue.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/modules/xim-e2ee/web/vendor/xim_e2ee_bg.wasm"
+  },
+  {
+    "method": "POST",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/media/player.html"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/media/player.css"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/media/player-entry.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/modules/xim-e2ee/web/media/player-entry.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/media/service-worker.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/modules/xim-e2ee/web/media/service-worker-entry.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/web/media-read-port.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/web/media-stream.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/web/media-read-queue.js"
+  },
+  {
+    "method": "GET",
+    "path": "/xim-e2ee/v9/features/im/infrastructure/e2ee/media-read-queue.js"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  },
+  {
+    "method": "GET",
+    "path": "/cipher/e91cf7bd221b433ab98c2b9cbd566943"
+  }
+]

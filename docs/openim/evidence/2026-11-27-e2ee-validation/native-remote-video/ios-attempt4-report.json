@@ -1,0 +1,36 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual iOS simulator and Web main UI video send, remote range playback, seek, close and corrupted-response rejection over isolated SDK/MinIO; synthetic file only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "989707adf22382229997656c68e1fef20d97c99b2ce54b16f22bad41849b09ef",
+    "nativeArtifact": "68e51013f14574ec8e7b93985d7f4c0ca18e67d1a7836a71e6275a48be00c9a2",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "initialPeerSignInRequired": true,
+  "originalMessageReused": true,
+  "failure": {
+    "phase": "web-peer-enrolled",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "native": {
+    "passed": false,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

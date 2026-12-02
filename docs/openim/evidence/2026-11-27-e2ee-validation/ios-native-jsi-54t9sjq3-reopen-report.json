@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "platform": "native",
+  "phase": "reopen",
+  "stage": "keychain-sqlcipher-reopen",
+  "passed": false,
+  "finished": true,
+  "hermes": true,
+  "checks": [],
+  "failure": {
+    "name": "Error"
+  }
+}

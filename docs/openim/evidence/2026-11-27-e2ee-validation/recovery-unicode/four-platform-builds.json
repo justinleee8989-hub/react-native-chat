@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "releaseGateChanged": false,
+  "externalDeployment": false,
+  "checks": [
+    {
+      "label": "admission-web-release-10",
+      "exitCode": 0,
+      "elapsedSeconds": 46.9,
+      "startedUnix": 1795884502.778038
+    },
+    {
+      "label": "admission-desktop-artifact-10",
+      "exitCode": 0,
+      "elapsedSeconds": 0.1,
+      "startedUnix": 1795884550.13556
+    },
+    {
+      "label": "admission-web-startup-10",
+      "exitCode": 0,
+      "elapsedSeconds": 12.5,
+      "startedUnix": 1795884550.3615491
+    },
+    {
+      "label": "admission-desktop-startup-10",
+      "exitCode": 0,
+      "elapsedSeconds": 1.7,
+      "startedUnix": 1795884562.9636421
+    },
+    {
+      "label": "recovery-unicode-android-release-8",
+      "exitCode": 0,
+      "elapsedSeconds": 66.8,
+      "startedUnix": 1795884564.872055
+    },
+    {
+      "label": "recovery-unicode-android-startup-9",
+      "exitCode": 0,
+      "elapsedSeconds": 70.3,
+      "startedUnix": 1795884632.145509
+    },
+    {
+      "label": "recovery-unicode-ios-release-8",
+      "exitCode": 0,
+      "elapsedSeconds": 46.5,
+      "startedUnix": 1795884703.087894
+    },
+    {
+      "label": "recovery-unicode-ios-startup-8",
+      "exitCode": 0,
+      "elapsedSeconds": 65.8,
+      "startedUnix": 1795884750.003244
+    },
+    {
+      "label": "recovery-unicode-chat-image-artifact-1",
+      "exitCode": 0,
+      "elapsedSeconds": 13.7,
+      "startedUnix": 1795884826.898864
+    }
+  ],
+  "evidenceHashes": {
+    "/private/tmp/xim-e2ee-validation-20261127/web-admission-release-source1.json": "376ab12daf0e757eab768ce3861982bb3b8e81b6bacfb78c9780f05d68210ce9",
+    "/private/tmp/xim-e2ee-validation-20261127/web-admission-release1.result.json": "390f14c1fae14ca5769e25c827e64f238e8cd0c60d538ae6e3fbb0df47b7cbfa",
+    "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/recovery-unicode-build-provenance.json": "692af48cf0565484397a123aa3f82f34039bfb1a0d38193fe1abad90ba481296"
+  },
+  "limitations": [
+    "Local QA only",
+    "iOS arm64 simulator app, not device IPA",
+    "Desktop stage/startup, not notarized DMG",
+    "Startup checks do not certify remaining E2EE behavior or performance"
+  ]
+}

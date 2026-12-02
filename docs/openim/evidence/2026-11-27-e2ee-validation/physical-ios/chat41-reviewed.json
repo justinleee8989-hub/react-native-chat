@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "scenario": "iPhone/Web four-message bidirectional with process reopen on both ends",
+  "case": "ios-physical-chat41-O7rC4D",
+  "nativeXCTestPassed": true,
+  "nativeXCTestSeconds": 520.495,
+  "nativeBuild": "QA13/version14 from Release2 new native query linked",
+  "originalDevicesRetained": true,
+  "activeDeviceCount": 6,
+  "wire": {
+    "fourDistinctEncryptedMessages": true,
+    "plaintextMarkersAbsentInServerContent": true,
+    "nativeMessages": 2,
+    "webMessages": 2,
+    "ciphertextBytes": [
+      348,
+      348,
+      348,
+      348
+    ]
+  },
+  "ownedServicesStopped": true,
+  "screenshotsReviewed": [
+    "before restart reply shown read; old failed messages retained",
+    "final reply shown read; composer cleared; old failed messages retained"
+  ],
+  "limits": [
+    "Not immediate-send/restart acceptance",
+    "Animation idle waits repeated60s; root cause unproven, no latency performance pass",
+    "chat35 first receive failure remains unexplained",
+    "Synthetic plaintext marker absence is not complete leakage audit"
+  ],
+  "sourceEvidence": "late-join-inbox-fix2/report.json"
+}

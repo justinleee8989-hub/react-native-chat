@@ -1,0 +1,26 @@
+{
+  "scope": "Targeted read-only chat source review, not runtime/complete audit",
+  "sourceSha256": {
+    "internal/api/chat/start.go": "4e5d3f038731dc0625ae29341f014bea2bfd4437693045e95c13d91b99afc2ca",
+    "internal/api/chat/e2ee_recovery.go": "2e500be5a9968688ef686cc38726c85e648f2ae58e0744b262dbce77c243b553",
+    "pkg/eerrs/e2ee.go": "ed1c9754d876f875b3cec6351a46439351bc64f80a7a788ac1159417d6c32d1b",
+    "pkg/common/imapi/logging.go": "f1dcb9a861b9c876365f074674a44f73a8a431b3149d06a3347646e14a4c48cf",
+    "pkg/common/mw/gin_log.go": "3f15eb56ca6b1b6cb46154a8279ce837c8f4d51f61eb7665bc23047c203baa14",
+    "pkg/protocol/chat/e2ee_logging.go": "d062a462ded7602c64856619416b68bfc158678f919c322c499c68b70aeef678",
+    "internal/rpc/chat/e2ee_recovery.go": "7eed1986aca81215cdf4d7a0a03e579a2c75317d8c251830ee4736fc92b72000"
+  },
+  "findings": [
+    "E2EE group installs dedicated panic recovery before authentication/handler chain",
+    "E2EE error redaction preserves numeric code with fixed text and no original cause",
+    "Sensitive OpenIM client contexts and token endpoints omit request/response and raw errors",
+    "E2EE protocol String methods report string/bytes sizes and collection counts",
+    "Generic GinLog has raw bodies but repository search found definition only, no Go call sites; current chat startup does not install it"
+  ],
+  "sourceChanged": false,
+  "testsRun": false,
+  "limitations": [
+    "Does not establish runtime packet/log/memory absence",
+    "Does not cover external OpenIM service source; existing upstream token logging remains outside authorized modifications",
+    "Does not cover all routes, logging dependencies, or physical power loss"
+  ]
+}

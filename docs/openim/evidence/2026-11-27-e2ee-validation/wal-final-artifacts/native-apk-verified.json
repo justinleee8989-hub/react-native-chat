@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "artifact": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-release-business-entry-12/XIM-E2EE-QA-arm64-release.apk",
+  "sections": {
+    ".text": "f8e80d2ff148e943c9abda84c6da0d02afd07bb68204d55241a5ad1eef404e7a",
+    ".rodata": "0381c2556cf39d07e4d3bba8f03a47b9d2e5e4e992a73de401750a6dec9fc262"
+  },
+  "scope": "Packaged native machine code and read-only data match the rebuilt WAL library despite stripping"
+}

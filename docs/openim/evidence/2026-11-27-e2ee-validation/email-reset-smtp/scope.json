@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "serviceCount": 10,
+  "smtp": {
+    "actualChatMailGeneration": true,
+    "actualSMTPTransport": true,
+    "externalRelay": false,
+    "publishedHostPorts": false,
+    "syntheticRecipientOnly": true,
+    "mailboxMode": "0600",
+    "superCodeUsed": false
+  },
+  "wrongCodeRejected": true,
+  "sameMutationIDResumed": true,
+  "realPostCount": 2,
+  "optionsPreflightExcluded": true,
+  "oldDatabaseRetainedAfterProcessReopen": true,
+  "releaseGateChanged": false,
+  "limits": [
+    "Web actual main UI, not all four platform reset UIs",
+    "Local SMTP fixture, not external delivery, SPF, DKIM, TLS or production credentials",
+    "OPFS file retention and metadata checks, not exhaustive physical storage or key forensics"
+  ],
+  "failuresRetained": [
+    "initial asynchronous setup readiness skipped",
+    "directory read Invalid URL and uninitialized original profile, no production cause inferred",
+    "reset email label differed from login email label",
+    "premature completion condition and OPTIONS requests counted as mutations"
+  ],
+  "fixtureSHA256": "31bead7ba5a5a1af8c1b8f06e76f9ddab25001c340e97d25f0058444e6e53913"
+}

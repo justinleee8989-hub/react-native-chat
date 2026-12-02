@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "steps": [
+    {
+      "label": "lazy-digest-focused2",
+      "exitCode": 0
+    },
+    {
+      "label": "lazy-digest-business2",
+      "exitCode": 0
+    },
+    {
+      "label": "lazy-digest-types2",
+      "exitCode": 0
+    },
+    {
+      "label": "lazy-digest-lint2",
+      "exitCode": 0
+    }
+  ],
+  "sourceSha256": {
+    "example/features/im/infrastructure/e2ee/web/state-session.ts": "3b3f24fc17c6196062138dee51df8cdb4847a837516a22b47aa3d79b4b0a10c5",
+    "example/features/im/infrastructure/e2ee/web/state-session-unchanged.test.mjs": "ec50f3fec1fb5b025493e853ee05ca58ad82678ca86485cf7cd37977108d842c",
+    "example/features/im/infrastructure/e2ee/web/opfs-store.ts": "68200cbb148546f2b49f972dce5b73c04b8eb54e892d10d3b5d40fce47f42457"
+  }
+}

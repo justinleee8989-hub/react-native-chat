@@ -1,0 +1,9 @@
+{
+  "openimNodeTests": 1279,
+  "passed": true,
+  "appTypes": true,
+  "rootLint": true,
+  "originalBackupPageRegressionFailedAsExpected": true,
+  "realMigrationPending": true,
+  "releaseGateChanged": false
+}

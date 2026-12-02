@@ -10,7 +10,7 @@ import { groupManagement, groupApplicationEvents } from '../application/group-ma
 import { directorySummary } from '../contacts/contact-summary'
 import { roleKey } from '../domain/group-management'
 import { useT } from '../i18n'
-import { Action } from '../shared/shared'
+import { LoadMore } from '../shared/shared'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { ProductListRow, ProductSheet } from '../ui/primitives'
 import { ProductIcon } from '../ui/ProductIcon'
@@ -165,7 +165,7 @@ function Groups ({ root, userID }: { root: boolean, userID: string }) {
         />
       )}
       {more && (
-        <Action
+        <LoadMore
           title={tr('groups.loadMore')}
           disabled={task.busy}
           onPress={() => {

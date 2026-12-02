@@ -1,0 +1,38 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    }
+  ],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "189ebaeb0262bc0d6cd27540b0386fd007d8a96200467e4393edd9bddda883b4",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "5f809d4041ec21a0f2ef123e9045fa3fb2d032ff051fc2925106e4c60f54627b",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "alice-enroll",
+  "failure": "QA operation rejected: enroll (AbortError, code=20, tag=none)",
+  "failureLocations": [
+    "at owner.call (file:///private/tmp/xim-e2ee-business-fallback.mjs:173:205)",
+    "at async record (file:///private/tmp/xim-e2ee-business-fallback.mjs:189:17)",
+    "at async file:///private/tmp/xim-e2ee-business-fallback.mjs:200:20"
+  ],
+  "ownedBrowsersStopped": true
+}

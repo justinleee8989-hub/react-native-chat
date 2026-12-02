@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "changed": [
+    "features/im/infrastructure/e2ee/web/cached-history-command.js",
+    "features/im/infrastructure/e2ee/web/worker-cached-history.js",
+    "features/im/infrastructure/e2ee/web/worker-rpc.js"
+  ],
+  "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-cached-history1",
+  "manifestSha256": "52e1e063e474264dea5afbb35025b9603d81657225a3cab37906ed3b629258c7",
+  "releaseGateChanged": false
+}

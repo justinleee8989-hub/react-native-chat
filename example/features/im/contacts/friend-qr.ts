@@ -28,8 +28,8 @@ export function userIDFromQR (value: string | undefined) {
  * The dark modules of `value`'s QR code as one SVG path in module units (a `size`-wide square),
  * written with the highest error correction so a logo can cover the middle.
  */
-export function qrPath (value: string) {
-  const { modules } = QRCode.create(value, { errorCorrectionLevel: 'H' })
+export function qrPath (value: string, errorCorrectionLevel: 'H' | 'M' = 'H') {
+  const { modules } = QRCode.create(value, { errorCorrectionLevel })
   const size = modules.size
   let d = ''
   for (let row = 0; row < size; row++) 

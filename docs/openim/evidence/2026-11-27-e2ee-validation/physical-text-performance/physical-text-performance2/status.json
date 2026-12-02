@@ -1,0 +1,15 @@
+{
+  "completed": true,
+  "remainingScenarios": [
+    "cold-list",
+    "group-add",
+    "large-commit",
+    "offline-catchup",
+    "backup-rekey"
+  ],
+  "samples": [
+    100,
+    100
+  ],
+  "schema": 1
+}

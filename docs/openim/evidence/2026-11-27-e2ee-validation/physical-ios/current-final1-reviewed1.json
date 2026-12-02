@@ -1,0 +1,104 @@
+{
+  "passed": true,
+  "sourceFilesVerified": 1679,
+  "sourceManifestSHA256": "d571a50f483692c8ae111fde7effa983bdc306b82921ac3eb6e6f00734fdc904",
+  "steps": [
+    {
+      "label": "current-final1-native-android",
+      "exitCode": 0,
+      "elapsedSeconds": 33.204045959
+    },
+    {
+      "label": "current-final1-native-ios",
+      "exitCode": 0,
+      "elapsedSeconds": 2.447435917
+    },
+    {
+      "label": "current-final1-root-lint",
+      "exitCode": 0,
+      "elapsedSeconds": 13.319358582999996
+    },
+    {
+      "label": "current-final1-root-typecheck",
+      "exitCode": 0,
+      "elapsedSeconds": 4.381967583000005
+    },
+    {
+      "label": "current-final1-root-test",
+      "exitCode": 0,
+      "elapsedSeconds": 19.917420583000002
+    },
+    {
+      "label": "current-final1-root-build",
+      "exitCode": 0,
+      "elapsedSeconds": 9.617178291999991
+    },
+    {
+      "label": "current-final1-web-release-16",
+      "exitCode": 0,
+      "elapsedSeconds": 44.17022779099999
+    },
+    {
+      "label": "current-final1-desktop-artifact-16",
+      "exitCode": 0,
+      "elapsedSeconds": 0.556469000000007
+    },
+    {
+      "label": "current-final1-web-startup-16",
+      "exitCode": 0,
+      "elapsedSeconds": 12.002664124999995
+    },
+    {
+      "label": "current-final1-desktop-startup-16",
+      "exitCode": 0,
+      "elapsedSeconds": 1.8853079579999985
+    },
+    {
+      "label": "current-final1-android-release-13",
+      "exitCode": 0,
+      "elapsedSeconds": 70.504090292
+    },
+    {
+      "label": "current-final1-android-startup-13",
+      "exitCode": 0,
+      "elapsedSeconds": 64.40423291599998
+    },
+    {
+      "label": "current-final1-ios-release-13",
+      "exitCode": 0,
+      "elapsedSeconds": 107.40563175
+    },
+    {
+      "label": "current-final1-ios-startup-13",
+      "exitCode": 0,
+      "elapsedSeconds": 96.41535908399999
+    }
+  ],
+  "rootJest": {
+    "suites": 94,
+    "tests": 512,
+    "snapshots": 34
+  },
+  "webVersion": 16,
+  "desktopVersion": 16,
+  "androidVersion": 13,
+  "iosSimulatorVersion": 13,
+  "nativeCoreRebuiltForAndroidAndIos": true,
+  "startupPassed": [
+    "web",
+    "desktop",
+    "androidSimulator",
+    "iosSimulator"
+  ],
+  "ownedSimulatorsStopped": true,
+  "screenshotsReviewed": [
+    "Web partial viewport login inputs",
+    "Desktop login",
+    "Android login",
+    "iOS login"
+  ],
+  "releaseGateChanged": false,
+  "physicalPhonesUpgradedByThisQueue": false,
+  "formalPerformanceAccepted": false,
+  "overallComplete": false
+}

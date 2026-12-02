@@ -1,0 +1,87 @@
+{
+  "case": "browser-result-hnhhth",
+  "passed": true,
+  "actualAcceptedUpdates": 1000,
+  "profile": {
+    "elapsedMs": 77155.81499999762,
+    "pulls": 11,
+    "commits": 1000,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 729.0300000905991,
+          "maxMs": 66.70999997854233
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 179.62000000476837,
+          "maxMs": 72
+        },
+        "historyCursor": {
+          "count": 1000,
+          "totalMs": 13433.740000545979,
+          "maxMs": 46.65000003576279
+        },
+        "saveHistoryCursor": {
+          "count": 1000,
+          "totalMs": 13295.819999754429,
+          "maxMs": 52.0349999666214
+        },
+        "applyUpdate": {
+          "count": 1000,
+          "totalMs": 38206.01000082493,
+          "maxMs": 67.25500005483627
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 65.24000000953674,
+          "maxMs": 27.834999978542328
+        },
+        "commit/pull": {
+          "count": 11,
+          "totalMs": 172.93000000715256,
+          "maxMs": 32.314999997615814
+        },
+        "message/pull": {
+          "count": 1000,
+          "totalMs": 10719.424999535084,
+          "maxMs": 19.90499997138977
+        }
+      }
+    }
+  },
+  "phasesPassed": [
+    "alice-login",
+    "bob-login",
+    "profile-peer-offline",
+    "profile-peer-reopen",
+    "profile-real-commit-catchup",
+    "sender-converges-after-profile",
+    "send-after-catchup",
+    "receive-after-catchup",
+    "reply-after-catchup",
+    "receive-reply-after-catchup",
+    "offline-peer-close-again",
+    "offline-peer-durable-reopen",
+    "original-history-retained",
+    "new-history-retained",
+    "alice-final-close",
+    "bob-final-close",
+    "closed-profile-marker-scan"
+  ],
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "targetMs": 30000,
+  "localTargetMet": false,
+  "formalPerformanceAccepted": false,
+  "sourceReportSha256": "98071dadacf3412bc7f586fa0fa5d5cf08b07e79bd634cb9f357518c549389fb",
+  "limits": [
+    "One sequential loopback run retaining the original group/profiles; not controlled Wi-Fi or physical-device P95",
+    "Earlier 100-update result does not imply 1000-update performance",
+    "Current-run message-marker supplement recorded separately"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "passed": true,
+  "webDesktopVersion": 14,
+  "androidIosVersion": 11,
+  "releaseGateChanged": false,
+  "scope": "Four sequential QA Release builds and startup; coalesced durable hints and authenticated receipt cache and bounded end-of-batch completion and eight-shard active migration batches; not device IPA, signed DMG, formal performance or distribution",
+  "checks": {
+    "receipt-retirement-web-release-14": {
+      "label": "receipt-retirement-web-release-14",
+      "exitCode": 0,
+      "elapsedSeconds": 45.7,
+      "startedUnix": 1795933287.0620449
+    },
+    "receipt-retirement-desktop-artifact-14": {
+      "label": "receipt-retirement-desktop-artifact-14",
+      "exitCode": 0,
+      "elapsedSeconds": 0.1,
+      "startedUnix": 1795933333.1824708
+    },
+    "receipt-retirement-web-startup-14": {
+      "label": "receipt-retirement-web-startup-14",
+      "exitCode": 0,
+      "elapsedSeconds": 11.7,
+      "startedUnix": 1795933333.4145339
+    },
+    "receipt-retirement-desktop-startup-14": {
+      "label": "receipt-retirement-desktop-startup-14",
+      "exitCode": 0,
+      "elapsedSeconds": 1.6,
+      "startedUnix": 1795933345.254455
+    },
+    "receipt-retirement-android-release-11": {
+      "label": "receipt-retirement-android-release-11",
+      "exitCode": 0,
+      "elapsedSeconds": 54.1,
+      "startedUnix": 1795933347.108027
+    },
+    "receipt-retirement-android-startup-14": {
+      "label": "receipt-retirement-android-startup-14",
+      "exitCode": 0,
+      "elapsedSeconds": 67.2,
+      "startedUnix": 1795933401.559214
+    },
+    "receipt-retirement-ios-release-11": {
+      "label": "receipt-retirement-ios-release-11",
+      "exitCode": 0,
+      "elapsedSeconds": 35.6,
+      "startedUnix": 1795933469.318652
+    },
+    "receipt-retirement-ios-startup-11": {
+      "label": "receipt-retirement-ios-startup-11",
+      "exitCode": 0,
+      "elapsedSeconds": 64.4,
+      "startedUnix": 1795933505.323364
+    }
+  },
+  "sourceFiles": 1184
+}

@@ -6,11 +6,11 @@ import type { MessageKey } from '../i18n'
 import { useT } from '../i18n'
 import { errorMessage } from '../shared/error-message'
 import { showProductToast } from '../shared/ProductToast'
+import { useResendCooldown } from '../shared/useResendCooldown'
 import { useTask } from '../shared/useTask'
-import { createAccountService, type AccountMode } from './account-api'
+import { createAccountService, emailVerificationEnabled as emailEnabled, isValidEmail, type AccountMode } from './account-api'
 import { AuthButton, AuthConsent, AuthField, AuthLink, AuthNotice, AuthPage } from './AuthForm'
 
-const emailEnabled = process.env.EXPO_PUBLIC_OPENIM_EMAIL_VERIFICATION_ENABLED === 'true'
 export default function AccountScreen ({ mode: requestedMode }: { mode?: AccountMode }) {
   const tr = useT()
   const params = useLocalSearchParams<{ mode?: string, email?: string }>()
@@ -29,18 +29,16 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
   const [created, setCreated] = useState(false)
   // Registering needs the agreements accepted; a reset does not.
   const [agreed, setAgreed] = useState(false)
+  // The address is judged once the user leaves the field (or arrives with one): judged as it was
+  // typed, the first letter already read as a mistake.
+  const [emailChecked, setEmailChecked] = useState(!!params.email)
   useEffect(() => {
     if (session)
       router.replace('/(tabs)/chats')
   }, [session, router])
-  const [cooldown, setCooldown] = useState(0)
-  useEffect(() => {
-    if (!cooldown)
-      return
-    const timer = setTimeout(() => setCooldown(value => Math.max(0, value - 1)), 1000)
-    return () => clearTimeout(timer)
-  }, [cooldown])
-  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  const { cooldown, start: startCooldown } = useResendCooldown()
+  const validEmail = isValidEmail(email)
+  const emailInvalid = emailChecked && !!email && !validEmail
   // The servers the app was built for: there is no choosing one on the login pages.
   const service = createAccountService(defaultConfig.chat, platformID, emailEnabled)
   const backToLogin = () =>
@@ -102,26 +100,26 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
           placeholder={registering ? tr('auth.email') : tr('auth.registeredEmail')}
           keyboardType='email-address'
           autoComplete='email'
+          showLabel
           value={email}
           onChangeText={setEmail}
-          invalid={!!email && !validEmail}
+          onBlur={() => setEmailChecked(true)}
+          invalid={emailInvalid}
           editable={!task.busy && !loginBusy && !created}
         />
-        {!!email && !validEmail && <AuthNotice error>{tr('auth.invalidEmail')}</AuthNotice>}
         {registering && (
-          <>
-            <AuthField
-              label={tr('auth.nickname')}
-              placeholder={tr('auth.nicknamePlaceholder')}
-              value={nickname}
-              onChangeText={setNickname}
-              editable={!task.busy && !loginBusy && !created}
-            />
-          </>
+          <AuthField
+            label={tr('auth.nickname')}
+            showLabel
+            placeholder={tr('auth.nicknamePlaceholder')}
+            value={nickname}
+            onChangeText={setNickname}
+            editable={!task.busy && !loginBusy && !created}
+          />
         )}
-        {!!notice && <AuthNotice>{tr(notice)}</AuthNotice>}
         <AuthField
           label={tr('auth.emailCode')}
+          showLabel
           placeholder={tr('auth.emailCode')}
           autoComplete='one-time-code'
           value={code}
@@ -139,7 +137,7 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
                   await service.sendCode(email.trim(), mode, invitationCode.trim())
                   if (current()) {
                     setNotice('auth.codeSent')
-                    setCooldown(60)
+                    startCooldown()
                   }
                 })
               }}
@@ -149,7 +147,9 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
         <AuthField
           label={registering ? tr('auth.password') : tr('auth.newPassword')}
           placeholder={registering ? tr('auth.passwordHint') : tr('auth.newPasswordHint')}
+          showLabel
           password
+          reveal
           autoComplete='new-password'
           value={password}
           onChangeText={setPassword}
@@ -160,7 +160,9 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
           placeholder={registering ? tr('auth.confirmPassword') : tr('auth.confirmNewPassword')}
           returnKeyType={registering ? 'next' : 'go'}
           onSubmitEditing={registering ? undefined : submit}
+          showLabel
           password
+          reveal
           autoComplete='new-password'
           value={repeat}
           onChangeText={setRepeat}
@@ -171,17 +173,13 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
             returnKeyType='go'
             onSubmitEditing={submit}
             label={tr('auth.invitationCode')}
+            showLabel
             placeholder={tr('auth.invitationCode')}
             value={invitationCode}
             onChangeText={setInvitationCode}
             editable={!task.busy && !loginBusy && !created}
           />
         )}
-        {!!repeat && password !== repeat && <AuthNotice error>{tr('auth.passwordMismatch')}</AuthNotice>}
-        {!!(task.error || (created && loginError)) && (
-          <AuthNotice error>{task.error || errorMessage(loginError, tr)}</AuthNotice>
-        )}
-        {created && !session && <AuthNotice>{tr('auth.createdRetryLogin')}</AuthNotice>}
         {registering && (
           <AuthConsent
             checked={agreed}
@@ -211,6 +209,15 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
           }
           onPress={submit}
         />
+        {/* What the form has to say goes under its button, where the page has room: between the
+            fields, each line that came and went moved everything under it. */}
+        {emailInvalid && <AuthNotice error>{tr('auth.invalidEmail')}</AuthNotice>}
+        {!!repeat && password !== repeat && <AuthNotice error>{tr('auth.passwordMismatch')}</AuthNotice>}
+        {!!(task.error || (created && loginError)) && (
+          <AuthNotice error>{task.error || errorMessage(loginError, tr)}</AuthNotice>
+        )}
+        {!!notice && <AuthNotice>{tr(notice)}</AuthNotice>}
+        {created && !session && <AuthNotice>{tr('auth.createdRetryLogin')}</AuthNotice>}
         <AuthLink
           title={registering ? tr('auth.haveAccount') : tr('auth.backToLogin')}
           disabled={task.busy || loginBusy}

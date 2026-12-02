@@ -1,0 +1,28 @@
+{
+  "source": {
+    "passed": true,
+    "wasmAndActualStoragePending": true,
+    "fullMembershipModelPending": true,
+    "sourceSHA256": {
+      "mod.rs": "6d3bfa4f875a17e938e3145acf79d1628c6ffb99e556729daf3626b905e5678d",
+      "store.rs": "ed7bbc3f8ed391417ce8911f9d1b5e394406055a64804abf16a5f8f46a4d1f06",
+      "snapshot.rs": "342fd4b04e9e79a9be7a557dc9b06a4494dd9e6d6a4f68108683454406fe3962",
+      "transaction.rs": "a57206b6a98f0c30c7f2ba5cbb69a005578a7759a1d30f14c0c9d59ddafd4ab8",
+      "transaction_tests.rs": "b4565bce89363d4266d330692a51b9f6d7ac4f1b12c086a40aa2a4bf28490581"
+    }
+  },
+  "wasm": {
+    "passed": true,
+    "changed": [
+      "modules/xim-e2ee/web/vendor/xim_e2ee_bg.wasm"
+    ],
+    "oldManifestSha256": "c47a42c32f036c69c108503c636f59dec87f21f644c19a6c84d1449eed319167",
+    "newManifestSha256": "66e86e999dc9af6a82d30007aa00532305e1eafe51f9672847286ab8df130cd1",
+    "sqliteAndWorkerJSUnchanged": true,
+    "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-candidate-copy1",
+    "longMembershipModelPending": true
+  },
+  "unitTestsPassed": 250,
+  "fullMillionStepModelPending": true,
+  "actualStorageAndPerformancePending": true
+}

@@ -1,0 +1,10 @@
+{
+  "fourPlatformBuildsPassed": true,
+  "sourceHashesUnchangedAcrossBuilds": true,
+  "webDesktopAndroidLoginChecksPassed": true,
+  "iosLoginVisibleByScreenshotAndOCR": true,
+  "iosOwnedSimulatorStopped": true,
+  "iosTimingAccepted": false,
+  "iosTimingLimitation": "First screenshot OCR completed after 69.7s and second after 95.9s; system volume reached 108MiB free and a shell reported no space left. This run is startup visibility evidence, not a 15s timing result.",
+  "releaseActivationChanged": false
+}

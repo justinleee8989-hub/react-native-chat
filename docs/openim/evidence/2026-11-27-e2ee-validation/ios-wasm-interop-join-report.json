@@ -1,0 +1,16 @@
+{
+  "phase": "interop-join",
+  "passed": true,
+  "sameNativeAppAndDevice": true,
+  "native": {
+    "schema": 1,
+    "phase": "interop-join",
+    "stage": "complete",
+    "passed": true,
+    "finished": true,
+    "checks": [
+      "wasm-welcome-and-message",
+      "native-update-and-message"
+    ]
+  }
+}

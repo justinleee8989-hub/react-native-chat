@@ -142,7 +142,7 @@ function GroupDetails ({ groupID, userID }: { groupID: string, userID: string })
                         return
                       if (action.icon === 'video')
                         await startConversationCall({ groupID, showName: group.groupName }, id)
-                      if (current())
+                      else if (current())
                         router.push(`/chats/${encodeURIComponent(id)}` as Href)
                     })
                   }}

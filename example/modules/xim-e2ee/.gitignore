@@ -1,0 +1,6 @@
+/target/
+/XimE2eeFramework.xcframework/
+/android/src/main/jniLibs/
+/target
+/android/.cxx/
+__pycache__/

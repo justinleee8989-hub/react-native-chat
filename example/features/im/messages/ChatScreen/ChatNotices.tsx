@@ -1,22 +1,38 @@
 import React from 'react'
-import { Text, View } from 'react-native'
+import { Text } from 'react-native'
 import { useT } from '../../i18n'
 import { ProductPressable as Pressable } from '../../ui/ProductPressable'
 import { useProductTheme } from '../../ui/theme'
+import ContactIdentityNotice from './ContactIdentityNotice'
+import { NoticeCard } from './NoticeCard'
 import { styles } from './styles'
 
-/** A retry under a notice: the accent-colored text button the app's pages use. */
+/** A retry on a notice's card: the accent-colored text button the app's pages use. */
 function Retry ({ title, onPress }: { title: string, onPress: () => void }) {
   const t = useProductTheme()
   return (
-    <Pressable accessibilityRole='button' accessibilityLabel={title} onPress={onPress} style={{ padding: 12, alignItems: 'center' }}>
-      <Text style={{ color: t.accent }}>{title}</Text>
+    <Pressable accessibilityRole='button' accessibilityLabel={title} onPress={onPress} style={{ paddingTop: 8, alignSelf: 'flex-start' }}>
+      <Text style={{ color: t.accent, fontWeight: '500' }}>{title}</Text>
     </Pressable>
   )
 }
 
-/** The alerts above the message list: access, the last action, the draft, the store, locating. */
+function Failure ({ text, retry, onRetry }: { text: string, retry?: string, onRetry?: () => void }) {
+  const t = useProductTheme()
+  return (
+    <NoticeCard failure>
+      <Text accessibilityRole='alert' style={[styles.noticeText, { color: t.danger }]}>{text}</Text>
+      {!!retry && !!onRetry && <Retry title={retry} onPress={onRetry} />}
+    </NoticeCard>
+  )
+}
+
+/**
+ * The alerts above the message list: the chat's encryption and the contact's identity, access,
+ * the last action, the draft, the store, locating.
+ */
 export function ChatNotices ({
+  conversationID,
   accessError,
   onRetryAccess,
   taskError,
@@ -25,6 +41,7 @@ export function ChatNotices ({
   storeError,
   locating,
 }: {
+  conversationID: string
   accessError?: string
   onRetryAccess: () => void
   taskError?: string
@@ -35,36 +52,18 @@ export function ChatNotices ({
 }) {
   const tr = useT()
   const t = useProductTheme()
-  const alert = [styles.notice, { color: t.danger }]
   return (
     <>
-      {!!accessError && (
-        <View>
-          <Text accessibilityRole='alert' style={alert}>
-            {accessError}
-          </Text>
-          <Retry title={tr('access.retry')} onPress={onRetryAccess} />
-        </View>
+      <ContactIdentityNotice conversationID={conversationID} />
+      {!!accessError && <Failure text={accessError} retry={tr('access.retry')} onRetry={onRetryAccess} />}
+      {!!taskError && <Failure text={taskError} />}
+      {draftError && <Failure text={tr('composer.draftRestoreKept')} retry={tr('composer.retryDraft')} onRetry={onRetryDraft} />}
+      {!!storeError && <Failure text={storeError} />}
+      {locating && (
+        <NoticeCard>
+          <Text accessibilityRole='text' style={[styles.noticeText, { color: t.text2 }]}>{tr('chat.locating')}</Text>
+        </NoticeCard>
       )}
-      {!!taskError && (
-        <Text accessibilityRole='alert' style={alert}>
-          {taskError}
-        </Text>
-      )}
-      {draftError && (
-        <View>
-          <Text accessibilityRole='alert' style={alert}>
-            {tr('composer.draftRestoreKept')}
-          </Text>
-          <Retry title={tr('composer.retryDraft')} onPress={onRetryDraft} />
-        </View>
-      )}
-      {!!storeError && (
-        <Text accessibilityRole='alert' style={alert}>
-          {storeError}
-        </Text>
-      )}
-      {locating && <Text accessibilityRole='text' style={[styles.notice, { color: t.text2 }]}>{tr('chat.locating')}</Text>}
     </>
   )
 }

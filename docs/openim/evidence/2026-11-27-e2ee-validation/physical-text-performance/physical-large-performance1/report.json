@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "physicalDevice": true,
+  "durationSeconds": 71.780512,
+  "scope": "100 samples of Android core processing for a 1000-device group; not 1000 online peers or complete performance gate",
+  "series": [
+    {
+      "scenario": "large-commit",
+      "samples": 100,
+      "p95Ms": 103.680938,
+      "maxMs": 117.140104,
+      "thresholdMs": 1000,
+      "maxCommitBytes": 82877,
+      "timingPassed": true
+    }
+  ]
+}

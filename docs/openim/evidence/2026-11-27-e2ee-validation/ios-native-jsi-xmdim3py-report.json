@@ -1,0 +1,10 @@
+{
+  "physicalDevice": false,
+  "device": "84894F7B-4047-441D-840F-1021BBCE8C2D",
+  "bundle": "com.anonymous.example",
+  "nativeBinarySha256": "57df22099e0fe90b08a4b8b7bca4b7d041d37f116e1e9305f9c3bb5d4f2dd790",
+  "qaBundleSha256": "caa623880d2ccfafca583867f98da6e86b8391e37131e8a9a8ebdf1dd9fd92b9",
+  "phases": [],
+  "simulatorOnlyAdhocSigning": true,
+  "qaExecutableSha256": "3469c873a1cf9e6e50508b340f69ae7d6e4b59ead8a2009bff1b39485c11ba10"
+}

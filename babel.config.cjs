@@ -21,7 +21,8 @@ module.exports = function (api) {
       // so they exercise the memoization apps get - not a version only the test suite sees.
       ['babel-plugin-react-compiler', {
         target: '19',
-        sources: filename => /\/src\//.test(filename) && !/\/__tests__\//.test(filename),
+        // The call page also ships compiled and reads a mutable LiveKit Room.
+        sources: filename => (/\/src\//.test(filename) && !/\/__tests__\//.test(filename)) || /\/example\/features\/im\/calls\/CallScreen\//.test(filename),
       }],
       '@babel/plugin-transform-react-jsx',
       'react-native-reanimated/plugin',

@@ -1,0 +1,36 @@
+{
+  "passed": false,
+  "scope": "Fixed-string synthetic message marker checks in explicitly collected product runtime/chat service logs only",
+  "rawFilesCopied": false,
+  "cases": [
+    {
+      "platform": "Android",
+      "filesScanned": 2,
+      "bytesScanned": 1244277,
+      "matchingFiles": []
+    },
+    {
+      "platform": "iOS",
+      "filesScanned": 2,
+      "bytesScanned": 63249123,
+      "matchingFiles": [
+        {
+          "log": "native-group-ui-2U8lol/ios/app-runtime.private.log",
+          "markerIndexes": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Not a complete logging, memory or network audit",
+    "XCTest, accessibility trees and QA screenshots intentionally contain entered synthetic plaintext and are excluded, retained privately"
+  ]
+}

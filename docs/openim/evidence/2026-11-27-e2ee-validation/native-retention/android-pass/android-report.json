@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "physicalDevice": false,
+  "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-q00mg8ut",
+  "ownedSimulatorStopped": true,
+  "pairedDatabaseFiles": 1,
+  "revokedDatabaseFiles": 1,
+  "pairingFailureMetadata": []
+}

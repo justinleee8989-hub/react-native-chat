@@ -1,0 +1,6 @@
+{
+  "example/features/im/infrastructure/e2ee/account-reset-resume.native.ts": "bacae874eb5d9ec8f29285009fb52b1f0b613569deb3440a8300a7118e400783",
+  "example/features/im/infrastructure/e2ee/account-reset-resume.ui.test.ts": "2a30616537f39c6cc9cacaf772966f4c7d1c4f07b580c612f22f9cf9642b34bd",
+  "example/features/im/infrastructure/openim/client.ts": "6eff349bd89b8d1eabca981d5a9210279a0fefc608d901578857d93cec17f9ec",
+  "example/features/im/infrastructure/openim/client-lifecycle.ui.test.ts": "6bc65268094c66fa05465f676c455fca218d712205cf3c57bf33ba2ce47e8702"
+}

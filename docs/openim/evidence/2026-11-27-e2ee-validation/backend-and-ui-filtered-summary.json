@@ -1,0 +1,178 @@
+[
+  {
+    "label": "chat-full-tests-1",
+    "topLevelPassed": 0,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "chat-real-otp",
+    "topLevelPassed": 2,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [
+      "--- PASS: TestVerifyCodeAttemptLimitIsAtomic (0.07s)",
+      "--- PASS: TestVerifyCodeSendReservationIsAtomicRollingAndReleasable (0.03s)",
+      "PASS"
+    ],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "chat-real-s3-1",
+    "topLevelPassed": 3,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [
+      "--- PASS: TestRealS3ImmutableUploadDownloadAndUnversionedCleanup (0.09s)",
+      "--- PASS: TestRealS3CleanupRemovesAllVersionsAndMarkers (0.07s)",
+      "--- PASS: TestRealS3ObjectLockFailureRemainsRetryable (0.02s)",
+      "PASS"
+    ],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "chat-real-storage-1",
+    "topLevelPassed": 65,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 2,
+    "summary": [
+      "--- PASS: TestE2EEAccountMutationSerializesWritersAndLateCompletion (0.08s)",
+      "--- PASS: TestE2EEMutationRejectsPartialAndCrossAccountPlans (0.00s)",
+      "--- PASS: TestRegistrationCannotCrossOutstandingRekeyFence (0.02s)",
+      "--- PASS: TestRosterNoticeIntentSurvivesMutationAndStaleWorkerCannotClearNewPlan (0.02s)",
+      "--- PASS: TestE2EEAccountFirstDeviceRaceAndPublicProjection (0.02s)",
+      "--- PASS: TestE2EEBackupFenceSurvivesStoreReopenAndRejectsStaleSigningKey (0.02s)",
+      "--- PASS: TestBackupCleanupRejectsStaleSuccessAndFailure (0.03s)",
+      "--- PASS: TestConcurrentBackupCleanupPublishesOneReceipt (0.03s)",
+      "--- PASS: TestBackupQuotaConcurrentWritersCannotOverfillVersion (0.48s)",
+      "--- PASS: TestBackupAccountQuotaReleasedOnlyAfterPhysicalDelete (0.27s)",
+      "--- PASS: TestBackupQuotaRejectsUnallocatedLegacyRecords (0.01s)",
+      "--- PASS: TestOwnedBackupFloorSurvivesRacesAndStorageRestart (0.08s)",
+      "--- PASS: TestBackupRetirementRepairsFloorOnlyCrashAndRetainsTombstones (0.03s)",
+      "--- PASS: TestBackupRetirementWaitsForBoundedUploadDrain (0.03s)",
+      "--- PASS: TestBackupLeaseResumesAfterCrashAndReadyRetryDoesNotRenewIt (0.04s)",
+      "--- PASS: TestFailedTombstoneResweepReturnsToPendingAcrossRestart (0.03s)",
+      "--- PASS: TestE2EECommitCancellationFencesLateRequest (0.03s)",
+      "--- PASS: TestE2EECommitAndCancellationHaveOnlyOneWinner (0.15s)",
+      "--- PASS: TestE2EEClientCommitPagesExcludeRecoveryRostersAndResumeAtEveryByteBoundary (0.26s)",
+      "--- PASS: TestE2EEUnscopedWelcomeRequiresScopeInsteadOfReturningAnIncompleteInventory (0.09s)",
+      "--- PASS: TestE2EEAcceptedCommitShapeAndCancellationHistorySurviveReplacement (0.02s)",
+      "--- PASS: TestE2EEWelcomeScopeAndSnapshotRecovery (0.03s)",
+      "--- PASS: TestE2EECommitWinnerWelcomeAndLateRetry (0.06s)",
+      "--- PASS: TestE2EEPruneBatchesPreserveNewestExpiredCommit (0.03s)",
+      "--- PASS: TestInactiveDevicesCannotRenewOrRegainAuthority (0.02s)",
+      "--- PASS: TestDeviceActivityMigrationPreservesLastKnownTimestamp (0.02s)",
+      "--- PASS: TestE2EEDeviceInactivityExpiresAtExactBoundaryWithoutTouchingAnotherAccount (0.02s)",
+      "--- PASS: TestE2EEOfflineShareSurvivesStoreReopenUntilAcknowledgedAndInactiveTargetCannotReceiveNewShare (0.05s)",
+      "--- PASS: TestE2EEInactiveShareCleanupRetriesAfterFailedDeleteAcrossBatches (0.09s)",
+      "--- PASS: TestE2EEDeviceAuthorityChecksOwnerAndState (0.02s)",
+      "--- PASS: TestE2EEDeviceRegistrationConcurrentQuotaAndRevocationReuse (0.07s)",
+      "--- PASS: TestGenerationRetirementSurvivesCrashAndRacingOldCommits (0.07s)",
+      "--- PASS: TestGenerationSealCompetesOnExactNextEpoch (0.05s)",
+      "--- PASS: TestGenerationRejectsSkippedAndEmptyPredecessor (0.02s)",
+      "--- PASS: TestHistoryMigrationCASQueuesDeletionAtomicallyAndRejectsLateWriters (0.03s)",
+      "--- PASS: TestHistoryRetirementRejectsChangedRevisionAndPendingAccountMutation (0.02s)",
+      "--- PASS: TestHistoryRetirementIgnoresStaleAttemptWithinSameVersion (0.02s)",
+      "--- PASS: TestEncryptedHistoryManifestRetryAndAccountIsolation (0.01s)",
+      "--- PASS: TestHistoryInventoryIncludesCloudOnlyKeysAndHonorsOwnerAndResetFloor (0.01s)",
+      "--- PASS: TestE2EEKeyShareRetryAndAcknowledgementAreScopedToTarget (0.05s)",
+      "--- PASS: TestE2EEReissuedDeviceCertificateCannotBeRolledBack (0.02s)",
+      "--- PASS: TestE2EEKeyPackageClaimConsumesOnlyOneTimePackage (0.03s)",
+      "--- PASS: TestE2EEKeyPackageBatchQuotaIsAtomicAndConsumedReferenceDoesNotReturn (0.02s)",
+      "--- PASS: TestE2EEKeyPackageRotationRejectsLateUploadsAndOldFences (0.01s)",
+      "--- PASS: TestE2EEKeyPackageOldSparseIndexMigratesWithoutBlockingEmptyInventories (0.02s)",
+      "--- PASS: TestKeyPackageStatusCountsUnexpiredUnconsumedPackagesInCurrentVersion (0.10s)",
+      "--- PASS: TestRecoveryReplacementCASRestartAndMutationFence (0.04s)",
+      "--- PASS: TestReportRetryIsImmutableUnderConcurrentSubmission (0.06s)",
+      "--- SKIP: TestVerifyCodeAttemptLimitIsAtomic (0.00s)",
+      "--- SKIP: TestVerifyCodeSendReservationIsAtomicRollingAndReleasable (0.00s)",
+      "--- PASS: TestResetVerificationBindsOnePlanAcrossConcurrencyAndRestart (0.02s)",
+      "--- PASS: TestResetVerificationRefusesExpiredFutureAndExhaustedChallenges (0.01s)",
+      "PASS",
+      "--- PASS: TestCoordinationOneChallengeFreezeAndIsolation (0.05s)",
+      "--- PASS: TestDirectoryInvalidationAndExpiryRejectDelayedRefill (0.00s)",
+      "--- PASS: TestRejoinIntentConcurrentRetryAndEpochIsolation (0.01s)",
+      "--- PASS: TestE2EEClaimLimiterSixtyFirstPackageAndConcurrentBudget (0.01s)",
+      "--- PASS: TestE2EEReportBudgetIsAtomicAndSeparateFromClaims (0.01s)",
+      "PASS",
+      "--- PASS: TestE2EERekeyRecoversAfterEveryPersistedStep (0.47s)",
+      "--- PASS: TestE2EEConcurrentRotationsPublishOnlyOnePlan (0.11s)",
+      "--- PASS: TestE2EEPermanentRegistrationFailureDoesNotBlockFollowingRotation (0.06s)",
+      "--- PASS: TestHistoryWriteRecoversEveryPersistenceBoundaryBeforeRotation (0.22s)",
+      "--- PASS: TestConflictingHistoryChunkCannotPermanentlyLockAccount (0.08s)",
+      "--- PASS: TestHistoryWriteAndRotationCompeteOnOneAccountRevision (0.08s)",
+      "--- PASS: TestInactivityDuringPendingRotationDoesNotBlockRecovery (0.08s)",
+      "--- PASS: TestE2EERootResetRecoversAfterEveryPersistedStep (0.45s)",
+      "--- PASS: TestE2EEConcurrentRootResetsPublishOnePlan (0.11s)",
+      "--- PASS: TestRootResetRetirementAndNoticeQueuesRejectLateWorkers (0.06s)",
+      "PASS"
+    ],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "chat-vet",
+    "topLevelPassed": 0,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "chat-build",
+    "topLevelPassed": 0,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "protocol-generate",
+    "topLevelPassed": 0,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "frontend-im-ui-5",
+    "topLevelPassed": 0,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [
+      "Test Suites: 156 passed, 156 total",
+      "Tests:       1175 passed, 1175 total",
+      "Snapshots:   0 total"
+    ],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "frontend-library-tests",
+    "topLevelPassed": 0,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [
+      "Test Suites: 94 passed, 94 total",
+      "Tests:       512 passed, 512 total",
+      "Snapshots:   34 passed, 34 total"
+    ],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "frontend-library-build",
+    "topLevelPassed": 0,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  },
+  {
+    "label": "frontend-library-types",
+    "topLevelPassed": 0,
+    "topLevelFailed": 0,
+    "topLevelSkipped": 0,
+    "summary": [],
+    "note": "Filtered log summary only; compiler/package success with no matching lines has no test count."
+  }
+]

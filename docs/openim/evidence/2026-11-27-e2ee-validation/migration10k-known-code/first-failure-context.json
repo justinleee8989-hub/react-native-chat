@@ -1,0 +1,14 @@
+{
+  "method": "seedBatch",
+  "stage": "sdk-findMessageList",
+  "stack": [
+    "    at requestE2EE (http://127.0.0.1:54763/qa-modules/features/im/infrastructure/e2ee/api-transport.js:30:19)",
+    "    at async server (http://127.0.0.1:54763/qa-modules/features/im/infrastructure/e2ee/web/group-generation.js:14:22)",
+    "    at async Object.resolve (http://127.0.0.1:54763/qa-modules/features/im/infrastructure/e2ee/web/group-generation.js:50:30)",
+    "    at async http://127.0.0.1:54763/qa-modules/features/im/infrastructure/e2ee/web/group.js:127:107",
+    "    at async withGroupChange (http://127.0.0.1:54763/qa-modules/features/im/e2ee/group-changes.js:53:16)",
+    "    at async prepareSend (http://127.0.0.1:54763/qa-modules/features/im/infrastructure/e2ee/web/group.js:151:29)",
+    "    at async deliver (http://127.0.0.1:54763/qa-modules/features/im/infrastructure/e2ee/web/message-delivery.js:58:26)"
+  ],
+  "code": 1002
+}

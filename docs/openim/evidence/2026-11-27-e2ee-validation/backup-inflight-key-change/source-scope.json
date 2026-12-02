@@ -1,0 +1,12 @@
+{
+  "backendOnly": "chat",
+  "frontendAuthenticationRelaxed": false,
+  "sourceSha256": {
+    "internal/rpc/chat/e2ee_account_rekey.go": "16ea2a6ec3fa47ffc46fcc9cca4853da823575a5c71a11fe1458821643beceb2",
+    "internal/rpc/chat/e2ee_account_rekey_test.go": "99fce8afe0aeb8cd24852c5345f6cc41c39e13b4af62fdbe2e399aaa762af452",
+    "internal/rpc/chat/e2ee_share_version_test.go": "d85c912998b53e87df6a5eca769d39591af6aa16ff698a44c9270b0a73083aad"
+  },
+  "legacyDatabaseRewritten": false,
+  "legacyProfiles": "Copies of original failed run, same account and origin; originals retained",
+  "releaseGateChanged": false
+}

@@ -1,0 +1,27 @@
+{
+  "red": {
+    "regressionReproduced": true,
+    "oldExitCode": 1
+  },
+  "source": {
+    "passed": true,
+    "wasmAndActualStoragePending": true,
+    "sourceSHA256": {
+      "example/features/im/infrastructure/e2ee/web/state-session.ts": "81de447f1d05d3f6127ebbceda4bada6912817ce15625e2d632af10ad749e7bd",
+      "example/features/im/infrastructure/e2ee/web/worker-session.ts": "1907adba252cae8230b90c037034311d7ec68b4d438de24455a0d21265b60184",
+      "example/features/im/infrastructure/e2ee/web/worker-session.test.mjs": "60ca93820a6068d20496b48a41ed43a964f29db872856ce193a48dcc911b9383",
+      "example/features/im/infrastructure/e2ee/web/wasm-state.ts": "e534577356d5f65a48889a28d818e6fb0d3287c1f02dd5550969fb2b9994cc27",
+      "example/features/im/infrastructure/e2ee/web/worker-rpc.ts": "2a01d8bf8fbe31f878a8f7e73459c439259f3a6b4e26b106fed9fba448a49cb9",
+      "example/features/im/infrastructure/e2ee/web/state-session-query.test.mjs": "0f85dd8eb26dc12023b8d36f68b1c50cc1b9bd2a528a3333ea8468cc35337a90",
+      "example/features/im/infrastructure/e2ee/web/wasm-history-query.test.mjs": "086c3a0a887138b34e04f39d7426991af54c8559a03abda82430a5ae3825cc61",
+      "example/modules/xim-e2ee/src/web_state.rs": "9910e0f08f991e2f4e446da6cf178c3b3c6dcdb17d244b4e2271d542451b1686"
+    }
+  },
+  "targetedTests": 55,
+  "fullNodeTests": 1334,
+  "types": true,
+  "rootLint": true,
+  "wasmClippy": true,
+  "actualValidationPending": true,
+  "noCommitPushOrDeploy": true
+}

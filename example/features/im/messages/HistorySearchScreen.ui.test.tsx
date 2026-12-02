@@ -69,3 +69,12 @@ it('shows server failures and allows retry of the same query', async () => {
   await fireEvent.press(view.getByText('重试搜索'))
   await waitFor(() => expect(view.getByText('未找到匹配消息')).toBeTruthy())
 })
+
+it('highlights the original native match when full folding changes its length', async () => {
+  mockSearch.mockResolvedValue({ messages: [{ clientMsgID: 'folded', sendID: 'p1', textElem: { content: '😀 Straße' }, searchMatch: { start: 3, end: 9 }, sendTime: 1000, status: 2, contentType: 101 }], hasMore: false, cursor: '' })
+  const view = await render(<HistorySearchScreen id='c1' />)
+  await fireEvent.changeText(view.getByLabelText('输入关键词'), 'STRASSE')
+  await fireEvent(view.getByLabelText('输入关键词'), 'submitEditing')
+  await waitFor(() => expect(view.getByText('Straße')).toBeTruthy())
+  expect(view.getByText('Straße').props.style).toEqual(expect.objectContaining({ color: '#e5484d' }))
+})

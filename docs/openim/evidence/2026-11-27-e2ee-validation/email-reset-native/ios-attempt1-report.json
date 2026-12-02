@@ -1,0 +1,17 @@
+{
+  "success": false,
+  "phases": [
+    "registered-native-device"
+  ],
+  "physicalDevice": false,
+  "externalEmailDelivery": false,
+  "releaseGateChanged": false,
+  "runnerExitCode": 1,
+  "native": {
+    "passed": false,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "ownedSimulatorStopped": true
+  }
+}

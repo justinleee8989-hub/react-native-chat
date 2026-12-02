@@ -6,8 +6,9 @@ import { assertJoinableInvitation, parseCallInvitation } from '../calls/invitati
 import { createServerCallController } from '../calls/server-controller'
 import { encodeSignal } from '../calls/signaling'
 import { defaultConfig, platformID } from '../config'
+import { conversationSource } from '../domain/conversation-id'
 import { accountsFull, readSavedAccounts, type SavedAccount, withAccount, withoutAccount } from '../domain/saved-accounts'
-import type { GroupMessageReadGuard, ServerConfig, Session } from '../domain/types'
+import type { EncryptedAttachmentDescriptor, GroupMessageReadGuard, ServerConfig, Session } from '../domain/types'
 import { isMessageKey, type MessageKey } from '../i18n/translate.ts'
 import { client } from '../infrastructure/openim/client'
 import { setDraftStorageScope } from '../infrastructure/openim/composer-storage'
@@ -188,7 +189,10 @@ export const calls = createServerCallController({ request: async request => {
   if (!runtime.state.session)
     throw new ProductError('session.signInFirst')
   const conversation = await client.conversation(peer, 1)
-  const message = await client.createText(encodeSignal(signal))
+  const text = encodeSignal(signal)
+  const message = client.protectsLocalOutbox?.(conversation) && client.createProtectedText
+    ? await client.createProtectedText(text)
+    : await client.createText(text)
   if (epoch !== runtime.generation)
     throw new ProductError('session.changed')
   const delivered = await client.send(message, conversation)
@@ -223,6 +227,7 @@ export const {
   sendQuote,
   forwardMessage,
   revokeMessage,
+  editEncryptedMessage,
   searchMessages,
 } = messaging
 export const {
@@ -279,7 +284,7 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
       return
     if (!sdkLoggedIn && isInvalidSDKLoginError(error)) {
       await homeSnapshots.remove(session.userID, config)
-      await logout('session.expired')
+      await logout('session.expired', { keepEncryptionDevice: true })
       return
     }
     if (sdkLoggedIn) {
@@ -354,6 +359,19 @@ const recoverConversation = createConversationRecovery({
 export function resumeConversation (conversationID: string, session: Session) {
   return recoverConversation({ conversationID, generation: runtime.generation, session })
 }
+/**
+ * A chat opened before the chat list has it (a link, or a page reloaded while the first sync was
+ * still being saved): asks the SDK for that one conversation instead of waiting for a list refresh
+ * that may never bring it. The chat page calls it when it opens and after each change of the
+ * connection; a chat this account has no part in has nothing to look up.
+ */
+export async function recoverMissingConversation (conversationID: string) {
+  const session = runtime.state.session
+  const source = session ? conversationSource(conversationID, session.userID) : undefined
+  if (!source || runtime.state.conversations.some(item => item.conversationID === conversationID))
+    return
+  await messaging.openConversation(source.sourceID, source.sessionType)
+}
 /** Signs in to the servers the app was built for (`defaultConfig`); there is no choosing one. */
 export async function login (account: string, password: string, twoStep: { password?: string, resetCode?: string } = {}) {
   if (runtime.state.busy)
@@ -392,7 +410,7 @@ export async function login (account: string, password: string, twoStep: { passw
       await saveAccounts(withAccount(accounts, { session, account }))
       runtime.update({ lastAccount: { account } })
       await storage.setItem(lastAccountKey, JSON.stringify({ account })).catch(() => {})
-      await storage.setItem(key, JSON.stringify({ session, config }))
+      await storage.setItem(key, JSON.stringify({ session, config, platformID }))
       await storage.removeItem(signOutReasonKey)
       if (epoch !== runtime.generation)
         return
@@ -436,7 +454,13 @@ async function restore (retry = false) {
       // could still choose servers may name one this build no longer reaches, and there is no longer
       // a way to change it. A token from another server is refused here like any dead token, which
       // signs out to the login page with the account filled in.
-      const { session } = JSON.parse(saved)
+      const { session, platformID: savedPlatform } = JSON.parse(saved)
+      // Older desktop logins carry Web tokens. Reauthenticate before opening an
+      // encryption owner; forced sign-out retains the encryption device and DB.
+      if ((savedPlatform !== undefined && savedPlatform !== platformID) || (platformID === 4 && savedPlatform === undefined)) {
+        await logout('session.expired', { keepEncryptionDevice: true })
+        return
+      }
       const config = defaultConfig
       const accounts = readSavedAccounts(await storage.getItem(accountsKey).catch(() => null))
       runtime.update({ accounts: accounts.some(item => item.session.userID === session.userID)
@@ -511,9 +535,10 @@ export async function retryRestore () {
 }
 /**
  * Stops everything the account in use runs and signs the SDK out; its saved login and home snapshot
- * stay, for switching back. Returns the new generation.
+ * stay, for switching back. Returns the new generation. `keepEncryptionDevice`: false only when the
+ * account is signed out for good by its user.
  */
-async function leave (patch: Parameters<typeof runtime.update>[0] = {}) {
+async function leave (patch: Parameters<typeof runtime.update>[0] = {}, { keepEncryptionDevice = true } = {}) {
   await flushHomeSnapshot().catch(() => {})
   stopReconnecting()
   stopHomeSnapshot()
@@ -521,6 +546,9 @@ async function leave (patch: Parameters<typeof runtime.update>[0] = {}) {
   calls.reset('')
   const epoch = ++runtime.generation
   disposeEvents()
+  // Queue native teardown before publishing signedOut: a login triggered by
+  // subscribers must wait behind this account's teardown and SDK shutdown.
+  const cleanup = client.logout({ preserveEncryptionDevice: keepEncryptionDevice }).catch(() => {})
   runtime.activeID = ''
   runtime.pendingMessages = []
   messaging.reset()
@@ -539,11 +567,7 @@ async function leave (patch: Parameters<typeof runtime.update>[0] = {}) {
     historyPaging: {},
     ...patch,
   })
-  try {
-    await client.logout()
-  } catch {
-    /* Local logout must work even when the server is unreachable. */
-  }
+  await cleanup
   return epoch
 }
 async function saveAccounts (accounts: SavedAccount[]) {
@@ -583,13 +607,21 @@ export function rememberAccountProfile (userID: string, name: string, faceURL?: 
  * Signs the account in use out and forgets it. `reason`: why, said on the login page (kept through
  * a reload). Signed out by the user, the app goes on with the next account signed in here, if any;
  * `everyone` forgets them all. Returns whether another account is now in use.
+ * `keepEncryptionDevice`: the sign-out lost authentication only (expired or kicked). The device is
+ * not revoked, so its binding stays and signing in again can consume pending key shares.
  */
-export async function logout (reason?: MessageKey, everyone = false) {
+export async function logout (reason?: MessageKey, { everyone = false, keepEncryptionDevice = false } = {}) {
   const error = reason ? new ProductError(reason) : ''
   const previousSession = runtime.state.session
   const previousConfig = runtime.state.config
+  if (!reason && previousSession && client.prepareLogout) {
+    const generation = runtime.generation
+    await client.prepareLogout()
+    if (generation !== runtime.generation || runtime.state.session !== previousSession)
+      return false
+  }
   const rest = everyone ? [] : withoutAccount(runtime.state.accounts || [], previousSession?.userID || '')
-  const epoch = await leave({ status: 'signedOut', error })
+  const epoch = await leave({ status: 'signedOut', error }, { keepEncryptionDevice })
   // What screens kept for the account (我的, 通话) goes with it, as its home snapshot does; read
   // alongside the rest, and done before another account starts.
   const forgetting = previousSession && forgetRemembered(storage, previousSession.userID).catch(() => {})
@@ -613,6 +645,17 @@ export async function logout (reason?: MessageKey, everyone = false) {
   runtime.update({ busy: false })
   return false
 }
+export async function openProtectedChatFile (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail') {
+  if (!runtime.state.session || !client.openProtectedFile)
+    throw new ProductError('session.signInFirst')
+  return client.openProtectedFile(media, role)
+}
+
+export function captureOpenIMSession (userID: string): () => boolean {
+  const generation = runtime.generation
+  return () => generation === runtime.generation && runtime.state.session?.userID === userID
+}
+
 export function useOpenIM () {
   useEffect(() => {
     void restore()

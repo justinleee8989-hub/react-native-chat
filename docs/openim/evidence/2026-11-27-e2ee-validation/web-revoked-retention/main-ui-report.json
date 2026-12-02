@@ -1,0 +1,128 @@
+{
+  "success": true,
+  "phases": [
+    "browser-main-login-and-enrollment",
+    "desktop-main-login-and-explicit-pairing",
+    "explicit-device-revocation-and-key-rotation",
+    "desktop-recovery-retains-old-archive",
+    "explicit-single-archive-deletion",
+    "fresh-browser-recovery-through-product-ui"
+  ],
+  "loginPlatforms": [
+    5,
+    4,
+    4,
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/macOS UI; not a Release activation or physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "5327560ba808560b175e7a425e13b0c238eef7cfe7b8a38f2022005c17054339",
+    "browser": "a9a94a9c7cdd2382eb74fcec191391e68e5213848473110b678fb672b7b91364",
+    "desktopEntry": "80c5cd3a51ef47fcd30e4f58ee60eeb869179ee644c88ea38b903dd10cc1e442",
+    "buildManifest": "651c7ea8c1c1924b65ea03831f4f027106445d43a6ac09613f0c149293b19d3f"
+  },
+  "revokedDesktopArchiveRetained": {
+    "files": 6,
+    "sameWrappedKey": true,
+    "limit": "File presence and wrapped-key identity; not a post-revocation decryption attempt"
+  },
+  "explicitArchiveDeletion": {
+    "cancelPreservedFilesAndWrappedKey": true,
+    "selectedFilesAndWrappedKeyRemoved": true,
+    "currentFilesAndWrappedKeyUnchanged": true,
+    "activeDeviceRemainsRegistered": true
+  },
+  "wrongRecoveryCodeRejectedWithoutAccountMutation": true,
+  "navigation": {
+    "web": {
+      "navigation": [
+        {
+          "origin": "http://127.0.0.1:49431",
+          "path": "/"
+        },
+        {
+          "origin": "http://127.0.0.1:49431",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "http://127.0.0.1:49431",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    },
+    "desktop": {
+      "navigation": [
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/encryption"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    },
+    "restored": {
+      "navigation": [
+        {
+          "origin": "http://127.0.0.1:49431",
+          "path": "/"
+        },
+        {
+          "origin": "http://127.0.0.1:49431",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    }
+  },
+  "pageStates": {
+    "web": {
+      "exit": {
+        "code": 0,
+        "signal": null
+      },
+      "unavailable": true
+    },
+    "desktop": {
+      "exit": {
+        "code": 0,
+        "signal": null
+      },
+      "unavailable": true
+    },
+    "restored": {
+      "origin": "http://127.0.0.1:49431",
+      "path": "/chats/encryption",
+      "title": "XIM",
+      "inputLabels": [
+        "当前密码",
+        "新密码",
+        "确认新密码",
+        "当前恢复码",
+        "邮箱"
+      ]
+    }
+  },
+  "uncaughtExceptions": {
+    "web": 0,
+    "desktop": 0,
+    "restored": 0
+  }
+}

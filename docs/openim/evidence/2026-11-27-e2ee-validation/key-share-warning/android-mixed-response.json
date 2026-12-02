@@ -1,0 +1,27 @@
+{
+  "case": "android-share-warning-result-xZ7Adi",
+  "passed": true,
+  "target": "Android emulator actual product settings",
+  "initialVersion": 14,
+  "finalVersion": 17,
+  "badShare": {
+    "warningVisible": true,
+    "coreRejected": true,
+    "notAcknowledged": true,
+    "oldVersionObserved": 14
+  },
+  "mixedPage": {
+    "versions": [
+      15,
+      16
+    ],
+    "coreAcceptedOnlyGood": true,
+    "successfulAckOnlyGood": true
+  },
+  "sameDatabaseAndWrappedKeyRetained": true,
+  "ownedSimulatorStopped": true,
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "releaseGateChanged": false,
+  "scope": "Owned synthetic-account bad signature fault, mixed old-bad/valid share response, native core acceptance and HTTP200/business-success ACK; process reopen; not physical Android, comprehensive security audit or server-side deletion proof"
+}

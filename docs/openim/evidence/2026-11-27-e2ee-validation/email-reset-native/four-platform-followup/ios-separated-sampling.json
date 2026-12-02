@@ -1,0 +1,53 @@
+{
+  "device": "9A89B59F-ACDA-4468-B963-638D8765AFA4",
+  "freshSimulator": true,
+  "physicalDevice": false,
+  "bundleSha256": "92984190216004246b8f0ee84f4c39742815422d18e4597ef1fbe9f4aea7eb25",
+  "captures": [
+    {
+      "targetSeconds": 2,
+      "captureStartedSeconds": 5.409,
+      "captureFinishedSeconds": 6.17,
+      "file": "page-2.png",
+      "ocrSeconds": 20.297,
+      "loginVisible": false
+    },
+    {
+      "targetSeconds": 5,
+      "captureStartedSeconds": 6.17,
+      "captureFinishedSeconds": 7.038,
+      "file": "page-5.png",
+      "ocrSeconds": 6.069,
+      "loginVisible": false
+    },
+    {
+      "targetSeconds": 10,
+      "captureStartedSeconds": 10.01,
+      "captureFinishedSeconds": 10.675,
+      "file": "page-10.png",
+      "ocrSeconds": 0.184,
+      "loginVisible": false
+    },
+    {
+      "targetSeconds": 15,
+      "captureStartedSeconds": 15.001,
+      "captureFinishedSeconds": 15.534,
+      "file": "page-15.png",
+      "ocrSeconds": 0.244,
+      "loginVisible": true
+    },
+    {
+      "targetSeconds": 30,
+      "captureStartedSeconds": 30.004,
+      "captureFinishedSeconds": 30.882,
+      "file": "page-30.png",
+      "ocrSeconds": 0.23,
+      "loginVisible": true
+    }
+  ],
+  "ownedSimulatorStopped": true,
+  "timingMethod": "Monotonic launch-call and screenshot start/end recorded; OCR only after capture sequence and simulator shutdown",
+  "launchCommandSeconds": 5.409,
+  "firstObservedReadyCapture": 15.534,
+  "passed": true
+}

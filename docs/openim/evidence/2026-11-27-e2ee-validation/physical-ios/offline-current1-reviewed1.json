@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "case": "browser-result-titZ1F",
+  "sourceReport": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/browser-result-titZ1F/report.json",
+  "sourceSHA256": "f50bc42f247644d825552dd27d1d62926bab85350039a92be29604f527a5d3cf",
+  "profile": {
+    "elapsedMs": 34118.219999969006,
+    "pulls": 11,
+    "commits": 1000,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 330.710000038147,
+          "maxMs": 32.35499995946884
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 89.22499996423721,
+          "maxMs": 31.180000007152557
+        },
+        "historyCursor": {
+          "count": 1000,
+          "totalMs": 462.29000025987625,
+          "maxMs": 2.1700000166893005
+        },
+        "saveHistoryCursor": {
+          "count": 1000,
+          "totalMs": 450.185000538826,
+          "maxMs": 29.48499995470047
+        },
+        "applyUpdate": {
+          "count": 1000,
+          "totalMs": 24810.38499957323,
+          "maxMs": 43.96000003814697
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 51.37000000476837,
+          "maxMs": 23.99500000476837
+        },
+        "commit/pull": {
+          "count": 11,
+          "totalMs": 134.3550000190735,
+          "maxMs": 18.535000026226044
+        },
+        "message/pull": {
+          "count": 1000,
+          "totalMs": 7500.075000762939,
+          "maxMs": 13.024999976158142
+        }
+      }
+    }
+  },
+  "singleRunUnder30Seconds": false,
+  "formalPerformanceAccepted": false,
+  "originalHistoryAndReopenPassed": true,
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "loadedWorkerAndGraphVerified": true,
+  "overallComplete": false
+}

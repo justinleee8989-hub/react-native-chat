@@ -13,6 +13,7 @@ import { useTask } from '../shared/useTask'
 import { ProductCard, ProductRow } from '../ui/primitives'
 import { ProductInset, ProductPage, ProductSection } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
+import { useEncryptionReadiness } from './encryption-readiness'
 import { privacyOptions, type PrivacySetting } from './PrivacyOptionScreen'
 import { audienceLabel, autoDeleteLabel } from './profile-format'
 
@@ -68,6 +69,7 @@ function PrivacySecurity ({ session, chatURL }: { session: NonNullable<ReturnTyp
             onPress={() => open('/chats/two-step' as Href)}
           />
           <ProductRow title={tr('password.title')} onPress={() => open('/chats/settings?section=security' as Href)} />
+          <ProductRow title={tr('e2ee.title')} trailing={<EncryptionEntryStatus />} onPress={() => open('/chats/encryption' as Href)} />
         </ProductCard>
       </ProductInset>
       <ProductSection>{tr('privacy.privacy')}</ProductSection>
@@ -106,5 +108,19 @@ function PrivacySecurity ({ session, chatURL }: { session: NonNullable<ReturnTyp
         </ProductCard>
       </ProductInset>
     </ProductPage>
+  )
+}
+
+/** 已开启 / 未开启 beside 端到端加密, once known. */
+function EncryptionEntryStatus () {
+  const tr = useT()
+  const t = useProductTheme()
+  const readiness = useEncryptionReadiness()
+  if (!readiness)
+    return null
+  return (
+    <Text style={{ fontSize: 15, color: readiness === 'ready' ? t.ok : t.danger }}>
+      {tr(readiness === 'ready' ? 'e2ee.entryOn' : 'e2ee.entryOff')}
+    </Text>
   )
 }

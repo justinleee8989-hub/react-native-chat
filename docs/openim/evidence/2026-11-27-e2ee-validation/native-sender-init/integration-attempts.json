@@ -1,0 +1,50 @@
+{
+  "android17": {
+    "case": "okvQ6M",
+    "fullPassed": false,
+    "membershipEpochs": [
+      {
+        "action": "invite",
+        "keyBefore": 5,
+        "keyAfter": 6,
+        "keyEventCount": 13,
+        "baselineDecodedFrames": 19,
+        "subsequentDecodedFrames": 89,
+        "sameWebDocument": true,
+        "sameNativeCall": true
+      },
+      {
+        "action": "remove",
+        "keyBefore": 6,
+        "keyAfter": 7,
+        "keyEventCount": 34,
+        "baselineDecodedFrames": 98,
+        "subsequentDecodedFrames": 136,
+        "sameWebDocument": true,
+        "sameNativeCall": true
+      }
+    ],
+    "productCryptoWorkerUnmodified": true,
+    "workerErrors": [],
+    "hangupNotConfirmed": true,
+    "observedCause": "Recorded Android hierarchy and screenshot show SDK development warning banners covering the hangup center; click does not prove hangup handler ran",
+    "eventualEmulatorCleanup": {
+      "observedUnix": 1795902678.08761,
+      "ownedEmulatorExitedAfterRunnerDeadline": true,
+      "ownedServicesStopped": true,
+      "dataErased": false,
+      "scope": "Later read-only process and port checks; original failed shutdown and hangup assertions remain failures"
+    }
+  },
+  "ios7": {
+    "case": "YtH3YR",
+    "fullPassed": false,
+    "failurePhase": "native-call-answered",
+    "connectedSamples": 0,
+    "nativeSimulatorStopped": true,
+    "crashReportSha256": "2c9c18a2276de02d5338ab822ee0a3db110ffef01fb271b10e0891a99ed6bdb0",
+    "audioRPCTimeout": true,
+    "scope": "Matches prior independent audio-probe failure signature; does not prove a newly introduced crypto regression or successful media acceptance"
+  },
+  "releaseGateChanged": false
+}

@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "redConfirmed": true,
+  "longMillionStepModelPending": true,
+  "wasmBuildPending": false,
+  "actualStorageAndLegacyProfileMigrationPending": true,
+  "sourceSha256": {
+    "changes.rs": "2a98a94a07d01b29ffbb61c2f7c7edccb92344aa0138a033326f4e10e68a306e",
+    "group_pending.rs": "93ddac3836d6225b612a841e3c2726c739ad6994f0366614c5396ccae77683c0",
+    "group_lifecycle.rs": "8f1fccb344e7a5aa0f306fe312855630fcdbc8472d5c8b43c606086989ec183b",
+    "mod.rs": "b1863eefff2d2bc76ead4c40621acf2b9375987c7389eb081fb81896d4900fc0",
+    "update_receipts.rs": "c5ddb24d0bb3c4b435e98a5e99a3ea2278622d9c247c8532a21da60d1d0d9daa",
+    "update_receipts_tests.rs": "ca6618be2cc35ee29edd27c897e7f66190de93e14cb4e3eee33e46657b1f51c3"
+  },
+  "unitTestsPassed": 240,
+  "fullModelPending": true,
+  "worker": {
+    "passed": true,
+    "changed": [
+      "modules/xim-e2ee/web/vendor/xim_e2ee_bg.wasm"
+    ],
+    "oldManifestSha256": "6263d71a0f8678ba8c4d7129987bbf271bf37703c5f3f2334cfa30e63424008b",
+    "newManifestSha256": "69c1d4ae2d3a943da8f6f298b453bc77aca837dd1811f7d0281a40a0f0997b61",
+    "sqliteAndWorkerJSUnchanged": true,
+    "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-compact-receipts1",
+    "longMembershipModelPending": true
+  },
+  "downgradeCompatibilityClaimed": false
+}

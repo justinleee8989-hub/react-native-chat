@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "platform": "native",
+  "phase": "initial",
+  "stage": "open",
+  "passed": false,
+  "finished": true,
+  "hermes": true,
+  "checks": []
+}

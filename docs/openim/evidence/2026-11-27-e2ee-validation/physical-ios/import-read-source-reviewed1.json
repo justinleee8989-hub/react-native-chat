@@ -1,0 +1,22 @@
+{
+  "sourceValidationPassed": true,
+  "focusedTests": 35,
+  "rustImportTests": 7,
+  "businessTests": 1371,
+  "typesLintWasmClippyFmtPassed": true,
+  "sourceSha256": {
+    "example/modules/xim-e2ee/src/portable/journal.rs": "5af655438c7fc051c03a11aa0233dfe3e5ae5dc1973a6e8a4663d5b894eeaf9a",
+    "example/modules/xim-e2ee/src/portable/history_import.rs": "523ed71f47d5c2500554d1804a58fcb0e7db5864b837e2f2dd0a09490af781cd",
+    "example/modules/xim-e2ee/src/portable/history_import_tests.rs": "f8a1c52c1b8646193c1869980fcfdf2fb2acc092e6fe86f37558d4b7c7dfac76",
+    "example/modules/xim-e2ee/src/web_history_import.rs": "ffc22b6e67f2aa608b38a7e6cb8a14968710e63ac6ada804c9e9e7e7bad7ad8e",
+    "example/features/im/infrastructure/e2ee/web/wasm-history-import.ts": "e9911c46c07615d381aaba2609e67e8070a73c62ca2673c991ea29b3d19b9aad",
+    "example/features/im/infrastructure/e2ee/web/wasm-state.ts": "4d4043f305ff3eff45d053bedd320f1167d4ee73edd31b3cee15defce9d19fa2",
+    "example/features/im/infrastructure/e2ee/web/worker-history-import.ts": "432dec88dddcb6d2a2eb96b0e9403a8e4c536a983408e3b9a1f591e940b33126",
+    "example/features/im/infrastructure/e2ee/web/history-receipts.ts": "9aa4f419c9c90d2f64f5b2130495bec564c8544795ef3aac4ea25c5319f1d95b",
+    "example/features/im/infrastructure/e2ee/web/history-import-read.test.mjs": "15d85fd1d028613dc726a4ef98bc9d71f0188213019537c05cc8bf4f1312a1f5"
+  },
+  "workerManifestSha256": "a2658716f60c1df2f4d96fb6cc4b62630c14f6712848e0b4011e95492b0e3d9f",
+  "actualStorageValidationPending": true,
+  "actualMigrationPerformancePending": true,
+  "review": "Immutable &self queries preserve enrollment/receipt validation and reject corrupted journal seeds; absent seed/old capability select original durable path. Session tryRead still uses durable revision fence. Import mutation/page transaction unchanged."
+}

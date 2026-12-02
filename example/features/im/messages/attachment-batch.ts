@@ -1,4 +1,5 @@
 import type { IMMessage, MediaInput } from '../domain/types'
+import { requiresEncryptedTransport } from '../e2ee/protected-message.ts'
 import type { MessageKey } from '../i18n'
 import { errorKey } from '../shared/error-message.ts'
 import { ProductError } from '../shared/product-error.ts'
@@ -22,6 +23,8 @@ export interface AttachmentBatch {
   conversationID: string
   epoch: number
   scope?: string
+  transient?: true
+  requiresProtection?: true
   reply?: IMMessage
   items: AttachmentBatchItem[]
   status: AttachmentBatchStatus
@@ -40,13 +43,14 @@ export interface AttachmentPersistence {
 }
 
 interface AttachmentBatchDependencies {
+  requiresProtection?: (conversationID: string) => boolean
   persistence?: AttachmentPersistence
   getScope?: () => string
 
   reconcile?: (conversationID: string, message: IMMessage) => Promise<boolean>
   getEpoch: () => number
-  createMedia: (media: MediaInput, reply?: IMMessage) => Promise<IMMessage>
-  createText: (text: string, reply?: IMMessage) => Promise<IMMessage>
+  createMedia: (media: MediaInput, reply: IMMessage | undefined, conversationID: string) => Promise<IMMessage>
+  createText: (text: string, reply: IMMessage | undefined, conversationID: string) => Promise<IMMessage>
   send: (conversationID: string, message: IMMessage) => Promise<void>
 }
 
@@ -74,7 +78,28 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
     listeners.forEach(listener => listener())
   }
 
-  function create (conversationID: string, media: MediaInput[], caption = '', reply?: IMMessage) {
+  function noteProtection (batch: AttachmentBatch) {
+    const available = dependencies.requiresProtection?.(batch.conversationID) === true
+    if (available || (batch.reply && requiresEncryptedTransport(batch.reply))
+      || batch.items.some(item => item.prepared && requiresEncryptedTransport(item.prepared)))
+      batch.requiresProtection = true
+    return available
+  }
+
+  function checkProtection (batch: AttachmentBatch) {
+    const available = noteProtection(batch)
+    if (batch.requiresProtection && !available) {
+      batch.status = 'blocked'
+      batch.error = 'e2ee.messageUnsupported'
+      notify()
+      throw new ProductError(batch.error)
+    }
+  }
+
+  function create (conversationID: string, media: MediaInput[], caption = '', reply?: IMMessage, durable = true) {
+    const requiresProtection = dependencies.requiresProtection?.(conversationID) === true || !!reply && requiresEncryptedTransport(reply)
+    if (requiresProtection)
+      durable = false
     const items: AttachmentBatchItem[] = media.map(item => ({ kind: 'media', media: item, status: 'queued' }))
     if (caption.trim())
       items.push({ kind: 'caption', text: caption, status: 'queued' })
@@ -82,7 +107,9 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
       id: `attachment-batch-${Date.now()}-${Math.random().toString(36).slice(2)}-${++nextID}`,
       conversationID,
       reply,
-      scope: dependencies.getScope?.(),
+      scope: durable ? dependencies.getScope?.() : undefined,
+      ...(durable ? {} : { transient: true }),
+      ...(requiresProtection ? { requiresProtection: true } : {}),
       epoch: dependencies.getEpoch(),
       items,
       status: 'ready',
@@ -94,11 +121,16 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
   }
 
   async function persist (batch: AttachmentBatch) {
+    noteProtection(batch)
+    if (batch.requiresProtection)
+      return
     if (dependencies.persistence && batch.scope)
       await dependencies.persistence.save(batch.scope, copyBatch(batch))
   }
 
   async function enqueue (conversationID: string, media: MediaInput[], caption = '', reply?: IMMessage) {
+    if (dependencies.requiresProtection?.(conversationID) || reply && requiresEncryptedTransport(reply))
+      return create(conversationID, media, caption, reply, false)
     if (!dependencies.persistence)
       return create(conversationID, media, caption, reply)
     const scope = dependencies.getScope?.()
@@ -185,7 +217,8 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
     batch.status = 'cancelled'
     batch.error = undefined
     await persist(batch)
-    await dependencies.persistence?.remove(batch.scope!, batch.id)
+    if (batch.scope)
+      await dependencies.persistence?.remove(batch.scope, batch.id)
     batch.items.forEach(item => {
       if (item.status !== 'preparing' && item.status !== 'sending')
         releasePayload(item)
@@ -203,6 +236,7 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
       notify()
       throw new ProductError(batch.error)
     }
+    checkProtection(batch)
     batch.status = 'sending'
     batch.error = undefined
     notify()
@@ -217,7 +251,8 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
         notify()
         throw new ProductError(batch.error)
       }
-      if (item.prepared && dependencies.reconcile && (item.recovered || item.status === 'sending' || item.status === 'failed')) {
+      checkProtection(batch)
+      if (!batch.transient && item.prepared && dependencies.reconcile && (item.recovered || item.status === 'sending' || item.status === 'failed')) {
         const delivered = await dependencies.reconcile(batch.conversationID, item.prepared)
         if (batch.cancelled || batch.epoch !== dependencies.getEpoch())
           throw new ProductError('attachments.changedOrCanceled')
@@ -235,15 +270,16 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
         notify()
         try {
           const previousID = item.prepared?.clientMsgID
-          const media = item.media && dependencies.persistence?.resolve ? await dependencies.persistence.resolve(item.media) : item.media
+          const media = item.media && batch.scope && dependencies.persistence?.resolve ? await dependencies.persistence.resolve(item.media) : item.media
+          checkProtection(batch)
           item.prepared = item.kind === 'media'
-            ? await dependencies.createMedia(media!, batch.reply)
-            : await dependencies.createText(item.text!, batch.reply)
+            ? await dependencies.createMedia(media!, batch.reply, batch.conversationID)
+            : await dependencies.createText(item.text!, batch.reply, batch.conversationID)
           if (previousID)
             item.prepared.clientMsgID = previousID
           item.recovered = false
           item.error = undefined
-          if (!dependencies.persistence) {
+          if (!batch.scope || !dependencies.persistence) {
             item.media = undefined
             item.text = undefined
           }
@@ -283,6 +319,7 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
         throw new ProductError('attachments.changedOrCanceled')
       notify()
       try {
+        checkProtection(batch)
         await dependencies.send(batch.conversationID, item.prepared)
         item.status = 'sent'
         item.error = undefined
@@ -309,7 +346,8 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
     if (batch.cancelled)
       batch.items.forEach(releasePayload)
     await persist(batch)
-    await dependencies.persistence?.remove(batch.scope!, batch.id)
+    if (batch.scope)
+      await dependencies.persistence?.remove(batch.scope, batch.id)
     notify()
     if (batch.cancelled)
       throw new ProductError('attachments.canceled')

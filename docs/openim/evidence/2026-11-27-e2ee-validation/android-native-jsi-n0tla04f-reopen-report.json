@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "platform": "native",
+  "phase": "reopen",
+  "stage": "complete",
+  "passed": true,
+  "finished": true,
+  "hermes": true,
+  "checks": [
+    "reopen-device-certificates",
+    "reopen-epoch-and-exporter",
+    "reopen-message-projection",
+    "reopened-bidirectional-message",
+    "close"
+  ]
+}

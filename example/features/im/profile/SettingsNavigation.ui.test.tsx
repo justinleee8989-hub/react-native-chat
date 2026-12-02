@@ -5,23 +5,27 @@ import { fetchAccountProfile, updateAccountProfile } from '../application/accoun
 import { profile } from '../application/profile'
 import SettingsScreen from './SettingsScreen'
 
+let mockSection = 'profile'
+const mockPush = jest.fn()
 const mockBack = jest.fn()
 const mockReplace = jest.fn()
 let mockCanGoBack = false
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual<object>('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }))
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, canGoBack: () => mockCanGoBack, replace: mockReplace, push: jest.fn() }),
-  useLocalSearchParams: () => ({ section: 'profile' }),
+  useRouter: () => ({ back: mockBack, canGoBack: () => mockCanGoBack, replace: mockReplace, push: mockPush }),
+  useLocalSearchParams: () => ({ section: mockSection }),
 }))
 jest.mock('../application/store', () => ({ useOpenIM: () => ({ session: { userID: 'self', imToken: 'token', chatToken: 'chat-token' }, config: { chat: 'https://chat.example.test' } }) }))
 jest.mock('../application/profile', () => ({ profile: { self: jest.fn(), blacklist: jest.fn(), updateSelf: jest.fn() } }))
 jest.mock('../application/account-profile', () => ({ fetchAccountProfile: jest.fn(), updateAccountProfile: jest.fn() }))
 jest.mock('../application/profile-avatar', () => ({ chooseAvatar: jest.fn() }))
 jest.mock('../auth/LoginScreen', () => () => null)
+jest.mock('../infrastructure/openim/client', () => ({ getEncryptionSession: jest.fn() }))
 
 beforeEach(() => {
   jest.clearAllMocks()
   mockCanGoBack = false
+  mockSection = 'profile'
   jest.mocked(profile.self).mockResolvedValue({ userID: 'self', nickname: '原昵称' })
   jest.mocked(profile.blacklist).mockResolvedValue([])
   jest.mocked(profile.updateSelf).mockResolvedValue(undefined)

@@ -38,7 +38,8 @@ interface DirectorySDK {
 /** One application contract, with response envelopes confined to the platform entry points. */
 export function createDirectoryService (
   getSDKClient: () => Promise<DirectorySDK>,
-  unwrap: (value: unknown) => unknown
+  unwrap: (value: unknown) => unknown,
+  prepareAdmission?: () => ((groupID: string, users: string[]) => Promise<void>) | undefined
 ) {
   function list<T>(value: unknown, valid: (item: any) => boolean): T[] {
     const data = unwrap(value)
@@ -110,16 +111,30 @@ export function createDirectoryService (
           await getSDKClient()
         ).getSpecifiedGroupMembersInfo({ groupID, userIDList: [userID] })
       )[0],
-    create: async (groupName: string, memberUserIDs: string[]) =>
-      group(
+    create: async (groupName: string, memberUserIDs: string[], onCreated?: (group: Group) => void) => {
+      const accounts = memberUserIDs.slice()
+      const admitMembers = prepareAdmission?.()
+      const created = group(
         await (
           await getSDKClient()
-        ).createGroup({ groupInfo: { groupName, groupType: 2 }, memberUserIDs })
-      ),
+        ).createGroup({ groupInfo: { groupName, groupType: 2 }, memberUserIDs: accounts.slice() })
+      )
+      onCreated?.(created)
+      await admitMembers?.(created.groupID, accounts)
+      return created
+    },
+    resumeCreation: async (groupID: string, memberUserIDs: string[]) => {
+      await prepareAdmission?.()?.(groupID, memberUserIDs)
+    },
     update: async (groupID: string, groupName: string, notification: string) =>
       (await getSDKClient()).setGroupInfo({ groupID, groupName, notification }),
-    invite: async (groupID: string, userIDList: string[]) =>
-      (await getSDKClient()).inviteUserToGroup({ groupID, userIDList, reason: '' }),
+    invite: async (groupID: string, userIDList: string[]) => {
+      const accounts = userIDList.slice()
+      const admitMembers = prepareAdmission?.()
+      const result = await (await getSDKClient()).inviteUserToGroup({ groupID, userIDList: accounts.slice(), reason: '' })
+      await admitMembers?.(groupID, accounts)
+      return result
+    },
     kick: async (groupID: string, id: string) =>
       (await getSDKClient()).kickGroupMember({ groupID, userIDList: [id], reason: '' }),
     leave: async (id: string) => (await getSDKClient()).quitGroup(id),

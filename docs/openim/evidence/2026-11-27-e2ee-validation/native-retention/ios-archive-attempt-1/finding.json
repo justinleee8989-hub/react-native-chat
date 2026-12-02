@@ -1,0 +1,6 @@
+{
+  "passed": false,
+  "observed": "Login form remained visible with generic error; no native pairing, revocation, recovery or deletion reached",
+  "cause": "Unresolved; next owned run captures private native runtime logs",
+  "uiDriverCorrection": "Capture public pairing payload before registration hides its element; this was not the observed failure"
+}

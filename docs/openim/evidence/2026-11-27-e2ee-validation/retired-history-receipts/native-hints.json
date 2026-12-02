@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "case": "android-history-notice-final-2qljihjj",
+      "hintToWorkMs": 124.877333000004,
+      "passed": true
+    },
+    {
+      "case": "native-history-notice-final-8oxuye32",
+      "hintToWorkMs": 4906.366041004658,
+      "passed": true
+    }
+  ],
+  "sameSourceAsRelease": true,
+  "releaseGateChanged": false,
+  "scope": "Native reliable hint filtering and subsequent automatic-work observation; not full native migration, offline push or formal latency P95",
+  "exclusiveHintCausalityAccepted": false,
+  "latencyTargetAccepted": false,
+  "note": "Work observation occurs after native enrollment-certificate retrieval. Does not isolate scheduling delay or rule out already-running work; iOS 4906ms requires separate diagnosis."
+}

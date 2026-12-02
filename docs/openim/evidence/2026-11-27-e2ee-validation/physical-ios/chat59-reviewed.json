@@ -1,0 +1,39 @@
+{
+  "accepted": true,
+  "case": "ios-physical-chat59-mnkG2l",
+  "scope": "Controlled unacknowledged send from chat55, persisted across restarts and QA15 upgrade; exact original explicit retry in chat59. Combined evidence, not a fresh single-build fault run or physical power loss.",
+  "faultCase": "ios-physical-chat55-Y7fq1O",
+  "intermediateFailedRetryCase": "ios-physical-chat57-nSeeAL",
+  "qa": "QA15/version16",
+  "nativeTestSeconds": 8.566,
+  "gatewayFault": {
+    "droppedBytes": 1781,
+    "droppedPackets": 4,
+    "nativeServerRowsBeforeRecovery": 0,
+    "phoneTerminatedBeforeRecovery": true
+  },
+  "nativeServerRowsBeforeExplicitRetry": 0,
+  "wire": {
+    "threeDistinctEncryptedMessages": true,
+    "originalClientMessageIDRetained": true,
+    "explicitRetryAfterRestart": true,
+    "plaintextMarkersAbsentInServerContent": true,
+    "nativeMessages": 1,
+    "webMessages": 2,
+    "ciphertextBytes": [
+      348,
+      348,
+      348
+    ]
+  },
+  "webThreeMessageHistoryAfterReopen": true,
+  "originalDeviceSetRetained": true,
+  "activeDevicesBefore": 6,
+  "activeDevicesAfter": 6,
+  "ownedServicesStopped": true,
+  "ownedBrowserStopped": true,
+  "ownedProxiesStopped": true,
+  "rootScreenshotsReviewed": true,
+  "screenshotsObservation": "Exact pending placeholder before retry; same synthetic plaintext read and Web reply after. Other failed messages remain retained. Known dev LegendList warning visible in final QA screenshot.",
+  "fullScopeComplete": false
+}

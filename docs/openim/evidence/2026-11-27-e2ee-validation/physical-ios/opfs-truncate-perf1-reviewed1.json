@@ -1,0 +1,63 @@
+{
+  "functionalPassed": true,
+  "singleRunTimingPassed": false,
+  "syncElapsedMs": 31800.92000001669,
+  "catchupEndToEndMs": 34384.631082999986,
+  "boundary": "controller-before-pull-through-durable-epoch-and-bidirectional-probes",
+  "commits": 1000,
+  "profileTimings": {
+    "commands": {
+      "other": {
+        "count": 13,
+        "totalMs": 336.2400000691414,
+        "maxMs": 35.610000014305115
+      },
+      "groupStatus": {
+        "count": 3,
+        "totalMs": 88.62999993562698,
+        "maxMs": 31.149999976158142
+      },
+      "historyCursor": {
+        "count": 1000,
+        "totalMs": 400.44500160217285,
+        "maxMs": 1.9150000214576721
+      },
+      "saveHistoryCursor": {
+        "count": 1000,
+        "totalMs": 415.2750004529953,
+        "maxMs": 29.4899999499321
+      },
+      "applyUpdate": {
+        "count": 1000,
+        "totalMs": 22969.610000133514,
+        "maxMs": 41.060000002384186
+      }
+    },
+    "network": {
+      "other": {
+        "count": 3,
+        "totalMs": 47.26999992132187,
+        "maxMs": 21.60499995946884
+      },
+      "commit/pull": {
+        "count": 11,
+        "totalMs": 127.34499990940094,
+        "maxMs": 20.150000035762787
+      },
+      "message/pull": {
+        "count": 1000,
+        "totalMs": 7152.390000998974,
+        "maxMs": 15.259999990463257
+      }
+    }
+  },
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "historyPaginationVerified": true,
+  "workerManifestSha256": "ff453104c5e4e24e1f1eccd36b207fa233dde3243afc9cee1cea95abce814078",
+  "limits": [
+    "Single loopback run, not100sampleP95.",
+    "Complete interval exceeds30seconds.",
+    "Earlier34.1second result measured sync alone; compare like boundaries only."
+  ]
+}

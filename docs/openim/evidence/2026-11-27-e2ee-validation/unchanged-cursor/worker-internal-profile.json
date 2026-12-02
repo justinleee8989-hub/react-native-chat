@@ -1,0 +1,150 @@
+{
+  "passed": true,
+  "case": "ZIY44V",
+  "continuedRetainedUpdates": 100,
+  "profile": {
+    "elapsedMs": 12324.314999997616,
+    "pulls": 2,
+    "commits": 100,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 1023.1849998831749,
+          "maxMs": 99.14000004529953
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 251.19499999284744,
+          "maxMs": 99.48499995470047
+        },
+        "historyCursor": {
+          "count": 100,
+          "totalMs": 2129.754999935627,
+          "maxMs": 85.24500000476837
+        },
+        "saveHistoryCursor": {
+          "count": 100,
+          "totalMs": 2192.8449998497963,
+          "maxMs": 70.5799999833107
+        },
+        "applyUpdate": {
+          "count": 100,
+          "totalMs": 5240.235000252724,
+          "maxMs": 118.60000002384186
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 110.04000002145767,
+          "maxMs": 75.87000000476837
+        },
+        "commit/pull": {
+          "count": 2,
+          "totalMs": 52.33499997854233,
+          "maxMs": 42.44999998807907
+        },
+        "message/pull": {
+          "count": 100,
+          "totalMs": 1269.1600000858307,
+          "maxMs": 33.57499998807907
+        }
+      }
+    }
+  },
+  "workerProfile": {
+    "operation": {
+      "count": 318,
+      "totalMs": 3112.5600003004074,
+      "maxMs": 60.58499997854233,
+      "totalBytes": 0,
+      "maxBytes": 0
+    },
+    "snapshot": {
+      "count": 318,
+      "totalMs": 1037.2699998021126,
+      "maxMs": 4.76500004529953,
+      "totalBytes": 2314292524,
+      "maxBytes": 7429837
+    },
+    "snapshotDigest": {
+      "count": 318,
+      "totalMs": 1718.8399997353554,
+      "maxMs": 8.314999997615814,
+      "totalBytes": 0,
+      "maxBytes": 0
+    },
+    "sqliteBegin": {
+      "count": 119,
+      "totalMs": 18.604999482631683,
+      "maxMs": 0.2900000214576721
+    },
+    "sqliteStateRead": {
+      "count": 320,
+      "totalMs": 851.2800001502037,
+      "maxMs": 5.569999992847443
+    },
+    "sqliteStateWrite": {
+      "count": 119,
+      "totalMs": 1007.0300000905991,
+      "maxMs": 36.27999997138977
+    },
+    "sqliteCommit": {
+      "count": 119,
+      "totalMs": 2194.9049998521805,
+      "maxMs": 30.665000021457672
+    },
+    "commit": {
+      "count": 119,
+      "totalMs": 4209.6449999809265,
+      "maxMs": 76.57499998807907,
+      "totalBytes": 0,
+      "maxBytes": 0
+    },
+    "revisionFence": {
+      "count": 199,
+      "totalMs": 539.360000193119,
+      "maxMs": 5.625,
+      "totalBytes": 0,
+      "maxBytes": 0
+    },
+    "sqliteOtherRead": {
+      "count": 4,
+      "totalMs": 1.5700000524520874,
+      "maxMs": 1.2149999737739563
+    }
+  },
+  "privateInstrumentationOnly": true,
+  "functionalPhasesPassed": [
+    "alice-login",
+    "bob-login",
+    "profile-peer-offline",
+    "profile-peer-reopen",
+    "profile-real-commit-catchup",
+    "sender-converges-after-profile",
+    "send-after-catchup",
+    "receive-after-catchup",
+    "reply-after-catchup",
+    "receive-reply-after-catchup",
+    "offline-peer-close-again",
+    "offline-peer-durable-reopen",
+    "original-history-retained",
+    "new-history-retained",
+    "alice-final-close",
+    "bob-final-close",
+    "closed-profile-marker-scan"
+  ],
+  "formalPerformanceAccepted": false,
+  "earlierInstrumentationFailures": [
+    "vkTo6F: default target discovery omitted Worker",
+    "UPHuCz: unrelated Worker runtime query timed out",
+    "srkjpy: Worker discovery not enabled"
+  ],
+  "limits": [
+    "Internal timings include instrumentation overhead and extra startup operations",
+    "No wire/crypto protocol change; profile contains no secret/data bytes",
+    "Original retained group, identities and databases preserved"
+  ]
+}

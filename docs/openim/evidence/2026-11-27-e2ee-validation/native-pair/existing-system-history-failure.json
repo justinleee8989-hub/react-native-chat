@@ -1,0 +1,22 @@
+{
+  "continuedCase": "native-pair-ui-g76DeQ",
+  "success": false,
+  "phases": [],
+  "physicalDevices": false,
+  "releaseGateChanged": false,
+  "limits": [
+    "Two owned native simulators, one integrated verification lease; iOS UI target built before either simulator starts",
+    "Normal initial sending and process reopen, not a controlled simultaneous-commit race or physical-device acceptance",
+    "Four synthetic messages and bounded server ciphertext checks, not full leakage audit"
+  ],
+  "harness": {
+    "driver": "dcd685f83a9b3b3d0f5b4f659ebcaf03f8f4885b3f9bf8cd85c7ff195d8062d6",
+    "androidArtifact": "56e5a69aa31bea4dc1a17808c99b5b1983dab37799d623e6b1965a3245265168",
+    "iosArtifact": "a49ca8cb9e2fe8d62ed2022143551f3a6f70b286ebc2251a0f16520d9dd454bb"
+  },
+  "failure": {
+    "type": "AssertionError",
+    "message": "Native pair assertion failed"
+  },
+  "ownedDevicesStopped": true
+}

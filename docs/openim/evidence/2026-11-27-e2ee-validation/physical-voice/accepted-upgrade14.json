@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "case": "native-call-ui-bNDp5Z",
+  "physicalAndroid": true,
+  "phonePackageVersionCode": 14,
+  "webQAVersion": 20,
+  "encryptedActiveSamples": 20,
+  "native": {
+    "passed": true,
+    "physicalDevice": true,
+    "ownedRunnerStopped": true,
+    "appVersionCode": 14,
+    "microphonePermissionVerified": true,
+    "notificationPermissionVerified": true
+  },
+  "originalDeviceInventoryRetained": {
+    "count": 6,
+    "digest": "6d85900c440e82f132c12ca07504f9126d5730009a28c0fe6a3f6c1a47b70620",
+    "originalPhoneDevicePresent": true,
+    "checkedBeforeAppOpenAndAfterCall": true
+  },
+  "webDecodedPhoneAudio": {
+    "peak": 0.7228919267654419,
+    "productionSources": 1
+  },
+  "phoneHangupClosesBrowser": true,
+  "ownedBrowserStopped": true,
+  "ownedServicesStopped": true,
+  "evidenceSha256": "2c86d5f0a4a952d6d68a04a378171f329d7945fdd4e339498f75273b8420af83",
+  "scope": "Upgraded native WAL library; encrypted bidirectional audio, actual phone hangup and retained encryption-device directory",
+  "limitations": [
+    "No direct phone app database or Keystore inspection",
+    "The prior version13 hangup-observation failure remains retained and its cause unconfirmed; version14 adds only passive stage logs",
+    "Human audible confirmation is recorded separately and does not assert every later call was manually rated"
+  ],
+  "releaseGateChanged": false
+}

@@ -1,0 +1,38 @@
+Attributes: Application, 0x10a441cc0, pid: 65276, label: 'XIM'
+Element subtree:
+ →Application, 0x10a441cc0, pid: 65276, label: 'XIM'
+    Window (Main), 0x10a440dc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a441180, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a4412c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a441540, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a441400, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a441680, {{0.0, 0.0}, {402.0, 874.0}}
+                StaticText, 0x10a441a40, {{24.0, 80.0}, {354.0, 33.7}}, label: 'Use native controls to play and seek the 60-second test tone'
+                  StaticText, 0x10a441b80, {{24.0, 80.0}, {354.0, 33.7}}, label: 'Use native controls to play and seek the 60-second test tone'
+                Other, 0x10a441f40, {{24.0, 137.7}, {354.0, 240.0}}
+                  Other, 0x10a442080, {{24.0, 137.7}, {354.0, 240.0}}
+                    Other, 0x10a441e00, {{24.0, 137.7}, {354.0, 240.0}}
+                      Other, 0x10a4421c0, {{24.0, 137.7}, {354.0, 240.0}}
+                        Other, 0x10a442440, {{24.0, 137.7}, {354.0, 240.0}}
+                          Other, 0x10a442580, {{24.0, 137.7}, {354.0, 240.0}}
+                            Other, 0x10a442300, {{24.0, 137.7}, {354.0, 240.0}}
+                              Other, 0x10a4426c0, {{24.0, 137.7}, {354.0, 240.0}}
+                                Other, 0x10a442940, {{24.0, 137.7}, {354.0, 240.0}}
+                                  Other, 0x10a442a80, {{24.0, 137.7}, {354.0, 240.0}}, label: 'Media'
+                                  Other, 0x10a442800, {{24.0, 137.7}, {354.0, 240.0}}
+                            Other, 0x10a442bc0, {{24.0, 137.7}, {354.0, 240.0}}
+                              Other, 0x10a442e40, {{24.0, 137.7}, {354.0, 240.0}}
+                      Other, 0x10a442f80, {{24.0, 137.7}, {354.0, 240.0}}
+                        Other, 0x10a442d00, {{24.0, 137.7}, {354.0, 240.0}}
+                          Other, 0x10a4430c0, {{24.0, 137.7}, {354.0, 240.0}}
+                            Other, 0x10a443340, {{24.0, 137.7}, {354.0, 240.0}}
+                              Other, 0x10a443480, {{24.0, 137.7}, {354.0, 240.0}}
+                Button, 0x10a443200, {{24.0, 401.7}, {354.0, 37.7}}, label: 'Reject next range'
+                Button, 0x10a4435c0, {{24.0, 463.3}, {354.0, 37.7}}, label: 'Close protected player'
+Path to element:
+ →Application, 0x10a441cc0, pid: 65276, label: 'XIM'
+Query chain:
+ →Find: Application 'com.anonymous.example'
+  Output: {
+    Application, 0x10a440c80, pid: 65276, label: 'XIM'
+  }

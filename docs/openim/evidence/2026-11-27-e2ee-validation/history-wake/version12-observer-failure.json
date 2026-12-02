@@ -1,0 +1,11 @@
+{
+  "case": "Hwh0vp",
+  "passed": false,
+  "version": 12,
+  "failureScope": "QA waitHistoryCompletion line414 waited only30s for completed work after a possibly delayed reliable hint",
+  "productWorkWasStillAdvancing": true,
+  "manualMigrationCalls": false,
+  "resourcesStopped": true,
+  "nextCase": "uB3NBT",
+  "nextScope": "Resume existing version12; no new rekey, no reset or rollback. One overall observation deadline and actual retirement proof."
+}

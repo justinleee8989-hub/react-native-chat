@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "steps": [
+    {
+      "label": "pending-history-messaging1",
+      "exitCode": 0
+    },
+    {
+      "label": "pending-history-business1",
+      "exitCode": 0
+    },
+    {
+      "label": "pending-history-types1",
+      "exitCode": 0
+    },
+    {
+      "label": "pending-history-lint1",
+      "exitCode": 0
+    }
+  ],
+  "productFiles": [
+    "example/features/im/application/messaging.ts"
+  ],
+  "testFiles": [
+    "example/features/im/messages/messaging.test.mjs"
+  ],
+  "sourceSha256": {
+    "example/features/im/application/messaging.ts": "8956dcd1f37e234cd3bd6345336e424122fa7cf8dae3897fcc1df7042b5b6935",
+    "example/features/im/messages/messaging.test.mjs": "d4b93d9bf21e3a130d938dac8a9fc9d821d4f080a5de7e699e07c38db073a9e5"
+  },
+  "rootReviewedCounts": {
+    "messaging": 69,
+    "business": 1367
+  },
+  "baseline": {
+    "tests": 6,
+    "pass": 1,
+    "fail": 5
+  },
+  "physicalAcceptance": false
+}

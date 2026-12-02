@@ -1,0 +1,51 @@
+{
+  "success": false,
+  "phases": [
+    "web-primary-enrolled"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Negative-only continuation of original failed fixture; original recovery code was ephemeral and cleared on first controller exit, so correct-code branch remains unaccepted",
+    "Actual Web/iOS main UI using fresh synthetic recovery fixture and separate simulator; earlier actors and devices are untouched",
+    "Public identity and directory equality, native encrypted database filenames and process reopen; not complete forensic memory analysis or physical device validation"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "8ec16ceb36da3c3b4878dd40da8eee5323d5e3eda7e32588e08fa8ce2e49e870",
+    "nativeArtifact": "a49ca8cb9e2fe8d62ed2022143551f3a6f70b286ebc2251a0f16520d9dd454bb",
+    "webBuild": "4db15a344635da9f2846f5855e62527c9011805637ebd5656213e3c250faa978"
+  },
+  "failure": {
+    "phase": "web-primary-enrolled",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "callResponses": [
+    {
+      "action": "other",
+      "httpStatus": 200,
+      "bodyUnavailable": true
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [],
+      "truncated": false
+    }
+  ],
+  "native": {
+    "passed": false,
+    "device": "26A6D03F-1C42-49C3-BD73-9EE6318D9581",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "sameDatabaseAndWrappedKeyRetained": false,
+    "freshDeviceHasOneEncryptedDatabase": true,
+    "ownedSimulatorStopped": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true,
+  "evidenceCase": "native-recovery-ui-g1jJH0"
+}

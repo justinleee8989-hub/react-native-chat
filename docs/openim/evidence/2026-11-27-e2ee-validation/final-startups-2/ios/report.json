@@ -1,0 +1,10 @@
+{
+  "physicalDevice": false,
+  "device": "DD63E624-5485-4B30-AA42-5CBE51602478",
+  "bundle": "com.anonymous.example",
+  "purpose": "final Release Simulator login startup only",
+  "bundleSha256": "ac472d0bf2b06652d8cd081eba7404ea1cf1e1ad4b121e8687d9db62fd920fd1",
+  "appProcessAlive": true,
+  "fatalAppLog": false,
+  "processPassed": true
+}

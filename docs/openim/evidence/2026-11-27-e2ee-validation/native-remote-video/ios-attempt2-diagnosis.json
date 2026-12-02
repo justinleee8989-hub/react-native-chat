@@ -1,0 +1,10 @@
+{
+  "completePlaybackAcceptance": false,
+  "observedEncryptedRangeRequests": 95,
+  "maxResponseBytes": 65552,
+  "chatCredentialHeadersAbsent": true,
+  "firstDecodedFrameObserved": true,
+  "nativeDatabasesRetained": true,
+  "failure": "XCTest post-tap idle wait took about 75 seconds; playback controls not visible when queried; no playback clock or seek pass claimed",
+  "next": "Dedicated XCTest pre/post idle bypass, explicit reveal, same original message replay; no product animation or crypto changes"
+}

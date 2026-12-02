@@ -1,0 +1,9 @@
+{
+  "independentOfProduct": true,
+  "headlessOnly": false,
+  "audioServiceSandboxOnly": false,
+  "clockAdvanced": false,
+  "systemAudioServiceRestarted": false,
+  "acceptance": "Latest actual-call acceptance remains failed; isolated probes establish an environmental reproduction, not normal product playback",
+  "next": "Recheck host audio output availability before retrying actual call; continue non-audio acceptance"
+}

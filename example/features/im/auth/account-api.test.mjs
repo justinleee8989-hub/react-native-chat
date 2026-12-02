@@ -31,3 +31,13 @@ test('malformed account responses and missing form fields are rejected', async (
   await assert.rejects(service.sendCode('a@example.com', 'register', ''), /响应/)
   await assert.rejects(service.submit({ mode: 'register', email: 'a@example.com', code: '123', password: 'new', nickname: '' }), /昵称/)
 })
+test('an encryption reset asks for a code only that reset accepts', async () => {
+  const calls = []
+  const service = createAccountService('http://localhost/', 5, true, async (url, options) => {
+    calls.push(JSON.parse(options.body))
+    return { ok: true, json: async () => ({ errCode: 0 }) }
+  })
+  await service.sendCode('a@example.com', 'encryptionReset', '')
+  await service.sendCode('a@example.com', 'register', '')
+  assert.deepEqual(calls.map(call => call.usedFor), [4, 1])
+})

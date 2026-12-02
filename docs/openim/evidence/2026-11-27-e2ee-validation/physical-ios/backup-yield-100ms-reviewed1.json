@@ -1,0 +1,37 @@
+{
+  "originalDelayRegression": {
+    "passed": 15,
+    "failed": 1,
+    "failure": "At100ms next batch not started: expected2 calls actual1",
+    "environmentalFailure": false
+  },
+  "fixedFocusedPassed": 30,
+  "fixedFullUIPassed": 1273,
+  "currentRemainingSteps": [
+    {
+      "label": "backup-yield-100ms-business1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-yield-100ms-types1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-yield-100ms-lint1",
+      "exitCode": 0
+    }
+  ],
+  "reusedCurrentSourceSteps": [
+    {
+      "label": "backup-yield-focused1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-yield-ui1",
+      "exitCode": 0
+    }
+  ],
+  "sourceHashesVerified": true,
+  "performancePending": true,
+  "overallComplete": false
+}

@@ -1,0 +1,122 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_48b99868b74797c0262e9037fd1d75da"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_972fa60eb031ab652508a61085afd914"
+      }
+    },
+    {
+      "phase": "same-account-second-platform-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "primary-approves-second-device",
+      "value": {
+        "approved": true
+      }
+    },
+    {
+      "phase": "second-device-finishes-real-business-notice",
+      "value": {
+        "deviceID": "xd_9e933ef0a500db630151107c6c47ff6f",
+        "enrollment": "active"
+      }
+    },
+    {
+      "phase": "primary-sends-history-to-backup",
+      "value": {
+        "messageID": "b1687836d0ce458094ab057cacdecd04",
+        "conversationID": "si_qaalicea4367222208e_qabobefda86b1c408",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "sibling-holds-old-key-upload",
+      "value": {
+        "installed": true
+      }
+    },
+    {
+      "phase": "old-key-upload-in-flight",
+      "value": {
+        "arrived": true,
+        "version": 1
+      }
+    },
+    {
+      "phase": "primary-rotates-while-sibling-upload-held",
+      "value": {
+        "version": 2,
+        "retainedVersions": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "phase": "server-rejects-old-key-upload",
+      "value": {
+        "result": {
+          "ok": false,
+          "code": 20210,
+          "name": "Error"
+        },
+        "serverCode": 20210,
+        "version": 1,
+        "heldMs": 774
+      }
+    },
+    {
+      "phase": "sibling-history-retained-after-upload-rejection",
+      "value": {
+        "messageID": "b1687836d0ce458094ab057cacdecd04",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    }
+  ],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "acee7e64a17c23b65971c4ac85a1cd8aa153b847f7bf9232b276bf5a041de729",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "8d118af3121c73f7eb5633f5a82adba7ab94c3d2008b737d2887c31eb2d4887a",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "sibling-refresh-pulls-new-account-share",
+  "failure": "QA operation rejected: status (Error, code=none, tag=none)",
+  "failureLocations": [],
+  "ownedBrowsersStopped": true
+}

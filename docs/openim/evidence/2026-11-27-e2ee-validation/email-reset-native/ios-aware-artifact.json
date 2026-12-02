@@ -1,0 +1,10 @@
+{
+  "purpose": "Owned iOS Simulator main UI; latest JS with existing unchanged native Debug base, never distribution",
+  "app": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/ios-smtp-reset-aware-20261128/XIM.app",
+  "jsSha256": "c2a8adc6871bf723d8d09adae94888be6ef0dfba8556a84716427b6f44bac4f0",
+  "nativeBinarySha256": "3066fb40a1d9c65ec4988beb1ef0c9c52cbfc12763bd0587cce53f028ce11cc1",
+  "nativeBaseSourceManifestSha256": "72c6928485c88a5819eba407d605ec216af3f6519a42787ecce1cd80d8879911",
+  "diagnosticSha256": "6fda952dd5b20fad9a7f5f119dd72c3a77867fdda6a683caed596d835cc680f6",
+  "releaseGateChanged": false,
+  "metroStarted": false
+}

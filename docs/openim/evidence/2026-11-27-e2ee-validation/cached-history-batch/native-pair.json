@@ -1,0 +1,67 @@
+{
+  "success": true,
+  "phases": [
+    {
+      "platform": "android",
+      "name": "android-main-launched"
+    },
+    {
+      "platform": "ios",
+      "name": "native-registered"
+    },
+    {
+      "platform": "android",
+      "name": "native-registered"
+    },
+    {
+      "platform": "android",
+      "name": "native-received-web-message"
+    },
+    {
+      "platform": "ios",
+      "name": "ios-sent-first"
+    },
+    {
+      "platform": "android",
+      "name": "native-sent-reply"
+    },
+    {
+      "platform": "android",
+      "name": "native-history-after-process-reopen"
+    },
+    {
+      "platform": "android",
+      "name": "native-sent-after-reopen"
+    },
+    {
+      "platform": "android",
+      "name": "native-received-after-peer-reopen"
+    },
+    {
+      "platform": "ios",
+      "name": "ios-sent-after-process-reopen"
+    },
+    {
+      "platform": "android",
+      "name": "native-four-messages-after-final-reopen"
+    },
+    {
+      "platform": "ios",
+      "name": "ios-four-messages-after-final-reopen"
+    }
+  ],
+  "physicalDevices": false,
+  "releaseGateChanged": false,
+  "limits": [
+    "Two owned native simulators, one integrated verification lease; iOS UI target built before either simulator starts",
+    "Normal initial sending and process reopen, not a controlled simultaneous-commit race or physical-device acceptance",
+    "Four synthetic messages and bounded server ciphertext checks, not full leakage audit"
+  ],
+  "harness": {
+    "driver": "e67c1c9d545109051c058e2a3e7a6053500d6b107cce3a955906d95f46464dba",
+    "androidArtifact": "9a7500b9a9762b8e37eb4442b63373de373deb0cd6c0a302d5830587523692cd",
+    "iosArtifact": "a49ca8cb9e2fe8d62ed2022143551f3a6f70b286ebc2251a0f16520d9dd454bb"
+  },
+  "originalSystemNoticesPreserved": 2,
+  "ownedDevicesStopped": true
+}

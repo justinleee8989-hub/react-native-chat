@@ -1,0 +1,29 @@
+{
+  "success": true,
+  "phases": [
+    "android-main-launched",
+    "original-account-login-and-retained-databases-inspected"
+  ],
+  "physicalDevice": false,
+  "externalEmailDelivery": false,
+  "releaseGateChanged": false,
+  "inspection": {
+    "rootAndActiveDeviceSetUnchanged": true,
+    "databaseCount": 3,
+    "registeredUI": true
+  },
+  "runnerExitCode": 0,
+  "native": {
+    "passed": true,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "beforeLoginDatabaseCount": 3,
+    "neededLoginAfterInterruptedReset": false,
+    "registeredAfterLogin": true,
+    "after-loginDatabaseFiles": 3,
+    "pendingResetVisible": false,
+    "registeredAfterSecondRelaunch": true,
+    "oldWrappedKeysRetained": true
+  }
+}

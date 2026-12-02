@@ -1,0 +1,79 @@
+{
+  "success": true,
+  "phases": [
+    "retained-web-primary",
+    "retained-android-reapproval"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/Android emulator UI; not a Release activation or physical-device acceptance",
+    "Network origin assertions observe Web requests only; Android uses compiled loopback endpoints with owned adb reverse; no packet capture"
+  ],
+  "harness": {
+    "driver": "7600beead901de1da92512c0115378541dda2dfb370c1d44cf98bc2cf786df96",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "651c7ea8c1c1924b65ea03831f4f027106445d43a6ac09613f0c149293b19d3f"
+  },
+  "approvalStartHostMs": 1795818337248,
+  "approvalSentHostMs": 1795818337517,
+  "repairedSameRetainedAndroidData": true,
+  "nativeArchiveRetained": {
+    "databaseFiles": 1,
+    "pairedDeviceDatabasePresent": true,
+    "plainSQLiteHeaderAbsent": true
+  },
+  "nativeRunner": {
+    "passed": true,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-ry9j265y",
+    "ownedSimulatorStopped": true,
+    "reusesFailedPairingData": true,
+    "before-repairDatabaseFiles": 1,
+    "clockSamples": [
+      {
+        "stage": "before-pairing",
+        "hostStartMs": 1795818308094,
+        "hostEndMs": 1795818308215,
+        "deviceMs": 1795818307998,
+        "deviceMinusHostRangeMs": [
+          -217,
+          -96
+        ]
+      },
+      {
+        "stage": "request-ready",
+        "hostStartMs": 1795818336803,
+        "hostEndMs": 1795818336837,
+        "deviceMs": 1795818336662,
+        "deviceMinusHostRangeMs": [
+          -175,
+          -141
+        ]
+      },
+      {
+        "stage": "registered",
+        "hostStartMs": 1795818338756,
+        "hostEndMs": 1795818338789,
+        "deviceMs": 1795818338615,
+        "deviceMinusHostRangeMs": [
+          -174,
+          -141
+        ]
+      }
+    ],
+    "stage": "registered-with-retained-database",
+    "reopenedDatabaseFiles": 1,
+    "allPriorDatabasesRetained": true
+  },
+  "runnerExit": {
+    "code": 0,
+    "signal": null
+  },
+  "nativePhases": [],
+  "nativePaired": true,
+  "nativeRevoked": false
+}

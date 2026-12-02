@@ -1,5 +1,7 @@
 import { withForwardOrigin } from '../domain/forward-origin'
+import { compareNewestFirst } from '../domain/model.ts'
 import type { IMClient, IMMessage, MediaInput, Conversation, LocationInput, ContactCard } from '../domain/types'
+import { requiresEncryptedTransport } from '../e2ee/protected-message.ts'
 import { createAttachmentBatchManager } from '../messages/attachment-batch'
 import type { AttachmentPersistence } from '../messages/attachment-batch'
 import { attachReply, validateLocation } from '../messages/composer'
@@ -40,6 +42,9 @@ function compareMessagesNewestFirst (a: IMMessage, b: IMMessage) {
 
 export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry?: (message: IMMessage) => Promise<void>, projection?: MessageProjectionService, persistence?: AttachmentPersistence, reconcile?: (conversationID: string, message: IMMessage) => Promise<boolean>, outbox?: MessageOutbox) {
   const historyPending = new Set<string>()
+  const historyCursors = new Map<string, string>()
+  const cursorKey = (id: string) => `${runtime.generation}:${runtime.historyRevision?.[id] || 0}:${id}`
+  const historyCursor = (id: string, messages: IMMessage[]) => historyCursors.get(cursorKey(id)) ?? messages.filter(message => !message.encryptedPending).sort(compareMessagesNewestFirst).at(-1)?.clientMsgID ?? ''
   const historyWaiters = new Map<string, Set<(failed: boolean, error?: unknown) => void>>()
   const sending = new Set<string>()
   // Messages sent offline and never handed to the SDK, by clientMsgID: on this device only, failed,
@@ -49,11 +54,12 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
   const scope = () => runtime.state.session ? JSON.stringify([runtime.state.config.api, runtime.state.config.ws, runtime.state.session.userID]) : ''
   const attachmentBatches = createAttachmentBatchManager({
     getEpoch: () => runtime.generation,
+    requiresProtection: id => protectsConversation(id),
     getScope: scope,
     persistence,
     reconcile,
-    createMedia: async (media, reply) => attachReply(await client.createMedia(media), reply),
-    createText: (text, reply) => reply ? client.createQuote(text, reply) : client.createText(text),
+    createMedia: async (media, reply, id) => attachReply(await createComposerMedia(id, media), reply),
+    createText: (text, reply, id) => createComposerText(id, text, reply),
     send: (id, message) => send(id, message, { keep: false }),
   })
   async function refresh () {
@@ -70,7 +76,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
           try {
             latest = conversation.latestMsg ? JSON.parse(conversation.latestMsg) as IMMessage : undefined
           } catch { /* Invalid previews are left as provided by the SDK. */ }
-          if (!latest || latest.status !== 2 || latest.contentType >= 1000)
+          if (!latest || latest.encryptedText || latest.status !== 2 || latest.contentType >= 1000)
             return conversation
           try {
             const extra = (await projection.load(conversation.conversationID, [latest.clientMsgID]))[latest.clientMsgID]
@@ -124,12 +130,41 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     })
     const epoch = runtime.generation
     const messages = runtime.state.messages[id] || []
+    const protectedPending = new Map(messages.filter(message => message.encryptedPending).map(message => [message.clientMsgID, message]))
     let failure: unknown
     try {
-      const apply = (result: { messageList: IMMessage[], isEnd: boolean }) => {
+      const conversation = runtime.state.conversations.find(item => item.conversationID === id)
+      if (!earlier && conversation && client.protectedPendingMessages) {
+        const pending = await client.protectedPendingMessages(conversation)
         if (epoch !== runtime.generation || revision !== (runtime.historyRevision?.[id] || 0))
           return
-        runtime.addMessages(id, result.messageList || [])
+        const present = new Map((runtime.state.messages[id] || []).map(message => [message.clientMsgID, message]))
+        for (const message of pending)
+          protectedPending.set(message.clientMsgID, message)
+        const restored = pending.filter(message => {
+          const existing = present.get(message.clientMsgID)
+          return !existing || (existing.status !== 2 && !sending.has(message.clientMsgID))
+        }).map(message => ({ ...message, encryptedUnavailable: undefined }))
+        if (restored.length)
+          runtime.addMessages(id, restored)
+      }
+      const apply = (result: Awaited<ReturnType<IMClient['history']>>) => {
+        if (epoch !== runtime.generation || revision !== (runtime.historyRevision?.[id] || 0))
+          return
+        if (result.cursor)
+          historyCursors.set(key, result.cursor)
+        else
+          historyCursors.delete(key)
+        const present = new Map((runtime.state.messages[id] || []).map(message => [message.clientMsgID, message]))
+        const loaded = (result.messageList || []).map(message => {
+          // A failed SDK row cannot replace the durable retry route, or undo a
+          // retry that completed while this history request was in flight.
+          const pending = protectedPending.get(message.clientMsgID)
+          return pending && message.status !== 2
+            ? (present.get(message.clientMsgID) ?? pending)
+            : { ...message, encryptedPending: undefined }
+        })
+        runtime.addMessages(id, loaded)
         showHeld(id, result.messageList || [], !earlier)
         runtime.update({
           historyEnd: {
@@ -143,7 +178,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       let timer: ReturnType<typeof setTimeout> | undefined
       const read = client.history(
         id,
-        earlier ? [...messages].sort(compareMessagesNewestFirst).at(-1)?.clientMsgID || '' : ''
+        earlier ? historyCursor(id, messages) : ''
       )
       const result = await Promise.race([
         read,
@@ -179,7 +214,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       if ((runtime.state.messages[id] || []).some(message => message.clientMsgID === messageID))
         return
       const before = runtime.state.messages[id] || []
-      const beforeCursor = [...before].sort(compareMessagesNewestFirst).at(-1)?.clientMsgID || ''
+      const beforeCursor = historyCursor(id, before)
       if (runtime.state.historyEnd?.[id]) {
         reachedEnd = true
         break
@@ -192,8 +227,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       if ((runtime.state.messages[id] || []).some(message => message.clientMsgID === messageID))
         return
       const after = runtime.state.messages[id] || []
-      const afterCursor = [...after].sort(compareMessagesNewestFirst).at(-1)?.clientMsgID || ''
-      if (runtime.state.historyEnd?.[id] || !after.length) {
+      const afterCursor = historyCursor(id, after)
+      if (runtime.state.historyEnd?.[id] || !afterCursor) {
         reachedEnd = true
         break
       }
@@ -242,12 +277,39 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
         runtime.activeID = ''
     }
   }
+  function protectsConversation (id: string): boolean {
+    const destination = runtime.state.conversations.find(item => item.conversationID === id)
+    return !!destination && !!client.protectsLocalOutbox?.(destination)
+  }
+
+  function checkMessageProtection (id: string, message: IMMessage) {
+    if (requiresEncryptedTransport(message) && !protectsConversation(id))
+      throw new ProductError('e2ee.messageUnsupported')
+  }
+
+  function createComposerText (id: string, text: string, quote?: IMMessage): Promise<IMMessage> {
+    if (protectsConversation(id)) {
+      if (!client.createProtectedText)
+        throw new ProductError('e2ee.messageUnsupported')
+      return client.createProtectedText(text, quote)
+    }
+    return quote ? client.createQuote(text, quote) : client.createText(text)
+  }
+
+  function createComposerMedia (id: string, media: MediaInput): Promise<IMMessage> {
+    if (!protectsConversation(id))
+      return client.createMedia(media)
+    if (!client.createProtectedMedia)
+      throw new ProductError('e2ee.messageUnsupported')
+    return client.createProtectedMedia(media)
+  }
+
   async function sendText (id: string, text: string) {
     const conversation = runtime.state.conversations.find(item => item.conversationID === id)
     if (!conversation || !runtime.state.session || !text.trim())
       return
     const epoch = runtime.generation
-    const message = await client.createText(text)
+    const message = await createComposerText(id, text)
     if (epoch !== runtime.generation)
       return
     await retryMessage(id, message)
@@ -256,7 +318,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     if (!text.trim())
       throw new ProductError('send.empty')
     const epoch = runtime.generation
-    const message = await client.createText(text)
+    const message = await createComposerText(id, text)
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
     await sendPreparedChecked(id, message, onShown)
@@ -362,21 +424,36 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       throw new ProductError('send.inProgress')
     sending.add(message.clientMsgID)
     try {
+      checkMessageProtection(id, message)
       if (beforeRetry)
         await beforeRetry(message)
       if (epoch !== runtime.generation)
         throw new ProductError('session.changedResend')
+      checkMessageProtection(id, message)
+      if (client.protectsLocalOutbox?.(conversation)) {
+        if (!client.stageProtectedMessage)
+          throw new ProductError('e2ee.messageUnsupported')
+        // Releasing the composer draft must not precede the encrypted outbox commit.
+        await client.stageProtectedMessage(message, conversation)
+        if (epoch !== runtime.generation)
+          throw new ProductError('session.changedResend')
+        checkMessageProtection(id, message)
+        if (!client.protectsLocalOutbox?.(conversation))
+          throw new ProductError('e2ee.messageUnsupported')
+      }
       runtime.addMessages(id, [{ ...message, status: 1 }])
       onShown?.()
       if (runtime.state.status === offlineStatus && !await connectionWithin(OFFLINE_SEND_WAIT)) {
         if (epoch !== runtime.generation)
           throw new ProductError('session.changedResend')
-        if (keep)
+        checkMessageProtection(id, message)
+        if (keep && !client.protectsLocalOutbox?.(conversation))
           await hold(id, message)
         throw new ProductError('status.offline')
       }
       if (epoch !== runtime.generation)
         throw new ProductError('session.changedResend')
+      checkMessageProtection(id, message)
       const sent = await client.send(message, conversation)
       if (epoch !== runtime.generation)
         throw new ProductError('session.changedResend')
@@ -389,43 +466,96 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       sending.delete(message.clientMsgID)
     }
   }
-  async function sendQuote (id: string, text: string, sourceID: string, onShown?: () => void) {
+  function currentReplySource (id: string, sourceID: string, protectedSource = false) {
     const source = runtime.state.messages[id]?.find(item => item.clientMsgID === sourceID)
-    if (!source || source.contentType === 2101)
+    if ((source?.encryptedText || protectedSource) && !protectsConversation(id))
+      throw new ProductError('e2ee.messageUnsupported')
+    if (!source || source.encryptedUnavailable || source.encryptedPending || source.status !== 2 || source.contentType >= 1000)
       throw new ProductError('send.quoteGone')
+    return source
+  }
+  async function sendQuote (id: string, text: string, sourceID: string, onShown?: () => void) {
+    const source = currentReplySource(id, sourceID)
     if (!runtime.state.session || !text.trim())
       throw new ProductError('send.invalidOrEmpty')
     const epoch = runtime.generation
-    const extra = projection ? (await projection.load(id, [sourceID]))[sourceID] : source.projection
+    const extra = !source.encryptedText && projection ? (await projection.load(id, [sourceID]))[sourceID] : source.projection
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
-    const message = await client.createQuote(text, sdkMessageWithProjection(source, extra))
+    const latest = currentReplySource(id, sourceID, source.encryptedText)
+    const message = await createComposerText(id, text, sdkMessageWithProjection(latest, extra))
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
+    currentReplySource(id, sourceID, source.encryptedText || latest.encryptedText)
     await sendPreparedChecked(id, message, onShown)
   }
+  function createProtectedForward (original: IMMessage): Promise<IMMessage> {
+    if (original.encryptedAttachment && client.createProtectedMediaForward)
+      return client.createProtectedMediaForward(original.encryptedAttachment)
+    if ([106, 108, 109].includes(original.contentType) && client.createProtectedStructuredForward)
+      return client.createProtectedStructuredForward(original)
+    if (!client.createProtectedText || original.contentType !== 101 || !original.textElem?.content)
+      throw new ProductError('e2ee.messageUnsupported')
+    return client.createProtectedText(original.textElem.content, undefined, true)
+  }
   /** `origin`: who wrote it, kept on the copy (收藏夹 says 转发自 them). */
-  async function forwardMessage (id: string, source: IMMessage, origin?: { userID: string, name: string }) {
-    if (!runtime.state.session || source.status !== 2 || source.contentType >= 1000)
+  async function forwardMessage (id: string, source: IMMessage, sourceConversationID: string, origin?: { userID: string, name: string }) {
+    if (!runtime.state.session || typeof sourceConversationID !== 'string' || !sourceConversationID || source.status !== 2 || source.contentType >= 1000)
       throw new ProductError('forward.notAllowed')
     const epoch = runtime.generation
-    const storedSource = Object.values(runtime.state.messages).flat().find(item => item.clientMsgID === source.clientMsgID) || source
-    const sourceConversation = Object.entries(runtime.state.messages).find(([, messages]) => messages.some(item => item.clientMsgID === source.clientMsgID))?.[0]
-    const extra = projection && sourceConversation ? (await projection.load(sourceConversation, [source.clientMsgID]))[source.clientMsgID] : storedSource.projection
+    const sourceID = source.clientMsgID
+    const protectedDestination = protectsConversation(id)
+    const selectedSource = () => {
+      // IDs belong to a conversation. Never substitute a same-ID message from
+      // another chat when the selected source has left the in-memory cache.
+      const selected = runtime.state.messages[sourceConversationID]?.find(item => item.clientMsgID === sourceID) || source
+      if (selected.status !== 2 || selected.contentType >= 1000)
+        throw new ProductError('forward.notAllowed')
+      if (!protectedDestination && (selected.encryptedText || source.encryptedText || selected.encryptedUnavailable || source.encryptedUnavailable))
+        throw new ProductError('e2ee.messageUnsupported')
+      return selected
+    }
+    const storedSource = selectedSource()
+    const extra = !storedSource.encryptedText && projection ? (await projection.load(sourceConversationID, [sourceID]))[sourceID] : storedSource.projection
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedRetry')
-    const created = await client.createForward(sdkMessageWithProjection(storedSource, extra))
+    const latest = selectedSource()
+    const original = sdkMessageWithProjection(latest, extra)
+    const created = protectedDestination
+      ? await createProtectedForward(original)
+      : await client.createForward(original)
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedRetry')
+    selectedSource()
     const message = origin ? { ...created, ex: withForwardOrigin(created.ex, origin) } : created
     await retryMessage(id, message)
     if (runtime.state.messages[id]?.find(item => item.clientMsgID === message.clientMsgID)?.status !== 2)
       throw new ProductError('forward.failed')
   }
+  async function sendControl (id: string, messageID: string, action: 'edit' | 'revoke', text = '') {
+    const source = runtime.state.messages[id]?.find(item => item.clientMsgID === messageID)
+    const conversation = runtime.state.conversations.find(item => item.conversationID === id)
+    if (!source || !conversation || source.sendID !== runtime.state.session?.userID || source.status !== 2 || source.contentType >= 1000 ||
+      !protectsConversation(id) || !client.createProtectedControl || (action === 'edit' && (![101, 106, 114].includes(source.contentType) || !text.trim())))
+      throw new ProductError('extras.cantEdit')
+    const epoch = runtime.generation
+    const message = await client.createProtectedControl(action === 'edit' ? { type: action, target: messageID, text } : { type: action, target: messageID })
+    if (epoch !== runtime.generation)
+      throw new ProductError('session.changedResend')
+    const sent = await client.send(message, conversation)
+    if (epoch !== runtime.generation)
+      throw new ProductError('session.changedResend')
+    if (!sent.encryptedControl?.message)
+      throw new ProductError('extras.notSynced')
+    runtime.addMessages(id, [sent])
+  }
+  const editEncryptedMessage = (id: string, messageID: string, text: string) => sendControl(id, messageID, 'edit', text)
   async function revokeMessage (id: string, messageID: string) {
     const source = runtime.state.messages[id]?.find(item => item.clientMsgID === messageID)
     if (!source || source.sendID !== runtime.state.session?.userID || source.status !== 2)
       throw new ProductError('revoke.ownOnly')
+    if (source.encryptedText || protectsConversation(id))
+      return sendControl(id, messageID, 'revoke')
     const epoch = runtime.generation
     const revision = runtime.historyRevision?.[id] || 0
     await client.revoke(id, messageID)
@@ -438,6 +568,12 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     if (!runtime.state.session || !keyword.trim())
       return { messages: [], total: 0 }
     const epoch = runtime.generation
+    if (protectsConversation(id)) {
+      const result = await client.search(id, keyword, page)
+      if (epoch !== runtime.generation)
+        throw new ProductError('session.changedSearch')
+      return result
+    }
     const normalized = keyword.trim().toLocaleLowerCase()
     const byID = new Map<string, IMMessage>()
     const visitedCursors = new Set<string>()
@@ -451,12 +587,12 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       for (const message of batch)
         if (message.clientMsgID)
           byID.set(message.clientMsgID, { ...byID.get(message.clientMsgID), ...message })
-      if (result.isEnd || batch.length === 0) {
+      if (result.isEnd || (batch.length === 0 && !result.cursor)) {
         reachedEnd = true
         break
       }
       const ordered = [...batch].sort(compareMessagesNewestFirst)
-      const next = ordered[ordered.length - 1]?.clientMsgID
+      const next = result.cursor || ordered[ordered.length - 1]?.clientMsgID
       if (!next || next === cursor || visitedCursors.has(next))
         throw new ProductError('search.localCursorStuck')
       visitedCursors.add(next)
@@ -465,27 +601,28 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     if (!reachedEnd)
       throw new ProductError('search.localScanLimit')
     const candidates = [...byID.values()]
-    const eligible = candidates.filter(message => message.status === 2 && message.contentType < 1000)
+    const eligible = candidates.filter(message => !message.encryptedText && !message.encryptedUnavailable && message.status === 2 && message.contentType < 1000)
     const projectionIDs = eligible.flatMap(message => [message.clientMsgID, ...(message.quoteElem?.quoteMessage?.clientMsgID ? [message.quoteElem.quoteMessage.clientMsgID] : [])])
     const extras: Record<string, MessageExtra> = projection && projectionIDs.length
       ? await projection.load(id, projectionIDs)
       : {}
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedSearch')
-    const matches = candidates.map(message => projectMessage(message, extras[message.clientMsgID], extras))
+    const matches = candidates.map(message => message.encryptedText ? message : projectMessage(message, extras[message.clientMsgID], extras))
       .filter(message => searchableText(message).toLocaleLowerCase().includes(normalized))
-      .sort((a, b) => b.sendTime - a.sendTime || b.clientMsgID.localeCompare(a.clientMsgID))
+      .sort(compareNewestFirst)
     const start = (Math.max(1, Math.floor(page)) - 1) * SEARCH_PAGE_SIZE
     return { messages: matches.slice(start, start + SEARCH_PAGE_SIZE), total: matches.length }
   }
   async function replySource (id: string, sourceID?: string) {
     if (!sourceID)
       return undefined
-    const source = runtime.state.messages[id]?.find(item => item.clientMsgID === sourceID)
-    if (!source || source.status !== 2 || source.contentType >= 1000)
-      throw new ProductError('send.quoteGone')
-    const extra = projection ? (await projection.load(id, [sourceID]))[sourceID] : source.projection
-    return sdkMessageWithProjection(source, extra)
+    const epoch = runtime.generation
+    const source = currentReplySource(id, sourceID)
+    const extra = !source.encryptedText && projection ? (await projection.load(id, [sourceID]))[sourceID] : source.projection
+    if (epoch !== runtime.generation)
+      throw new ProductError('session.changedResend')
+    return sdkMessageWithProjection(currentReplySource(id, sourceID, source.encryptedText), extra)
   }
   async function sendLocation (id: string, location: LocationInput, sourceID?: string) {
     const epoch = runtime.generation
@@ -493,6 +630,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const message = await client.createLocation(validateLocation(location))
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
+    if (sourceID)
+      currentReplySource(id, sourceID, source?.encryptedText)
     await sendPreparedChecked(id, attachReply(message, source))
   }
   async function sendCard (id: string, card: ContactCard, sourceID?: string) {
@@ -503,6 +642,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const message = await client.createCard(card)
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
+    if (sourceID)
+      currentReplySource(id, sourceID, source?.encryptedText)
     await sendPreparedChecked(id, attachReply(message, source))
   }
   async function sendMedia (id: string, media: MediaInput, sourceID?: string) {
@@ -516,9 +657,11 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       throw new ProductError('session.invalid')
     const epoch = runtime.generation
     const source = await replySource(id, sourceID)
-    const message = attachReply(await client.createMedia(media), source)
+    const message = attachReply(await createComposerMedia(id, media), source)
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
+    if (sourceID)
+      currentReplySource(id, sourceID, source?.encryptedText)
     return sendPreparedChecked(id, message)
   }
   async function sendAttachmentBatchChecked (id: string, media: MediaInput[], caption = '', sourceID?: string) {
@@ -532,6 +675,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const source = await replySource(id, sourceID)
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
+    if (protectsConversation(id))
+      return attachmentBatches.create(id, media, caption, source, false)
     return persistence ? attachmentBatches.enqueue(id, media, caption, source) : attachmentBatches.create(id, media, caption, source)
   }
   function getAttachmentBatch (batchID: string) {
@@ -554,16 +699,21 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const epoch = runtime.generation
     sending.add(message.clientMsgID)
     try {
+      checkMessageProtection(id, message)
       if (beforeRetry)
         await beforeRetry(message)
       if (epoch !== runtime.generation)
         return
+      checkMessageProtection(id, message)
       runtime.addMessages(id, [{ ...message, status: 1, uploadProgress: undefined }])
+      if (runtime.state.status === offlineStatus && client.protectsLocalOutbox?.(conversation))
+        await client.stageProtectedMessage?.(message, conversation)
       // Offline, it stays failed as it was, and is not handed to the SDK (`connectionWithin`).
       if (runtime.state.status === offlineStatus && !await connectionWithin(OFFLINE_SEND_WAIT))
         throw new ProductError('status.offline')
       if (epoch !== runtime.generation)
         return
+      checkMessageProtection(id, message)
       const delivery = client.send(message, conversation)
       release(message.clientMsgID)
       const sent = await delivery
@@ -592,6 +742,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     sendQuote,
     forwardMessage,
     revokeMessage,
+    editEncryptedMessage,
     searchMessages,
     sendMedia,
     sendLocation,
@@ -610,6 +761,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     retryMessage,
     reset: () => {
       historyPending.clear()
+      historyCursors.clear()
       sending.clear()
       held.clear()
       publishHeld()

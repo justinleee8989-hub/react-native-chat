@@ -1,0 +1,28 @@
+{
+  "success": false,
+  "phases": [
+    "actual-login-and-enrollment"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web main UI and local SMTP sink; not external email delivery or Release activation",
+    "Real chat email generation and SMTP transport; synthetic recipient only, no external relay"
+  ],
+  "harness": {
+    "chatBuild": "09372295656520be41d2ae848b8d59c8b669873156a054dc8fe7ebff933ca8a8",
+    "driver": "a7a0694e98ef820974524a07cc2a0ca1b96b4970f57f78d7e9d4b31154ad1f6c",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "86ddc1010fff68309ad8bd314e1574ad037b5ea996e58f40a22de95ea22fa353"
+  },
+  "origin": "http://127.0.0.1:60202",
+  "failure": {
+    "phase": "actual-login-and-enrollment",
+    "name": "Error",
+    "location": "at async file:///private/tmp/xim-e2ee-smtp-reset-ui3.mjs:158:3",
+    "message": "UI condition timed out: original device registered"
+  }
+}

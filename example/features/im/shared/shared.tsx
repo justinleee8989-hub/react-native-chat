@@ -45,6 +45,24 @@ export function Action ({
     </Pressable>
   )
 }
+/**
+ * 加载更多 under a list: a centred link set in from the page's edges. As an `Action` it was a grey
+ * band across the whole width, its title against the left edge.
+ */
+export function LoadMore ({ title, onPress, disabled = false }: { title: string, onPress: () => void, disabled?: boolean }) {
+  const colors = useChatListColors()
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.loadMore, { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }]}
+    >
+      <Text style={{ color: colors.attachment, fontWeight: '500', fontSize: 15 }}>{title}</Text>
+    </Pressable>
+  )
+}
 export function Field ({
   value,
   onChangeText,
@@ -145,6 +163,7 @@ export function Page ({
 export function Confirm ({
   title,
   confirmLabel,
+  cancelLabel,
   danger = true,
   message,
   onConfirm,
@@ -156,6 +175,7 @@ export function Confirm ({
   children?: React.ReactNode
   title?: string
   confirmLabel?: string
+  cancelLabel?: string
   danger?: boolean
   message: string
   onConfirm: () => void
@@ -241,7 +261,7 @@ export function Confirm ({
             }}
           >
             {[
-              { title: tr('common.cancel'), action: cancel },
+              { title: cancelLabel ?? tr('common.cancel'), action: cancel },
               { title: confirmLabel ?? tr('common.confirm'), action: onConfirm },
             ].map((item, index) => (
               <Pressable
@@ -298,6 +318,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  loadMore: { minHeight: 48, marginHorizontal: 16, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
   button: {
     paddingVertical: 10,
     paddingHorizontal: 12,

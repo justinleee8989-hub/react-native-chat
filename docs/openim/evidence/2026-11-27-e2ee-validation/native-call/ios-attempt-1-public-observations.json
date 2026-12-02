@@ -1,0 +1,4834 @@
+{
+  "result": "FAILED: original controller could not parse React Native log suffix; no hangup acceptance",
+  "limits": "Passive native stats demonstrate video decode only; audio receive packet counters do not prove audible output, physical microphone or bidirectional speech",
+  "events": [
+    {
+      "event": "started",
+      "encrypted": false
+    },
+    {
+      "event": "sample",
+      "sequence": 1,
+      "encrypted": false,
+      "connected": false,
+      "media": []
+    },
+    {
+      "event": "sample",
+      "sequence": 2,
+      "encrypted": true,
+      "connected": false,
+      "media": []
+    },
+    {
+      "event": "sample",
+      "sequence": 3,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 5241,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5497,
+          "framesDecoded": 5
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 4,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 12897,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 31016,
+          "framesDecoded": 20
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 5,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 20954,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 63112,
+          "framesDecoded": 44
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 6,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 28633,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 103134,
+          "framesDecoded": 66
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 7,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 36188,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 145697,
+          "framesDecoded": 87
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 8,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 44145,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 198657,
+          "framesDecoded": 107
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 9,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 51880,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 246633,
+          "framesDecoded": 127
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 10,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 59046,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 296811,
+          "framesDecoded": 149
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 11,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 66811,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 362101,
+          "framesDecoded": 169
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 12,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 74642,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 452010,
+          "framesDecoded": 190
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 13,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 82409,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 541743,
+          "framesDecoded": 210
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 14,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 90413,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 631454,
+          "framesDecoded": 230
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 15,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 96375,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 723479,
+          "framesDecoded": 250
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 16,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 103934,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 818378,
+          "framesDecoded": 270
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 17,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 110256,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 895750,
+          "framesDecoded": 289
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 18,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 110256,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 895750,
+          "framesDecoded": 289
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 19,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 110256,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 895750,
+          "framesDecoded": 289
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 20,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 110256,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 895750,
+          "framesDecoded": 289
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 21,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 134644,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 935562,
+          "framesDecoded": 298
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 22,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 142494,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 993304,
+          "framesDecoded": 305
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 23,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 150233,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1008982,
+          "framesDecoded": 324
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 24,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 158036,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1026574,
+          "framesDecoded": 343
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 25,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 165022,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1041506,
+          "framesDecoded": 362
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 26,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 172745,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1063534,
+          "framesDecoded": 383
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 27,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 178685,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1075251,
+          "framesDecoded": 400
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 28,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 187151,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1095820,
+          "framesDecoded": 422
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 29,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 196762,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1117069,
+          "framesDecoded": 443
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 30,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 202921,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1149442,
+          "framesDecoded": 458
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 31,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 210914,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1201593,
+          "framesDecoded": 479
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 32,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 217227,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1242093,
+          "framesDecoded": 504
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 33,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 224678,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1288380,
+          "framesDecoded": 524
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 34,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 229231,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1314656,
+          "framesDecoded": 544
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 35,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 237292,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1357902,
+          "framesDecoded": 566
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 36,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 246390,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1395428,
+          "framesDecoded": 578
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 37,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 255843,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1432859,
+          "framesDecoded": 595
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 38,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 262291,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1450238,
+          "framesDecoded": 615
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 39,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 271139,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1471765,
+          "framesDecoded": 635
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 40,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 279077,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1489551,
+          "framesDecoded": 657
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 41,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 287319,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1510995,
+          "framesDecoded": 677
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 42,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 294136,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1529057,
+          "framesDecoded": 698
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 43,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 301957,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1548950,
+          "framesDecoded": 718
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 44,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 309933,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1568545,
+          "framesDecoded": 739
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 45,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 317808,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1591435,
+          "framesDecoded": 760
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 46,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 324883,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1635386,
+          "framesDecoded": 780
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 47,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 331773,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1678630,
+          "framesDecoded": 800
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 48,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 338794,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1719156,
+          "framesDecoded": 821
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 49,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 346077,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1763811,
+          "framesDecoded": 843
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 50,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 353588,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1805140,
+          "framesDecoded": 864
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 51,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 357847,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1825481,
+          "framesDecoded": 878
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 52,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 369378,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1866354,
+          "framesDecoded": 895
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 53,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 377031,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1903663,
+          "framesDecoded": 913
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 54,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 384827,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1947579,
+          "framesDecoded": 934
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 55,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 392573,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 1987709,
+          "framesDecoded": 955
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 56,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 400561,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2027421,
+          "framesDecoded": 975
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 57,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 408473,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2073188,
+          "framesDecoded": 996
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 58,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 415328,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2113322,
+          "framesDecoded": 1016
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 59,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 423320,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2159151,
+          "framesDecoded": 1036
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 60,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 431104,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2201431,
+          "framesDecoded": 1057
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 61,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 438981,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2246620,
+          "framesDecoded": 1077
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 62,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 446081,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2292467,
+          "framesDecoded": 1098
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 63,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 452580,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2336067,
+          "framesDecoded": 1118
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 64,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 459960,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2380480,
+          "framesDecoded": 1139
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 65,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 467780,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2430391,
+          "framesDecoded": 1159
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 66,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 475117,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2473417,
+          "framesDecoded": 1180
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 67,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 483063,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2518731,
+          "framesDecoded": 1200
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 68,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 491034,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2559835,
+          "framesDecoded": 1221
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 69,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 498773,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2602566,
+          "framesDecoded": 1241
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 70,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 506332,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2646230,
+          "framesDecoded": 1262
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 71,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 514246,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2686254,
+          "framesDecoded": 1282
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 72,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 522076,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2730230,
+          "framesDecoded": 1303
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 73,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 529692,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2772150,
+          "framesDecoded": 1323
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 74,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 537175,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2815939,
+          "framesDecoded": 1343
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 75,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 544916,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 2908696,
+          "framesDecoded": 1364
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 76,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 552689,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3000176,
+          "framesDecoded": 1385
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 77,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 560652,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3098009,
+          "framesDecoded": 1405
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 78,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 567371,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3189846,
+          "framesDecoded": 1426
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 79,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 574063,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3287309,
+          "framesDecoded": 1446
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 80,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 581262,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3380169,
+          "framesDecoded": 1466
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 81,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 588290,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3472700,
+          "framesDecoded": 1486
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 82,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 596371,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3578953,
+          "framesDecoded": 1507
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 83,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 604502,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3679356,
+          "framesDecoded": 1528
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 84,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 612253,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3769622,
+          "framesDecoded": 1548
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 85,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 619811,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3867770,
+          "framesDecoded": 1568
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 86,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 627435,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 3958009,
+          "framesDecoded": 1588
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 87,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 635313,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4053215,
+          "framesDecoded": 1609
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 88,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 643316,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4149268,
+          "framesDecoded": 1629
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 89,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 650476,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4241800,
+          "framesDecoded": 1650
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 90,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 658354,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4329712,
+          "framesDecoded": 1670
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 91,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 666289,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4420337,
+          "framesDecoded": 1690
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 92,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 674006,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4514870,
+          "framesDecoded": 1711
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 93,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 681952,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4604074,
+          "framesDecoded": 1731
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 94,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 688302,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4701307,
+          "framesDecoded": 1751
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 95,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 695366,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4797387,
+          "framesDecoded": 1772
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 96,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 702452,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4889457,
+          "framesDecoded": 1792
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 97,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 709988,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 4987608,
+          "framesDecoded": 1813
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 98,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 717734,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5078247,
+          "framesDecoded": 1832
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 99,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 725691,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5173090,
+          "framesDecoded": 1853
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 100,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 733660,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5268479,
+          "framesDecoded": 1874
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 101,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 741435,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5360337,
+          "framesDecoded": 1894
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 102,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 749221,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5457450,
+          "framesDecoded": 1914
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 103,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 757065,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5548383,
+          "framesDecoded": 1934
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 104,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 764830,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5636757,
+          "framesDecoded": 1954
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 105,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 771980,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5732151,
+          "framesDecoded": 1975
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 106,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 779861,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5821072,
+          "framesDecoded": 1995
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 107,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 787785,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 5910834,
+          "framesDecoded": 2015
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 108,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 795481,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6000558,
+          "framesDecoded": 2035
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 109,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 802983,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6088252,
+          "framesDecoded": 2056
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 110,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 809553,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6171079,
+          "framesDecoded": 2076
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 111,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 816699,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6263465,
+          "framesDecoded": 2096
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 112,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 823574,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6354855,
+          "framesDecoded": 2116
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 113,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 831177,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6446228,
+          "framesDecoded": 2136
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 114,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 839068,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6534353,
+          "framesDecoded": 2155
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 115,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 846678,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6619873,
+          "framesDecoded": 2175
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 116,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 854805,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6712678,
+          "framesDecoded": 2196
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 117,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 862344,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6802339,
+          "framesDecoded": 2216
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 118,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 870093,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6893032,
+          "framesDecoded": 2237
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 119,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 878238,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 6977362,
+          "framesDecoded": 2257
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 120,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 886141,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7065020,
+          "framesDecoded": 2277
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 121,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 893145,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7153648,
+          "framesDecoded": 2297
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 122,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 900864,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7238979,
+          "framesDecoded": 2317
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 123,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 908641,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7325170,
+          "framesDecoded": 2337
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 124,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 916526,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7415534,
+          "framesDecoded": 2357
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 125,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 923676,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7497049,
+          "framesDecoded": 2378
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 126,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 930529,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7581957,
+          "framesDecoded": 2398
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 127,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 937424,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7663543,
+          "framesDecoded": 2418
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 128,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 944753,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7746500,
+          "framesDecoded": 2439
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 129,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 952258,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7832562,
+          "framesDecoded": 2459
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 130,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 960157,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 7917544,
+          "framesDecoded": 2479
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 131,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 968003,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8005696,
+          "framesDecoded": 2499
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 132,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 975810,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8094106,
+          "framesDecoded": 2519
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 133,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 983307,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8182709,
+          "framesDecoded": 2539
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 134,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 991098,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8275696,
+          "framesDecoded": 2560
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 135,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 999194,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8361517,
+          "framesDecoded": 2580
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 136,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1006996,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8452131,
+          "framesDecoded": 2600
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 137,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1014194,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8542511,
+          "framesDecoded": 2621
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 138,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1021836,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8628679,
+          "framesDecoded": 2641
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 139,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1029766,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8717586,
+          "framesDecoded": 2661
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 140,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1037444,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8800508,
+          "framesDecoded": 2681
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 141,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1044397,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8887196,
+          "framesDecoded": 2701
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 142,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1051029,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 8973008,
+          "framesDecoded": 2721
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 143,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1058099,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9055446,
+          "framesDecoded": 2741
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 144,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1065908,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9141994,
+          "framesDecoded": 2762
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 145,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1073333,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9220885,
+          "framesDecoded": 2782
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 146,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1081147,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9305867,
+          "framesDecoded": 2802
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 147,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1089074,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9390313,
+          "framesDecoded": 2822
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 148,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1096625,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9476315,
+          "framesDecoded": 2842
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 149,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1104038,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9564064,
+          "framesDecoded": 2862
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 150,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1112096,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9652933,
+          "framesDecoded": 2883
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 151,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1120055,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9744893,
+          "framesDecoded": 2903
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 152,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1127949,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9832434,
+          "framesDecoded": 2923
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 153,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1135079,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 9919412,
+          "framesDecoded": 2943
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 154,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1142762,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10006982,
+          "framesDecoded": 2963
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 155,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1150451,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10092374,
+          "framesDecoded": 2983
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 156,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1158157,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10179277,
+          "framesDecoded": 3003
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 157,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1165378,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10271685,
+          "framesDecoded": 3024
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 158,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1172111,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10360230,
+          "framesDecoded": 3045
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 159,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1179220,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10445456,
+          "framesDecoded": 3065
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 160,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1186572,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10529357,
+          "framesDecoded": 3085
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 161,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1193678,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10610889,
+          "framesDecoded": 3104
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 162,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1202011,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10696159,
+          "framesDecoded": 3125
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 163,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1210089,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10780708,
+          "framesDecoded": 3146
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 164,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1217686,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10863359,
+          "framesDecoded": 3166
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 165,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1225253,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 10948870,
+          "framesDecoded": 3186
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 166,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1233300,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11041020,
+          "framesDecoded": 3207
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 167,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1241486,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11130245,
+          "framesDecoded": 3227
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 168,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1248617,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11221624,
+          "framesDecoded": 3248
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 169,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1256383,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11310348,
+          "framesDecoded": 3268
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 170,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1264330,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11399449,
+          "framesDecoded": 3288
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 171,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1271059,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11480954,
+          "framesDecoded": 3306
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 172,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1280197,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11581764,
+          "framesDecoded": 3329
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 173,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1286396,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11664728,
+          "framesDecoded": 3348
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 174,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1290858,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11726607,
+          "framesDecoded": 3362
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 175,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1299952,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11795884,
+          "framesDecoded": 3378
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 176,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1308151,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11795884,
+          "framesDecoded": 3378
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 177,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1315944,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11805341,
+          "framesDecoded": 3390
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 178,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1323690,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11822354,
+          "framesDecoded": 3410
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 179,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1330441,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11837998,
+          "framesDecoded": 3427
+        }
+      ]
+    },
+    {
+      "event": "sample",
+      "sequence": 180,
+      "encrypted": true,
+      "connected": true,
+      "media": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "bytesSent": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "bytesReceived": 1339046,
+          "totalAudioEnergy": 0,
+          "totalSamplesReceived": 0,
+          "concealedSamples": 0
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "bytesReceived": 11857980,
+          "framesDecoded": 3449
+        }
+      ]
+    },
+    {
+      "event": "closed"
+    }
+  ],
+  "rawLogKeptPrivate": true
+}

@@ -1,0 +1,12 @@
+{
+  "failed": 1,
+  "passed": 13,
+  "environmentErrors": 0,
+  "redConfirmed": true,
+  "wrapperResult": {
+    "label": "lazy-digest-red1",
+    "exitCode": 1,
+    "elapsedSeconds": 0.1,
+    "startedUnix": 1795995175.313461
+  }
+}

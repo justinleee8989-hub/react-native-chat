@@ -10,7 +10,7 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { ProductSection, ProductInset, ProductEmpty } from '../ui/ProductPage'
 import { productRowSeparatorStyle } from '../ui/ProductRowSeparator'
 import { useProductTheme } from '../ui/theme'
-import { Action } from './shared'
+import { LoadMore } from './shared'
 
 export function FriendPicker ({
   selected,
@@ -53,7 +53,8 @@ export function FriendPicker ({
                 key={person.userID}
                 accessibilityRole='checkbox'
                 accessibilityLabel={person.remark || person.nickname || person.userID}
-                accessibilityState={{ checked: selected.includes(person.userID), disabled }}
+                aria-checked={selected.includes(person.userID)}
+                aria-disabled={disabled}
                 disabled={disabled}
                 onPress={() =>
                   onChange(
@@ -113,7 +114,7 @@ export function FriendPicker ({
       )}
       {!!error && <ProductHint error>{error}</ProductHint>}
       {more && (
-        <Action
+        <LoadMore
           title={busy ? tr('common.loading') : tr('friendPicker.loadMore')}
           disabled={busy || disabled}
           onPress={() => {

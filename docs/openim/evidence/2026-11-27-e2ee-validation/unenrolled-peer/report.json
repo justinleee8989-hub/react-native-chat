@@ -1,0 +1,166 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_0cf16b7d61e51cd57a7f7142bdf2646c"
+      }
+    },
+    {
+      "phase": "missing-peer-device-blocks-sdk-send",
+      "value": {
+        "messageID": "56c7e4cd5d8c47d89546804a853e2f36",
+        "productError": "e2ee.peerDeviceUnavailable",
+        "sdkSendInvocations": 0,
+        "pendingRetained": true
+      }
+    },
+    {
+      "phase": "close-sender-with-protected-draft",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "reopen-sender-with-protected-draft",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "missing-device-draft-survives-reopen",
+      "value": {
+        "retained": true
+      }
+    },
+    {
+      "phase": "peer-registers-first-encryption-device",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_7e3c59f8d890c96d10351109f16213ec"
+      }
+    },
+    {
+      "phase": "retry-same-draft-after-peer-registration",
+      "value": {
+        "sameMessageID": true,
+        "acknowledged": true,
+        "pendingCleared": true
+      }
+    },
+    {
+      "phase": "newly-enrolled-peer-decrypts",
+      "value": {
+        "received": true,
+        "messageID": "56c7e4cd5d8c47d89546804a853e2f36"
+      }
+    },
+    {
+      "phase": "peer-replies-after-registration",
+      "value": {
+        "messageID": "5ff38086cc6e40c3839949dd3133ec3d",
+        "conversationID": "si_qaalice9790992f9eb8_qabob5d3c395e1490",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "alice-receives-peer-reply",
+      "value": {
+        "received": true,
+        "messageID": "5ff38086cc6e40c3839949dd3133ec3d"
+      }
+    },
+    {
+      "phase": "alice-chat-owned-backup",
+      "value": {
+        "uploaded": 1,
+        "manifestChunks": 2,
+        "verifiedBytes": 1658,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    },
+    {
+      "phase": "alice-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "alice-reopen",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-history-after-reopen",
+      "value": {
+        "restored": true,
+        "messageID": "5ff38086cc6e40c3839949dd3133ec3d"
+      }
+    },
+    {
+      "phase": "alice-final-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "bob-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1068,
+        "bytes": 152685047,
+        "skippedSpecialEntries": 8,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance",
+    "Profile scan checks literal UTF-8 synthetic markers only; it is not a complete storage or cryptographic audit"
+  ],
+  "harness": {
+    "driverSha256": "8a570d085a557d8770b073faaf34274434a7e37af99948d260ad726c5ca69796",
+    "pageSha256": "ee0239873d17a998a50f7da5fd804325ede0006accbcea6988c61451aae85f2e",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "unenrolledPeerRetry": {
+    "sameMessageID": true,
+    "acknowledged": true,
+    "pendingCleared": true
+  },
+  "ownedBrowsersStopped": true
+}

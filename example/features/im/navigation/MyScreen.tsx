@@ -12,6 +12,7 @@ import { maxAccounts } from '../domain/saved-accounts'
 import { ProductHint } from '../groups/group-ui'
 import { languageNames, useLanguage, useT } from '../i18n'
 import { storage } from '../infrastructure/storage/storage'
+import { useEncryptionReadiness } from '../profile/encryption-readiness'
 import { appName, appVersion } from '../shared/app-info'
 import { rememberedValue } from '../shared/remembered'
 import { Confirm } from '../shared/shared'
@@ -44,11 +45,13 @@ function MyAccount ({ session, chatURL, account }: {
   const language = useLanguage()
   const t = useProductTheme()
   const updateDeferred = useUpdateDeferred()
+  const encryption = useEncryptionReadiness()
   const { desktop } = useProductLayout()
   const router = useRouter()
   const openMaster = useMasterNavigation()
   const { busy, accounts = [] } = useOpenIM()
   const task = useTask()
+  const signOut = useTask()
   const { run } = task
   const [self, setSelf] = useState<SelfProfile | undefined>(() => remembered.get(account)?.self)
   const [bio, setBio] = useState(() => remembered.get(account)?.bio || '')
@@ -138,8 +141,11 @@ function MyAccount ({ session, chatURL, account }: {
           />
           <ProductRow
             title={tr('me.privacySecurity')}
+            // 加密未开启 comes first: messages are not protected until it is set up.
             trailing={
-              lock.settings ? (
+              encryption && encryption !== 'ready' ? (
+                <Text style={{ color: t.danger, fontSize: 15 }}>{tr('e2ee.myOff')}</Text>
+              ) : lock.settings ? (
                 <Text style={{ color: t.text2, fontSize: 15 }}>{tr('me.lockOn')}</Text>
               ) : undefined
             }
@@ -232,11 +238,13 @@ function MyAccount ({ session, chatURL, account }: {
           title={tr('me.signOutConfirmTitle')}
           message={tr('me.signOutConfirmMessage')}
           confirmLabel={tr('me.signOutConfirm')}
-          busy={busy}
+          busy={busy || signOut.busy}
+          error={signOut.error}
           onCancel={() => setConfirmLogout(false)}
           onConfirm={() => {
             // With another account signed in here, the app goes on with it.
-            void logout().then(switched => {
+            void signOut.run(async () => {
+              const switched = await logout()
               if (switched)
                 setConfirmLogout(false)
               else

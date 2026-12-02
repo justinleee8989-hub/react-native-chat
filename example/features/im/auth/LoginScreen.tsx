@@ -124,8 +124,13 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
   }, [filled, navigation])
   // 注册 and 忘记密码 open over this page: the sprite holds still under them, not looping unseen.
   const covered = !useInFront()
-  const navigate = (mode: 'register' | 'reset') =>
-    router.push({ pathname: `/auth/${mode}`, params: { email: account.trim() } } as Href)
+  // 忘记密码 is for the account in the form. 注册 is for another one: the account last signed in
+  // here is already registered, so only an address the user typed is carried over.
+  const navigate = (mode: 'register' | 'reset') => {
+    const email = account.trim()
+    const carried = mode === 'reset' || email !== lastAccount?.account ? email : ''
+    router.push({ pathname: `/auth/${mode}`, params: { email: carried } } as Href)
+  }
   const submit = () => {
     if (!account.trim() || !password || state.busy)
       return
@@ -285,13 +290,15 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
         onSubmitEditing={submit}
       />
       {!adding && <AuthLink title={tr('auth.forgotPassword')} trailing disabled={state.busy} onPress={() => navigate('reset')} />}
-      {!!notice && <AuthNotice error>{errorMessage(notice, tr)}</AuthNotice>}
       <AuthButton
         title={state.busy ? tr('auth.connecting') : tr('auth.signIn')}
         busy={state.busy}
         disabled={!account.trim() || !password}
         onPress={submit}
       />
+      {/* Under the button, where the page has room: above it, it pushed the button down as it came
+          and back up as the user typed again. */}
+      {!!notice && <AuthNotice error>{errorMessage(notice, tr)}</AuthNotice>}
     </AuthPage>
   )
 }

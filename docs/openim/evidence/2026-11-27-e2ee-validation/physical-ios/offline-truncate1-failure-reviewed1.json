@@ -1,0 +1,79 @@
+{
+  "diagnosticOnly": true,
+  "success": false,
+  "failureStage": "original-history-retained",
+  "failure": "Original retained history assertion failed; stopped at first failure.",
+  "storageMode": {
+    "beforeMode": "delete",
+    "beforeSync": 2,
+    "journalMode": "truncate",
+    "synchronous": 3
+  },
+  "updates": {
+    "freshUpdatesAccepted": 100,
+    "catchup": {
+      "commits": 100,
+      "localCommits": 0,
+      "pulls": 2,
+      "elapsedMs": 3559.114999949932
+    },
+    "postCatchupMessages": {
+      "forwardReceived": true,
+      "replyReceived": true
+    },
+    "history": {
+      "oldHistoryRetained": false,
+      "newHistoryChecked": false
+    }
+  },
+  "numericStages": {
+    "immutableRead": {
+      "count": 315,
+      "totalMs": 49.05500000715256,
+      "maxMs": 1.1899999976158142
+    },
+    "coreMutation": {
+      "count": 116,
+      "totalMs": 318.2150002717972,
+      "maxMs": 14.840000033378601
+    },
+    "snapshot": {
+      "count": 116,
+      "totalMs": 174.12499970197678,
+      "maxMs": 1.6700000166893005
+    },
+    "snapshotDigest": {
+      "count": 116,
+      "totalMs": 212.44500011205673,
+      "maxMs": 1.949999988079071
+    },
+    "durableCommit": {
+      "count": 116,
+      "totalMs": 1945.1799998283386,
+      "maxMs": 28.264999985694885
+    }
+  },
+  "normalWorkerReopen": {
+    "reopenReached": true,
+    "storeModuleLoadsObserved": 4,
+    "stateModuleLoadsObserved": 4,
+    "loadedSHAsAssertionCompleted": false
+  },
+  "cleanup": {
+    "ownedBrowsersStopped": true,
+    "ownedServicesStopped": true,
+    "cleanupFailed": false
+  },
+  "limits": [
+    "100-update diagnostic run only; not the formal 1000-update run or a P95 sample.",
+    "Old retained history failed its assertion; new history was not checked.",
+    "Normal worker reopen occurred, but the final loaded-SHA assertions were not reached."
+  ],
+  "rootReview": {
+    "candidateAdopted": false,
+    "defaultHistoryPageLimit": 25,
+    "priorRetainedChainCases": 20,
+    "recordedRelevantMessageSendsAcrossChain": 27,
+    "diagnosisPending": "History helper only checked first page; bounded pagination recovery running. Lightweight read-only diagnosis omitted earlier accumulated messages."
+  }
+}

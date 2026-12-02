@@ -1,0 +1,49 @@
+{
+  "cause": "Encryption worker is busy",
+  "frames": [
+    {
+      "function": "reserve",
+      "url": "",
+      "line": 3201,
+      "column": 371
+    },
+    {
+      "function": "E",
+      "url": "",
+      "line": 3200,
+      "column": 6341
+    },
+    {
+      "function": "command",
+      "url": "",
+      "line": 3200,
+      "column": 11219
+    },
+    {
+      "function": "command",
+      "url": "",
+      "line": 3165,
+      "column": 870
+    },
+    {
+      "function": "I",
+      "url": "",
+      "line": 3179,
+      "column": 665
+    },
+    {
+      "function": "",
+      "url": "",
+      "line": 3156,
+      "column": 1071
+    },
+    {
+      "function": "u",
+      "url": "",
+      "line": 3157,
+      "column": 473
+    }
+  ],
+  "originalGroupRetained": true,
+  "noRawInputsOrSecrets": true
+}

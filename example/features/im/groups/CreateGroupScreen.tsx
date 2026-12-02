@@ -22,46 +22,63 @@ function CreateGroup ({ session, chatURL }: { session: NonNullable<ReturnType<ty
   const task = useTask()
   const [name, setName] = useState('')
   const [createdID, setCreatedID] = useState('')
-  const [owed, setOwed] = useState<{ invite: string[], invited: number, autoDelete: boolean }>({ invite: [], invited: 0, autoDelete: false })
+  const [owed, setOwed] = useState<{ direct: string[], invite: string[], invited: number, autoDelete: boolean }>({ direct: [], invite: [], invited: 0, autoDelete: false })
   const [selected, setSelected] = useState<string[]>([])
   return (
     <ProductPage
       title={tr('chats.createGroup')}
       {...task}
+      // The header button spins while the group is made, in place of the page's floating spinner.
+      spinning={false}
       right={
         <HeaderAction
-          title={createdID ? tr('createGroup.open') : tr('createGroup.create')}
-          disabled={task.busy || !name.trim() || !selected.length}
+          // 打开群聊 only for a group made by an attempt that then failed: while it is being made,
+          // the group's ID arrives before the end, and the title is not to change under the spinner.
+          title={createdID && !task.busy ? tr('createGroup.open') : tr('createGroup.create')}
+          busy={task.busy}
+          disabled={!name.trim() || !selected.length}
           onPress={() => {
             void task.run(async current => {
               let groupID = createdID
               // What is still owed once the group exists, so a retry after a failure finishes it.
-              let { invite, invited, autoDelete } = owed
+              let { direct, invite, invited, autoDelete } = owed
               if (!groupID) {
                 // Whoever does not let this user add them to a group gets an invitation instead.
                 const sorted = await sortInvitees(session, chatURL, selected)
                 invite = sorted.invite
+                // The group exists before its encryption is set up for the members: kept at once, a
+                // failure after it retries the setup (resumeCreation) instead of making a second group.
+                const made = (members: string[]) => directory.create(name.trim(), members, created => {
+                  direct = members
+                  if (current()) {
+                    setCreatedID(created.groupID)
+                    setOwed({ direct, invite, invited: invite.length, autoDelete: true })
+                  }
+                })
                 try {
-                  groupID = (await directory.create(name.trim(), sorted.direct)).groupID
+                  groupID = (await made(sorted.direct)).groupID
                 } catch (error) {
                   const refused = refusedInvitees(error, sorted.direct)
                   if (!refused)
                     throw error
                   invite = [...invite, ...refused]
-                  groupID = (await directory.create(name.trim(), sorted.direct.filter(id => !refused.includes(id)))).groupID
+                  groupID = (await made(sorted.direct.filter(id => !refused.includes(id)))).groupID
                 }
                 invited = invite.length
                 autoDelete = true
                 if (current()) {
                   setCreatedID(groupID)
-                  setOwed({ invite, invited, autoDelete })
+                  setOwed({ direct, invite, invited, autoDelete })
                 }
+              } else {
+                // Only the people added to the group: an invitee is not a member to give the key to.
+                await directory.resumeCreation(groupID, direct)
               }
               if (invite.length) {
                 await sendGroupInvitations(groupID, name.trim(), invite)
                 invite = []
                 if (current())
-                  setOwed({ invite, invited, autoDelete })
+                  setOwed({ direct, invite, invited, autoDelete })
               }
               if (!current())
                 return
@@ -73,18 +90,20 @@ function CreateGroup ({ session, chatURL }: { session: NonNullable<ReturnType<ty
               if (autoDelete) {
                 void startWithDefaultAutoDelete(session, chatURL, { conversationID: id })
                 if (current())
-                  setOwed({ invite, invited, autoDelete: false })
+                  setOwed({ direct, invite, invited, autoDelete: false })
               }
-              if (current()) {
-                showProductToast(invited ? tr('groupInvitation.createdWithInvites', { count: invited }) : tr('notice.groupCreated'))
+              // The chat opens on its own 群聊已创建 line: a toast saying it again lay over that line.
+              // Invitations sent are not on it.
+              if (current() && invited)
+                showProductToast(tr('groupInvitation.createdWithInvites', { count: invited }))
+              if (current())
                 router.replace(`/chats/${encodeURIComponent(id)}` as Href)
-              }
             })
           }}
         />
       }
     >
-      <ProductSection>{tr('createGroup.name')}</ProductSection>
+      <ProductSection>{tr('createGroup.nameRequired')}</ProductSection>
       <ProductInset>
         <ProductCard>
           <SettingField

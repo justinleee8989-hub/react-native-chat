@@ -1,0 +1,339 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-original-prefix",
+      "value": {
+        "sameOriginalPrefix": true,
+        "lastIndex": 7690
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-original-prefix",
+      "value": {
+        "sameOriginalPrefix": true,
+        "lastIndex": 7690
+      }
+    }
+  ],
+  "success": false,
+  "performanceAccepted": false,
+  "network": "loopback",
+  "originalTargetMessages": 10000,
+  "limits": [
+    "Continue original seed identities and history after exact original pending retries; no replacement identities or history deletion",
+    "Completes seed, cloud backup and reopen only; original lost QA recovery code prevents account-key rotation in this fixture",
+    "Functional loopback scale, not formal performance acceptance; original transient send error remains unexplained"
+  ],
+  "harness": {
+    "driverSha256": "f6be45004d6ef7b07d6e8927de7808f290af7faf01db1420d48568e90cc6d8ef",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "58f60622fa30d82a73af23ca66844b7c7d2ec112c84cffb302c2a6b94113a9c3",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "c92fd06e1952e79b99ee2751861e39c1fe30e74b798175e0acfebd6a9601ccdf",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "originalCase": "browser-result-R2xrRM",
+  "diagnosticCase": "browser-result-tWK0sk",
+  "origin": "http://127.0.0.1:51544",
+  "originalRecoveryCodeAvailable": false,
+  "migrationAccepted": false,
+  "currentPhase": "original-10000-history",
+  "seedBatches": [
+    {
+      "through": 7716
+    },
+    {
+      "through": 7741
+    },
+    {
+      "through": 7766
+    },
+    {
+      "through": 7791
+    },
+    {
+      "through": 7816
+    },
+    {
+      "through": 7841
+    },
+    {
+      "through": 7866
+    },
+    {
+      "through": 7891
+    },
+    {
+      "through": 7916
+    },
+    {
+      "through": 7941
+    },
+    {
+      "through": 7966
+    },
+    {
+      "through": 7991
+    },
+    {
+      "through": 8016
+    },
+    {
+      "through": 8041
+    },
+    {
+      "through": 8066
+    },
+    {
+      "through": 8091
+    },
+    {
+      "through": 8116
+    },
+    {
+      "through": 8141
+    },
+    {
+      "through": 8166
+    },
+    {
+      "through": 8191
+    },
+    {
+      "through": 8216
+    },
+    {
+      "through": 8241
+    },
+    {
+      "through": 8266
+    },
+    {
+      "through": 8291
+    },
+    {
+      "through": 8316
+    },
+    {
+      "through": 8341
+    },
+    {
+      "through": 8366
+    },
+    {
+      "through": 8391
+    },
+    {
+      "through": 8416
+    },
+    {
+      "through": 8441
+    },
+    {
+      "through": 8466
+    },
+    {
+      "through": 8491
+    },
+    {
+      "through": 8516
+    },
+    {
+      "through": 8541
+    },
+    {
+      "through": 8566
+    },
+    {
+      "through": 8591
+    },
+    {
+      "through": 8616
+    },
+    {
+      "through": 8641
+    },
+    {
+      "through": 8666
+    },
+    {
+      "through": 8691
+    },
+    {
+      "through": 8716
+    },
+    {
+      "through": 8741
+    },
+    {
+      "through": 8766
+    },
+    {
+      "through": 8791
+    },
+    {
+      "through": 8816
+    },
+    {
+      "through": 8841
+    },
+    {
+      "through": 8866
+    },
+    {
+      "through": 8891
+    },
+    {
+      "through": 8916
+    },
+    {
+      "through": 8941
+    },
+    {
+      "through": 8966
+    },
+    {
+      "through": 8991
+    },
+    {
+      "through": 9016
+    },
+    {
+      "through": 9041
+    },
+    {
+      "through": 9066
+    },
+    {
+      "through": 9091
+    },
+    {
+      "through": 9116
+    },
+    {
+      "through": 9141
+    },
+    {
+      "through": 9166
+    },
+    {
+      "through": 9191
+    },
+    {
+      "through": 9216
+    },
+    {
+      "through": 9241
+    },
+    {
+      "through": 9266
+    },
+    {
+      "through": 9291
+    },
+    {
+      "through": 9316
+    },
+    {
+      "through": 9341
+    },
+    {
+      "through": 9366
+    },
+    {
+      "through": 9391
+    },
+    {
+      "through": 9416
+    },
+    {
+      "through": 9441
+    },
+    {
+      "through": 9466
+    },
+    {
+      "through": 9491
+    },
+    {
+      "through": 9516
+    },
+    {
+      "through": 9541
+    },
+    {
+      "through": 9566
+    },
+    {
+      "through": 9591
+    },
+    {
+      "through": 9616
+    },
+    {
+      "through": 9641
+    },
+    {
+      "through": 9666
+    },
+    {
+      "through": 9691
+    },
+    {
+      "through": 9716
+    },
+    {
+      "through": 9741
+    },
+    {
+      "through": 9766
+    },
+    {
+      "through": 9791
+    },
+    {
+      "through": 9816
+    },
+    {
+      "through": 9841
+    },
+    {
+      "through": 9866
+    },
+    {
+      "through": 9891
+    },
+    {
+      "through": 9916
+    },
+    {
+      "through": 9941
+    },
+    {
+      "through": 9966
+    },
+    {
+      "through": 9991
+    },
+    {
+      "through": 10000
+    }
+  ],
+  "failure": "QA protocol timeout: Runtime.evaluate",
+  "failureLocations": [],
+  "ownedBrowsersStopped": true
+}

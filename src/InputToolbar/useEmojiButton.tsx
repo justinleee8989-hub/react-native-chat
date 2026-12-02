@@ -54,7 +54,7 @@ export function useEmojiButton ({ onPressEmoji, emojiConfig, isEmojiOpen, toggle
         <Animated.View style={smileIconStyle}>
           <Icon name='emoji' color={color} size={size} fallback={<EmojiIcon color={color} size={size} />} />
         </Animated.View>
-        {emojiConfig && (
+        {(emojiConfig || onPressEmoji) && (
           <Animated.View style={[StyleSheet.absoluteFill, styles.centered, keyboardIconStyle]} pointerEvents='none'>
             <Icon name='keyboard' color={color} size={size} fallback={<Text style={[styles.keyboardFallback, { color }]}>{'⌨'}</Text>} />
           </Animated.View>

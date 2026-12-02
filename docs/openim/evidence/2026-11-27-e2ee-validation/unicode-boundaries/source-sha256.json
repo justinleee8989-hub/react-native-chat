@@ -1,0 +1,13 @@
+{
+  "example/features/im/e2ee/encrypted-reply.ts": "dd7c06292a1106c21e0ff1afad938f08c826d65d43093a82aea431d954d2f4cc",
+  "example/features/im/infrastructure/e2ee/report-transport.ts": "7f40345b1d4ccc698ccab4f4ca18f5034a1d2f8b92276f42f5e45151a7dd0c7f",
+  "example/modules/xim-e2ee/src/group_protocol.rs": "51d009c5b3eee692532f590a43b5edbbe5036f503c60a47b6bb189d04c336ba0",
+  "example/modules/xim-e2ee/src/native/attachment_outbox.rs": "9abfa62f273b1f5b5dfb26faffd81c724417651f4e68ce17b073b97dca5f3e81",
+  "example/modules/xim-e2ee/src/native/membership_tests.rs": "5202c9b7816944f6e1f304c73facffde92625b6c0b29fbf09cd5af05643691c6",
+  "example/modules/xim-e2ee/src/native/message_evidence.rs": "c34ecc6091e6a0c2fdaab29a8782907631e7429ce95709d7b116c00dd83f1026",
+  "example/modules/xim-e2ee/src/native/offline_history.rs": "582d64978de1154c1bc48fe856b45ae8b644180a7202992d965ff7a4f4edde78",
+  "example/modules/xim-e2ee/src/native/outgoing.rs": "48daf74fb31897b65eb0b183b0d702d9e5872b038dcb0fd78a4e1966ded7e520",
+  "example/modules/xim-e2ee/src/native/unicode_identity_tests.rs": "d0fc9f5405c35a8833deb7069af6d8684bdc12cf11fbc2b4f6b0d710ad620e2a",
+  "example/modules/xim-e2ee/src/native.rs": "e213936c83cf6db4cb527faa44115e0a0deb93866fbf93e2aa8c93366a2260d1",
+  "jest.im.config.cjs": "084c6a2dc805423acb2de528823b32196c15ca818bdf479a4f22d83e35ae6471"
+}

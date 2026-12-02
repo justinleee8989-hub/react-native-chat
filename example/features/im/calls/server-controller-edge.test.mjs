@@ -104,7 +104,9 @@ test('heartbeat failures retain a call during the grace period and stop it after
   now = 17_002
   controller.tick(); await new Promise(resolve => setImmediate(resolve))
   assert.equal(controller.snapshot().active, undefined)
-  assert.match(errorMessage(controller.snapshot().error, zhT), /无法确认服务端通话状态/)
+  // Said by the call page, which closes by itself, not as an error to acknowledge.
+  assert.equal(errorMessage(controller.snapshot().error, zhT), '')
+  assert.equal(zhT(controller.snapshot().notice), '连接中断，通话已结束')
   assert.deepEqual(actions, ['create', 'heartbeat', 'get', 'heartbeat', 'get'])
 })
 
@@ -220,7 +222,7 @@ test('a group call clears when the server no longer lists the current user as a 
   })
   const controller = controllerFor(async () => [current])
 
-  await controller.poll()
+  await controller.join(current.room)
   assert.equal(controller.snapshot().active.phase, 'connected')
 
   current = call('accepted', {

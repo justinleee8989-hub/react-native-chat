@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "onlyWorkerHistoryChanged": false,
+  "changedAssets": [
+    "features/im/infrastructure/e2ee/media-range-reader.js",
+    "features/im/infrastructure/e2ee/web/worker-history.js"
+  ],
+  "mediaRangeReason": "Previously tested source already forwards cancellation; stale generated worker copy now catches up. Exact compiled difference reviewed.",
+  "oldManifestSha256": "38830beeca0400f524b03d4cd83c45abbc46690bae64921f0b4fac1efd9aadc6",
+  "newManifestSha256": "ab05478ae6a08923151b0fb6ef9a39b3460588dc5a580bbea82410816b788474",
+  "sourceSha256": "edd4ca0907649044453729e6908f3b934329e37537aaad0f24bf758246ac2710",
+  "nativeRustAndWasmUnchanged": true,
+  "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-history-batch1"
+}

@@ -1,0 +1,50 @@
+{
+  "case": "native-call-ui-AqolB8",
+  "actualMainUI": true,
+  "syntheticRemoteVideoVisibleAsFullStage": true,
+  "visualReview": "Remote green synthetic video fills the call background behind participant title and controls; no list card",
+  "screenshotSha256": "6de29af1a788dc045d593b82a6e37c214c0a685b40fa27d7f7ef1094af62e5d7",
+  "passiveDecodeCheckpoint": {
+    "event": "sample",
+    "sequence": 4,
+    "encrypted": true,
+    "connected": true,
+    "media": [
+      {
+        "type": "outbound-rtp",
+        "kind": "audio",
+        "bytesSent": 0
+      },
+      {
+        "type": "inbound-rtp",
+        "kind": "audio",
+        "bytesReceived": 7998,
+        "totalAudioEnergy": 0.1717507007272655,
+        "totalSamplesReceived": 17760,
+        "concealedSamples": 0
+      },
+      {
+        "type": "inbound-rtp",
+        "kind": "video",
+        "bytesReceived": 4395,
+        "framesDecoded": 11
+      }
+    ]
+  },
+  "publicReportPhases": [
+    "web-peer-enrolled",
+    "web-called-native",
+    "native-call-answered",
+    "web-encrypted-camera-enabled",
+    "native-call-hung-up"
+  ],
+  "nativePassed": true,
+  "databasesPreserved": true,
+  "ownedSimulatorStopped": true,
+  "ownedBrowserStopped": true,
+  "ownedServicesStopped": true,
+  "physicalDevice": false,
+  "audibleBidirectionalSpeechAccepted": false,
+  "localInsetRealCameraAccepted": false,
+  "releaseGateChanged": false
+}

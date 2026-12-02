@@ -3,7 +3,10 @@ import type { Conversation, IMClient, IMMessage } from '../domain/types'
 import type { MessageKey } from '../i18n/translate.ts'
 import { diagnostic } from '../shared/diagnostics'
 import { isProductError, ProductError } from '../shared/product-error.ts'
+import { createConnectCatchUp } from './connect-catch-up'
 import { offlineStatus } from './connection-status'
+import { e2eeDevicesChanged, e2eeGroupKeyConversation, e2eeRosterConversation } from './e2ee-commit-notice'
+import { createAccountEncryptionSync, createEncryptionSync, createGroupInventorySync } from './encryption-sync'
 import { groupReadNotice } from './group-read-notice'
 import { announceMessages } from './in-app-notice'
 import type { Messaging } from './messaging'
@@ -13,7 +16,7 @@ export function subscribeEvents (
   client: IMClient,
   runtime: Runtime,
   messaging: Messaging,
-  logout: (reason?: MessageKey) => Promise<void>,
+  logout: (reason?: MessageKey, options?: { keepEncryptionDevice?: boolean }) => Promise<void>,
   epoch: number,
   receiveCall: (message: IMMessage) => void = () => {},
   // The IM connection is back: anything said while it was down may not arrive as a message.
@@ -28,6 +31,71 @@ export function subscribeEvents (
       })
     )
   }
+  const encryptionSync = createEncryptionSync(client, () => epoch === runtime.generation,
+    id => runtime.state.conversations.find(item => item.conversationID === id))
+  const synchronizeEncryption = encryptionSync.synchronize
+  const reportEncryptionFailure = (error: unknown) => {
+    if (epoch === runtime.generation)
+      runtime.reportSyncError(error)
+  }
+  let conversations = runtime.state.conversations
+  disposers.push(runtime.subscribe(() => {
+    const next = runtime.state.conversations
+    if (next === conversations)
+      return
+    conversations = next
+    // Covers both SDK new-conversation events and a completed catalogue refresh.
+    // Only previously deferred hints are resumed, not every ordinary list change.
+    void encryptionSync.resume(reportEncryptionFailure).catch(reportEncryptionFailure)
+  }))
+  const synchronizeAccountDevices = createAccountEncryptionSync(synchronizeEncryption,
+    () => runtime.state.conversations.filter(item => client.protectsLocalOutbox?.(item)).map(item => item.conversationID),
+    () => epoch === runtime.generation, reportEncryptionFailure)
+  const synchronizeLocalGroups = createGroupInventorySync(() => epoch === runtime.generation,
+    () => client.synchronizeProtectedGroups?.() ?? Promise.resolve())
+  for (const event of ['onGroupDismissed', 'onJoinedGroupDeleted'])
+    on(event, () => {
+      void synchronizeLocalGroups().catch(reportEncryptionFailure)
+    })
+  // Best effort: a failed pull leaves things as they were without it, so it says nothing.
+  const catchUp = createConnectCatchUp(() => {
+    if (epoch === runtime.generation)
+      void client.catchUp?.().catch(() => {})
+  })
+  disposers.push(catchUp.cancel)
+  let deviceCheck: Promise<boolean> | undefined
+  const checkDevice = () => {
+    if (deviceCheck)
+      return deviceCheck
+    const check = async () => {
+      const revoked = await client.encryptionDeviceRevoked?.()
+      if (epoch !== runtime.generation)
+        return false
+      if (revoked) {
+        await logout('e2ee.deviceRevoked')
+        return false
+      }
+      return true
+    }
+    const pending = check().finally(() => {
+      if (deviceCheck === pending)
+        deviceCheck = undefined
+    })
+    deviceCheck = pending
+    return pending
+  }
+  // A send found this device missing from the fresh directory. The server confirms before sign-out.
+  if (client.onEncryptionDeviceRevoked)
+    disposers.push(client.onEncryptionDeviceRevoked(() => {
+      if (epoch === runtime.generation)
+        void checkDevice().catch(reportEncryptionFailure)
+    }))
+  for (const event of ['onGroupMemberAdded', 'onGroupMemberDeleted', 'onJoinedGroupAdded', 'onGroupInfoChanged'])
+    on(event, data => {
+      const groupID = (data as { groupID?: unknown } | undefined)?.groupID
+      if (typeof groupID === 'string' && groupID)
+        void synchronizeEncryption(`sg_${groupID}`, true).catch(reportEncryptionFailure)
+    })
   on('onProgress', data => {
     const event = data as { clientMsgID?: string, progress: number, message?: IMMessage }
     const messageID = event.clientMsgID || event.message?.clientMsgID
@@ -48,6 +116,8 @@ export function subscribeEvents (
   })
   on('onConnectSuccess', () => {
     runtime.link = 'connected'
+    // Before the status change below releases messages that waited offline (`connectionWithin`).
+    client.reconnected?.()
     // What failed while the connection was down is no longer so: the refresh the sync brings says
     // anything that still fails. A failure said only as 网络异常 goes too.
     const { error } = runtime.state
@@ -57,16 +127,30 @@ export function subscribeEvents (
       ...(isProductError(error) && error.key === 'status.offline' ? { error: '' } : {}),
     })
     connected()
+    catchUp.connected()
+    void checkDevice().then(async active => {
+      if (active)
+        try {
+          await synchronizeLocalGroups()
+        } catch (error) {
+          reportEncryptionFailure(error)
+        }
+
+      if (active && epoch === runtime.generation && runtime.activeID)
+        await synchronizeEncryption(runtime.activeID, true)
+    }).catch(reportEncryptionFailure)
   })
   // A background failure from just before the connection was found lost is the same loss: the
   // header says 未连接, and the sync after reconnecting says anything that still fails.
   on('onConnectFailed', () => {
+    catchUp.cancel()
     runtime.link = 'failed'
     runtime.update({ status: offlineStatus, syncError: '' })
   })
   on('onSyncServerStart', () => runtime.update({ status: 'syncing' }))
   on('onSyncServerFinish', () => {
     runtime.update({ status: 'connected' })
+    void synchronizeLocalGroups().catch(reportEncryptionFailure)
     const id = runtime.activeID
     void messaging
       .refresh()
@@ -83,11 +167,11 @@ export function subscribeEvents (
   // Said apart: a user signed out because the same account signed in elsewhere could not tell it
   // from an expired login or a network problem.
   on('onKickedOffline', () => {
-    void logout('session.kicked')
+    void logout('session.kicked', { keepEncryptionDevice: true })
   })
   for (const event of ['onUserTokenExpired', 'onUserTokenInvalid'])
     on(event, () => {
-      void logout('session.expired')
+      void logout('session.expired', { keepEncryptionDevice: true })
     })
   for (const event of ['onConversationChanged', 'onNewConversation'])
     on(event, data => runtime.mergeConversations(data as Conversation[]))
@@ -111,7 +195,8 @@ export function subscribeEvents (
     const info = data as { clientMsgID: string, revokerNickname?: string }
     for (const [id, messages] of Object.entries(runtime.state.messages)) {
       const source = messages.find(item => item.clientMsgID === info.clientMsgID)
-      if (source)
+      const conversation = runtime.state.conversations.find(item => item.conversationID === id)
+      if (source && !source.encryptedText && !source.encryptedUnavailable && !(conversation && client.protectsLocalOutbox?.(conversation)))
         runtime.addMessages(id, [{ ...source, contentType: 2101,
           notificationElem: { detail: JSON.stringify(info) } }])
     }
@@ -173,6 +258,25 @@ export function subscribeEvents (
   // messages this user sent (chat: internal/api/chat/group_read_webhook.go). OpenIM itself pushes
   // nothing to the sender when a member reads.
   on('onRecvCustomBusinessMessage', data => {
+    if (e2eeDevicesChanged(data, runtime.state.session?.userID)) {
+      void checkDevice().then(async active => {
+        if (active)
+          await synchronizeAccountDevices()
+      }).catch(reportEncryptionFailure)
+      return
+    }
+    // A member change (rekey when someone left, copies for new members).
+    const rosterConversationID = e2eeRosterConversation(data)
+    if (rosterConversationID) {
+      void synchronizeEncryption(rosterConversationID, true).catch(reportEncryptionFailure)
+      return
+    }
+    // A new group-key version or copy for this account: fetch it, nothing else changed.
+    const keyConversationID = e2eeGroupKeyConversation(data)
+    if (keyConversationID) {
+      void synchronizeEncryption(keyConversationID, false).catch(reportEncryptionFailure)
+      return
+    }
     const notice = groupReadNotice(data)
     const known = !!notice && runtime.state.conversations.some(item => item.conversationID === notice.conversationID && !!item.groupID)
     // Shows whether a pushed read notice reaches JS and names a group chat this user has.

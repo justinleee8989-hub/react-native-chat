@@ -1,0 +1,21 @@
+{
+  "sourceReport": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/browser-result-D0fhZV/report.json",
+  "sourceSha256": "211d0c3be413a459e695fd5a798564b6b848f29553360af00ec74045b147ba17",
+  "functionalSuccess": true,
+  "original10000HistoryDigestIdentical": true,
+  "migrationElapsedMs": 53108.727625,
+  "singleRunUnder60Seconds": true,
+  "formalPerformanceAccepted": false,
+  "network": "loopback",
+  "concurrentRoundtrips": 17,
+  "historyFloor": 21,
+  "retainedVersions": [
+    21
+  ],
+  "cleanupPending": false,
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "loadedModulesVerified": true,
+  "targetedStorageCases": 8,
+  "overallComplete": false
+}

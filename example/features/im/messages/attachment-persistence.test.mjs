@@ -144,3 +144,103 @@ test('completed batches do not exhaust the pending-task limit after 51 sequentia
   assert.equal(sends, 51)
   assert.equal(manager.list().length, 1)
 })
+
+test('a protected attachment batch never writes captions or local paths to the regular outbox', async () => {
+  const observed = []
+  const manager = createAttachmentBatchManager({
+    getEpoch: () => 1,
+    getScope: () => 'account',
+    createMedia: async (media, _, id) => {
+      observed.push([media.uri, id])
+      return { clientMsgID: 'media' }
+    },
+    createText: async (text, _, id) => {
+      observed.push([text, id])
+      return { clientMsgID: 'caption' }
+    },
+    send: async () => {},
+    persistence: {
+      retain: async () => assert.fail('retained in legacy storage'),
+      save: async () => assert.fail('saved in legacy storage'),
+      resolve: async () => assert.fail('resolved from legacy storage'),
+      remove: async () => assert.fail('removed from legacy storage'),
+      load: async () => [],
+    },
+  })
+  const batch = manager.create('si_alice_bob', [{ type: 'file', uri: 'file:///fixture' }], 'test caption', undefined, false)
+  await manager.run(batch.id)
+  assert.deepEqual(observed, [['file:///fixture', 'si_alice_bob'], ['test caption', 'si_alice_bob']])
+})
+
+
+function protectedBatchHarness () {
+  let protectedMode = true
+  const writes = []
+  const sends = []
+  const deps = {
+    getEpoch: () => 1, getScope: () => 'scope', requiresProtection: () => protectedMode,
+    createMedia: async () => ({ clientMsgID: 'protected-media', encryptedText: true }),
+    createText: async () => ({ clientMsgID: 'protected-caption', encryptedText: true }),
+    send: async (_id, message) => { sends.push(message.clientMsgID) },
+    persistence: {
+      retain: async (_scope, _id, media) => { writes.push('retain'); return media },
+      save: async (_scope, batch) => { writes.push(structuredClone(batch)) },
+      load: async () => [], remove: async () => {},
+    },
+  }
+  const manager = createAttachmentBatchManager(deps)
+  return { deps, manager, writes, sends, mode: value => { protectedMode = value } }
+}
+
+test('protected attachment batches stay transient and retain their protection requirement across retries', async () => {
+  const h = protectedBatchHarness()
+  const batch = await h.manager.enqueue('chat', [{ type: 'file', uri: 'private:file' }], 'private caption')
+  assert.equal(batch.requiresProtection, true)
+  assert.equal(batch.transient, true)
+  assert.equal(batch.scope, undefined)
+  h.mode(false)
+  await assert.rejects(h.manager.run(batch.id), error => error.key === 'e2ee.messageUnsupported')
+  assert.deepEqual(h.writes, [])
+  assert.deepEqual(h.sends, [])
+  h.mode(true)
+  await h.manager.run(batch.id)
+  assert.deepEqual(h.sends, ['protected-media', 'protected-caption'])
+  assert.deepEqual(h.writes, [])
+})
+
+test('a protected reply prevents ordinary attachment retention even without active protection', async () => {
+  const h = protectedBatchHarness()
+  h.mode(false)
+  const reply = { clientMsgID: 'reply', encryptedText: true }
+  const batch = await h.manager.enqueue('chat', [{ type: 'file', uri: 'private:file' }], 'caption', reply)
+  assert.equal(batch.requiresProtection, true)
+  await assert.rejects(h.manager.run(batch.id), error => error.key === 'e2ee.messageUnsupported')
+  assert.deepEqual(h.writes, [])
+  assert.deepEqual(h.sends, [])
+})
+
+test('a newly prepared protected payload cannot be saved in an ordinary batch record', async () => {
+  const h = protectedBatchHarness()
+  h.mode(false)
+  const batch = await h.manager.enqueue('chat', [{ type: 'file', uri: 'ordinary:file' }])
+  const writesBeforePreparation = h.writes.length
+  await assert.rejects(h.manager.run(batch.id), error => error.key === 'e2ee.messageUnsupported')
+  assert.equal(h.writes.length, writesBeforePreparation)
+  assert.equal(h.manager.get(batch.id).requiresProtection, true)
+  assert.deepEqual(h.sends, [])
+})
+
+test('protection lost during preparation blocks delivery and preserves the prepared ID for explicit retry', async () => {
+  const h = protectedBatchHarness()
+  h.deps.createMedia = async () => {
+    h.mode(false)
+    return { clientMsgID: 'stable-protected-id', encryptedText: true }
+  }
+  const batch = await h.manager.enqueue('chat', [{ type: 'file', uri: 'private:file' }])
+  await assert.rejects(h.manager.run(batch.id), error => error.key === 'e2ee.messageUnsupported')
+  assert.deepEqual(h.sends, [])
+  assert.deepEqual(h.writes, [])
+  h.mode(true)
+  await h.manager.run(batch.id)
+  assert.deepEqual(h.sends, ['stable-protected-id'])
+})

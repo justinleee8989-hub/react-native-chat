@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "originalRPCFixtureCompileFailureRetained": true,
+  "mongoPassed": 83,
+  "rpcPassed": 202,
+  "sourceSHA256": {
+    "chat/pkg/common/db/table/chat/e2ee_account.go": "5860e8dd473f38f46548275efe27418f568d39314bbd20a5a0635dbcfe9f56fb",
+    "chat/pkg/common/db/model/chat/e2ee_account.go": "51650a4c90acfcd87315767ed114cb46bb025852f3beeec3863f4b52aa1ce7c7",
+    "chat/internal/rpc/chat/e2ee_history_retirement.go": "fc191a4d965bf5d888d1efad2c1aec6424bc349bc452bda5cfb5feb2d3d5763c",
+    "chat/pkg/common/db/model/chat/e2ee_history_notice.go": "d66e92fd68a9568a4463c605ab1742dfab6010c322f7469bb1bd6077de6a2aff",
+    "chat/pkg/common/db/model/chat/e2ee_history_notice_test.go": "ad9317d82abde01e1fa8918eccbad7d0ff0e9eebc75e5c32f01dda692032e366",
+    "chat/internal/rpc/chat/e2ee_history_notice.go": "c46a12e9002428d107571de3f5ea7b6ded89dda75bdadb4a120b002acbdf196d",
+    "chat/internal/rpc/chat/e2ee_history_notice_test.go": "ef83bc2b6be8b228b80255b4b91c2b84bb54ca91790cc38fc9444ec69a774705",
+    "react-native-chat/example/features/im/application/e2ee-commit-notice.ts": "201e497d425e583bc88f046c798f7c339a03a5943f31064038bdd1f0a84fb62e",
+    "react-native-chat/example/features/im/application/events.ts": "ebab16a2b28fea0a7e796851530f76b9a1a57af5f47c7aa790c8ff501464603f",
+    "react-native-chat/example/features/im/domain/types.ts": "a09ce4ebc58d794ee440a0a5bb35a49d23d810ec0e64808716854f595bddf597",
+    "react-native-chat/example/features/im/infrastructure/openim/client.ts": "cee07ff7e68fe6e28a924287847284e0fd682e61fd354f27c9c7672f1f85fa69",
+    "react-native-chat/example/features/im/infrastructure/openim/client.web.ts": "e87be8372d23d3d05ecbe3b3cfdabe902f7aa1ea7e7ea02f90c3633ba5f339ed",
+    "react-native-chat/example/features/im/infrastructure/e2ee/web/product-session.ts": "baa0561ef6be1bf2418e9761870618f54cd4c3e1346cfd8091204a2ffcef3923",
+    "react-native-chat/example/features/im/application/e2ee-commit-notice.test.mjs": "e40ff7b0227196b223a0aff28ca1c76bbfd3793818c3a0ea8133119efb042495",
+    "react-native-chat/example/features/im/application/store.test.mjs": "01f77b6265eeb5ad3879f7476d4020c18886f29a2d37015808ea55eba2fb6fe1"
+  },
+  "nodePassed": 1336,
+  "applicationTypesPassed": true,
+  "rootLintPassed": true,
+  "goVetPassed": true,
+  "scope": "Combined source checks; original RPC fixture compile failure retained, then repaired and rerun. Mongo 83 and RPC 202 are separate results."
+}

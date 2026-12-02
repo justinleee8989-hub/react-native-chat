@@ -1,0 +1,35 @@
+{
+  "userAuthorizedDelegation": true,
+  "testModel": "gpt-6-luna",
+  "transport": "Codex CLI ephemeral",
+  "workspaceScope": "dedicated test job directory only",
+  "approvalMode": "automatic review with workspace-write",
+  "broaderWriteScopeRejectedAndNotUsed": true,
+  "firstTestResult": {
+    "model": "gpt-6-luna",
+    "buildPassed": true,
+    "testPassed": false,
+    "exitCodes": {
+      "build": 0,
+      "testWrapper": 1,
+      "scenario": 65
+    },
+    "failureStage": "browser-business / recovery scenario",
+    "safeError": "Owned QA browser-business command exited 1; structured scenario testExitCode=65.",
+    "newDeviceCount": 0,
+    "originalDevicesRetained": true,
+    "reopenPassed": false,
+    "ownedProxiesStopped": true,
+    "ownedServicesStopped": true,
+    "evidencePaths": [
+      "/private/tmp/xim-physical-ios1/ui-driver9/build.json",
+      "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/ios-physical-recovery10/report.json",
+      "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/ios-physical-recovery10-stack-run.json"
+    ]
+  },
+  "advancedModelReview": "Account security selector used \u8d26\u53f7\u5b89\u5168; actual zh.ts:172 is \u8d26\u6237\u5b89\u5168",
+  "nextScenario": "ios-physical-recovery11",
+  "nextJobDirectory": "/private/tmp/xim-light-tests2",
+  "nextSession": 87571,
+  "nextResultPending": true
+}

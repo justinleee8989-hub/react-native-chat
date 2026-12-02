@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import * as Crypto from 'expo-crypto'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { fetchPublicProfiles } from '../application/account-profile'
@@ -283,6 +283,12 @@ function PersonDetails ({ id, session, chatURL, more }: {
                 )}
                 <ProductRow title={tr('person.userID')} trailing={value(id)} />
                 {self && <ProductRow title={tr('person.email')} trailing={value(profileEmail(person))} />}
+                {!self && person.isFriend && Platform.OS !== 'web' && (
+                  <ProductRow title={tr('e2ee.safetyCode')} onPress={() =>
+                    router.push(`/chats/security-check/${encodeURIComponent(id)}` as Href)
+                  }
+                  />
+                )}
               </ProductCard>
               {!!extra && (!!extra.bio || !!extra.birth || !!extra.gender) && (
                 <ProductCard>

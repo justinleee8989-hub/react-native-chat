@@ -17,7 +17,9 @@ import { conversationAutoDelete } from '../domain/auto-delete'
 import { isConversationArchived } from '../domain/conversation-archive'
 import type { Group, Person } from '../domain/directory'
 import { useT } from '../i18n'
+import { messageSearchAvailable } from '../messages/search-availability'
 import { autoDeleteLabel } from '../profile/profile-format'
+import { errorMessage } from '../shared/error-message'
 import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
 import { ProductAvatar, ProductCard, ProductRow, ProductSheet, ProductSwitch } from '../ui/primitives'
@@ -41,6 +43,7 @@ function Settings ({ id }: { id: string }) {
   const task = useTask()
   const [confirmation, setConfirmation] = useState<'clear' | 'delete'>()
   const [pickingAutoDelete, setPickingAutoDelete] = useState(false)
+  const [toggleError, setToggleError] = useState<unknown>()
   const conversation = state.conversations.find(item => item.conversationID === id)
   const t = useProductTheme()
   const { run } = task
@@ -68,7 +71,7 @@ function Settings ({ id }: { id: string }) {
   const selfRole = members.find(member => member.userID === selfID)?.roleLevel || 0
   const canSetAutoDelete = !groupID || (!!group && (group.ownerUserID === selfID || selfRole >= 60))
   return (
-    <ProductPage title={tr('chatInfo.title')} {...task} backHref='/chats'>
+    <ProductPage title={tr('chatInfo.title')} {...task} error={task.error || errorMessage(toggleError, tr)} backHref='/chats'>
       {!conversation ? (
         <Text style={{ color: t.text2, padding: 20 }}>{tr('chatInfo.notFound')}</Text>
       ) : (
@@ -192,10 +195,12 @@ function Settings ({ id }: { id: string }) {
             </ProductCard>
           )}
           <ProductCard>
-            <ProductRow
-              title={tr('chatInfo.searchHistory')}
-              onPress={() => router.push(`/chats/search/${encodeURIComponent(id)}` as Href)}
-            />
+            {messageSearchAvailable(id) && (
+              <ProductRow
+                title={tr('chatInfo.searchHistory')}
+                onPress={() => router.push(`/chats/search/${encodeURIComponent(id)}` as Href)}
+              />
+            )}
             <ProductRow
               title={tr('chatInfo.media')}
               onPress={() => router.push(`/chats/assets/${encodeURIComponent(id)}` as Href)}
@@ -205,30 +210,22 @@ function Settings ({ id }: { id: string }) {
             <ProductRow
               title={tr('chatInfo.pin')}
               trailing={
-                <ProductSwitch
-                  accessibilityLabel={tr('chatInfo.pin')}
-                  disabled={task.busy}
+                <SettingSwitch
+                  label={tr('chatInfo.pin')}
                   value={!!conversation.isPinned}
-                  onValueChange={value => {
-                    void run(async () => {
-                      await setPinned([id], value)
-                    })
-                  }}
+                  onChange={value => setPinned([id], value)}
+                  onError={setToggleError}
                 />
               }
             />
             <ProductRow
               title={tr('chatInfo.mute')}
               trailing={
-                <ProductSwitch
-                  accessibilityLabel={tr('chatInfo.mute')}
-                  disabled={task.busy}
+                <SettingSwitch
+                  label={tr('chatInfo.mute')}
                   value={conversation.recvMsgOpt === 2}
-                  onValueChange={value => {
-                    void run(async () => {
-                      await setMuted([id], value)
-                    })
-                  }}
+                  onChange={value => setMuted([id], value)}
+                  onError={setToggleError}
                 />
               }
             />
@@ -242,15 +239,11 @@ function Settings ({ id }: { id: string }) {
             <ProductRow
               title={tr('chatInfo.archive')}
               trailing={
-                <ProductSwitch
-                  accessibilityLabel={tr('chatInfo.archive')}
-                  disabled={task.busy}
+                <SettingSwitch
+                  label={tr('chatInfo.archive')}
                   value={archived}
-                  onValueChange={value => {
-                    void run(async () => {
-                      await setArchived([id], value)
-                    })
-                  }}
+                  onChange={value => setArchived([id], value)}
+                  onError={setToggleError}
                 />
               }
             />
@@ -332,5 +325,32 @@ function Settings ({ id }: { id: string }) {
         />
       )}
     </ProductPage>
+  )
+}
+
+/**
+ * One of 置顶 / 免打扰 / 归档: flips at once and waits alone while the change is saved. Run through the
+ * page's task, every switch dimmed and the page's spinner floated over the card each time.
+ */
+function SettingSwitch ({ label, value, onChange, onError }: {
+  label: string
+  value: boolean
+  onChange: (value: boolean) => Promise<unknown>
+  onError: (error: unknown) => void
+}) {
+  const [pending, setPending] = useState<boolean>()
+  return (
+    // Not disabled while it saves: dimmed, it looked refused. A second touch meanwhile is ignored.
+    <ProductSwitch
+      accessibilityLabel={label}
+      value={pending ?? value}
+      onValueChange={next => {
+        if (pending !== undefined)
+          return
+        setPending(next)
+        onError(undefined)
+        onChange(next).catch(onError).finally(() => setPending(undefined))
+      }}
+    />
   )
 }

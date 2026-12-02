@@ -1,0 +1,7 @@
+{
+  "text": "欢迎回来\n登录你的账户，继续与朋友保持联系。\n邮箱账号\n密码\n忘记密码？\n登录\n还没有账户？\n注册新账户\nXIM · 让沟通更简单",
+  "inputs": 2,
+  "isolated": true,
+  "url": "http://127.0.0.1:56695/auth/login",
+  "events": []
+}

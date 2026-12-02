@@ -1,0 +1,29 @@
+{
+  "passed": 1,
+  "physicalDevice": false,
+  "coreAudioPidAfterUserRestart": 88942,
+  "probeBinarySha256": "7f0b640a56c1e6c28b8e9f172a9671488790237eefb7e40ea5433747f4a340f2",
+  "scope": "Independent silent AVAudioEngine output clock; not XIM or audible speech acceptance",
+  "clock": {
+    "passed": 1,
+    "audibleOutput": false,
+    "sampleTimes": [
+      46592,
+      94720,
+      142848,
+      190976,
+      238592,
+      286720,
+      334848,
+      382976,
+      430592,
+      478720
+    ],
+    "clockOnly": true,
+    "advancedSamples": 432128,
+    "sampleRate": 48000,
+    "errorCode": 0
+  },
+  "ownedSimulatorStopped": true,
+  "sourceReportSha256": "1af6525bdafe0518bd0757c62a5ff4e8bab74ce2e9e950429a2d489c99ade769"
+}

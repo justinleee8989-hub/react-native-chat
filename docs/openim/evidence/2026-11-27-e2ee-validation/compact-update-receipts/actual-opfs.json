@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "platforms": {
+    "browser": {
+      "passed": true,
+      "cases": 140,
+      "reportSHA256": "64ffabfc9cb1bafc343b655a1422fb56ce170fe2e094904e5b52a32e233a425e",
+      "assetsSHA256": "69c1d4ae2d3a943da8f6f298b453bc77aca837dd1811f7d0281a40a0f0997b61",
+      "harnessSHA256": "3938a0dc7ace6691a2db4ba5bf9f78ea469469eba42c41f36ccb7e3c3ba95e53"
+    },
+    "desktop": {
+      "passed": true,
+      "cases": 140,
+      "reportSHA256": "64ffabfc9cb1bafc343b655a1422fb56ce170fe2e094904e5b52a32e233a425e",
+      "assetsSHA256": "69c1d4ae2d3a943da8f6f298b453bc77aca837dd1811f7d0281a40a0f0997b61",
+      "harnessSHA256": "3938a0dc7ace6691a2db4ba5bf9f78ea469469eba42c41f36ccb7e3c3ba95e53",
+      "keychainSurvivedProcessRestart": true
+    }
+  },
+  "legacyMigrationInterruptionsPending": true,
+  "fullModelPending": true
+}

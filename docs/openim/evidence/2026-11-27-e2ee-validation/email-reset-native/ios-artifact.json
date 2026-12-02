@@ -1,0 +1,14 @@
+{
+  "purpose": "Owned iOS Simulator main UI; latest JS with existing unchanged native Debug base, never distribution",
+  "app": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/ios-smtp-reset-keyboard-20261128/XIM.app",
+  "jsSha256": "450ced8c5bd8f95ab93ddf0b81d355ea1c3a1c8c767cb7732f154c7e560c761c",
+  "nativeBinarySha256": "3066fb40a1d9c65ec4988beb1ef0c9c52cbfc12763bd0587cce53f028ce11cc1",
+  "diagnosticSha256": "6fda952dd5b20fad9a7f5f119dd72c3a77867fdda6a683caed596d835cc680f6",
+  "releaseGateChanged": false,
+  "metroStarted": false,
+  "nativeBaseSourceManifestSha256": "72c6928485c88a5819eba407d605ec216af3f6519a42787ecce1cd80d8879911",
+  "keyboardFixSourceSha256": {
+    "example/features/im/ui/ProductPage.tsx": "868734cb0160224be1e7395f5f560dfd6f94278e3ce91a4502248a805db8cd93",
+    "example/features/im/profile/EncryptionSettingsScreen.tsx": "e2bb333e64ff03fa42ba32f11c3c0a43dc1da7c1e461ae34aad77d6b84f1f6d2"
+  }
+}

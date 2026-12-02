@@ -39,6 +39,10 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
       }
     },
     conversations: async () => options.conversations || [conversation],
+    conversation: async (sourceID, sessionType) => {
+      if (!options.lookup) throw new Error('Unexpected single conversation lookup')
+      return options.lookup(sourceID, sessionType)
+    },
     history: async () => { historyCalls++; return { messageList: history, isEnd: true } },
   }
   const modules = new Map()
@@ -70,7 +74,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
         if (name === 'expo-crypto') return { randomUUID: () => 'test-device' }
         if (name.endsWith('/openim/client')) return { client }
         if (name.endsWith('/openim/conversation-client')) return { conversationService: options.conversationService || {} }
-        if (name === '../config') return { defaultConfig: { chat: 'http://test' }, platformID: 5 }
+        if (name === '../config') return { defaultConfig: { chat: 'http://test' }, platformID: options.platformID ?? 5 }
         if (name === '../domain/model') return model
         if (name.endsWith('/storage/attachment-outbox')) return { attachmentOutbox: { load: async () => {
           if (options.outboxFailures > 0) {
@@ -969,4 +973,243 @@ test('a remembered account written with servers (before they were removed) still
   h.mount()
   await settle()
   assert.equal(JSON.stringify(h.store.useOpenIM().lastAccount), JSON.stringify({ account: 'old@example.com' }))
+})
+
+
+test('manual logout keeps session and SDK active when encryption preparation fails', async () => {
+  const h = harness()
+  await h.store.login('alice', 'password')
+  const session = h.store.useOpenIM().session
+  let calls = 0
+  h.client.logout = async () => { calls++ }
+  h.client.prepareLogout = async () => { throw new Error('backup offline') }
+  await assert.rejects(h.store.logout(), /backup offline/)
+  assert.equal(h.store.useOpenIM().session, session)
+  assert.equal(calls, 0)
+  h.client.prepareLogout = async () => {}
+  await h.store.logout()
+  assert.equal(calls, 1)
+})
+
+test('forced logout bypasses encryption network preparation and still clears the session', async () => {
+  const h = harness()
+  await h.store.login('alice', 'password')
+  h.client.prepareLogout = async () => { throw new Error('must not wait for network') }
+  let calls = 0
+  h.client.logout = async () => { calls++ }
+  await h.store.logout('session.expired')
+  assert.equal(h.store.useOpenIM().session, undefined)
+  assert.equal(calls, 1)
+})
+
+
+test('a device-change hint verifies durable authority before signing out and erasing local data', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  let checks = 0
+  let erased = 0
+  h.client.encryptionDeviceRevoked = async () => { checks++; return true }
+  h.client.logout = async () => { erased++ }
+  h.events.get('onRecvCustomBusinessMessage')({ key: 'xim.e2ee.devices', data: { userID: 'me' } })
+  await settle()
+  assert.equal(checks, 1)
+  assert.equal(erased, 1)
+  assert.equal(h.store.useOpenIM().session, undefined)
+})
+
+test('a forged hint or failed authority lookup cannot erase an active device', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  h.client.encryptionDeviceRevoked = async () => { throw new Error('offline') }
+  let erased = 0
+  h.client.logout = async () => { erased++ }
+  h.events.get('onRecvCustomBusinessMessage')({ key: 'xim.e2ee.devices', data: { userID: 'me' } })
+  await settle()
+  assert.ok(h.store.useOpenIM().session)
+  assert.equal(erased, 0)
+})
+
+for (const revoked of [true, false])
+  test(`a send that finds this device revoked ${revoked ? 'signs out once the server confirms' : 'keeps the session when the server disagrees'}`, async () => {
+    const h = harness()
+    let signal
+    h.client.onEncryptionDeviceRevoked = handler => {
+      signal = handler
+      return () => { signal = undefined }
+    }
+    await h.store.login('me', 'password', { chat: 'http://test' })
+    let checks = 0
+    let erased = 0
+    h.client.encryptionDeviceRevoked = async () => { checks++; return revoked }
+    h.client.logout = async () => { erased++ }
+    signal()
+    signal()
+    await settle()
+    assert.equal(checks, 1)
+    assert.equal(erased, revoked ? 1 : 0)
+    assert.equal(Boolean(h.store.useOpenIM().session), !revoked)
+    if (!revoked)
+      await h.store.logout()
+    assert.equal(signal, undefined)
+  })
+
+test('late device authority from an old login never signs out a replacement account', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  let finish
+  h.client.encryptionDeviceRevoked = () => new Promise(resolve => { finish = resolve })
+  h.events.get('onRecvCustomBusinessMessage')({ key: 'xim.e2ee.devices', data: { userID: 'me' } })
+  await h.store.logout('session.expired')
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  const replacement = h.store.useOpenIM().session
+  finish(true)
+  await settle()
+  assert.equal(h.store.useOpenIM().session, replacement)
+})
+
+test('roster authority hints synchronize only an existing protected chat with the membership barrier', async () => {
+  const group = { ...conversation, conversationID: 'sg_team', conversationType: 3, groupID: 'team', userID: '' }
+  const ordinary = { ...conversation, conversationID: 'si_me_bob' }
+  const h = harness(undefined, { conversations: [group, ordinary] })
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  const calls = []
+  h.client.protectsLocalOutbox = item => item.conversationID === group.conversationID
+  h.client.synchronizeProtectedConversation = async (item, changed) => { calls.push([item.conversationID, changed]) }
+  const notify = h.events.get('onRecvCustomBusinessMessage')
+  notify({ key: 'xim.e2ee.roster', data: { conversationID: group.conversationID, devices: ['untrusted'] } })
+  notify({ key: 'xim.e2ee.roster', data: { conversationID: group.conversationID } })
+  notify({ key: 'xim.e2ee.roster', data: { conversationID: ordinary.conversationID } })
+  notify({ key: 'xim.e2ee.roster', data: { conversationID: 'sg_unknown' } })
+  await settle()
+  assert.deepEqual(calls, [[group.conversationID, true]])
+  assert.ok(h.store.useOpenIM().session)
+  await h.store.logout('session.expired')
+  notify({ key: 'xim.e2ee.roster', data: { conversationID: group.conversationID } })
+  await settle()
+  assert.equal(calls.length, 1)
+})
+
+
+test('a roster hint received before the new-conversation callback resumes on catalogue arrival', async () => {
+  const group = { ...conversation, conversationID: 'sg_team', conversationType: 3, groupID: 'team', userID: '' }
+  const h = harness(undefined, { conversations: [] })
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  const calls = []
+  h.client.protectsLocalOutbox = item => item.conversationID === group.conversationID
+  h.client.synchronizeProtectedConversation = async (item, changed) => { calls.push([item.conversationID, changed]) }
+  h.events.get('onRecvCustomBusinessMessage')({ key: 'xim.e2ee.roster', data: { conversationID: group.conversationID } })
+  await settle()
+  assert.deepEqual(calls, [])
+  h.events.get('onNewConversation')([group])
+  await settle()
+  assert.deepEqual(calls, [[group.conversationID, true]])
+  h.events.get('onConversationChanged')([{ ...group, unreadCount: 1 }])
+  await settle()
+  assert.equal(calls.length, 1)
+  await h.store.logout()
+})
+
+test('a completed catalogue refresh resumes a deferred roster hint even without a new-conversation event', async () => {
+  const group = { ...conversation, conversationID: 'sg_team', conversationType: 3, groupID: 'team', userID: '' }
+  const h = harness(undefined, { conversations: [] })
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  const calls = []
+  h.client.protectsLocalOutbox = item => item.conversationID === group.conversationID
+  h.client.synchronizeProtectedConversation = async (item, changed) => { calls.push([item.conversationID, changed]) }
+  h.events.get('onRecvCustomBusinessMessage')({ key: 'xim.e2ee.roster', data: { conversationID: group.conversationID } })
+  await settle()
+  h.client.conversations = async () => [group]
+  h.events.get('onSyncServerFinish')()
+  await settle()
+  assert.deepEqual(calls, [[group.conversationID, true]])
+  await h.store.logout()
+})
+
+test('sign-out discards the deferred hint subscription before another login populates the catalogue', async () => {
+  const group = { ...conversation, conversationID: 'sg_team', conversationType: 3, groupID: 'team', userID: '' }
+  const h = harness(undefined, { conversations: [] })
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  const calls = []
+  h.client.protectsLocalOutbox = item => item.conversationID === group.conversationID
+  h.client.synchronizeProtectedConversation = async (item, changed) => { calls.push([item.conversationID, changed]) }
+  h.events.get('onRecvCustomBusinessMessage')({ key: 'xim.e2ee.roster', data: { conversationID: group.conversationID } })
+  const late = h.events.get('onNewConversation')
+  await settle()
+  await h.store.logout()
+  late([group])
+  h.client.conversations = async () => [group]
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  await settle()
+  assert.deepEqual(calls, [])
+  await h.store.logout()
+})
+
+for (const savedPlatform of [undefined, 5]) {
+  test(`macOS replaces legacy Web login without revoking its encryption device (${savedPlatform})`, async () => {
+    const retained = [['encryption-catalog', 'retained-device'], ['encrypted-draft', 'retained-draft']]
+    const h = harness(undefined, { platformID: 4, savedSession: JSON.stringify({
+      session: { userID: 'me', imToken: 'legacy-web', chatToken: 'chat-only' }, platformID: savedPlatform,
+    }), snapshotEntries: retained })
+    let logins = 0
+    let revocations = 0
+    let closed = 0
+    h.client.login = async () => { logins++ }
+    h.client.prepareLogout = async () => { revocations++ }
+    h.client.logout = async () => { closed++ }
+    h.mount()
+    await settle()
+    assert.equal(logins, 0)
+    assert.equal(revocations, 0)
+    assert.equal(closed, 1)
+    assert.equal(h.savedSession(), null)
+    assert.equal(h.store.useOpenIM().session, undefined)
+    assert.equal(h.store.useOpenIM().initialized, true)
+    assert.equal(h.store.useOpenIM().error.key, 'session.expired')
+    for (const [key, value] of retained) assert.equal(await h.storage.getItem(key), value)
+  })
+}
+
+test('macOS persists its login platform and restores the matching token normally', async () => {
+  const first = harness(undefined, { platformID: 4 })
+  await first.store.login('me', 'password')
+  assert.equal(JSON.parse(first.savedSession()).platformID, 4)
+  const second = harness(undefined, { platformID: 4, savedSession: first.savedSession() })
+  let logins = 0
+  second.client.login = async () => { logins++ }
+  second.mount()
+  await settle()
+  assert.equal(logins, 1)
+  assert.equal(second.store.useOpenIM().session.userID, 'me')
+  assert.equal(second.removeCount(), 0)
+})
+
+for (const platformID of [1, 2, 5]) {
+  test(`legacy platform ${platformID} login remains restorable without platform metadata`, async () => {
+    const h = harness(undefined, { platformID, savedSession: JSON.stringify({ session: { userID: 'me', imToken: 'valid', chatToken: 'chat-only' } }) })
+    h.mount()
+    await settle()
+    assert.equal(h.store.useOpenIM().session.userID, 'me')
+    assert.equal(h.removeCount(), 0)
+  })
+}
+
+
+
+test('a chat the list does not have yet is looked up on its own', async () => {
+  const lookups = []
+  const group = { conversationType: 3, conversationID: 'sg_g1', groupID: 'g1', showName: 'Team', unreadCount: 0 }
+  const { store } = harness(undefined, { conversations: [], lookup: async (sourceID, sessionType) => {
+    lookups.push([sourceID, sessionType])
+    return group
+  } })
+  await store.login('me', 'password', { chat: 'http://test' })
+  await settle()
+  assert.equal(store.useOpenIM().conversations.length, 0)
+  await store.recoverMissingConversation('sg_g1')
+  assert.deepEqual(lookups, [['g1', 3]])
+  assert.equal(store.useOpenIM().conversations[0].conversationID, 'sg_g1')
+  // Already there, or not this account's chat: nothing is asked.
+  await store.recoverMissingConversation('sg_g1')
+  await store.recoverMissingConversation('si_bob_carol')
+  assert.equal(lookups.length, 1)
 })

@@ -1,0 +1,21 @@
+{
+  "status": "source-ready-validation-queued",
+  "problem": "Recovery update used a 128-byte owner limit while established device identities permit 128 Unicode scalars",
+  "change": "Reuse existing Rust/chat identity validation; preserve UTF-8 byte length in the signing payload",
+  "independentVector": {
+    "owner": "128 U+1F680 scalars",
+    "utf8Bytes": 512,
+    "version": 2,
+    "sha256": "e1764ee9e6f52e171bd7465a10107d4a47d51b63ad97b02d790f397b58d5b917"
+  },
+  "sourceSha256": {
+    "/Users/benjiamin/Documents/Codex/2026-11-24/xim-e2ee/work/react-native-chat/example/modules/xim-e2ee/src/certificate.rs": "23f12d8075c4b9d8fe4fb2a7be3639cbcc6bf5b6b224b7c4f8487bbfa0c80d19",
+    "/Users/benjiamin/Documents/Codex/2026-11-24/xim-e2ee/work/react-native-chat/example/modules/xim-e2ee/src/recovery.rs": "90e33fe31cd282c7935a18cee7165e3e9742a41edb303c6a761878ad127984fd",
+    "/Users/benjiamin/Documents/Codex/2026-11-24/xim-e2ee/work/chat/pkg/protocol/chat/e2ee_recovery.go": "854308756412c001bae82129c2063ea94e2fbdbc1a4ba9bdfb238a00f126d4dc",
+    "/Users/benjiamin/Documents/Codex/2026-11-24/xim-e2ee/work/chat/pkg/protocol/chat/e2ee_recovery_test.go": "2744b281dce9dda21b85da0ec40643ce07c604bc10cb0e98b2c4424c55d8ed4b"
+  },
+  "testStatus": "Not yet executed; queued after current migration/native-pair acceptance",
+  "releaseGateChanged": false,
+  "upstreamOpenIMChanged": false,
+  "plannedMobileValidation": "Compile both target test executables before booting any simulator; run the exact new recovery roundtrip on Android and iOS sequentially; shut each down before further builds"
+}

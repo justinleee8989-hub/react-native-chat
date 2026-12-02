@@ -1,0 +1,12 @@
+{
+  "artifactPath": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/ios-physical-qa18/XIM.app",
+  "bundleVersion": "19",
+  "nativeCodeSectionsUnchanged": true,
+  "diagnosticOnly": true,
+  "bundleSha256": "cae900051309933373de078bf135aab98a8051419873b2b24e5188c0f91df6f0",
+  "observerSha256": "1331ab4a563a9f060863daa053684cb596f269e2ce68872b0b131d0268cae537",
+  "installed": false,
+  "callPlaced": false,
+  "releaseGateChanged": false,
+  "agentReportCorrection": "job98 named qa19_artifact but actual diagnostic artifact is QA18/version19; clean QA19/version20 is separate"
+}

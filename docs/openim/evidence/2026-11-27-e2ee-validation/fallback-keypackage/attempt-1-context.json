@@ -1,0 +1,8 @@
+{
+  "method": "enroll",
+  "stage": "enrollment-publish",
+  "stack": [
+    "    at http://127.0.0.1:51174/qa-modules/features/im/infrastructure/e2ee/api-transport.js:13:47"
+  ],
+  "code": 20
+}

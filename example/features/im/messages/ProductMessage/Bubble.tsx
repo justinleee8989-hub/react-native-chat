@@ -2,6 +2,7 @@ import React, { useContext } from 'react'
 import { Text, View } from 'react-native'
 import { Bubble, type BubbleProps, type IMessage } from '@kesha-antonov/react-native-chat'
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
+import type { IMMessage } from '../../domain/types'
 import { useT } from '../../i18n'
 import { useProductLayout } from '../../ui/preferences'
 import { useChatThemeLook } from '../../ui/ProductChatTheme'
@@ -20,7 +21,7 @@ const noMeta = () => null
  * row's swipe and long-press gestures, which on Android can take a finger's touch from React Native
  * before it is released.
  */
-function RetryButton ({ onRetry }: { onRetry: () => void }) {
+function RetryButton ({ onRetry, messageID }: { onRetry: () => void, messageID: string | number }) {
   const tr = useT()
   const t = useProductTheme()
   const gesture = useTapGesture({
@@ -37,6 +38,7 @@ function RetryButton ({ onRetry }: { onRetry: () => void }) {
         accessible
         accessibilityRole='button'
         accessibilityLabel={tr('message.retrySend')}
+        testID={'message-retry-' + messageID}
         onAccessibilityTap={onRetry}
         style={{
           width: 24,
@@ -57,6 +59,8 @@ export function ProductBubble (props: BubbleProps<IMessage>) {
   const retry = useContext(MessageRetry)
   const t = useProductTheme()
   const { desktop } = useProductLayout()
+  const raw = (props.currentMessage as IMessage & { imRaw?: IMMessage }).imRaw
+  const messageID = props.currentMessage._id
   const previous = props.previousMessage
   const first =
     !previous?.user ||
@@ -87,7 +91,7 @@ export function ProductBubble (props: BubbleProps<IMessage>) {
       isContextMenuEnabled
       isUsernameVisible={false}
       renderMessageAudio={part => <ProductAudio {...part} />}
-      renderMessageFile={part => <ProductFile {...part} />}
+      renderMessageFile={part => <ProductFile {...part} encryptedAttachment={raw?.encryptedAttachment} />}
       renderMessageText={part => <ProductMessageText {...part} />}
       renderMessageImage={part => <ProductMessageImage {...part} />}
       bottomContainerStyle={{ left: { display: 'none' }, right: { display: 'none' } }}
@@ -116,13 +120,13 @@ export function ProductBubble (props: BubbleProps<IMessage>) {
   // the row's box is as wide as the list, so a button beside the box sat at the far side of the screen.
   if (retry)
     return (
-      <View style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
+      <View testID={'message-bubble-' + messageID} style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
         <View style={{ flexShrink: 1 }}>{bubble}</View>
-        <RetryButton onRetry={retry} />
+        <RetryButton onRetry={retry} messageID={messageID} />
       </View>
     )
   return (
-    <View style={{ flex: 1 }}>
+    <View testID={'message-bubble-' + messageID} style={{ flex: 1 }}>
       {showName && (
         <Text
           numberOfLines={1}

@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "changed": [
+    "features/im/infrastructure/e2ee/web/history-receipts.js",
+    "features/im/infrastructure/e2ee/web/worker-backup.js",
+    "features/im/infrastructure/e2ee/web/worker-rpc.js"
+  ],
+  "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-backup-batch1",
+  "manifestSha256": "cb901eb94aa925df8590de6890e8f23f7a2dd81c14e2596c3090138f9e912010",
+  "releaseGateChanged": false
+}

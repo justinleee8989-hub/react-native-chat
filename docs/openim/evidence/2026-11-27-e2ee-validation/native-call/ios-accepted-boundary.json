@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "case": "native-call-ui-tDxZFE",
+  "scope": [
+    "actual native answer",
+    "connected observed media samples encrypted",
+    "remote video decoded",
+    "native hangup",
+    "browser peer transport closed",
+    "original four databases retained",
+    "owned services and simulator stopped"
+  ],
+  "receiveVideoFramesAtCheckpoint": 27,
+  "receiveAudioEnergyAtCheckpoint": 0.4595726677913063,
+  "outboundAudioBytesAtCheckpoint": 0,
+  "physicalDevice": false,
+  "audibleBidirectionalSpeechVerified": false,
+  "remaining": [
+    "permission UX",
+    "true physical-device microphone/camera",
+    "broader group rekey and revocation combinations"
+  ],
+  "notes": [
+    "Failed runs preserved",
+    "Continued first delivered sender state instead of restoring pre-call sender snapshot",
+    "Encryption assertion follows installed SDK participant status event, checks all connected active media samples"
+  ]
+}

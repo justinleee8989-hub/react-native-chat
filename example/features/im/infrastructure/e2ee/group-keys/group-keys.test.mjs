@@ -1,0 +1,423 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import test from 'node:test'
+import { createAccountKeys } from './account-keys.ts'
+import { createDeviceDirectory } from './device-directory.ts'
+import { MissingGroupKeyError, UnverifiedMessageError, createGroupKeys } from './group-keys.ts'
+import { wasmKeys } from './wasm-keys.ts'
+import { E2EERequestError } from '../api-transport.ts'
+
+// The freshly built wasm-bindgen output (scripts/build-native.sh web), as prepare-e2ee-web reads it.
+const assets = process.env.XIM_E2EE_WASM_ASSETS
+const skip = assets ? false : 'set XIM_E2EE_WASM_ASSETS to the wasm-bindgen output'
+const load = async () => {
+  const wasm = await import(join(assets, 'xim_e2ee.js'))
+  wasm.initSync({ module: readFileSync(join(assets, 'xim_e2ee_bg.wasm')) })
+  return wasmKeys(wasm)
+}
+
+/** The chat server's group-key rules, in memory (internal/rpc/chat/e2ee_group_key.go). */
+function fakeServer (keys) {
+  const accounts = new Map()
+  const devices = new Map()
+  const revocations = new Map()
+  const previous = new Map()
+  const reset = { code: '', until: 0, runs: 0 }
+  // The next `addFailures` copy requests fail as a dropped connection would.
+  const outage = { addFailures: 0 }
+  const same = (a, b) => a.length === b.length && a.every((value, index) => value === b[index])
+  const groups = new Map()
+  const wraps = []
+  const audit = { version: 1, secret: undefined, public: undefined }
+  const fail = code => {
+    throw new E2EERequestError(code)
+  }
+  const active = (user, device) => devices.get(user)?.some(item => item.deviceID === device && item.active) || fail(20208)
+  const current = account => account.aeks[account.aeks.length - 1]
+  const latest = conversation => groups.get(conversation)?.versions.at(-1)
+  const view = (user, conversation) => {
+    const members = groups.get(conversation)?.members ?? []
+    if (!members.includes(user))
+      fail(1002)
+    return members
+  }
+  return {
+    audit,
+    reset,
+    outage,
+    groups,
+    wraps,
+    setMembers (conversation, members) {
+      groups.set(conversation, { versions: groups.get(conversation)?.versions ?? [], members })
+    },
+    api (user) {
+      return {
+        async accountSet ({ deviceID, sskPublic, aek, sealed }) {
+          assert.ok(await keys.verifyAek(sskPublic, user, aek.version, aek.public, aek.signature))
+          const existing = accounts.get(user)
+          if (!existing) {
+            assert.equal(aek.version, 1)
+            accounts.set(user, { sskPublic, aeks: [aek], sealed })
+            return
+          }
+          active(user, deviceID)
+          if (aek.version === current(existing).version + 1)
+            existing.aeks.push(aek)
+          else if (aek.version !== current(existing).version)
+            fail(20210)
+          existing.sealed = sealed
+        },
+        async accountReset ({ sskPublic, aek, sealed, proof }) {
+          assert.ok(await keys.verifyAek(sskPublic, user, aek.version, aek.public, aek.signature))
+          if (proof.code !== reset.code)
+            fail(20006)
+          const existing = accounts.get(user)
+          if (same(existing.sskPublic, sskPublic))
+            return
+          if (aek.version !== current(existing).version + 1)
+            fail(20210)
+          reset.runs++
+          previous.set(user, [...previous.get(user) ?? [], { sskPublic: existing.sskPublic, until: reset.until }])
+          for (const item of devices.get(user) ?? [])
+            item.active = false
+          accounts.set(user, { sskPublic, aeks: [aek], sealed })
+        },
+        async accountGet () {
+          const account = accounts.get(user)
+          return account && { sskPublic: account.sskPublic, aeks: account.aeks, sealed: account.sealed }
+        },
+        async accountPublic (users) {
+          return users.filter(id => accounts.has(id)).map(id => ({ userID: id, sskPublic: accounts.get(id).sskPublic, aek: current(accounts.get(id)), oldestVersion: accounts.get(id).aeks[0].version }))
+        },
+        async groupState (deviceID, conversation) {
+          active(user, deviceID)
+          const members = view(user, conversation)
+          const last = latest(conversation)
+          const withAccount = members.filter(id => accounts.has(id))
+          return {
+            version: last?.version ?? 0,
+            rekey: !!last && last.members.some(member => !members.includes(member.userID) || current(accounts.get(member.userID)).version > member.aekVersion),
+            members: withAccount.map(id => ({ userID: id, sskPublic: accounts.get(id).sskPublic, aek: current(accounts.get(id)), oldestVersion: accounts.get(id).aeks[0].version })),
+            missing: last ? withAccount.filter(id => !wraps.some(wrap => wrap.conversationID === conversation && wrap.version === last.version && wrap.userID === id
+              && wrap.aekVersion >= accounts.get(id).aeks[0].version)) : [],
+            withoutKey: members.filter(id => !accounts.has(id)),
+            auditKeyVersion: audit.version, auditPublic: audit.public,
+          }
+        },
+        async groupPut ({ deviceID, conversationID, version, auditWrap, copies }) {
+          active(user, deviceID)
+          const members = view(user, conversationID)
+          if (version !== (latest(conversationID)?.version ?? 0) + 1)
+            fail(20215)
+          const expected = members.filter(id => accounts.has(id)).sort()
+          assert.deepEqual(copies.map(copy => copy.userID).sort(), expected)
+          for (const copy of copies)
+            assert.equal(copy.aekVersion, current(accounts.get(copy.userID)).version)
+          groups.get(conversationID).versions.push({ version, auditWrap, members: copies.map(copy => ({ userID: copy.userID, aekVersion: copy.aekVersion })) })
+          wraps.push(...copies)
+        },
+        async groupAdd (deviceID, conversationID, copies) {
+          if (outage.addFailures > 0) {
+            outage.addFailures--
+            throw new Error('connection lost')
+          }
+          active(user, deviceID)
+          const members = view(user, conversationID)
+          for (const copy of copies)
+            if (!members.includes(copy.userID) || copy.aekVersion !== current(accounts.get(copy.userID)).version)
+              fail(20216)
+          for (const copy of copies) {
+            const index = wraps.findIndex(wrap => wrap.conversationID === copy.conversationID && wrap.version === copy.version && wrap.userID === copy.userID)
+            if (index < 0)
+              wraps.push(copy)
+            else if (wraps[index].aekVersion < copy.aekVersion)
+              wraps[index] = copy
+          }
+        },
+        async groupList (deviceID, conversationID = '') {
+          active(user, deviceID)
+          const oldest = accounts.get(user)?.aeks[0].version ?? 0
+          return { copies: wraps.filter(wrap => wrap.userID === user && (!conversationID || wrap.conversationID === conversationID) && wrap.aekVersion >= oldest), next: '' }
+        },
+        async deviceRegister (input) {
+          assert.ok(await keys.verifyDevice(accounts.get(user).sskPublic, user, input.deviceID, input.dskPublic, input.encryptionPublic, input.issuedAt, input.certificate))
+          devices.set(user, [...(devices.get(user) ?? []).filter(item => item.deviceID !== input.deviceID),
+            { deviceID: input.deviceID, dskPublic: input.dskPublic, encryptionPublic: input.encryptionPublic, certificate: input.certificate, platform: input.platform, active: true, issuedAt: input.issuedAt }])
+        },
+        async deviceRevoke ({ targetDeviceID, signature, createdAt }) {
+          assert.ok(await keys.verifyDeviceRevocation(accounts.get(user).sskPublic, user, targetDeviceID, createdAt, signature))
+          const device = devices.get(user).find(item => item.deviceID === targetDeviceID)
+          device.active = false
+          revocations.set(user, [...(revocations.get(user) ?? []), { deviceID: targetDeviceID, signature, createdAt }])
+        },
+        async deviceFind (users) {
+          return users.filter(id => accounts.has(id)).map(id => ({ userID: id, sskPublic: accounts.get(id).sskPublic, previousSsks: previous.get(id) ?? [],
+            devices: devices.get(id) ?? [], revocations: revocations.get(id) ?? [] }))
+        },
+      }
+    },
+  }
+}
+
+function memoryStore () {
+  const keys = new Map()
+  return { async read (conversation) {
+    return new Map(keys.get(conversation) ?? [])
+  }, async write (conversation, value) {
+    keys.set(conversation, new Map(value))
+  } }
+}
+
+async function device (keys, server, user, deviceID, clock, stateTTL = 0) {
+  let stored
+  const api = server.api(user)
+  const accounts = createAccountKeys({ keys, api, userID: user, platform: 'Web', now: clock,
+    store: { read: async () => stored, write: async value => {
+      stored = value
+    }, clear: async () => {
+      stored = undefined
+    } } })
+  const groupKeys = createGroupKeys({ keys, api, directory: createDeviceDirectory(api, keys, clock), store: memoryStore(), stateTTL, now: clock,
+    account: async () => stored, refreshAccount: () => accounts.refresh() })
+  return { user, deviceID, accounts, groupKeys, account: () => stored }
+}
+
+const text = value => new TextEncoder().encode(value)
+const read = value => new TextDecoder().decode(value)
+
+async function world () {
+  const keys = await load()
+  const server = fakeServer(keys)
+  server.audit.secret = await keys.generateKey()
+  server.audit.public = await keys.publicKey(server.audit.secret)
+  let time = 1767225600000
+  const clock = () => ++time
+  return { keys, server, clock, device: (user, deviceID, stateTTL) => device(keys, server, user, deviceID, clock, stateTTL) }
+}
+
+const send = async (from, conversation, id, body) => ({ id, from: from.user, data: (await from.groupKeys.seal(conversation, id, text(body))).customElem.data, sentAt: Date.now() + 10 ** 7 })
+const receive = async (to, conversation, message) => read(await to.groupKeys.open({ data: message.data, conversationID: conversation, senderID: message.from, messageID: message.id, sentAt: message.sentAt }))
+
+test('members read each other, a new member reads history, and a removed member cannot read new messages', { skip }, async () => {
+  const { server, device } = await world()
+  const alice = await device('alice', 'xd_alice')
+  const bob = await device('bob', 'xd_bob')
+  const carol = await device('carol', 'xd_carol')
+  await alice.accounts.enable('xd_alice')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+
+  const first = await send(alice, 'sg_team', 'm1', 'hello bob')
+  assert.equal(await receive(bob, 'sg_team', first), 'hello bob')
+  assert.equal(server.groups.get('sg_team').versions.length, 1)
+  const reply = await send(bob, 'sg_team', 'm2', 'hi alice')
+  assert.equal(await receive(alice, 'sg_team', reply), 'hi alice')
+
+  // Carol joins and turns encryption on: the next send gives her every earlier version.
+  await carol.accounts.enable('xd_carol')
+  server.setMembers('sg_team', ['alice', 'bob', 'carol'])
+  await send(alice, 'sg_team', 'm3', 'welcome')
+  assert.equal(await receive(carol, 'sg_team', first), 'hello bob')
+  assert.equal(server.groups.get('sg_team').versions.length, 1, 'adding a member does not change the key')
+
+  // Bob leaves: the next send makes version 2 without him.
+  server.setMembers('sg_team', ['alice', 'carol'])
+  const secret = await send(alice, 'sg_team', 'm4', 'after bob left')
+  assert.equal(server.groups.get('sg_team').versions.length, 2)
+  assert.equal(await receive(carol, 'sg_team', secret), 'after bob left')
+  await assert.rejects(receive(bob, 'sg_team', secret), MissingGroupKeyError)
+})
+
+test('a changed message, another message ID or an unknown device is refused', { skip }, async () => {
+  const { server, device } = await world()
+  const alice = await device('alice', 'xd_alice')
+  const bob = await device('bob', 'xd_bob')
+  await alice.accounts.enable('xd_alice')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('si_alice_bob', ['alice', 'bob'])
+  const message = await send(alice, 'si_alice_bob', 'm1', 'hello')
+  const envelope = JSON.parse(message.data)
+  const changed = { ...envelope, ct: Buffer.from(Buffer.from(envelope.ct, 'base64').map((byte, index) => index ? byte : byte ^ 1)).toString('base64') }
+  await assert.rejects(receive(bob, 'si_alice_bob', { ...message, data: JSON.stringify(changed) }), UnverifiedMessageError)
+  await assert.rejects(receive(bob, 'si_alice_bob', { ...message, id: 'm2' }), UnverifiedMessageError)
+  await assert.rejects(receive(bob, 'si_alice_bob', { ...message, data: JSON.stringify({ ...envelope, d: 'xd_unknown' }) }), UnverifiedMessageError)
+  await assert.rejects(receive(bob, 'sg_other', message), UnverifiedMessageError)
+  assert.equal(await receive(bob, 'si_alice_bob', message), 'hello')
+})
+
+test('the recovery code brings every conversation back on a new device', { skip }, async () => {
+  const { server, device } = await world()
+  const alice = await device('alice', 'xd_alice')
+  const bob = await device('bob', 'xd_bob')
+  await alice.accounts.enable('xd_alice')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  const message = await send(bob, 'sg_team', 'm1', 'before the new phone')
+  const code = alice.account().recoveryCode
+
+  const laptop = await device('alice', 'xd_laptop')
+  await assert.rejects(laptop.accounts.restore('xd_laptop', 'wrong code'))
+  await laptop.accounts.restore('xd_laptop', code)
+  await laptop.groupKeys.fetchAll()
+  assert.equal(await receive(laptop, 'sg_team', message), 'before the new phone')
+  // Messages from the restored device verify for others.
+  assert.equal(await receive(bob, 'sg_team', await send(laptop, 'sg_team', 'm2', 'from the laptop')), 'from the laptop')
+})
+
+test('revoking a device moves the account to a new key and every group to a new version', { skip }, async () => {
+  const { server, device } = await world()
+  const phone = await device('alice', 'xd_phone')
+  const bob = await device('bob', 'xd_bob')
+  await phone.accounts.enable('xd_phone')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  const before = await send(bob, 'sg_team', 'm1', 'old')
+  const laptop = await device('alice', 'xd_laptop')
+  await laptop.accounts.restore('xd_laptop', phone.account().recoveryCode)
+
+  await phone.accounts.revoke('xd_laptop', account => phone.groupKeys.reshareToSelf(account))
+  assert.equal((await server.api('alice').accountGet()).aeks.length, 2)
+  const after = await send(bob, 'sg_team', 'm2', 'new')
+  assert.equal(server.groups.get('sg_team').versions.length, 2, 'the new account key forces a new version')
+  assert.equal(await receive(phone, 'sg_team', before), 'old')
+  assert.equal(await receive(phone, 'sg_team', after), 'new')
+  // The revoked device is refused by the server, and its old account key opens nothing new.
+  await assert.rejects(receive(laptop, 'sg_team', after))
+  // Its messages sent before the revocation still verify; nothing after does.
+  assert.equal(server.groups.get('sg_team').versions.at(-1).members.find(member => member.userID === 'alice').aekVersion, 2)
+})
+
+test('a second device picks up the newer account key another device made', { skip }, async () => {
+  const { server, device } = await world()
+  const phone = await device('alice', 'xd_phone')
+  const bob = await device('bob', 'xd_bob')
+  const tablet = await device('bob', 'xd_tablet')
+  await phone.accounts.enable('xd_phone')
+  await bob.accounts.enable('xd_bob')
+  await tablet.accounts.restore('xd_tablet', bob.account().recoveryCode)
+  const spare = await device('bob', 'xd_spare')
+  await spare.accounts.restore('xd_spare', bob.account().recoveryCode)
+  server.setMembers('sg_team', ['alice', 'bob'])
+  // Bob's phone revokes the spare: AEK v2. The tablet still holds only v1 until it refreshes.
+  await bob.accounts.revoke('xd_spare', account => bob.groupKeys.reshareToSelf(account))
+  const message = await send(phone, 'sg_team', 'm1', 'after rotation')
+  assert.equal(await receive(tablet, 'sg_team', message), 'after rotation')
+})
+
+test('a member online brings the key in line with a member change before anyone sends', { skip }, async () => {
+  const { server, device } = await world()
+  const alice = await device('alice', 'xd_alice')
+  const bob = await device('bob', 'xd_bob')
+  const carol = await device('carol', 'xd_carol')
+  for (const [member, id] of [[alice, 'xd_alice'], [bob, 'xd_bob'], [carol, 'xd_carol']])
+    await member.accounts.enable(id)
+  server.setMembers('sg_team', ['alice', 'bob', 'carol'])
+  const first = await send(alice, 'sg_team', 'm1', 'before')
+
+  // Carol is removed: bob, not the next sender, makes version 2 when he sees the change.
+  server.setMembers('sg_team', ['alice', 'bob'])
+  await bob.groupKeys.reconcile('sg_team')
+  await bob.groupKeys.reconcile('sg_team')
+  assert.equal(server.groups.get('sg_team').versions.length, 2, 'one new version, however often it runs')
+  const during = await send(alice, 'sg_team', 'm2', 'while carol was out')
+  await assert.rejects(receive(carol, 'sg_team', during), MissingGroupKeyError)
+
+  // Carol is invited back by someone else: bob gives her both versions without a new one.
+  server.setMembers('sg_team', ['alice', 'bob', 'carol'])
+  await bob.groupKeys.reconcile('sg_team')
+  await carol.groupKeys.refresh('sg_team')
+  assert.equal(await receive(carol, 'sg_team', first), 'before')
+  assert.equal(await receive(carol, 'sg_team', during), 'while carol was out')
+  assert.equal(server.groups.get('sg_team').versions.length, 2)
+})
+
+test('after a reconnect a send reads the members again instead of a cached state', { skip }, async () => {
+  const { server, device } = await world()
+  const alice = await device('alice', 'xd_alice')
+  const bob = await device('bob', 'xd_bob', 60 * 60 * 1000)
+  const carol = await device('carol', 'xd_carol')
+  for (const [member, id] of [[alice, 'xd_alice'], [bob, 'xd_bob'], [carol, 'xd_carol']])
+    await member.accounts.enable(id)
+  server.setMembers('sg_team', ['alice', 'bob', 'carol'])
+  await send(bob, 'sg_team', 'm1', 'before')
+
+  // Carol is removed while bob is offline: he misses the notice, alice moves the group on.
+  server.setMembers('sg_team', ['alice', 'bob'])
+  await alice.groupKeys.reconcile('sg_team')
+  assert.equal(server.groups.get('sg_team').versions.length, 2)
+  const stale = await send(bob, 'sg_team', 'm2', 'cached')
+  assert.equal(await receive(carol, 'sg_team', stale), 'cached', 'the cached state still says version 1')
+
+  bob.groupKeys.forgetStates()
+  const after = await send(bob, 'sg_team', 'm3', 'after reconnect')
+  await assert.rejects(receive(carol, 'sg_team', after), MissingGroupKeyError)
+  assert.equal(await receive(alice, 'sg_team', after), 'after reconnect')
+})
+
+test('a reset account gets earlier messages back from a member, and its old devices stop counting', { skip }, async () => {
+  const { server, device } = await world()
+  const phone = await device('alice', 'xd_phone')
+  const bob = await device('bob', 'xd_bob')
+  await phone.accounts.enable('xd_phone')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  server.setMembers('si_alice_bob', ['alice', 'bob'])
+  const mine = await send(phone, 'sg_team', 'm1', 'from the lost phone')
+  const theirs = await send(bob, 'sg_team', 'm2', 'to alice')
+  const direct = await send(bob, 'si_alice_bob', 'd1', 'just us')
+
+  // The phone and its recovery code are gone. A wrong code changes nothing on the server, and the
+  // retry uses the same new keys.
+  const fresh = await device('alice', 'xd_fresh')
+  server.reset.code = '246810'
+  server.reset.until = mine.sentAt + 1
+  await assert.rejects(fresh.accounts.reset('xd_fresh', { email: 'alice@example.test', code: '000000' }), error => error.code === 20006)
+  const pending = fresh.account()
+  assert.equal(pending.phase, 'reset')
+  await fresh.accounts.reset('xd_fresh', { email: 'alice@example.test', code: '246810' })
+  assert.equal(fresh.account().phase, 'active')
+  assert.equal(fresh.account().recoveryCode, pending.recoveryCode)
+  assert.equal(server.reset.runs, 1)
+  assert.deepEqual((await server.api('alice').accountGet()).aeks.map(aek => aek.version), [2])
+
+  // Bob, online, shares the earlier versions with the new key first, then moves to a new version.
+  await bob.groupKeys.reconcile('sg_team')
+  await bob.groupKeys.reconcile('si_alice_bob')
+  assert.equal(server.groups.get('sg_team').versions.length, 2, 'a reset forces a new version')
+  await fresh.groupKeys.fetchAll()
+  assert.equal(await receive(fresh, 'sg_team', theirs), 'to alice')
+  assert.equal(await receive(fresh, 'si_alice_bob', direct), 'just us')
+  // What the lost phone signed before the reset still verifies; nothing it signs later does.
+  assert.equal(await receive(fresh, 'sg_team', mine), 'from the lost phone')
+  bob.groupKeys.forget()
+  await assert.rejects(receive(bob, 'sg_team', { ...mine, sentAt: server.reset.until + 1 }), UnverifiedMessageError)
+  // The new device sends to bob on the new version.
+  assert.equal(await receive(bob, 'sg_team', await send(fresh, 'sg_team', 'm3', 'back')), 'back')
+})
+
+test('a send that must move to a new version waits until a reset member has the earlier ones', { skip }, async () => {
+  const { server, device } = await world()
+  const phone = await device('alice', 'xd_phone')
+  const bob = await device('bob', 'xd_bob')
+  await phone.accounts.enable('xd_phone')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  const earlier = await send(bob, 'sg_team', 'm1', 'before the reset')
+
+  const fresh = await device('alice', 'xd_fresh')
+  server.reset.code = '246810'
+  server.reset.until = Date.now() + 10 ** 8
+  await fresh.accounts.reset('xd_fresh', { email: 'alice@example.test', code: '246810' })
+
+  // Sharing the earlier version fails: the send stops rather than moving on without alice.
+  server.outage.addFailures = 1
+  await assert.rejects(send(bob, 'sg_team', 'm2', 'lost?'), /connection lost/)
+  assert.equal(server.groups.get('sg_team').versions.length, 1, 'no new version without the earlier copies')
+  // The retry shares first, then moves to the new version; alice reads both.
+  const later = await send(bob, 'sg_team', 'm2', 'after the reset')
+  assert.equal(server.groups.get('sg_team').versions.length, 2)
+  await fresh.groupKeys.fetchAll()
+  assert.equal(await receive(fresh, 'sg_team', earlier), 'before the reset')
+  assert.equal(await receive(fresh, 'sg_team', later), 'after the reset')
+})

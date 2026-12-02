@@ -1,3 +1,5 @@
+import { installWebDatabaseClose } from './web-database.ts'
+import { createProductOwner } from '../e2ee/group-keys/owner.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -8,6 +10,9 @@ import { withI18n } from '../../i18n/test-modules.mjs'
 const source = new URL('./client.web.ts', import.meta.url)
 const settle = () => new Promise(resolve => setImmediate(resolve))
 
+// An owner that projects SDK events unchanged, for tests about the SDK lifecycle itself.
+const passThroughSession = () => ({ close: async () => {}, events: { deliver: (_name, data, handler) => handler(data) } })
+
 function harness (overrides = {}) {
   const scripts = []
   const timers = new Map()
@@ -17,7 +22,11 @@ function harness (overrides = {}) {
   const statusCalls = []
   const registered = new Map()
   const limits = []
+  const messageCalls = []
   const sdk = {
+    createQuoteMessage: async value => { messageCalls.push(['quote', value]); return { data: value } },
+    createForwardMessage: async value => { messageCalls.push(['forward', value]); return { data: value } },
+    sendMessage: async value => { messageCalls.push(['send', value]); return { data: value.message } },
     on: (event, listener) => {
       const listeners = registered.get(event) || new Set()
       listeners.add(listener)
@@ -59,7 +68,9 @@ function harness (overrides = {}) {
       require: name => {
         if (/shared\/(product-error|error-message)|i18n\/translate/.test(name)) return withI18n()(name)
         if (name === '../../config') return { platformID: 5 }
-        if (name === './media.web') return { createWebMedia: async () => ({}) }
+        if (name === '../e2ee/group-keys/owner') return { createProductOwner }
+        if (name === '../e2ee/web/product-session') return { createWebProductSession: (auth, _sdk, _notification, apiURL) => (overrides.createEncryptedSession ?? passThroughSession)(auth, apiURL) }
+        if (name === './web-database') return { installWebDatabaseClose }
         if (name === './web-session') return { endWebSession: async () => {} }
         if (name === './web-socket-deadline') return { limitHandshake: (_scope, isServer) => limits.push(isServer) }
         throw new Error(`Unexpected dependency ${name}`)
@@ -68,6 +79,8 @@ function harness (overrides = {}) {
     return module.exports
   }
   async function finishLoading () {
+    // Login opens its protected owner before it requests SDK scripts.
+    await settle()
     // Script load callbacks enqueue the next script. Drain each wave until ready settles.
     for (let i = 0; i < 8; i++) {
       await Promise.resolve()
@@ -91,6 +104,7 @@ function harness (overrides = {}) {
       }
     },
     sdkCalls,
+    messageCalls,
     loginCalls,
     statusCalls,
     registered,
@@ -135,7 +149,7 @@ test('a listener registered before reload survives on the active SDK and can sti
   let oldListenerCalls = 0
   const unsubscribe = previous.client.on('onConnect', () => { oldListenerCalls++ })
   const current = h.loadClient()
-  const ready = current.getSDKClient()
+  const ready = current.client.login({ userID: 'me', imToken: 'test-only' }, { api: 'https://api.test', ws: 'wss://ws.test' })
   await h.finishLoading()
   await ready
 
@@ -246,4 +260,169 @@ test('reloading during a timed out SDK login does not start a duplicate underlyi
   assert.deepEqual(results.map(result => result.status), ['rejected', 'rejected'])
   assert.equal(h.loginCalls.length, 1, 'timeout wrappers must not start a second SDK login')
   finishSDKLogin()
+})
+
+
+test('web without an owner blocks SDK and message entry points before loading resources', async () => {
+  const h = harness({ createEncryptedSession: () => { throw new Error('Unexpected encrypted session') } })
+  const { client, getSDKClient } = h.loadClient()
+  const conversation = { conversationID: 'sg_group', conversationType: 3, groupID: 'group' }
+  const operations = [
+    () => client.createText('private'),
+    () => client.createMedia({ type: 'image', uri: 'blob:fixture' }),
+    () => client.createCard({}),
+    () => client.createLocation({}),
+    () => client.createQuote('private', {}),
+    () => client.createForward({}),
+    () => client.send({}, conversation),
+    () => client.createProtectedText('private'),
+    () => client.stageProtectedMessage({}, conversation),
+  ]
+  await assert.rejects(client.login({ userID: 'me', imToken: 'fixture', chatToken: 'chat' }, { api: 'https://api.test', ws: 'wss://ws.test', chat: 'https://chat.test' }), /Unexpected encrypted session/)
+  await assert.rejects(getSDKClient(), error => error.key === 'e2ee.deviceSetupRequired')
+  for (const operation of operations)
+    await assert.rejects(async () => operation(), error => error.key === 'e2ee.deviceSetupRequired')
+  await assert.rejects(client.revoke('sg_group', 'message'), error => error.key === 'e2ee.messageUnsupported')
+  assert.equal(client.protectsLocalOutbox(conversation), true)
+  assert.equal(h.sdkCalls.length, 0)
+  assert.equal(h.loginCalls.length, 0)
+})
+
+test('a warm SDK never delivers raw events after its protected owner closes', async () => {
+  const h = harness()
+  const first = h.loadClient()
+  const received = []
+  const unsubscribe = first.client.on('onRecvNewMessages', data => received.push(data))
+  const loading = first.client.login({ userID: 'me', imToken: 'test-only' }, { api: 'https://api.test', ws: 'wss://ws.test' })
+  await h.finishLoading()
+  await loading
+  const listeners = h.registered.get('OnRecvNewMessages')
+  const raw = [{ clientMsgID: 'synthetic', textElem: { content: 'synthetic legacy message' } }]
+
+  for (const listener of listeners) listener({ data: raw })
+  assert.equal(received.length, 1, 'the open owner delivers SDK events')
+  await h.loadClient().client.logout()
+  for (const listener of listeners) listener({ data: raw })
+  assert.equal(received.length, 1, 'surviving listeners must drop events without a protected owner')
+  unsubscribe()
+  assert.equal(listeners.size, 0)
+})
+
+
+test('protected login creates its owner before SDK login and reuses it after HMR', async () => {
+  const owners = []
+  let protectedCalls = 0
+  const h = harness({
+    createEncryptedSession: auth => {
+      const owner = {
+        auth,
+        close: async () => {},
+        messages: { text: text => { protectedCalls++; return { encryptedText: true, textElem: { content: text } } } },
+        events: { deliver: (_name, _data, handler) => handler({ protectedProjection: true }) },
+      }
+      owners.push(owner)
+      return owner
+    },
+    login: async () => { assert.equal(owners.length, 1); assert.equal(owners[0].auth.current(), true) },
+  })
+  const first = h.loadClient()
+  const received = []
+  first.client.on('onRecvNewMessage', value => received.push(value))
+  const session = { userID: 'me', imToken: 'test-only', chatToken: 'chat-only' }
+  const config = { api: 'https://api.test', ws: 'wss://ws.test', chat: 'https://chat.test' }
+  const initial = first.client.login(session, config)
+  await settle()
+  await h.finishLoading()
+  await initial
+  const second = h.loadClient()
+  await second.client.login(session, config)
+  await second.getSDKClient()
+  assert.equal(owners.length, 1, 'HMR must retain the same encrypted database owner')
+  assert.equal(h.loginCalls.length, 1)
+  assert.equal((await second.client.createText('synthetic')).encryptedText, true)
+  assert.equal(protectedCalls, 1)
+  assert.deepEqual(h.messageCalls, [], 'protected drafts never reach ordinary SDK message methods')
+  for (const listener of h.registered.get('OnRecvNewMessage')) listener({ data: { raw: true } })
+  assert.deepEqual(received, [{ protectedProjection: true }])
+})
+
+test('logout while SDK resources load prevents a late login', async () => {
+  const owners = []
+  let closed = 0
+  const h = harness({ createEncryptedSession: auth => {
+    owners.push(auth)
+    return { close: async () => { closed++ } }
+  } })
+  const { client } = h.loadClient()
+  const pending = client.login({ userID: 'me', imToken: 'test-only', chatToken: 'chat-only' },
+    { api: 'https://api.test', ws: 'wss://ws.test', chat: 'https://chat.test' })
+  const rejected = assert.rejects(pending, error => error.key === 'session.changedResend')
+  await settle()
+  const leaving = client.logout()
+  await h.finishLoading()
+  await Promise.all([rejected, leaving])
+  assert.equal(h.loginCalls.length, 0)
+  assert.equal(closed, 1)
+  assert.ok(owners.every(auth => !auth.current()))
+})
+
+test('logout also invalidates a scheduled login before its first asynchronous step', async () => {
+  const h = harness()
+  const { client } = h.loadClient()
+  const pending = client.login({ userID: 'me', imToken: 'test-only' }, { api: 'https://api.test', ws: 'wss://ws.test' })
+  const rejected = assert.rejects(pending, error => error.key === 'session.changedResend')
+  await Promise.all([client.logout(), rejected])
+  assert.equal(h.sdkCalls.length, 0)
+  assert.equal(h.loginCalls.length, 0)
+})
+
+
+test('login captures account and server before callers can mutate their objects', async () => {
+  let ownedAuth
+  const h = harness({ createEncryptedSession: auth => {
+    ownedAuth = auth
+    return { close: async () => {} }
+  } })
+  const { client } = h.loadClient()
+  const session = { userID: 'original', imToken: 'original-im', chatToken: 'original-chat' }
+  const config = { api: 'https://original.test/api', ws: 'wss://original.test/ws', chat: 'https://original.test/chat' }
+  const pending = client.login(session, config)
+  Object.assign(session, { userID: 'replacement', imToken: 'replacement-im', chatToken: 'replacement-chat' })
+  Object.assign(config, { api: 'https://replacement.test/api', ws: 'wss://replacement.test/ws', chat: 'https://replacement.test/chat' })
+  await settle()
+  await h.finishLoading()
+  await pending
+  assert.equal(ownedAuth.session.userID, 'original')
+  assert.equal(ownedAuth.session.chatToken, 'original-chat')
+  assert.equal(ownedAuth.baseURL, 'https://original.test/chat')
+  assert.equal(ownedAuth.current(), true)
+  assert.equal(h.loginCalls[0].userID, 'original')
+  assert.equal(h.loginCalls[0].token, 'original-im')
+  assert.equal(h.loginCalls[0].apiAddr, 'https://original.test/api')
+  assert.equal(h.loginCalls[0].wsAddr, 'wss://original.test/ws')
+})
+
+
+test('protected object access captures the configured API and closes its owner before switching servers', async () => {
+  const owners = []
+  const h = harness({ createEncryptedSession: (auth, apiURL) => {
+    const owner = { auth, apiURL, closed: false, close: async () => { owner.closed = true } }
+    owners.push(owner)
+    return owner
+  } })
+  const { client } = h.loadClient()
+  const session = { userID: 'me', imToken: 'test-only', chatToken: 'chat-only' }
+  const config = { api: 'https://api.first.test', ws: 'wss://ws.test', chat: 'https://chat.test' }
+  const initial = client.login(session, config)
+  config.api = 'https://api.second.test'
+  await settle()
+  await h.finishLoading()
+  await initial
+  assert.equal(owners[0].apiURL, 'https://api.first.test')
+  await client.login(session, config)
+  assert.equal(owners.length, 2)
+  assert.equal(owners[0].closed, true)
+  assert.equal(owners[0].auth.current(), false)
+  assert.equal(owners[1].apiURL, 'https://api.second.test')
+  assert.equal(owners[1].auth.current(), true)
 })

@@ -7,6 +7,11 @@ import { type MessageKey, useT } from '../i18n'
 // through all three in a second or two, over the list it already has: said every time, they read as
 // a page that keeps loading. A failure is said at once.
 const delays: Partial<Record<ConnectionStatus, number>> = { connecting: 1500, fetching: 3000, syncing: 3000 }
+// A failure is said at once while the app was connected. One that comes while a start or reconnect
+// is still on its way, before that wait was said, is usually followed by the SDK's next attempt
+// connecting within a second: said at once, 未连接 flashed over a list that was about to connect.
+const failureWhileConnecting = 3000
+const failures: ReadonlySet<ConnectionStatus> = new Set(['syncFailed', 'offline'])
 const keys: Partial<Record<ConnectionStatus, MessageKey>> = {
   connecting: 'status.connecting',
   fetching: 'status.fetching',
@@ -56,16 +61,24 @@ export function useConnectionNotice (status: ConnectionStatus | undefined, annou
   const tr = useT()
   const key = status && keys[status]
   const since = useRef(0)
+  const startedBy = useRef<ConnectionStatus>(undefined)
   const [due, setDue] = useState(false)
   useEffect(() => {
     if (!key) {
       since.current = 0
+      startedBy.current = undefined
       setDue(false)
       return
     }
-    if (!since.current)
+    if (!since.current) {
       since.current = Date.now()
-    const left = (delays[status!] ?? 0) - (Date.now() - since.current)
+      startedBy.current = status
+    }
+    const failure = failures.has(status!)
+    const delay = failure
+      ? startedBy.current && !failures.has(startedBy.current) ? failureWhileConnecting : 0
+      : delays[status!] ?? 0
+    const left = delay - (Date.now() - since.current)
     if (left <= 0) {
       setDue(true)
       return
@@ -73,7 +86,7 @@ export function useConnectionNotice (status: ConnectionStatus | undefined, annou
     const timer = setTimeout(() => setDue(true), left)
     return () => clearTimeout(timer)
   }, [key, status])
-  const notice = key && (due || !delays[status!]) ? tr(key) : undefined
+  const notice = key && due ? tr(key) : undefined
   // Said once, when it changes: a page coming back to the front does not say it again.
   const said = useRef<string>(undefined)
   useEffect(() => {

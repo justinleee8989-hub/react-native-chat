@@ -1,0 +1,7 @@
+{
+  "example/features/im/calls/CallScreen/index.tsx": "a8178fcbf150051eef4f68799fd9396786ef24f9191bedff3d6c9494b113e4bc",
+  "example/features/im/calls/platform.web.tsx": "d405ad03abbb354f2158ec2d72e591ea0836382c83313f626b4b3d916db3880c",
+  "example/features/im/calls/platform.tsx": "f26493e6269b86b520bf68caa807f59081539607bacb5df4e72d1090b036946d",
+  "example/features/im/calls/platform.web.test.mjs": "40f37e61a9a6686c4a45d3f54f674d6d3b6ddad0aea0a55066d2c17629995010",
+  "example/features/im/calls/CallScreen.ui.test.tsx": "fcb30daccf3dd98bbf41225993bce3b7c2c5b253ab23aafe6aed18da1aed6195"
+}

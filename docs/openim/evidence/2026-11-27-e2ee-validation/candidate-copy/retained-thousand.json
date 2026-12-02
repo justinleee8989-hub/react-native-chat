@@ -1,0 +1,69 @@
+{
+  "case": "4MmgHL",
+  "success": true,
+  "ownedBrowsersStopped": true,
+  "harness": {
+    "driverSha256": "462cb6d40f5dbbd969ff619ad54398cd6a67eec29df5506cf8e64cf9c0859cb2",
+    "chatBuildProvenanceSha256": "692af48cf0565484397a123aa3f82f34039bfb1a0d38193fe1abad90ba481296",
+    "pageSha256": "fbe212b15d3240cd1838bfe938eabb365e6f751d0a5f1e0af2aff7cbf83da276",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f6c7a7a979ba297390177e6bf89f4d16613d4ea6f748ce7de41717273002f0b4",
+    "workerManifestSha256": "66e86e999dc9af6a82d30007aa00532305e1eafe51f9672847286ab8df130cd1",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "reportSHA256": "0fbb81ac029c9e572f3bc4116c2ebb427dc6d97f0f2d97a219aa76251354d52f",
+  "formalP95": false,
+  "catchup": {
+    "elapsedMs": 34313.34000003338,
+    "pulls": 11,
+    "commits": 1000,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 332.3000000715256,
+          "maxMs": 43.66500002145767
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 68.53000003099442,
+          "maxMs": 24.570000052452087
+        },
+        "historyCursor": {
+          "count": 1000,
+          "totalMs": 2866.5449999570847,
+          "maxMs": 30.060000002384186
+        },
+        "saveHistoryCursor": {
+          "count": 1000,
+          "totalMs": 2847.7799994945526,
+          "maxMs": 26.47999995946884
+        },
+        "applyUpdate": {
+          "count": 1000,
+          "totalMs": 19896.570000827312,
+          "maxMs": 41.3299999833107
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 34.9200000166893,
+          "maxMs": 14.379999995231628
+        },
+        "commit/pull": {
+          "count": 11,
+          "totalMs": 128.7649998664856,
+          "maxMs": 18.389999985694885
+        },
+        "message/pull": {
+          "count": 1000,
+          "totalMs": 7904.715001046658,
+          "maxMs": 45.375
+        }
+      }
+    }
+  },
+  "thirtySecondTargetMet": false
+}

@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "worker": {
+    "passed": true,
+    "changed": [
+      "modules/xim-e2ee/web/vendor/xim_e2ee.js",
+      "modules/xim-e2ee/web/vendor/xim_e2ee_bg.wasm",
+      "features/im/infrastructure/e2ee/web/wasm-state.js"
+    ],
+    "oldManifestSha256": "982907b148645732958072ff8b00e8eb8e0e429b4de126b869c3d62a524a7ef6",
+    "newManifestSha256": "954a725ebf26e20ce0754f386965137e43708df5664e175d02492be8dde750d1",
+    "sqliteUnchanged": true,
+    "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-history-metadata1",
+    "longMembershipModelPending": true
+  },
+  "runs": [
+    {
+      "case": "xim-e2ee-opfs-browser-Bmjpev",
+      "passed": 140,
+      "reportSHA256": "33910319e14f3f330f02a9efd3dfad9669ab3fcfc9abfcc11cb4cf9cbcb8a68a"
+    },
+    {
+      "case": "xim-e2ee-desktop-opfs-3tysqmon",
+      "passed": 140,
+      "reportSHA256": "33910319e14f3f330f02a9efd3dfad9669ab3fcfc9abfcc11cb4cf9cbcb8a68a"
+    }
+  ],
+  "desktopKeychainProcessReopenPassed": true,
+  "scope": "Real Web/Desktop OPFS boundaries; not physical power loss, all native write faults, or full security acceptance"
+}

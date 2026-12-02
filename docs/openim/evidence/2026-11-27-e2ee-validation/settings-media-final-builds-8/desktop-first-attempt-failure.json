@@ -1,0 +1,6 @@
+{
+  "failure": "QA wrapper referenced a missing CJS entry; actual app did not load",
+  "correction": "Copied original smoke CJS with new artifact root; rerun passed",
+  "productChangedForRetry": false,
+  "failedAttemptPreserved": true
+}

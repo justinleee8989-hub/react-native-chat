@@ -1,0 +1,935 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "run": "f912ac4d-0fa2-4156-9f40-10e852ba08d9",
+  "events": [
+    {
+      "event": "fixture-directory"
+    },
+    {
+      "event": "fixture-random"
+    },
+    {
+      "event": "fixture-source"
+    },
+    {
+      "event": "fixture-seal"
+    },
+    {
+      "event": "fixture-remove-source"
+    },
+    {
+      "event": "fixture-complete"
+    },
+    {
+      "event": "ready"
+    },
+    {
+      "event": "read",
+      "start": 0,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 65536,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 131072,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 196608,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 262144,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 327680,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 393216,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 458752,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 524288,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 589824,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 655360,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 720896,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 786432,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 851968,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 917504,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 983040,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1048576,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1114112,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1179648,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1245184,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1310720,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1376256,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1441792,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1507328,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1572864,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1638400,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1703936,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1769472,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1835008,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1900544,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 1966080,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2031616,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2097152,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2162688,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2228224,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2293760,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2359296,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2424832,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2490368,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2555904,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2621440,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2686976,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2752512,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2818048,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2883584,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 2949120,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3014656,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3080192,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3145728,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3211264,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3276800,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3342336,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3407872,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3473408,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3538944,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3604480,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3670016,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3735552,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3801088,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3866624,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3932160,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3997696,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4063232,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4128768,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4194304,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3754276,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3819812,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3885348,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3950884,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4016420,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4081956,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4147492,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4213028,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4278564,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4344100,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4409636,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4475172,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4540708,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4606244,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4671780,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4737316,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4802852,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4868388,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4933924,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4999460,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 5064996,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 5130532,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 5196068,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 5261604,
+      "length": 30440
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3754276,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3819812,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3885348,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 3950884,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4016420,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4081956,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4147492,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4213028,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4278564,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4344100,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4409636,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4475172,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4540708,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4606244,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4671780,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4737316,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4802852,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4868388,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4933924,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 4999460,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 5064996,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 5130532,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 5196068,
+      "length": 65536
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "read",
+      "start": 5261604,
+      "length": 30440
+    },
+    {
+      "event": "authenticated-range"
+    },
+    {
+      "event": "explicit-close"
+    }
+  ]
+}

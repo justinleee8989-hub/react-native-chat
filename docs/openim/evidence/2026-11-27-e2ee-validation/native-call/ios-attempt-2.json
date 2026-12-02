@@ -1,0 +1,45 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "web-called-native"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual owned iOS simulator and Web main UI call over isolated LiveKit; passive native stats observer and synthetic browser media",
+    "Receive video decode is asserted; no claim of physical microphone capture or audible bidirectional speech"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "53c959c434aa4e0789660cecb713c2f8222727e2a3b1ded1d98f91b737418d2d",
+    "nativeArtifact": "bf36e081564ba7634861b6da10915c2cb4d138097654b578577d4995a7290dfc",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "statusMetadata": [
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": false
+    }
+  ],
+  "failure": {
+    "phase": "web-called-native",
+    "type": "Error",
+    "message": "UI condition timed out: browser encrypted media ready"
+  },
+  "native": {
+    "passed": false,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  },
+  "nativeEvents": [],
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

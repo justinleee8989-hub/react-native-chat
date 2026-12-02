@@ -1,0 +1,15 @@
+{
+  "case": "BzmFuI",
+  "passed": false,
+  "scope": "new isolated owner and group; original iOS account/device retained",
+  "failure": "Audio bytes received but sample clock did not advance by 48000 within 60 seconds",
+  "videoFramesObserved": 772,
+  "audioSamplesObserved": 5760,
+  "membershipChangeStepsReached": false,
+  "ownedResourcesStopped": true,
+  "originalRevocationCaseResolved": false,
+  "hostObservation": "Two output devices and no input device detected; actual duplex log input 0 channels at 0 Hz",
+  "rootCauseConfirmed": false,
+  "recoveryCodeSavedPrivatelyBeforeAcknowledgement": true,
+  "reportSHA256": "1a68263f6065b27807d7aa6e5e6532aba8227f8b8c46e08d725fb1192d5dd3fb"
+}

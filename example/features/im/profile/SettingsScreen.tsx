@@ -9,7 +9,7 @@ import LoginScreen from '../auth/LoginScreen'
 import { audiences, bioMaxLength, type AccountProfile, type Audience, type AccountProfilePatch, type Gender } from '../domain/account-profile'
 import type { Person } from '../domain/directory'
 import type { SelfProfile } from '../domain/profile'
-import { HeaderAction, SettingField, ProductHint } from '../groups/group-ui'
+import { HeaderAction, SettingField, SettingValue, ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
@@ -227,26 +227,8 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
                 onChangeText={setNickname}
                 placeholder={tr('settings.nicknamePlaceholder')}
               />
-              <ProductRow
-                title={tr('person.userID')}
-                trailing={
-                  <Text
-                    selectable
-                    numberOfLines={1}
-                    style={{ color: t.text2, fontSize: 15, maxWidth: '58%' }}
-                  >
-                    {self?.userID}
-                  </Text>
-                }
-              />
-              <ProductRow
-                title={tr('person.email')}
-                trailing={
-                  <Text selectable style={{ color: t.text2, fontSize: 15, maxWidth: '58%' }}>
-                    {profileEmail(self)}
-                  </Text>
-                }
-              />
+              <SettingValue label={tr('person.userID')} value={self?.userID} />
+              <SettingValue label={tr('person.email')} value={profileEmail(self)} />
             </ProductCard>
           </ProductInset>
           <ProductHint>{tr('settings.idEmailFixed')}</ProductHint>
@@ -340,3 +322,4 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
     </ProductPage>
   )
 }
+

@@ -16,6 +16,7 @@ export function ProductRow ({
   onPress,
   onLongPress,
   danger,
+  accent,
   separatorInset,
   separator,
   chevron,
@@ -32,6 +33,8 @@ export function ProductRow ({
   onPress?: () => void
   onLongPress?: () => void
   danger?: boolean
+  /** An action row (备份加密消息): the title in the accent color, no chevron. */
+  accent?: boolean
   separatorInset?: number
   separator?: boolean
   chevron?: boolean
@@ -67,7 +70,7 @@ export function ProductRow ({
             fontSize: big ? 20 : 16,
             lineHeight: big ? 26 : 22,
             fontWeight: big ? '700' : undefined,
-            color: danger ? t.danger : t.text,
+            color: danger ? t.danger : accent ? t.accent : t.text,
           }}
         >
           {title}
@@ -86,7 +89,7 @@ export function ProductRow ({
         )}
       </View>
       {trailing}
-      {(chevron ?? (!!onPress && !centered)) && (
+      {(chevron ?? (!!onPress && !centered && !accent)) && (
         <View style={{ marginRight: -4 }}>
           <ProductIcon name='chev' size={18} color={t.text3} />
         </View>
@@ -132,7 +135,7 @@ export function ProductRow ({
                 fontSize: big ? 20 : 16,
                 lineHeight: big ? 26 : 22,
                 fontWeight: big ? '700' : undefined,
-                color: danger ? t.danger : t.text,
+                color: danger ? t.danger : accent ? t.accent : t.text,
               }}
             >
               {title}

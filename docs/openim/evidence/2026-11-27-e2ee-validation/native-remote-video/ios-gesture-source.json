@@ -1,0 +1,7 @@
+{
+  "routeSha256": "8f6715e1750286e7957a37cbe483a1e034cc97a69450949ab0e9ea39b3cd3190",
+  "driverSha256": "b8b95f6dcb739305d093c6f04082bd26583f14a8df209bd77e897c2425e6d68d",
+  "sameDriverAsFailedAttempt9": true,
+  "nativeMediaObserver": false,
+  "releaseGateChanged": false
+}

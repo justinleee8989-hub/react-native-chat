@@ -1,0 +1,6 @@
+{
+  "passed": false,
+  "physicalDevice": false,
+  "scope": "Independent silent output clock only; not media decoding or audible acceptance",
+  "ownedSimulatorStopped": true
+}

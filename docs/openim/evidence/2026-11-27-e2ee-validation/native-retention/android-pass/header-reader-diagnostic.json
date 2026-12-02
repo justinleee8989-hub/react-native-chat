@@ -1,0 +1,16 @@
+{
+  "source": "/proc/version on owned emulator-5564",
+  "dd": {
+    "exit": 0,
+    "stdoutBytes": 87,
+    "stderrBytes": 0,
+    "statisticsAppended": true
+  },
+  "head": {
+    "exit": 0,
+    "stdoutBytes": 16,
+    "stderrBytes": 0,
+    "statisticsAppended": false
+  },
+  "limit": "diagnoses QA reader framing only; not database encryption acceptance"
+}

@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "exitCode": 0,
+  "testsPassed": 3,
+  "testsFailed": 0,
+  "testsIgnored": 0,
+  "excludedTests": [],
+  "durationSeconds": 1.020877708,
+  "physicalDevice": true,
+  "scope": "Real Android release Rust/SQLCipher integration and competing-process storage tests with synthetic local databases; no app/Keystore/JSI/physical-power-loss proof"
+}

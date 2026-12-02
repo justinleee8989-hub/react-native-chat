@@ -9,7 +9,7 @@ import { mergeDirectory, type Person } from '../domain/directory'
 import { useT } from '../i18n'
 import { useMasterNavigation } from '../navigation/DesktopNavigation'
 import { rememberedValue } from '../shared/remembered'
-import { Action } from '../shared/shared'
+import { Action, LoadMore } from '../shared/shared'
 import { useShownError } from '../shared/useConnectionNotice'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { useTask } from '../shared/useTask'
@@ -260,7 +260,7 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
         />
       )}
       {more && (
-        <Action
+        <LoadMore
           title={tr('friendPicker.loadMore')}
           disabled={task.busy}
           onPress={() => {

@@ -1,0 +1,71 @@
+{
+  "passed": true,
+  "case": "native-call-ui-JgYn6F",
+  "physicalAndroid": true,
+  "phonePackageVersionCode": 12,
+  "webQAVersion": 20,
+  "encryptedActiveSamples": 19,
+  "native": {
+    "passed": true,
+    "physicalDevice": true,
+    "ownedRunnerStopped": true,
+    "microphonePermissionVerified": true,
+    "notificationPermissionVerified": true
+  },
+  "phoneActiveAudio": [
+    {
+      "type": "outbound-rtp",
+      "kind": "audio",
+      "bytesSent": 15987
+    },
+    {
+      "type": "inbound-rtp",
+      "kind": "audio",
+      "bytesReceived": 135163,
+      "totalAudioEnergy": 2.705443635693421,
+      "totalSamplesReceived": 869280,
+      "concealedSamples": 2607
+    }
+  ],
+  "webActiveAudio": [
+    {
+      "type": "inbound-rtp",
+      "kind": "audio",
+      "bytesReceived": 14087,
+      "totalAudioEnergy": 0,
+      "totalSamplesReceived": 791040,
+      "concealedSamples": 5280,
+      "silentConcealedSamples": 0,
+      "totalSamplesDuration": 16.579999999999792
+    },
+    {
+      "type": "outbound-rtp",
+      "kind": "audio",
+      "bytesSent": 123504
+    },
+    {
+      "type": "media-source",
+      "kind": "audio",
+      "totalAudioEnergy": 2.8749626297000166,
+      "totalSamplesDuration": 16.599999999999795
+    }
+  ],
+  "webDecodedPhoneAudio": {
+    "peak": 6.103701889514923e-05,
+    "productionSources": 1
+  },
+  "phoneHangupClosesBrowser": true,
+  "ownedBrowserStopped": true,
+  "ownedServicesStopped": true,
+  "scope": "Actual physical Android accepts synthetic Web peer, bidirectional encrypted audio RTP and decoding pipeline, phone-initiated hangup closes both ends; no raw audio recording",
+  "limitations": [
+    "Human audible-quality confirmation pending",
+    "Mac microphone and speaker acceptance delegated to user",
+    "QA build with passive observers, not final release artifact"
+  ],
+  "evidenceSha256": {
+    "report": "b067f43247c511f734951312ccf4e4951da3bea24648e3a19454e3054c91319e",
+    "stack": "c95dd7770bca3a229bc28372d7eb0cf5670754eefb0278b468a27849b44bce5f"
+  },
+  "releaseGateChanged": false
+}

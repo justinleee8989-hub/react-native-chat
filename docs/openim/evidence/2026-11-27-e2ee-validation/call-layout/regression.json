@@ -1,0 +1,27 @@
+{
+  "compilerEnabledForCallScreen": true,
+  "before": {
+    "tests": 14,
+    "passed": 12,
+    "failed": 2,
+    "layoutFailure": "Expected stage TR_own but rendered list TR_own",
+    "otherFailure": "External store mock mutated the same snapshot without subscriber notifications; corrected to immutable notified update"
+  },
+  "after": {
+    "targetedTests": 15,
+    "fullUISuites": 159,
+    "fullUITests": 1231,
+    "typesPassed": true,
+    "rootLintPassed": true
+  },
+  "nativeLayoutAccepted": true,
+  "sourceHashes": {
+    "babel.config.cjs": "97d47bef6a788b472d702311a174531784019c28f13e09f1f1aa47df162fe529",
+    "example/features/im/calls/CallScreen/index.tsx": "ef5e8c1c4a39aec70860ab0d6f23f0de8d9b969be477c77f29946ed7b5329108",
+    "example/features/im/calls/CallScreen/room-snapshot.ts": "ba116090f8c9c5d22c7f965f51412909577407ce436e37b8a68582448d3749e5",
+    "example/features/im/calls/CallScreen/CallMediaControls.tsx": "1a8c2dfc5becd75b1d1748405960e8b571f8274dcafdb06ebbeeda97581c1689",
+    "example/features/im/calls/CallScreen/useCallConnection.ts": "f3dfb1845fba06dd282ab04771c0dfc40065605c6f8c26cccc3b85983e5c1ca5",
+    "example/features/im/calls/CallScreen.ui.test.tsx": "f749aa026f46d4202ebddc2957e353eeccb3a804c3fa21c4a5af24594e255c9d"
+  },
+  "nativeLayoutScope": "Observed one-to-one remote full stage on Android and iOS simulators; local-camera inset and physical devices remain separate"
+}

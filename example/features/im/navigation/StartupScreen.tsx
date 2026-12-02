@@ -5,7 +5,8 @@ import { useT } from '../i18n'
 import { useProductTheme } from '../ui/theme'
 
 /** Product UI only: authentication and native splash timing stay in their existing owners. */
-export function StartupScreen ({ onContinue }: { onContinue?: () => void }) {
+/** `leaving`: signed out, and this account's teardown is still running before the login page. */
+export function StartupScreen ({ onContinue, leaving = false }: { onContinue?: () => void, leaving?: boolean }) {
   const tr = useT()
   const t = useProductTheme()
   return (
@@ -17,7 +18,7 @@ export function StartupScreen ({ onContinue }: { onContinue?: () => void }) {
       </View>
       <View style={styles.status} accessibilityLiveRegion='polite'>
         <ActivityIndicator size='small' color={t.accent} />
-        <Text style={{ color: t.text3, fontSize: 12 }}>{onContinue ? tr('startup.slow') : tr('startup.preparing')}</Text>
+        <Text style={{ color: t.text3, fontSize: 12 }}>{leaving ? tr('startup.signingOut') : onContinue ? tr('startup.slow') : tr('startup.preparing')}</Text>
         {onContinue && (
           <Pressable accessibilityRole='button' onPress={onContinue} style={{ padding: 12 }}>
             <Text style={{ color: t.accent, fontSize: 14 }}>{tr('startup.continue')}</Text>

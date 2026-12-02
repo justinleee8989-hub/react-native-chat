@@ -11,6 +11,10 @@
 | `features/im/application/` | 会话状态、事件处理和业务操作编排 |
 | `features/im/domain/` | 领域类型与 OpenIM 消息到聊天模型的转换 |
 | `features/im/infrastructure/openim/` | 原生/Web SDK 与接口适配 |
+| `features/im/e2ee/` | 端到端加密的纯规则与格式：消息内容解析、投影、配对信令校验、二进制编码；不调用 SDK、网络或存储，不引用 `infrastructure/`（`boundaries.test.mjs` 检查） |
+| `features/im/infrastructure/e2ee/` | 加密会话、密钥存储、群密钥接口与附件/通话加密；`web/` 为浏览器 worker 与存储，`*.native.ts` 为原生模块适配 |
+| `features/im/infrastructure/storage/` | 本地快照、发件箱等持久化 |
+| `features/im/shared/` | 跨功能的 Hook、错误与诊断、提示等小工具 |
 | `features/im/messages/` | 聊天呈现、输入、搜索、转发、附件及已读详情 |
 | `features/im/auth/contacts/groups/profile/calls/` | 对应业务页面和操作 |
 | `features/im/ui/` | 产品主题、尺寸、基础组件与跨页面 UI |

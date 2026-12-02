@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useOpenIM } from '@/features/im/application/store'
 import LoginScreen from '@/features/im/auth/LoginScreen'
+import type { MessageSearchMatch } from '../domain/types'
 import { HeaderAction, ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { ProductAvatar, ProductSearch } from '../ui/primitives'
@@ -117,7 +118,7 @@ function SessionHistorySearch ({ id }: { id: string }) {
                 </Text>
               </View>
               <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, color: t.text }}>
-                <SearchHighlight text={snippet} keyword={searched} color={t.danger} />
+                <SearchHighlight text={snippet} keyword={searched} color={t.danger} match={message.searchMatch} />
               </Text>
             </View>
           </Pressable>
@@ -134,11 +135,21 @@ function SearchHighlight ({
   text,
   keyword,
   color,
+  match,
 }: {
   text: string
   keyword: string
   color: string
+  match?: MessageSearchMatch
 }) {
+  if (match)
+    return (
+      <>
+        {text.slice(0, match.start)}
+        <Text style={{ color }}>{text.slice(match.start, match.end)}</Text>
+        {text.slice(match.end)}
+      </>
+    )
   if (!keyword)
     return <>{text}</>
   const parts: React.ReactNode[] = []

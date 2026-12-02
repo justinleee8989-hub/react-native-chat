@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "physicalDevice": true,
+  "releaseGateChanged": false,
+  "testExitCode": 0,
+  "originalDeviceSetRetained": true,
+  "newActiveDeviceCount": 1,
+  "activeDeviceCountBefore": 5,
+  "activeDeviceCountAfter": 6,
+  "newDeviceHashes": [
+    "37bf73cb6224a5de04e27cf599877e72fa52b23f236135a3c6b434d252fd4006"
+  ],
+  "proxyStats": {
+    "acceptedConnections": 25,
+    "rejectedConnections": 0,
+    "routes": {
+      "/e2ee/device/find": 7,
+      "/e2ee/account/backup/get": 1,
+      "/e2ee/device/register": 1,
+      "/e2ee/key_package/upload": 2,
+      "/e2ee/key_package/status": 4,
+      "/e2ee/account/state/get": 4,
+      "/e2ee/key_share/pull": 2,
+      "/e2ee/history/versions": 1,
+      "/e2ee/history/migration": 1
+    }
+  },
+  "ownedProxiesStopped": true,
+  "reopenPassed": true,
+  "reopenEvidence": "XCTest testPhysicalRecoveryAndReopen passed with both registered-state assertions; original source ui-driver11/PhysicalStartup.swift",
+  "ownedServicesStopped": true,
+  "testModel": "gpt-6-luna",
+  "advancedReview": true,
+  "prerequisiteKeyRotation": {
+    "backupVersionBefore": 23,
+    "backupVersionAfter": 24,
+    "recoveryCodePreserved": true,
+    "fiveDevicesRetained": true
+  },
+  "newestReceiverDesktop": {
+    "output": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/share-warning-result-rotation13-B9CPVl",
+    "profile": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/share-warning-result-rotation13-B9CPVl/desktop-profile",
+    "doNotRollback": true
+  }
+}

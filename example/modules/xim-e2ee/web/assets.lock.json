@@ -1,0 +1,9 @@
+{
+  "schema": 2,
+  "protocol": 9,
+  "wasmBindgen": "0.2.130",
+  "livekit": {
+    "version": "2.24.0",
+    "workerSha256": "3a5bfdded6b0ab2cb9744fcca1c1fe73ebbbceba07b3151e173e25502a59c964"
+  }
+}

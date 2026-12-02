@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "installed": true,
+  "serverObservedNonce": true,
+  "appVerifiedNonce": true,
+  "ownedServerStopped": true,
+  "ownedConsoleStopped": true,
+  "qaArtifact": "ios-physical-qa6",
+  "appVersion": 7,
+  "loginScreenVisuallyObserved": true,
+  "userSameWiFiConfirmed": true,
+  "localNetworkPermissionAllowed": true,
+  "releaseE2EEGateChanged": false,
+  "businessAcceptancePassed": false,
+  "screenSha256": "462e7c5f0dd9ac2607d9a694909701fc12fe4f89a4857a5c3e71a156773e6fcc"
+}

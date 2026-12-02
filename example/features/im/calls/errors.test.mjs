@@ -35,3 +35,8 @@ test('a call the server will not let this user join is said as ended, other refu
  const disabled = new CallServiceUnavailableError()
  assert.equal(callJoinError(disabled), disabled)
 })
+test('a native fetch failure reads as a network problem, not a generic failure', () => {
+ // expo/fetch on iOS and Android rejects with the system's own wording after "fetch failed:".
+ assert.equal(errorMessage(new Error('fetch failed: 无法连接服务器。'), zhT), '连接暂时失败，请检查网络后重试')
+ assert.equal(errorMessage(new TypeError('Failed to fetch'), zhT), '连接暂时失败，请检查网络后重试')
+})

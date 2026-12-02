@@ -1,0 +1,15 @@
+{
+  "phase": "interop-receive",
+  "passed": true,
+  "sameNativeAppAndDevice": true,
+  "native": {
+    "schema": 1,
+    "phase": "interop-receive",
+    "stage": "complete",
+    "passed": true,
+    "finished": true,
+    "checks": [
+      "wasm-reply-after-native-update"
+    ]
+  }
+}

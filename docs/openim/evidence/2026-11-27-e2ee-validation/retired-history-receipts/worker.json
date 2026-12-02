@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "changed": [
+    "modules/xim-e2ee/web/vendor/xim_e2ee_bg.wasm"
+  ],
+  "oldManifestSha256": "954a725ebf26e20ce0754f386965137e43708df5664e175d02492be8dde750d1",
+  "newManifestSha256": "74ec55e56dda3c7b0174c0a01214d52db36b936c000bd4c6e938a5885db9dd9e",
+  "sqliteUnchanged": true,
+  "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-receipt-retirement1",
+  "membershipLongModelRerun": false,
+  "changedPathsAreReceiptUploadAndRetirementOnly": true
+}

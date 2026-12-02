@@ -1,0 +1,21 @@
+{
+  "rows": [
+    {
+      "seq": 1,
+      "type": 1201,
+      "status": 0,
+      "senderAndroid": false,
+      "senderIOS": true,
+      "containsTestMarker": false
+    },
+    {
+      "seq": 2,
+      "type": 1201,
+      "status": 0,
+      "senderAndroid": false,
+      "senderIOS": true,
+      "containsTestMarker": false
+    }
+  ],
+  "readOnly": true
+}

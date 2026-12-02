@@ -1,0 +1,22 @@
+{
+  "success": false,
+  "phases": [],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual Android simulator and Web main UI over isolated real SDK services; synthetic messages only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "9268c407eb52049482415b1d32cc4ea0dbf367c3890c3e5939f752526cfdba77",
+    "nativeArtifact": "e2036ec99b1c00e7453520f7ecadedbac4ba76f778349120fdced317fa21b8e2",
+    "webBuild": "c8ab2b69979ee4880fe73d7d4e4243f22be5016a7410b33febf2ca7b9ba7a6c9"
+  },
+  "failure": {
+    "type": "Error",
+    "message": "UI condition timed out: preserved peer session"
+  },
+  "ownedBrowserStopped": true
+}

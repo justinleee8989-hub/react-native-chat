@@ -1,7 +1,7 @@
 import { parseInputStatus } from '../../application/composer-state'
 import { ProductError } from '../../shared/product-error.ts'
-import { client, getSDKClient } from './client'
-import { getDraftStorageScope, readLocalDraft, writeLocalDraft } from './composer-storage'
+import { client, getSDKClient, isProtectedDraft, readProtectedDraft, readProtectedMentions, writeProtectedDraft, writeProtectedMentions } from './client'
+import { clearDeliveredDraft as clearStoredDraft, getDraftStorageScope, readDraftMentions as readStoredMentions, readLocalDraft, writeDraftMentions as writeStoredMentions, writeLocalDraft } from './composer-storage'
 
 type ComposerSDK = {
   getSelfUserInfo: (operationID?: string) => Promise<unknown>
@@ -16,6 +16,8 @@ const operationID = () => `composer-${Date.now()}-${Math.random().toString(36).s
 const dataOf = (value: unknown): any => (value as { data?: unknown })?.data ?? value
 
 export async function readDraft (userID: string, conversationID: string) {
+  if (isProtectedDraft(conversationID))
+    return readProtectedDraft(userID, conversationID)
   const local = await readLocalDraft(userID, conversationID)
   if (local !== undefined)
     return local
@@ -30,6 +32,10 @@ export async function readDraft (userID: string, conversationID: string) {
 }
 
 export async function writeDraft (userID: string, conversationID: string, text: string) {
+  if (isProtectedDraft(conversationID)) {
+    writeProtectedDraft(userID, conversationID, text)
+    return
+  }
   const scope = getDraftStorageScope()
   await writeLocalDraft(userID, conversationID, text)
   const sdk = await getSDKClient() as ComposerSDK
@@ -41,12 +47,26 @@ export async function writeDraft (userID: string, conversationID: string, text: 
   return sdk.setConversationDraft({ conversationID, draftText: text }, operationID())
 }
 
+export async function clearDeliveredDraft (userID: string, conversationID: string) {
+  if (isProtectedDraft(conversationID)) {
+    writeProtectedDraft(userID, conversationID, '')
+    writeProtectedMentions(userID, conversationID, [])
+    return
+  }
+  await clearStoredDraft(userID, conversationID)
+}
+
 export async function changeInputState (conversationID: string, focus: boolean) {
   const sdk = await getSDKClient() as ComposerSDK
   return sdk.changeInputStates({ conversationID, focus }, operationID())
 }
 
-export async function createAtMessage (text: string, members: { userID: string, nickname?: string }[]) {
+export async function createAtMessage (text: string, members: { userID: string, nickname?: string }[], conversationID?: string) {
+  if (conversationID && isProtectedDraft(conversationID)) {
+    if (!client.createProtectedMention)
+      throw new ProductError('e2ee.messageUnsupported')
+    return client.createProtectedMention(text, members)
+  }
   const sdk = await getSDKClient() as ComposerSDK
   return dataOf(await sdk.createTextAtMessage({
     text,
@@ -86,4 +106,18 @@ export function subscribeInputStatus (listener: (status: { conversationID: strin
     if (status)
       listener(status)
   })
+}
+
+export async function readDraftMentions (userID: string, conversationID: string) {
+  return isProtectedDraft(conversationID)
+    ? readProtectedMentions(userID, conversationID)
+    : readStoredMentions(userID, conversationID)
+}
+
+export async function writeDraftMentions (userID: string, conversationID: string, ids: string[]) {
+  if (isProtectedDraft(conversationID)) {
+    writeProtectedMentions(userID, conversationID, ids)
+    return
+  }
+  await writeStoredMentions(userID, conversationID, ids)
 }

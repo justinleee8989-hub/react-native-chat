@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "case": "JPo7QR",
+  "continuedCase": "browser-result-MCetYh",
+  "profile": {
+    "elapsedMs": 33196.310000002384,
+    "pulls": 11,
+    "commits": 1000,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 327.38499987125397,
+          "maxMs": 29.85499995946884
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 86.2950000166893,
+          "maxMs": 30.165000021457672
+        },
+        "historyCursor": {
+          "count": 1000,
+          "totalMs": 392.505000770092,
+          "maxMs": 3.1649999618530273
+        },
+        "saveHistoryCursor": {
+          "count": 1000,
+          "totalMs": 429.20500135421753,
+          "maxMs": 27.680000007152557
+        },
+        "applyUpdate": {
+          "count": 1000,
+          "totalMs": 24071.754998624325,
+          "maxMs": 48.924999952316284
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 49.25499999523163,
+          "maxMs": 24.94999998807907
+        },
+        "commit/pull": {
+          "count": 11,
+          "totalMs": 125.46499985456467,
+          "maxMs": 18.844999969005585
+        },
+        "message/pull": {
+          "count": 1000,
+          "totalMs": 7453.515001356602,
+          "maxMs": 12.849999964237213
+        }
+      }
+    }
+  },
+  "originalIdentitiesAndHistoryRetained": true,
+  "closedProfileLiteralMarkerScanPassed": true,
+  "formalPerformanceAccepted": false,
+  "scope": "One original-group loopback catchup, 33.2s over 30s target; no Wi-Fi P95 claim"
+}

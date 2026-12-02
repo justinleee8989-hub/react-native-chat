@@ -22,8 +22,11 @@ export default [
       'example/*.js',
       'example/*.config.js',
       'example/scripts/**',
-      // Copied unchanged from the OpenIM SDK package.
+      // Go's wasm runtime, copied unchanged from the Go that built the OpenIM SDK.
       'example/public/wasm_exec.js',
+      'example/vendor/openim-wasm/wasm_exec.js',
+      // Immutable compiled Worker/vendor assets; lint their maintained sources.
+      'example/public/xim-e2ee/**',
     ],
   },
   {

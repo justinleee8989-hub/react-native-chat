@@ -1,0 +1,13 @@
+{
+  "completed": true,
+  "remainingScenarios": [
+    "text-encrypt",
+    "text-decrypt",
+    "cold-list",
+    "group-add",
+    "offline-catchup",
+    "backup-rekey"
+  ],
+  "samples": 100,
+  "schema": 1
+}

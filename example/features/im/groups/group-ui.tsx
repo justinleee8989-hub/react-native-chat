@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
 import {
+  ActivityIndicator,
   Platform,
   Image,
+  StyleSheet,
   Text,
   View,
   Pressable,
@@ -74,33 +76,57 @@ export function HeaderAction ({
   title,
   disabled,
   danger,
+  busy = false,
   onPress,
 }: {
   title: string
   disabled?: boolean
   danger?: boolean
+  /** Its work is running: the spinner takes the title's place, keeping its width, so the page's own floating spinner can stay away. */
+  busy?: boolean
   onPress: () => void
 }) {
   const t = useProductTheme()
   return (
     <Pressable
       accessibilityRole='button'
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
       onPress={onPress}
       style={{ height: 44, paddingHorizontal: 12, justifyContent: 'center' }}
     >
       <Text
         style={{
-          color: disabled ? t.text3 : danger ? t.danger : t.accent,
+          color: disabled && !busy ? t.text3 : danger ? t.danger : t.accent,
           fontSize: 16,
           lineHeight: 22,
           fontWeight: '500',
+          opacity: busy ? 0 : 1,
         }}
       >
         {title}
       </Text>
+      {busy && <ActivityIndicator size='small' color={t.accent} style={StyleSheet.absoluteFill} />}
     </Pressable>
+  )
+}
+/**
+ * A value that cannot be edited, laid out as `SettingField` is (its label, then the value from the
+ * same left edge), so a form mixing both reads as one column. Kept to one line, shortened in the
+ * middle: an email broken over two lines split it mid-word.
+ */
+export function SettingValue ({ label, value }: { label: string, value?: string }) {
+  const separator = useProductRowSeparator()
+  const t = useProductTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 16, gap: 10 }}>
+      {separator && <View style={{ position: 'absolute', top: 0, left: 16, right: 0, height: 0.5, backgroundColor: t.line }} />}
+      <Text style={{ color: t.text, fontSize: 16, width: 84 }}>{label}</Text>
+      <Text selectable numberOfLines={1} ellipsizeMode='middle' style={{ flex: 1, minWidth: 0, color: t.text2, fontSize: 16 }}>
+        {value}
+      </Text>
+    </View>
   )
 }
 export function SettingField ({ label, ...props }: TextInputProps & { label?: string }) {

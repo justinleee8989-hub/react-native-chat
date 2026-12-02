@@ -1,0 +1,118 @@
+{
+  "beforeCase": "browser-result-4c86By",
+  "afterCase": "browser-result-8ayHFd",
+  "bothFunctionalRunsPassed": true,
+  "updatesPerRun": 100,
+  "before": {
+    "elapsedMs": 9384.534999966621,
+    "pulls": 2,
+    "commits": 100,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 407.8399999141693,
+          "maxMs": 52.139999985694885
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 84.52500003576279,
+          "maxMs": 29.100000023841858
+        },
+        "historyCursor": {
+          "count": 100,
+          "totalMs": 2735.109999895096,
+          "maxMs": 53.80500000715256
+        },
+        "saveHistoryCursor": {
+          "count": 100,
+          "totalMs": 2811.860000193119,
+          "maxMs": 48.37000000476837
+        },
+        "applyUpdate": {
+          "count": 100,
+          "totalMs": 2272.3099998235703,
+          "maxMs": 48.22499996423721
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 39.110000014305115,
+          "maxMs": 19.040000021457672
+        },
+        "commit/pull": {
+          "count": 2,
+          "totalMs": 25.605000019073486,
+          "maxMs": 17.97000002861023
+        },
+        "message/pull": {
+          "count": 100,
+          "totalMs": 1037.0250003933907,
+          "maxMs": 19.149999976158142
+        }
+      }
+    }
+  },
+  "after": {
+    "elapsedMs": 5816.8949999809265,
+    "pulls": 2,
+    "commits": 100,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 476.09499990940094,
+          "maxMs": 44.7950000166893
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 103.84999996423721,
+          "maxMs": 36.62999999523163
+        },
+        "historyCursor": {
+          "count": 100,
+          "totalMs": 771.6399999856949,
+          "maxMs": 37.14000004529953
+        },
+        "saveHistoryCursor": {
+          "count": 100,
+          "totalMs": 770.0949998497963,
+          "maxMs": 35.519999980926514
+        },
+        "applyUpdate": {
+          "count": 100,
+          "totalMs": 2777.479999780655,
+          "maxMs": 57.44499999284744
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 29.419999957084656,
+          "maxMs": 11.389999985694885
+        },
+        "commit/pull": {
+          "count": 2,
+          "totalMs": 28.18499994277954,
+          "maxMs": 21.944999992847443
+        },
+        "message/pull": {
+          "count": 100,
+          "totalMs": 853.9399994015694,
+          "maxMs": 18.375
+        }
+      }
+    }
+  },
+  "elapsedReductionPercent": 38.016161695794025,
+  "formalPerformanceAccepted": false,
+  "fullThousandRerunPending": false,
+  "limits": [
+    "Single sequential loopback observations with the same retained identities/group, not a controlled 100-sample P95 benchmark",
+    "No physical Android or Wi-Fi claim"
+  ],
+  "fullThousandRun": "thousand-after1.json"
+}

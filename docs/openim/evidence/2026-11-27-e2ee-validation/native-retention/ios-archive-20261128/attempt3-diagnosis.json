@@ -1,0 +1,12 @@
+{
+  "loginHTTPStatus": 200,
+  "loginApplicationCode": 0,
+  "chatTokenPresent": true,
+  "imTokenPresent": true,
+  "nativeSettingsReached": true,
+  "pairingTestPassed": false,
+  "observedBlocker": "System Save Password prompt appeared after the first prompt check and covered the pairing action",
+  "productPairingLogicChanged": false,
+  "testFix": "Recheck recognized Save/Later buttons on the application or Springboard before each action and while awaiting an action; never accept unrelated permission prompts",
+  "remainingAcceptance": "Actual pairing/revocation/recovery/cancel/selected-delete/relaunch still pending"
+}

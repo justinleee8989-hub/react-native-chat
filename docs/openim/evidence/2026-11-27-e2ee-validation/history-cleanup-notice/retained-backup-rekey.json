@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "case": "ej4ej9",
+  "previousCase": "IWZAD5",
+  "reportSHA256": "e19b0266cb5ff0a68873a11c04781978c57a2b7a9c7bfbe31f2fff38eed99ea3",
+  "migrationElapsedMs": 87077.577833,
+  "performanceTargetMs": 60000,
+  "performanceAccepted": false,
+  "automaticCompletion": {
+    "noticeReceived": true,
+    "automaticWorkObserved": true,
+    "localKeysRetired": true,
+    "noticeCount": 1,
+    "backupChanges": 27
+  },
+  "state": {
+    "version": 8,
+    "historyFloor": 8,
+    "cleanupPending": false,
+    "retainedVersions": [
+      8
+    ]
+  },
+  "originalHistoryCount": 10000,
+  "originalDigestAndProcessReopenPreserved": true,
+  "bidirectionalRoundTrips": 35,
+  "maxRoundTripMs": 2719.824416000003,
+  "literalPlaintextMatches": 0,
+  "ownedResourcesStopped": true,
+  "scope": "Actual SDK notification to product session; authoritative receipt checked and local old keys retired. Main UI routing unit tested; native notification/offline delivery not accepted by this case. Loopback single run, not Wi-Fi or formal P95."
+}

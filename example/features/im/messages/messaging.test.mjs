@@ -1,9 +1,11 @@
+import * as encryptionSync from '../application/encryption-sync.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import * as composerExports from './composer.ts'
+import * as protectionExports from '../e2ee/protected-message.ts'
 import { withI18n } from '../i18n/test-modules.mjs'
 const exports = {}
 // The send timers messaging starts, run by hand: `{ action, ms }`.
@@ -11,13 +13,13 @@ const timers = new Set()
 const projectionExports = {}
 runInNewContext(ts.transpileModule(readFileSync(new URL('./projection.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: projectionExports, Set, Object, require: withI18n(() => ({ batchMessageIDs: () => [], messageExtras: async () => ({}) })) })
 const batchExports = {}
-runInNewContext(ts.transpileModule(readFileSync(new URL('./attachment-batch.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: batchExports, Map, Set, Error, Promise, String, require: withI18n() })
-runInNewContext(ts.transpileModule(readFileSync(new URL('../application/messaging.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, Set, Map, Error, setTimeout: (action, ms) => { const timer = { action, ms }; timers.add(timer); return timer }, clearTimeout: timer => timers.delete(timer), require: withI18n(path => path.includes('connection-status') ? { offlineStatus: 'offline' } : path.includes('attachment-batch') ? batchExports : path.includes('composer') ? composerExports : projectionExports) })
+runInNewContext(ts.transpileModule(readFileSync(new URL('./attachment-batch.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: batchExports, Map, Set, Error, Promise, String, require: withI18n(path => { if (path.includes('protected-message')) return protectionExports; throw new Error(`Unexpected dependency ${path}`) }) })
+runInNewContext(ts.transpileModule(readFileSync(new URL('../application/messaging.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, Set, Map, Error, setTimeout: (action, ms) => { const timer = { action, ms }; timers.add(timer); return timer }, clearTimeout: timer => timers.delete(timer), require: withI18n(path => path.includes('protected-message') ? protectionExports : path.includes('connection-status') ? { offlineStatus: 'offline' } : path.includes('attachment-batch') ? batchExports : path.includes('composer') ? composerExports : projectionExports) })
 function setup () {
   const original = { clientMsgID: 'one', status: 2, sendID: 'me', contentType: 101 }
   const runtime = { touchMessageCache: () => {}, pruneMessageCache: () => {}, generation: 1, historyRevision: {}, state: { config: { api: 'https://api', ws: 'wss://ws' }, session: { userID: 'me' }, conversations: [{ conversationID: 'chat' }], messages: { chat: [original] } }, addMessages: (_id, list) => { const map = new Map(runtime.state.messages.chat.map(item => [item.clientMsgID, item])); list.forEach(item => map.set(item.clientMsgID, item)); runtime.state.messages.chat = [...map.values()]; runtime.listeners.forEach(listener => listener()) }, mergeConversations: list => { runtime.state.conversations = list }, update: patch => { runtime.state = { ...runtime.state, ...patch }; runtime.listeners.forEach(listener => listener()) }, reportError: () => {}, reportSyncError: () => {}, reportSendError: () => {}, subscribe: listener => { runtime.listeners.add(listener); return () => runtime.listeners.delete(listener) }, listeners: new Set() }
   const calls = []
-  const client = { createMedia: async () => ({ clientMsgID: 'media', contentType: 102 }), createText: async text => ({ clientMsgID: 'caption', text, contentType: 101 }), createQuote: async (text, message) => { calls.push(['quote', text, message]); return { ...message, clientMsgID: 'new' } }, createForward: async message => ({ ...message, clientMsgID: 'forward' }), send: async message => ({ ...message, status: 2 }), revoke: async (...args) => calls.push(args), history: async (_id, cursor) => { calls.push(['history', cursor]); return { messageList: [original], isEnd: true } } }
+  const client = { stageProtectedMessage: async () => {}, createMedia: async () => ({ clientMsgID: 'media', contentType: 102 }), createText: async text => ({ clientMsgID: 'caption', text, contentType: 101 }), createQuote: async (text, message) => { calls.push(['quote', text, message]); return { ...message, clientMsgID: 'new' } }, createForward: async message => ({ ...message, clientMsgID: 'forward' }), send: async message => ({ ...message, status: 2 }), revoke: async (...args) => calls.push(args), history: async (_id, cursor) => { calls.push(['history', cursor]); return { messageList: [original], isEnd: true } } }
   const projection = { load: async (_id, ids) => { calls.push(['projection', ids]); return {} } }
   return { ...exports.createMessaging(runtime, client, undefined, projection), runtime, original, calls, client }
 }
@@ -31,7 +33,7 @@ test('quote sends original SDK message, not a lossy bubble projection', async ()
 })
 test('forward creates a new SDK message and revoke changes display after server success', async () => {
   const h = setup()
-  await h.forwardMessage('chat', h.original)
+  await h.forwardMessage('chat', h.original, 'chat')
   assert.equal(h.runtime.state.messages.chat.find(item => item.clientMsgID === 'forward').clientMsgID, 'forward')
   await h.revokeMessage('chat', 'forward')
   assert.equal(h.runtime.state.messages.chat.find(item => item.clientMsgID === 'forward').contentType, 2101)
@@ -72,7 +74,7 @@ test('quotes and forwards use projected content without mutating the SDK source'
   const service = { load: async () => ({ one: projection }) }
   const messaging = exports.createMessaging(h.runtime, h.client, undefined, service)
   await messaging.sendQuote('chat', 'response', 'one')
-  await messaging.forwardMessage('chat', h.original)
+  await messaging.forwardMessage('chat', h.original, 'chat')
   const quoteSource = h.calls.find(call => call[0] === 'quoteSource')[1]
   const forwardSource = h.calls.find(call => call[0] === 'forwardSource')[1]
   assert.equal(quoteSource.textElem.content, 'after edit')
@@ -155,7 +157,7 @@ test('preview projection failure does not fail refresh, keeps the edited preview
 test('failed forwards reject so recipient picker does not report success', async () => {
   const h = setup()
   h.client.send = async () => { throw new Error('offline') }
-  await assert.rejects(h.forwardMessage('chat', h.original), /转发失败/)
+  await assert.rejects(h.forwardMessage('chat', h.original, 'chat'), /转发失败/)
   assert.equal(h.runtime.state.messages.chat.find(item => item.clientMsgID === 'forward').status, 3)
 })
 
@@ -382,7 +384,7 @@ for (const stale of [false, true])
   })
 
 const eventsExports = {}
-runInNewContext(ts.transpileModule(readFileSync(new URL('../application/events.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: eventsExports, require: withI18n(path => path.includes('in-app-notice') ? { announceMessages: () => {} } : { mergeMessages: (_old, incoming) => incoming }) })
+runInNewContext(ts.transpileModule(readFileSync(new URL('../application/events.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: eventsExports, require: withI18n(path => path.includes('in-app-notice') ? { announceMessages: () => {} } : path.includes('encryption-sync') ? encryptionSync : path.includes('connect-catch-up') ? { createConnectCatchUp: () => ({ connected () {}, cancel () {} }) } : ({ mergeMessages: (_old, incoming) => incoming })) })
 for (const stale of [false, true])
   test(`incoming message read failure is ${stale ? 'ignored after account change' : 'reported for current account'}`, async () => {
     const h = setup()
@@ -644,4 +646,474 @@ test('history failing offline is not said: the header already says 未连接', (
   h.runtime.state.status = 'connected'
   h.reportHistoryError(new Error('broken'))
   assert.equal(reported.length, 1)
+})
+
+test('protected attachments and their captions use protected message creation', async () => {
+  const h = setup()
+  h.client.protectsLocalOutbox = () => true
+  h.client.createMedia = async () => assert.fail('ordinary media creation')
+  h.client.createText = async () => assert.fail('ordinary text creation')
+  h.client.createProtectedText = async text => { h.calls.push(['protected-text', text]); return { clientMsgID: 'caption', contentType: 101 } }
+  h.client.createProtectedMedia = async media => { h.calls.push(['protected-media', media.type]); return { clientMsgID: 'media', contentType: 105 } }
+  const messaging = exports.createMessaging(h.runtime, h.client)
+  await messaging.sendAttachmentBatchChecked('chat', [{ type: 'image', uri: 'file:///fixture.jpg' }], 'fixture caption')
+  assert.deepEqual(h.calls, [['protected-media', 'image'], ['protected-text', 'fixture caption']])
+})
+
+test('encrypted text can only be forwarded through the protected destination path', async () => {
+  const h = setup()
+  h.original.encryptedText = true
+  h.original.textElem = { content: 'fixture body' }
+  let protectedDestination = false
+  h.client.protectsLocalOutbox = () => protectedDestination
+  h.client.createForward = async () => assert.fail('ordinary forward creation')
+  h.client.createProtectedText = async (text, quote, forward) => {
+    h.calls.push([text, quote, forward])
+    return { clientMsgID: 'encrypted-forward', contentType: 101 }
+  }
+  await assert.rejects(h.forwardMessage('chat', h.original, 'chat'), { key: 'e2ee.messageUnsupported' })
+  protectedDestination = true
+  await h.forwardMessage('chat', h.original, 'chat')
+  assert.deepEqual(h.calls, [['fixture body', undefined, true]])
+})
+
+test('encrypted structured messages can be sent and forwarded without the ordinary forward API', async () => {
+  const h = setup()
+  h.client.protectsLocalOutbox = () => true
+  h.client.createCard = async card => ({ clientMsgID: 'encrypted-card', contentType: 108, cardElem: card, encryptedText: true })
+  h.client.createLocation = async location => ({ clientMsgID: 'encrypted-location', contentType: 109, locationElem: location, encryptedText: true })
+  h.client.createForward = async () => assert.fail('ordinary forwarding exposed structured plaintext')
+  h.client.createProtectedStructuredForward = async source => ({ ...source, clientMsgID: 'structured-forward', encryptedForward: true })
+  await h.sendCard('chat', { userID: 'a', nickname: 'Alice', faceURL: '', ex: '' })
+  await h.sendLocation('chat', { latitude: 1, longitude: 2, description: 'Meeting' })
+  const card = h.runtime.state.messages.chat.find(message => message.clientMsgID === 'encrypted-card')
+  await h.forwardMessage('chat', card, 'chat')
+  assert.equal(h.runtime.state.messages.chat.find(message => message.clientMsgID === 'structured-forward').cardElem.userID, 'a')
+})
+
+test('protected edits and revocations send controls and never call the legacy extras or revoke paths', async () => {
+  const h = setup()
+  h.original.encryptedText = true
+  h.client.protectsLocalOutbox = () => true
+  h.client.createProtectedControl = async control => { h.calls.push(['control', control]); return { clientMsgID: 'control-id', protectedControl: control } }
+  h.client.send = async message => ({ ...message, status: 2, encryptedControl: { target: 'one', message: h.original } })
+  await h.editEncryptedMessage('chat', 'one', 'new')
+  await h.revokeMessage('chat', 'one')
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)), [['control', { type: 'edit', target: 'one', text: 'new' }], ['control', { type: 'revoke', target: 'one' }]])
+})
+
+test('opaque history cursors advance even when a page contains only hidden control messages', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = []
+  h.runtime.addMessages = (_id, incoming) => { h.runtime.state.messages.chat.push(...incoming.filter(message => !message.encryptedControl)) }
+  h.client.history = async (_id, cursor) => {
+    h.calls.push(['history', cursor])
+    return cursor === ''
+      ? { messageList: [{ clientMsgID: 'hidden', encryptedControl: { target: 'old' }, contentType: 110, sendTime: 2 }], cursor: 'next-page', isEnd: false }
+      : { messageList: [{ ...h.original, clientMsgID: 'old', sendTime: 1 }], cursor: 'local-end', isEnd: true }
+  }
+  await h.ensureMessageLoaded('chat', 'old')
+  assert.deepEqual(h.calls, [['history', ''], ['history', 'next-page']])
+})
+
+
+test('encrypted search uses the native index without loading SDK history or server projections', async () => {
+  const h = setup()
+  h.client.protectsLocalOutbox = () => true
+  h.client.search = async (id, keyword, page) => {
+    h.calls.push(['native-search', id, keyword, page])
+    return { messages: [{ ...h.original, encryptedText: true }], total: 1 }
+  }
+  const result = await h.searchMessages('chat', 'private', 2)
+  assert.equal(result.total, 1)
+  assert.deepEqual(h.calls, [['native-search', 'chat', 'private', 2]])
+})
+
+test('forwarding resolves same-ID messages and their edit records within the selected source chat', async () => {
+  const h = setup()
+  h.original.textElem = { content: 'selected source' }
+  h.runtime.state.messages = { foreign: [{ ...h.original, encryptedText: true, textElem: { content: 'foreign private body' } }], chat: [h.original] }
+  let forwarded
+  const scopes = []
+  h.client.createForward = async source => {
+    forwarded = source
+    return { ...source, clientMsgID: 'scoped-forward' }
+  }
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, { load: async (id, ids) => {
+    scopes.push([id, [...ids]])
+    return { one: { text: 'selected edit', revision: 1 } }
+  } })
+  await messaging.forwardMessage('chat', h.original, 'chat')
+  assert.equal(forwarded.textElem.content, 'selected edit')
+  assert.equal(forwarded.encryptedText, undefined)
+  assert.deepEqual(scopes, [['chat', ['one']]])
+})
+
+test('an evicted source uses its captured message rather than a same-ID message in another chat', async () => {
+  const h = setup()
+  h.original.textElem = { content: 'captured source' }
+  h.runtime.state.messages = { foreign: [{ ...h.original, textElem: { content: 'unrelated body' } }], chat: [] }
+  let forwarded
+  h.client.createForward = async source => {
+    forwarded = source
+    return { ...source, clientMsgID: 'captured-forward' }
+  }
+  await h.forwardMessage('chat', h.original, 'chat')
+  assert.equal(forwarded.textElem.content, 'captured source')
+})
+
+test('encrypted forwarding selects plaintext only from the specified decrypted source', async () => {
+  const h = setup()
+  h.original.encryptedText = true
+  h.original.textElem = { content: 'selected encrypted body' }
+  h.runtime.state.messages = { foreign: [{ ...h.original, textElem: { content: 'foreign encrypted body' } }], chat: [h.original] }
+  h.client.protectsLocalOutbox = () => true
+  h.client.createForward = async () => assert.fail('ordinary forward used')
+  let forwarded
+  h.client.createProtectedText = async text => {
+    forwarded = text
+    return { clientMsgID: 'protected-scoped-forward', contentType: 101 }
+  }
+  await h.forwardMessage('chat', h.original, 'chat')
+  assert.equal(forwarded, 'selected encrypted body')
+})
+
+test('a revoked source is rejected after the asynchronous edit lookup', async () => {
+  const h = setup()
+  let entered
+  let release
+  const active = new Promise(resolve => { entered = resolve })
+  const held = new Promise(resolve => { release = resolve })
+  h.client.createForward = async () => assert.fail('revoked source was forwarded')
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, { load: async () => {
+    entered()
+    await held
+    return {}
+  } })
+  const forwarding = messaging.forwardMessage('chat', h.original, 'chat')
+  await active
+  h.runtime.state.messages.chat = [{ ...h.original, contentType: 2101 }]
+  release()
+  await assert.rejects(forwarding, { key: 'forward.notAllowed' })
+})
+
+test('a source revealed as encrypted during lookup cannot be forwarded to a plaintext destination', async () => {
+  const h = setup()
+  h.client.createForward = async () => assert.fail('decrypted source escaped via plaintext forwarding')
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, { load: async () => {
+    h.runtime.state.messages.chat = [{ ...h.original, encryptedText: true, textElem: { content: 'decrypted' } }]
+    return {}
+  } })
+  await assert.rejects(messaging.forwardMessage('chat', h.original, 'chat'), { key: 'e2ee.messageUnsupported' })
+})
+
+test('forwarding retains a newer in-memory edit than the delayed projection response', async () => {
+  const h = setup()
+  h.original.textElem = { content: 'initial body' }
+  h.original.projection = { text: 'newer edit', revision: 2 }
+  let forwarded
+  h.client.createForward = async source => {
+    forwarded = source
+    return { ...source, clientMsgID: 'newer-forward' }
+  }
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, { load: async () => ({ one: { text: 'stale edit', revision: 1 } }) })
+  await messaging.forwardMessage('chat', h.original, 'chat')
+  assert.equal(forwarded.textElem.content, 'newer edit')
+})
+
+test('a source revoked while the SDK creates a forward is not sent', async () => {
+  const h = setup()
+  h.client.createForward = async source => {
+    h.runtime.state.messages.chat = [{ ...h.original, contentType: 2101 }]
+    return { ...source, clientMsgID: 'never-sent' }
+  }
+  h.client.send = async () => assert.fail('revoked forward was sent')
+  await assert.rejects(h.forwardMessage('chat', h.original, 'chat'), { key: 'forward.notAllowed' })
+})
+
+test('forwarding without an explicit source conversation fails before any SDK creation', async () => {
+  const h = setup()
+  h.client.createForward = async () => assert.fail('source context was inferred')
+  await assert.rejects(h.forwardMessage('chat', h.original), { key: 'forward.notAllowed' })
+})
+
+test('text replies recheck a revoked source after loading edits without clearing the composer', async () => {
+  const h = setup()
+  let shown = false
+  h.client.createQuote = async () => assert.fail('revoked quote was created')
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, { load: async () => {
+    h.runtime.state.messages.chat = [{ ...h.original, contentType: 2101 }]
+    return {}
+  } })
+  await assert.rejects(messaging.sendQuote('chat', 'retained draft', 'one', () => { shown = true }), { key: 'send.quoteGone' })
+  assert.equal(shown, false)
+})
+
+test('text replies recheck the source after asynchronous SDK creation', async () => {
+  const h = setup()
+  h.client.createQuote = async () => {
+    h.runtime.state.messages.chat = [{ ...h.original, contentType: 2101 }]
+    return { clientMsgID: 'unsent-quote', contentType: 114 }
+  }
+  h.client.send = async () => assert.fail('revoked quote was sent')
+  await assert.rejects(h.sendQuote('chat', 'retained', 'one'), { key: 'send.quoteGone' })
+})
+
+test('all non-text reply paths reject decrypted source content when encryption is unavailable', async () => {
+  const h = setup()
+  h.original.encryptedText = true
+  h.original.textElem = { content: 'verified private quote' }
+  h.client.createMedia = async () => assert.fail('plaintext media quote was created')
+  h.client.createCard = async () => assert.fail('plaintext card quote was created')
+  h.client.createLocation = async () => assert.fail('plaintext location quote was created')
+  const operations = [
+    () => h.sendCard('chat', { userID: 'alice', nickname: 'Alice' }, 'one'),
+    () => h.sendLocation('chat', { latitude: 1, longitude: 2, description: 'fixture' }, 'one'),
+    () => h.sendMedia('chat', { type: 'image', uri: 'fixture-image' }, 'one'),
+    () => h.sendMedia('chat', { type: 'audio', uri: 'fixture-audio', duration: 1 }, 'one'),
+    () => h.createAttachmentBatch('chat', [{ type: 'file', uri: 'fixture-file' }], '', 'one'),
+  ]
+  for (const operation of operations)
+    await assert.rejects(operation(), { key: 'e2ee.messageUnsupported' })
+  assert.equal(h.listAttachmentBatches().length, 0)
+})
+
+test('non-text replies stop before SDK creation if the account changes during edit lookup', async () => {
+  const h = setup()
+  h.client.createCard = async () => assert.fail('old account quote reached the SDK')
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, { load: async () => {
+    h.runtime.generation++
+    return {}
+  } })
+  await assert.rejects(messaging.sendCard('chat', { userID: 'alice', nickname: 'Alice' }, 'one'), { key: 'session.changedResend' })
+})
+
+test('media, cards and locations recheck revocation before sending their created messages', async () => {
+  for (const kind of ['media', 'card', 'location']) {
+    const h = setup()
+    const create = async () => {
+      h.runtime.state.messages.chat = [{ ...h.original, contentType: 2101 }]
+      return { clientMsgID: 'unsent-' + kind, contentType: 102 }
+    }
+    h.client.createMedia = create
+    h.client.createCard = create
+    h.client.createLocation = create
+    h.client.send = async () => assert.fail('revoked non-text quote was sent')
+    const sending = kind === 'media' ? h.sendMedia('chat', { type: 'image', uri: 'fixture-image' }, 'one')
+      : kind === 'card' ? h.sendCard('chat', { userID: 'alice', nickname: 'Alice' }, 'one')
+        : h.sendLocation('chat', { latitude: 1, longitude: 2, description: 'fixture' }, 'one')
+    await assert.rejects(sending, { key: 'send.quoteGone' })
+  }
+})
+
+
+test('protected drafts cannot be sent or retried through an ordinary conversation', async () => {
+  const h = heldSetup()
+  const errors = []
+  h.runtime.reportSendError = error => errors.push(error.key)
+  const message = { clientMsgID: 'protected-draft', contentType: 101, encryptedText: true, textElem: { content: 'private' } }
+  await assert.rejects(h.messaging.sendPreparedChecked('chat', message), error => error.key === 'e2ee.messageUnsupported')
+  await h.messaging.retryMessage('chat', message)
+  assert.deepEqual(h.sends, [])
+  assert.equal(h.saved.size, 0)
+  assert.deepEqual(errors, ['e2ee.messageUnsupported'])
+})
+
+test('a pre-send callback cannot downgrade a protected draft', async () => {
+  for (const method of ['sendPreparedChecked', 'retryMessage']) {
+    const h = setup()
+    let protectedMode = true
+    const errors = []
+    h.client.protectsLocalOutbox = () => protectedMode
+    h.client.send = async () => assert.fail('must not hand protected draft to ordinary SDK')
+    h.runtime.reportSendError = error => errors.push(error.key)
+    const messaging = exports.createMessaging(h.runtime, h.client, async () => { protectedMode = false })
+    const result = messaging[method]('chat', { clientMsgID: 'protected-draft', contentType: 101, encryptedText: true })
+    if (method === 'sendPreparedChecked')
+      await assert.rejects(result, error => error.key === 'e2ee.messageUnsupported')
+    else {
+      await result
+      assert.deepEqual(errors, ['e2ee.messageUnsupported'])
+    }
+  }
+})
+
+test('a protected offline draft never enters the ordinary outbox after protection disappears', async () => {
+  const h = heldSetup()
+  let protectedMode = true
+  let staged = 0
+  h.client.protectsLocalOutbox = () => protectedMode
+  h.client.stageProtectedMessage = async () => { staged++ }
+  h.runtime.update({ status: 'offline' })
+  const sent = h.messaging.sendPreparedChecked('chat', { clientMsgID: 'protected-offline', contentType: 101, encryptedText: true })
+  const rejected = assert.rejects(sent, error => error.key === 'e2ee.messageUnsupported')
+  await h.tick()
+  assert.equal(staged, 1)
+  protectedMode = false
+  for (const timer of [...timers]) timer.action()
+  await rejected
+  assert.equal(h.saved.size, 0)
+  assert.deepEqual(h.sends, [])
+})
+
+test('account replacement keeps its session error ahead of a protection-state change', async () => {
+  const h = setup()
+  let protectedMode = true
+  h.client.protectsLocalOutbox = () => protectedMode
+  h.client.send = async () => assert.fail('replacement account must not send old draft')
+  const messaging = exports.createMessaging(h.runtime, h.client, async () => {
+    h.runtime.generation++
+    protectedMode = false
+  })
+  await assert.rejects(messaging.sendPreparedChecked('chat', { clientMsgID: 'old-draft', contentType: 101, encryptedText: true }), error => error.key === 'session.changedResend')
+  assert.equal(h.runtime.state.messages.chat.some(message => message.clientMsgID === 'old-draft'), false)
+})
+
+
+test('protected online drafts wait for durable staging before being shown', async () => {
+  const h = setup()
+  let release
+  const committed = new Promise(resolve => { release = resolve })
+  let staged = 0
+  let shown = 0
+  let sent = 0
+  h.client.protectsLocalOutbox = () => true
+  h.client.stageProtectedMessage = async () => { staged++; await committed }
+  h.client.send = async message => { sent++; return { ...message, status: 2 } }
+  const message = { clientMsgID: 'durable-online', contentType: 101, encryptedText: true, textElem: { content: 'keep this draft' } }
+  const operation = h.sendPreparedChecked('chat', message, () => { shown++ })
+  try {
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(staged, 1)
+    assert.equal(shown, 0, 'the draft cannot be cleared before the encrypted commit')
+    assert.equal(sent, 0)
+    assert.equal(h.runtime.state.messages.chat.some(item => item.clientMsgID === message.clientMsgID), false)
+  } finally {
+    release()
+    await operation
+  }
+  assert.equal(shown, 1)
+  assert.equal(sent, 1)
+  assert.equal(staged, 1)
+})
+
+test('a protected staging failure retains the composer draft and never sends', async () => {
+  const h = setup()
+  let shown = 0
+  let sent = 0
+  h.client.protectsLocalOutbox = () => true
+  h.client.stageProtectedMessage = async () => { throw new Error('encrypted storage unavailable') }
+  h.client.send = async message => { sent++; return { ...message, status: 2 } }
+  await assert.rejects(h.sendPreparedChecked('chat', { clientMsgID: 'unstaged', contentType: 101, encryptedText: true }, () => { shown++ }), /encrypted storage unavailable/)
+  assert.equal(shown, 0)
+  assert.equal(sent, 0)
+})
+
+test('account replacement during protected staging cannot clear the draft or send', async () => {
+  const h = setup()
+  let shown = 0
+  let sent = 0
+  h.client.protectsLocalOutbox = () => true
+  h.client.stageProtectedMessage = async () => { h.runtime.generation++ }
+  h.client.send = async message => { sent++; return { ...message, status: 2 } }
+  await assert.rejects(h.sendPreparedChecked('chat', { clientMsgID: 'replaced-stage', contentType: 101, encryptedText: true }, () => { shown++ }), error => error.key === 'session.changedResend')
+  assert.equal(shown, 0)
+  assert.equal(sent, 0)
+})
+
+
+test('a protected sender without durable staging cannot clear its draft', async () => {
+  const h = setup()
+  let shown = 0
+  let sent = 0
+  h.client.protectsLocalOutbox = () => true
+  delete h.client.stageProtectedMessage
+  h.client.send = async message => { sent++; return { ...message, status: 2 } }
+  await assert.rejects(h.sendPreparedChecked('chat', { clientMsgID: 'missing-stage', contentType: 101, encryptedText: true }, () => { shown++ }), error => error.key === 'e2ee.messageUnsupported')
+  assert.equal(shown, 0)
+  assert.equal(sent, 0)
+})
+
+function pendingHistorySetup () {
+  const h = setup()
+  h.runtime.state.messages.chat = []
+  h.runtime.state.conversations = [{ conversationID: 'chat', conversationType: 1, userID: 'peer', encryptionEnabled: true }]
+  h.client.protectsLocalOutbox = () => true
+  const pending = { clientMsgID: 'retained-pending', sendID: 'me', recvID: 'peer', sendTime: 20, status: 3, contentType: 101, encryptedText: true, encryptedPending: true }
+  const failed = { ...pending, sendTime: 10, contentType: 110, encryptedPending: undefined, encryptedUnavailable: true }
+  h.client.protectedPendingMessages = async () => [pending]
+  h.client.history = async () => ({ messageList: [failed], isEnd: true })
+  h.client.send = async message => { h.calls.push(['retry-pending', message]); return { ...message, encryptedPending: undefined, status: 2, seq: 1 } }
+  const messaging = exports.createMessaging(h.runtime, h.client)
+  return { ...h, messaging, pending, failed }
+}
+
+test('durable pending survives a failed SDK history row and retries its original ID', async () => {
+  const h = pendingHistorySetup()
+  await h.messaging.loadHistory('chat')
+  const row = h.runtime.state.messages.chat[0]
+  assert.equal(row.encryptedPending, true)
+  assert.equal(row.encryptedUnavailable, undefined)
+  assert.equal(row.status, 3)
+  await h.messaging.retryMessage('chat', row)
+  const sent = h.calls.find(call => call[0] === 'retry-pending')[1]
+  assert.equal(sent.clientMsgID, h.pending.clientMsgID)
+  assert.equal(sent.encryptedPending, true)
+})
+
+test('durable pending repairs an already displayed failed SDK row', async () => {
+  const h = pendingHistorySetup()
+  h.runtime.state.messages.chat = [h.failed]
+  await h.messaging.loadHistory('chat')
+  assert.equal(h.runtime.state.messages.chat.length, 1)
+  assert.equal(h.runtime.state.messages.chat[0].encryptedPending, true)
+  assert.equal(h.runtime.state.messages.chat[0].encryptedUnavailable, undefined)
+})
+
+test('earlier SDK pages cannot replace an existing durable pending message', async () => {
+  const h = pendingHistorySetup()
+  h.runtime.state.messages.chat = [h.pending]
+  await h.messaging.loadHistory('chat', true)
+  assert.equal(h.runtime.state.messages.chat[0].encryptedPending, true)
+  assert.equal(h.runtime.state.messages.chat[0].status, 3)
+})
+
+test('successful SDK history replaces a durable pending placeholder', async () => {
+  const h = pendingHistorySetup()
+  h.client.history = async () => ({ messageList: [{ ...h.pending, encryptedPending: undefined, status: 2, seq: 1, textElem: { content: 'accepted' } }], isEnd: true })
+  await h.messaging.loadHistory('chat')
+  const row = h.runtime.state.messages.chat[0]
+  assert.equal(row.encryptedPending, undefined)
+  assert.equal(row.status, 2)
+  assert.equal(row.textElem.content, 'accepted')
+})
+
+test('a delayed failed history row cannot undo a completed durable retry', async () => {
+  const h = pendingHistorySetup()
+  let finish
+  h.client.history = () => new Promise(resolve => { finish = resolve })
+  const loading = h.messaging.loadHistory('chat')
+  await new Promise(resolve => setImmediate(resolve))
+  await h.messaging.retryMessage('chat', h.runtime.state.messages.chat[0])
+  assert.equal(h.runtime.state.messages.chat[0].status, 2)
+  finish({ messageList: [h.failed], isEnd: true })
+  await loading
+  assert.equal(h.runtime.state.messages.chat[0].status, 2)
+  assert.equal(h.runtime.state.messages.chat[0].encryptedPending, undefined)
+})
+
+test('history refresh preserves a durable retry that is still sending', async () => {
+  const h = pendingHistorySetup()
+  h.runtime.state.messages.chat = [h.pending]
+  let finish
+  h.client.send = message => new Promise(resolve => { finish = () => resolve({ ...message, encryptedPending: undefined, status: 2, seq: 1 }) })
+  const retry = h.messaging.retryMessage('chat', h.pending)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(h.runtime.state.messages.chat[0].status, 1)
+  await h.messaging.loadHistory('chat')
+  assert.equal(h.runtime.state.messages.chat[0].status, 1)
+  assert.equal(h.runtime.state.messages.chat[0].encryptedPending, true)
+  finish()
+  await retry
+  assert.equal(h.runtime.state.messages.chat[0].status, 2)
 })

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "releaseGateEnabled": false,
+  "workerSourceHashes": {
+    "features/im/infrastructure/e2ee/web/worker-admission.ts": "5053d7b514703fc613a1b9e5d0d5ccb2aac2516dbe64aeefb15e38deebaf0bed",
+    "features/im/infrastructure/e2ee/web/worker-client.ts": "cb60f61290e86446e77ee71d32725a10db213502537085c6ccbb95bb741b329b"
+  },
+  "nativeReleaseArtifactsUnchanged": true,
+  "finishedUnix": 1795851029.748739
+}

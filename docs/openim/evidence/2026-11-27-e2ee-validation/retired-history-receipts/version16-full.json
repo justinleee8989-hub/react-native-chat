@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "case": "browser-result-mzA0ra",
+  "version": 16,
+  "migrationElapsedMs": 199624.28237500004,
+  "manualMigrationCalls": false,
+  "oldSnapshotAndOriginalHistoryPreserved": true,
+  "formalPerformanceAccepted": false,
+  "concurrentRoundsBeforeCompletion": 70,
+  "automaticCompletion": {
+    "noticeReceived": true,
+    "automaticWorkObserved": true,
+    "localKeysRetired": true,
+    "noticeCount": 1,
+    "backupChanges": 55
+  },
+  "ownedBrowsersStopped": true
+}

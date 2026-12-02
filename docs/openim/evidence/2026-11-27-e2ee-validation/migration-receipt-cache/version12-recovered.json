@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "case": "EO2RtQ",
+  "previousFailedCase": "uB3NBT",
+  "version": 12,
+  "automaticWorkObserved": true,
+  "serverCleanupComplete": true,
+  "onlyCurrentLocalKeyRetained": true,
+  "original10000DigestRetainedAfterReopen": true,
+  "concurrentRoundTripsBeforeCompletion": 0,
+  "concurrentMigrationAccepted": false,
+  "formalPerformanceAccepted": false,
+  "timingLimitation": "Retirement finished during the initial history scan; the 11ms completion observation is not migration duration. Full version13 under concurrent traffic remains pending.",
+  "ownedServicesStopped": true,
+  "ownedBrowsersStopped": true
+}

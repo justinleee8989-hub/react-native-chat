@@ -1,0 +1,15 @@
+{
+  "cause": "Testing agent added outer serial lock around already internally serialized pipeline",
+  "productTestStarted": false,
+  "rootAction": "Terminated only owned inner lock waiter after verifying command; runner recorded failure and released lock",
+  "priorWrapper": {
+    "label": "lazy-digest-final1",
+    "exitCode": 1,
+    "elapsedSeconds": 25.4,
+    "startedUnix": 1795997745.067302
+  },
+  "retryQueue": "/private/tmp/xim-lazy-digest-final2/run.py",
+  "retryAgent": 95,
+  "sameSource": true,
+  "failedEvidencePreserved": true
+}

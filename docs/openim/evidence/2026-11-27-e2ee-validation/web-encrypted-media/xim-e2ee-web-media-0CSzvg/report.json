@@ -1,0 +1,4 @@
+{
+  "failure": "Valid fixture failed: [{\"type\":\"ready\",\"size\":5292044,\"mime\":\"audio/wav\"},{\"type\":\"read\",\"start\":0,\"length\":65536},{\"type\":\"read-rejected\",\"name\":\"Error\",\"message\":\"Attachment authentication failed\"}]",
+  "events": []
+}

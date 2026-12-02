@@ -30,6 +30,7 @@ export function MediaTrack ({
   layout,
 }: {
   publication: TrackPublication
+  track: TrackPublication['track']
   participant: Participant
   audible?: boolean
   layout?: 'stage' | 'inset'

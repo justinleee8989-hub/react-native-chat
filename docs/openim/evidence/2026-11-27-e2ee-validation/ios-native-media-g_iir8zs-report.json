@@ -1,0 +1,15 @@
+{
+  "physicalDevice": false,
+  "device": "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+  "bundle": "com.anonymous.example",
+  "nativeBinarySha256": "61bc1b0f7e2ba883a73bb655b27ec88aafeae29c99e16a96810ae72ab66979a5",
+  "qaBundleSha256": "eab6301786ec7bddfb7dd51563e2051a916dddf3de07f3de3392e9ebda376993",
+  "uiTestExitCode": 65,
+  "boundedReads": true,
+  "authenticatedReads": 83,
+  "failures": 0,
+  "explicitClose": false,
+  "syntheticSourceRemoved": true,
+  "encryptedFixturePresent": true,
+  "passed": false
+}

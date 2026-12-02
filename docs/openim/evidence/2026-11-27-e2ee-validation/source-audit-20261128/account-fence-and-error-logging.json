@@ -1,0 +1,52 @@
+{
+  "kind": "read-only targeted source review",
+  "passedFullSecurityAcceptance": false,
+  "changedProductCode": false,
+  "files": [
+    {
+      "path": "chat/internal/rpc/chat/e2ee_device.go",
+      "sha256": "0fbbdbb5b701d8677628845d31e8fc7070d65f1e1fe6a87387513dcd6b480324",
+      "observation": "Fresh registration checks RekeyRequired and verifies certificate; completed retries require active device."
+    },
+    {
+      "path": "chat/pkg/common/db/model/chat/e2ee_account_mutation.go",
+      "sha256": "4b6a554bf225cd2afad99c8191e6baa67506a6330c0bb7d31502702547566368",
+      "observation": "Atomic begin matches revision, BK version, SSK and empty pending list; registration also requires rekey_required=false. Completion advances revision."
+    },
+    {
+      "path": "chat/pkg/common/db/database/e2ee_account_mutation.go",
+      "sha256": "a2113bb2672cc485621877aab79abb723312f6ce31e8f0138f668afc3a154177",
+      "observation": "Pending durable plan recovery precedes subsequent mutations and protected reads."
+    },
+    {
+      "path": "chat/pkg/common/db/model/chat/e2ee_account_mutation_test.go",
+      "sha256": "82de88d49d31071bccee10b286adb379aeaddd3617c7708dc44fac912a85c03b",
+      "observation": "Existing 100-writer concurrency and outstanding-rekey-fence coverage; not rerun during active scale test."
+    },
+    {
+      "path": "chat/internal/rpc/chat/e2ee_recovery.go",
+      "sha256": "7eed1986aca81215cdf4d7a0a03e579a2c75317d8c251830ee4736fc92b72000",
+      "observation": "RPC handler errors and panic values are replaced before outer logger receives them."
+    },
+    {
+      "path": "chat/internal/api/chat/e2ee_recovery.go",
+      "sha256": "2e500be5a9968688ef686cc38726c85e648f2ae58e0744b262dbce77c243b553",
+      "observation": "HTTP panic recovery does not format panic values or request headers."
+    },
+    {
+      "path": "chat/pkg/common/imapi/logging.go",
+      "sha256": "f1dcb9a861b9c876365f074674a44f73a8a431b3149d06a3347646e14a4c48cf",
+      "observation": "Marked E2EE and token calls exclude payloads and redact errors."
+    },
+    {
+      "path": "chat/pkg/eerrs/e2ee.go",
+      "sha256": "ed1c9754d876f875b3cec6351a46439351bc64f80a7a788ac1159417d6c32d1b",
+      "observation": "Error redaction retains validated numeric code without formatting original error."
+    }
+  ],
+  "limits": [
+    "No new tests run in parallel with the active 10000-message scenario",
+    "This is not full runtime log, packet capture, third-party or key management audit",
+    "No claim that final access checks retract already transmitted responses"
+  ]
+}

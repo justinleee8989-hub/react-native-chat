@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "webDesktopVersion": 15,
+  "androidIosVersion": 12,
+  "releaseGateChanged": false,
+  "scope": "Four sequential QA Release builds and startup; auth-expiry device retention and native encrypted WAL with FULL sync; not device IPA, signed DMG, formal performance or distribution"
+}

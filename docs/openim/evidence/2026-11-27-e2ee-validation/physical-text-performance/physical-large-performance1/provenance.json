@@ -1,0 +1,25 @@
+{
+  "architecture": "aarch64",
+  "boundary": "receiver apply_self_update enter to return, including SQLCipher commit",
+  "deviceAndOS": "24053PY09C Android 14 arm64-v8a",
+  "ffiMeasured": false,
+  "fixture": {
+    "accounts": 100,
+    "commitType": "self-update",
+    "devices": 1000,
+    "devicesPerAccount": 10,
+    "otherLeavesOnline": false,
+    "receiversMeasured": 1,
+    "synthetic": true
+  },
+  "networkMeasured": false,
+  "notes": "Core processing only. Does not measure online convergence, app scheduling or other commit types",
+  "packageVersion": "0.1.0",
+  "platform": "android",
+  "profile": "release",
+  "schema": 1,
+  "sourceManifestSha256": "71738d716204c3e385cb772db3dfdf646e5797d5df9403d471a2bf6148edf6c9",
+  "timer": "std::time::Instant",
+  "verification": "epoch, 1000-member count and matching exporter on sender and receiver, outside timer",
+  "warmupSamples": 0
+}

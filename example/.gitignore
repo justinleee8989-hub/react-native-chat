@@ -79,3 +79,6 @@ private-key.pem
 !/desktop-updates/.yarn/patches
 !/desktop-updates/.yarn/plugins
 !/desktop-updates/.yarn/releases
+
+# Generated E2EE browser worker and reviewed vendor assets
+/public/xim-e2ee/

@@ -22,7 +22,10 @@ export function AuthButton ({
   return (
     <Pressable
       accessibilityRole='button'
-      accessibilityState={{ disabled: disabled || busy, busy }}
+      // Named by its title: on Android a button whose busy state went back to false kept reading
+      // "busy" as its whole description.
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || busy, busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [

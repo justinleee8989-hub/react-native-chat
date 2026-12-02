@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "actualResponseField": "Msgs",
+  "onlyReadRequests": true,
+  "fixtureStartUnixMs": 1795845949587,
+  "sequences": [
+    7,
+    8,
+    9,
+    10
+  ],
+  "fourDistinctEncryptedMessages": true,
+  "nativeMessages": 2,
+  "webMessages": 2,
+  "plaintextMarkersAbsentInServerContentAndCiphertext": true,
+  "ciphertextBytes": [
+    348,
+    348,
+    348,
+    348
+  ],
+  "limits": "Limited synthetic marker audit, not full leakage or cryptographic security audit",
+  "driverSha256": "4d3b5d31fa1b878bea1324882c048f214e04bff4a3526c049a6cea859b3b3a2e",
+  "checkedUnix": 1795846174.116935
+}

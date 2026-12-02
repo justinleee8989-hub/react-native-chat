@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "webDesktopVersion": 13,
+  "nativeBuildRetained": 10,
+  "nativeBuildReason": "Only test/wasm32 Rust and Web-specific engine changed; native notification source and dependencies unchanged",
+  "nativeScope": "Previously built Android arm64 Release and iOS arm64 Simulator Release startup; not physical device or distribution",
+  "desktop12StartupCorrected": true,
+  "releaseGateChanged": false,
+  "sourceUnchangedDuringBuilds": true,
+  "checks": {
+    "history-metadata-web-release-13": {
+      "label": "history-metadata-web-release-13",
+      "exitCode": 0,
+      "elapsedSeconds": 44.2,
+      "startedUnix": 1795922519.89201
+    },
+    "history-metadata-desktop-artifact-13": {
+      "label": "history-metadata-desktop-artifact-13",
+      "exitCode": 0,
+      "elapsedSeconds": 0.1,
+      "startedUnix": 1795922564.522214
+    },
+    "history-metadata-web-startup-13": {
+      "label": "history-metadata-web-startup-13",
+      "exitCode": 0,
+      "elapsedSeconds": 11.6,
+      "startedUnix": 1795922564.748922
+    },
+    "history-metadata-desktop-startup-13": {
+      "label": "history-metadata-desktop-startup-13",
+      "exitCode": 0,
+      "elapsedSeconds": 1.6,
+      "startedUnix": 1795922576.53322
+    }
+  }
+}

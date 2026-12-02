@@ -1,0 +1,17 @@
+{
+  "iosFirst": {
+    "file": "ios-first/page.png",
+    "observed": "Blank content with status bar after fixed 15-second wait",
+    "loginAccepted": false
+  },
+  "iosReopen": {
+    "files": [
+      "ios-reopen/page-15.png",
+      "ios-reopen/page-90.png"
+    ],
+    "observed": "Chinese login welcome, email/password fields and login/register actions visible",
+    "loginAccepted": true
+  },
+  "method": "Assistant image inspection, separate from process-only checks",
+  "limitation": "Reopen success does not resolve first-run blank frame or prove startup latency; Release E2EE gate disabled"
+}

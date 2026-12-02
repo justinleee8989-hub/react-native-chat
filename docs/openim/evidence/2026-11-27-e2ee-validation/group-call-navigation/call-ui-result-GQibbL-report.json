@@ -1,0 +1,59 @@
+{
+  "success": false,
+  "phases": [
+    "alice-main-ui-enrollment",
+    "bob-main-ui-enrollment",
+    "charlie-main-ui-enrollment",
+    "pair-desktop-controller-with-caller",
+    "create-protected-group-through-desktop-ui"
+  ],
+  "loginPlatforms": [
+    5,
+    5,
+    5,
+    4
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web main UI and owned LiveKit; synthetic camera/microphone sources; group membership admission during an ongoing call; not physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "81300181f7bd645f7cb1df7e20567c64216f1cdd60f1856e831b8e7204d539b6",
+    "browser": "f1ea1a932dfec03bec0de693c75915a64a27eaa2489b523fb7eb7f74a8d122f4",
+    "desktopEntry": "fd9cb225d14408d7fa92dbdc6ac6366c207ef4f92100e0f2e7a372290748f9c9",
+    "buildManifest": "c11c944b8a79716d57a2267d34f28f3a727c9719d3e632fb1450a091bf004cd4"
+  },
+  "syntheticAudio": {
+    "sha256": "c479a33b6b51831c48e8c98b263a71eaa580c014b278ff19d2bad6710fb39782",
+    "purpose": "Locally synthesized spoken QA phrase; no real microphone or user speech"
+  },
+  "failure": {
+    "phase": "create-protected-group-through-desktop-ui",
+    "name": "Error",
+    "message": "UI condition timed out: friend selected"
+  },
+  "aliceMedia": {
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  },
+  "bobMedia": {
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  },
+  "charlieMedia": {
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  }
+}

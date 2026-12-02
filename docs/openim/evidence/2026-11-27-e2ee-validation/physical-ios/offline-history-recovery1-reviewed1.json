@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "normalWorkerLoaded": true,
+  "noNewRotations": true,
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "historyChecks": [
+    {
+      "phase": "alice-original-history-retained",
+      "restored": true,
+      "pages": 2,
+      "scanned": 27
+    },
+    {
+      "phase": "alice-forward-history-retained",
+      "restored": true,
+      "pages": 1,
+      "scanned": 25
+    },
+    {
+      "phase": "alice-reply-history-retained",
+      "restored": true,
+      "pages": 1,
+      "scanned": 25
+    },
+    {
+      "phase": "bob-original-history-retained",
+      "restored": true,
+      "pages": 2,
+      "scanned": 27
+    },
+    {
+      "phase": "bob-forward-history-retained",
+      "restored": true,
+      "pages": 1,
+      "scanned": 25
+    },
+    {
+      "phase": "bob-reply-history-retained",
+      "restored": true,
+      "pages": 1,
+      "scanned": 25
+    }
+  ],
+  "rootCause": "Original test searched only first 25 records; retained original is on second page of 27.",
+  "candidateAdoptedAtRecovery": false
+}

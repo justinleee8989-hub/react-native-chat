@@ -1,0 +1,31 @@
+{
+  "coreAndProtocol": {
+    "passed": true,
+    "oldChatRegressionFailed": true,
+    "scope": "Rust host core excluding unchanged previously passed million-step model; targeted Android/iOS simulator Unicode recovery roundtrip; chat protocol tests/vet and shared Unicode vector",
+    "releaseGateChanged": false
+  },
+  "targetedMobileCore": {
+    "passed": true,
+    "physicalDevice": false,
+    "case": "recovery::tests::recovery_update_supports_unicode_identity_boundaries",
+    "platforms": {
+      "aarch64-linux-android": {
+        "binarySha256": "e41bf253bd97abaca53cb93d0a313159fdab77a4c8ff3b14a9d1442e73baa050",
+        "passed": true,
+        "ownedSimulatorStopped": true
+      },
+      "aarch64-apple-ios-sim": {
+        "binarySha256": "5e93459a056a2930f96d47256a8ef86f3afd00b6b4ae106c70f05274972c27f6",
+        "passed": true,
+        "ownedSimulatorStopped": true
+      }
+    }
+  },
+  "applicationBuilds": "in-progress",
+  "sourceAndLogDigests": {
+    "/private/tmp/xim-e2ee-recovery-unicode1/result.json": "2f92b62e4f60288b5365acef439e6a922f439a054a0573e8d43728b6687ed163",
+    "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/recovery-unicode-mobile-1/report.json": "9dc8d18543827bfefa46d126e124d5f0a1f13c9c362d1080e180878b50056b08",
+    "/private/tmp/xim-e2ee-validation-20261127/recovery-unicode-check-artifact-1.log": "2b5643772292150f609505b291f118d3f76beaf99019370c1aa5fd5c4e093905"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "purpose": "Owned Android UI diagnosis only; embedded dev JS and sanitized pairing error metadata, no product source logging changes",
+  "apk": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-protected-main-ui-2/XIM-main-ui-QA.apk",
+  "apkSha256": "aa98fdefa071349d5e27baa26be3b2adbdc0567c1fde209dbfcca83df40325ab",
+  "bundleSha256": "a687c7a3782391dd11a7d70e138a7c62084e34723ccba795eef5d2b3a766ad4b",
+  "unmodifiedBundleSha256": "0a7315698dc524ce56e2fba9ed0f5adb4a4ac1ff59bce7b766453d0d28fdbd43",
+  "releaseGateChanged": false,
+  "metroServerStarted": false
+}

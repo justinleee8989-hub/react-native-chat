@@ -1,0 +1,12 @@
+{
+  "reviewedScreenshot": "page-15.png",
+  "loginPageVisible": true,
+  "scriptPassed": false,
+  "OCRCrashed": true,
+  "timingAccepted": false,
+  "limits": [
+    "Filename is the requested delay, not actual capture latency; first 5-second request completed after 105.9 seconds",
+    "Simulator first boot reported prolonged system migration; no app startup timing conclusion",
+    "Full login page manually verified without restarting the app; retain the earlier blank first frame"
+  ]
+}

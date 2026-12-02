@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react'
-import { Keyboard, Platform, Pressable, View } from 'react-native'
+import { Keyboard, Platform, Pressable, View, useWindowDimensions } from 'react-native'
 import {
   buildAttachmentMessages,
   InputToolbar,
@@ -46,7 +46,10 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
     isVoiceRecordingAvailable &&
     props.audioRecording !== false &&
     (typeof props.audioRecording !== 'object' || props.audioRecording.isEnabled !== false)
-  const [panelWidth, setPanelWidth] = useState(360)
+  // The emoji grid's columns come from this width. Starting from a guess (360), the panel opened with
+  // 9 columns and reflowed to 8 a frame later, once it was measured: it starts from the window's.
+  const { width: windowWidth } = useWindowDimensions()
+  const [panelWidth, setPanelWidth] = useState(() => Math.min(920, windowWidth))
   const [panel, setPanel] = useState<'more' | 'emoji'>()
   // A tap on the chat closes the panel, as it closes the keyboard.
   const closePanel = useCallback(() => setPanel(undefined), [])
@@ -61,7 +64,15 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
     setPanel(current => (current === 'more' ? undefined : current))
   }
   const attachments = typeof props.attachments === 'object' ? props.attachments : undefined
+  const composerRef = (props.textInputProps as { ref?: React.RefObject<{ focus?: () => void } | null> } | undefined)?.ref
   const toggle = (next: 'more' | 'emoji') => {
+    // The emoji button shows the keyboard while its panel is open: pressed then, it brings the
+    // keyboard back in the panel's place, as the system's emoji key does.
+    if (next === 'emoji' && panel === 'emoji' && composerRef?.current?.focus) {
+      setPanel(undefined)
+      composerRef.current.focus()
+      return
+    }
     Keyboard.dismiss()
     setPanel(current => (current === next ? undefined : next))
   }
@@ -131,6 +142,7 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
               )
             }
             onPressEmoji={() => toggle('emoji')}
+            isEmojiPanelOpen={panel === 'emoji'}
             renderActions={() => (
               <Pressable
                 accessibilityRole='button'

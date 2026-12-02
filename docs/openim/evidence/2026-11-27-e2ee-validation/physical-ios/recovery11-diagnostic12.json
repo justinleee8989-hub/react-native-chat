@@ -1,0 +1,39 @@
+{
+  "recovery11": {
+    "model": "gpt-6-luna",
+    "buildPassed": true,
+    "testPassed": false,
+    "exitCodes": {
+      "build": 0,
+      "test": 65,
+      "stack": 1
+    },
+    "failureStage": "browser-business / XCTest",
+    "safeError": "XCTest assertion failure at PhysicalStartup.swift:44; browser-business exit=1",
+    "newDeviceCount": 0,
+    "originalDevicesRetained": true,
+    "reopenPassed": false,
+    "ownedProxiesStopped": true,
+    "ownedServicesStopped": true,
+    "evidencePaths": [
+      "/private/tmp/xim-physical-ios1/ui-driver10/build.json",
+      "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/ios-physical-recovery11/report.json",
+      "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/ios-physical-recovery11-stack-run.json",
+      "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/ios-physical-recovery11/xctest.private.log"
+    ]
+  },
+  "diagnostic12": {
+    "model": "gpt-6-luna",
+    "rekeyRequired": true,
+    "backupKeyVersion": 23,
+    "ownedServicesStopped": true,
+    "exitCode": 0
+  },
+  "interpretation": "rekeyRequired is confirmed registration blocker; screenshot offline banner is connection status, not proof of exact restore request error",
+  "activeLightweightJob": "/private/tmp/xim-light-tests4",
+  "activeScenario": "ios-prerequisite-rotation13",
+  "nextPreparedScenario": "ios-physical-recovery14",
+  "nextPreparedDriver": 11,
+  "testModel": "gpt-6-luna",
+  "productSourceChanged": false
+}

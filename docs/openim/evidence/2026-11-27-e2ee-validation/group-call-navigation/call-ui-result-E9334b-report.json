@@ -1,0 +1,60 @@
+{
+  "success": false,
+  "phases": [
+    "alice-main-ui-enrollment",
+    "bob-main-ui-enrollment",
+    "charlie-main-ui-enrollment",
+    "pair-desktop-controller-with-caller",
+    "create-protected-group-through-desktop-ui",
+    "actual-group-call-invitation-and-join"
+  ],
+  "loginPlatforms": [
+    5,
+    5,
+    5,
+    4
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web main UI and owned LiveKit; synthetic camera/microphone sources; group membership admission during an ongoing call; not physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "9cf285b49ef1c8aaadada77fa2f2a677f1e710caa70704a7fc46d657ba4ee9f1",
+    "browser": "f1ea1a932dfec03bec0de693c75915a64a27eaa2489b523fb7eb7f74a8d122f4",
+    "desktopEntry": "6bb2ca45ca5497aab5c758ec04f9a01e6895d0dc16faeed0bd823850b8ae7fc2",
+    "buildManifest": "d9ab5901758461ad201b2b7a32dc9d45254ac22cc3ea409cd6371e71658f6011"
+  },
+  "syntheticAudio": {
+    "sha256": "c479a33b6b51831c48e8c98b263a71eaa580c014b278ff19d2bad6710fb39782",
+    "purpose": "Locally synthesized spoken QA phrase; no real microphone or user speech"
+  },
+  "failure": {
+    "phase": "actual-group-call-invitation-and-join",
+    "name": "Error",
+    "message": "UI condition timed out: join encrypted group call"
+  },
+  "aliceMedia": {
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  },
+  "bobMedia": {
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  },
+  "charlieMedia": {
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  }
+}

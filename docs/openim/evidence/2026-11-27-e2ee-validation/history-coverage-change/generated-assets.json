@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "changed": [
+    "modules/xim-e2ee/web/vendor/xim_e2ee_bg.wasm",
+    "features/im/infrastructure/e2ee/web/engine-error.js"
+  ],
+  "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-coverage1",
+  "manifestSha256": "30cf6c1f83d00ec94d9e0c6f65e64375bfc969b37afd5b51d474bc40201b5d8d",
+  "releaseGateChanged": false
+}

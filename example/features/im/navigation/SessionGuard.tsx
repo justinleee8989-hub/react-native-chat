@@ -3,8 +3,10 @@ import { Href, useRootNavigationState, useRouter, useSegments } from 'expo-route
 import * as SplashScreen from 'expo-splash-screen'
 import { subscribeForeground } from '../application/foreground'
 import { resumeConnection, useOpenIM } from '../application/store'
+import { startupDiagnostics } from './startup-diagnostics'
 import { sessionKey, useStartupReadiness } from './StartupReadiness'
 import { StartupScreen } from './StartupScreen'
+import { useStartupCoverDiagnostics } from './useStartupDiagnostics'
 
 /** Keep the root navigator mounted while saved credentials are restored. */
 export default function SessionGuard () {
@@ -52,17 +54,23 @@ export default function SessionGuard () {
     return () => cancelAnimationFrame(frame)
   }, [account, homePending, routeReady, session])
   const ready = routeReady && (!session || !home || presented === account)
+  useStartupCoverDiagnostics(account, ready && home && !!session)
   useEffect(() => {
     if (!ready)
       return
     // A fast restore can skip the RN startup view entirely. Let the resolved route
     // commit its first frame before removing the native surface above it.
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => SplashScreen.hide())
+      frame = requestAnimationFrame(() => {
+        SplashScreen.hide()
+        startupDiagnostics.splashRequested()
+      })
     })
     return () => cancelAnimationFrame(frame)
   }, [ready])
   if (ready)
     return null
-  return <StartupScreen onContinue={slow && session && routeReady ? () => markReady(session) : undefined} />
+  // A sign-out keeps this cover up until the account's teardown ends (`busy`), then the login page.
+  const leaving = initialized && !session && busy && !auth
+  return <StartupScreen leaving={leaving} onContinue={slow && session && routeReady ? () => markReady(session) : undefined} />
 }

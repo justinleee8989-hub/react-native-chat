@@ -1,0 +1,14 @@
+{
+  "nativeProductionChanges": false,
+  "changedSinceNativeBuild10": [
+    "features/im/infrastructure/e2ee/web/wasm-history-query.test.mjs",
+    "features/im/infrastructure/e2ee/web/wasm-state.ts",
+    "modules/xim-e2ee/src/portable/command_queries.rs",
+    "modules/xim-e2ee/src/portable/command_queries_tests.rs",
+    "modules/xim-e2ee/src/web_state.rs"
+  ],
+  "reason": "Changed Rust modules are only compiled for tests/wasm32; TypeScript engine change is inside the Web Worker path. Native client notification implementation remains the tested build10 source.",
+  "androidArtifactSHA256": "fb9316b812fdb878f6009e505a7c8100ab6154ad4696b9202153f75aeaa1b8ae",
+  "iosBundleSHA256": "5fb1f494a7a3b8fb74284888d170443dd352155282e5dddec360be372bf865d8",
+  "scope": "Native build10 remains the local startup baseline. Does not accept native notification behavior, actual media, physical-device performance, or distribution."
+}

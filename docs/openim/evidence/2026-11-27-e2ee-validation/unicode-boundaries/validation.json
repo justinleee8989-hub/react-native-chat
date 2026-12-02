@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "oldSharedAdaptersRegressionFailed": true,
+  "scope": "Shared report/reply boundary regressions, all app UI, types/lint, Rust host core except unchanged million-step model, targeted native Unicode storage on both simulators",
+  "releaseGateChanged": false,
+  "uiSuites": 159,
+  "uiTests": 1247,
+  "hostCoreTests": 232,
+  "hostIntegrationTests": 3,
+  "millionStepModel": "Previously passed, unchanged and excluded from this rerun",
+  "mobile": {
+    "passed": true,
+    "physicalDevice": false,
+    "case": "native::unicode_identity_tests::",
+    "platforms": {
+      "aarch64-linux-android": {
+        "binarySha256": "c84046343bea40a503bb234cdfbb775f1c6c16224cfb1059cc0a20746f56a3d6",
+        "passed": true,
+        "ownedSimulatorStopped": true
+      },
+      "aarch64-apple-ios-sim": {
+        "binarySha256": "6631a084205ef0b28bcb0a295e49292b5a4a0f2588f77b5d8f352084f1180f40",
+        "passed": true,
+        "ownedSimulatorStopped": true
+      }
+    }
+  },
+  "releaseArtifacts": "queued",
+  "firstFullUIFailure": "Nested example keyboard-controller bypassed root mock; IM Jest module mapping now unifies module identity"
+}

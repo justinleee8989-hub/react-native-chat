@@ -135,7 +135,7 @@ function LockScreen ({ biometrics, waitUntil }: { biometrics: boolean, waitUntil
                 onPress={() => {
                   turnOffAppLock()
                   // The lock guarded every account signed in here; all of them are signed out.
-                  void logout(undefined, true).then(() => router.replace('/auth/login' as Href))
+                  void logout(undefined, { everyone: true }).then(() => router.replace('/auth/login' as Href))
                 }}
               />
             </View>

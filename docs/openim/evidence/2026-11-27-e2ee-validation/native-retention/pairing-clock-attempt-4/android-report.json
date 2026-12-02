@@ -1,0 +1,15 @@
+{
+  "passed": false,
+  "physicalDevice": false,
+  "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-zxy8svud",
+  "ownedSimulatorStopped": true,
+  "controlledGuestClockOffsetMs": [
+    -3994,
+    -3706
+  ],
+  "hierarchyTimeoutRetries": 3,
+  "failure": {
+    "type": "TimeoutExpired",
+    "message": "Command '['/Volumes/E/forge/tools/android-sdk/platform-tools/adb', '-s', 'emulator-5564', 'shell', 'am', 'instrument', '-w', '-e', 'package', 'com.anonymous.example', '-e', 'output"
+  }
+}

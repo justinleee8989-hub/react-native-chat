@@ -1,0 +1,62 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-retained-enrollment",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_61c6bb6ba6c2f66459c31bbd5ba95998"
+      }
+    },
+    {
+      "phase": "bob-retained-enrollment",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_4cc8e086eedaac349f45fc76fd07ff8c"
+      }
+    }
+  ],
+  "success": false,
+  "performanceAccepted": false,
+  "network": "loopback",
+  "messages": 10000,
+  "limits": [
+    "Actual product-session, OpenIM SDK, chat and private object storage integration; not main application UI",
+    "One functional scale run on loopback, not Wi-Fi, physical-device performance or a 100-sample P95 acceptance"
+  ],
+  "harness": {
+    "driverSha256": "348d9cf292ebaa152c8729b4d2ade7085f46abfe6f6d7b37acfa697470efbdd4",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "d3af0c80b65e508763035e51f120fbb816dd27044d9ff0aa1230b0c1c67d1b5b",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "c92fd06e1952e79b99ee2751861e39c1fe30e74b798175e0acfebd6a9601ccdf",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac",
+    "workerManifestSha256": "ab05478ae6a08923151b0fb6ef9a39b3460588dc5a580bbea82410816b788474"
+  },
+  "currentPhase": "seed-original-known-code-accounts",
+  "fixture": "Existing successful iOS/Android recovery primary Web identities; same 54763 origin; no registration or reset",
+  "originalFailedCaseRetained": "browser-result-R2xrRM",
+  "loadedHistoryModules": [
+    "c752d89bff92fccc3c33b313c014608b7990bdb2d9722b269895943127594555",
+    "c752d89bff92fccc3c33b313c014608b7990bdb2d9722b269895943127594555"
+  ],
+  "seedBatches": [],
+  "failure": "QA operation rejected: seedBatch (Error, code=1002, tag=none)",
+  "failureLocations": [],
+  "ownedBrowsersStopped": true
+}

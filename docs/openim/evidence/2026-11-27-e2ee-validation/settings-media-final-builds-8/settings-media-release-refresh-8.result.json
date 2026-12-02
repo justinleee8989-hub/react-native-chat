@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "releaseGateChanged": false,
+  "physicalDevice": false,
+  "sourceManifest": "settings-media-release-source-8.json",
+  "scope": "Four platform builds and startup only; E2EE business acceptance is separate"
+}

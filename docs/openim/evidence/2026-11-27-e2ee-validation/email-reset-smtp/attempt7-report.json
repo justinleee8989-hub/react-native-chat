@@ -1,0 +1,54 @@
+{
+  "success": true,
+  "phases": [
+    "actual-login-and-enrollment",
+    "read-original-catalog-and-directory",
+    "prepare-reset-and-send-real-smtp-code",
+    "wrong-code-rejected-with-account-unchanged",
+    "resume-same-reset-with-valid-email-code",
+    "browser-process-reopen-retains-new-device-and-old-archive"
+  ],
+  "loginPlatforms": [
+    5,
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web main UI and local SMTP sink; not external email delivery or Release activation",
+    "Real chat email generation and SMTP transport; synthetic recipient only, no external relay"
+  ],
+  "harness": {
+    "chatBuild": "09372295656520be41d2ae848b8d59c8b669873156a054dc8fe7ebff933ca8a8",
+    "driver": "d8ccf17212d712cc159adbb00cf4ae050c0ccc36b9f5f50946e98712dbcb633b",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "86ddc1010fff68309ad8bd314e1574ad037b5ea996e58f40a22de95ea22fa353"
+  },
+  "origin": "http://127.0.0.1:60202",
+  "resumedSavedReset": true,
+  "smtp": {
+    "realChatDelivery": true,
+    "syntheticRecipientOnly": true,
+    "privateMailboxMode": "0600",
+    "externalDelivery": false
+  },
+  "wrongCode": {
+    "remoteDirectoryUnchanged": true,
+    "currentDeviceUnchanged": true,
+    "oldDatabaseRetained": true
+  },
+  "reset": {
+    "sameRequestResumed": true,
+    "accountRootReplaced": true,
+    "amkVersionIncrement": 1,
+    "oldDeviceInactive": true,
+    "newDeviceRegistered": true,
+    "oldDatabaseRetained": true,
+    "requestCount": 2
+  },
+  "reopen": {
+    "newDeviceActive": true,
+    "oldArchiveRetained": true
+  },
+  "observedResetRequests": 2
+}

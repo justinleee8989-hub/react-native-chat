@@ -1,0 +1,21 @@
+{
+  "functionalSuccess": true,
+  "acceptedRotations": 1000,
+  "syncElapsedMs": 24273.555000007153,
+  "catchupEndToEndMs": 26635.74079099996,
+  "boundary": "controller-before-pull-through-durable-epoch-and-bidirectional-probes",
+  "singleRunUnder30Seconds": true,
+  "workerManifestSha256": "0d4f0516dcc2461d33e2e635980614100935b8629ffc6e438baa3b3e055eb3c3",
+  "casePath": "/private/tmp/xim-offline-internal1/cases/browser-result-lgbCSG",
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "formalP95Accepted": false,
+  "profileStorage": "internal-ssd-apfs",
+  "storageContextChanged": true,
+  "externalComparisonMs": 33860.821707999974,
+  "sameWorker": true,
+  "originalHistoryRetained": true,
+  "newHistoryRetained": true,
+  "limitedMarkerScanPassed": true,
+  "codeChanged": false
+}

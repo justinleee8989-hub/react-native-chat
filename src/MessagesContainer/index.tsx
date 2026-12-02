@@ -233,6 +233,9 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       onStartReachedThreshold={0.1}
       keyboardDismissMode='interactive'
       keyboardShouldPersistTaps='handled'
+      // Rows hold state (players, animations) that must not move to another message. Said
+      // explicitly: Legend List warns in development when it is left to its default.
+      recycleItems={false}
       {...listProps}
       contentContainerStyle={contentContainerStyle}
       onScrollBeginDrag={handleScrollBeginDrag}

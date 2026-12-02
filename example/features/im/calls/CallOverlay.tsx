@@ -35,11 +35,12 @@ export default function CallOverlay () {
     }
   }, [])
   // A call answered and ended before it ever connected here passes in a toast, like the one the
-  // call page shows when the other side ends it before the media connected.
-  const sayEndedBeforeConnect = useEffectEvent(() => showProductToast(tr('call.endedBeforeConnect')))
+  // call page shows when the other side ends it before the media connected. So does a dropped
+  // call when no call page is open to say it.
+  const sayNotice = useEffectEvent((notice: 'call.endedBeforeConnect' | 'call.droppedEnded') => showProductToast(tr(notice)))
   useEffect(() => {
-    if (state.notice === 'call.endedBeforeConnect')
-      sayEndedBeforeConnect()
+    if (state.notice === 'call.endedBeforeConnect' || (state.notice === 'call.droppedEnded' && !callPage.covered()))
+      sayNotice(state.notice)
   }, [state.notice])
   const playRingtone = useRingtone(ringing && call?.media.speaker !== false)
   useEffect(() => {
@@ -60,7 +61,7 @@ export default function CallOverlay () {
   if (!session || (covered && Platform.OS === 'ios'))
     return null
   const visible = !!call && call.phase !== 'connected'
-  // A dropped call is said on its own page, which closes by itself.
+  // A dropped call is said on its own page, which closes by itself, or in a toast.
   const showNotice = !!state.error
   if (!visible && !showNotice)
     return null

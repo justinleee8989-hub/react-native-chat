@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "phases": [
+    "web-peer-enrolled",
+    "android-main-launched",
+    "native-registered",
+    "remote-file-ciphertext-message-confirmed",
+    "native-authenticated-file-hash-confirmed",
+    "native-share-cancel-cleans-plaintext"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual Android emulator and Web main UI file send/download/share/cancel over isolated SDK/MinIO and owned TLS certificate; synthetic file only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "2587a896e18b1a896f98a510c1f237d95cc034e2f9023c4042c8d406140bfdca",
+    "nativeArtifact": "f30903b382b752837ae25149fab9e21edf64ed775847a2ed63cb0a1aafe85442",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "initialPeerSignInRequired": true,
+  "nativePlaintextFile": {
+    "sha256": "6d2d8bc8b706d6fda0a93840bf178035a2dc8deaf43c79a5e87e813779af4cb6",
+    "bytes": 122880,
+    "authenticatedRemoteFileMatches": true
+  },
+  "temporaryPlaintextRemoved": true,
+  "native": {
+    "passed": true,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "knownDevelopmentWarningsDismissed": 2,
+    "baselineDatabaseFiles": 4,
+    "temporaryPlaintextRemoved": true,
+    "reopenedDatabaseFiles": 4,
+    "originalDatabasesAndWrappedKeysRetained": true
+  },
+  "wire": {
+    "oneEncryptedMessage": true,
+    "plaintextMarkerAbsent": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

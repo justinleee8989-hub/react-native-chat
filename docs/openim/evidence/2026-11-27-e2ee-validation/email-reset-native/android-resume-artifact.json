@@ -1,0 +1,11 @@
+{
+  "purpose": "Owned Android email-reset UI; development gate and loopback only; never distribution",
+  "apk": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-reset-resume-20261128/XIM-smtp-reset-QA.apk",
+  "apkSha256": "2a03978bb52681d0ec220d4b281143348cb9f23f6097ce626f8e03838d8f5e77",
+  "bundleSha256": "f081642b9032340cd43252316d9321330bf41425e48f297b3971688dab952210",
+  "nativeBaseManifestSha256": "ef3d948b6753564e1370a9ca05fb3d5eb042e305c526c6abc35a124e012aca69",
+  "allNativeLibrariesUnchangedFromQABase": true,
+  "emailVerificationEnabled": true,
+  "releaseGateChanged": false,
+  "metroServerStarted": false
+}

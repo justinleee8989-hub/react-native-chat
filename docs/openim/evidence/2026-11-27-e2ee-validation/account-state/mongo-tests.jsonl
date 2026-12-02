@@ -1,0 +1,20 @@
+{"Time":"2026-11-28T01:38:04.867579+09:00","Action":"start","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat"}
+{"Time":"2026-11-28T01:38:05.669974+09:00","Action":"run","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Test":"TestE2EEAccountFirstDeviceRaceAndPublicProjection"}
+{"Time":"2026-11-28T01:38:05.670314+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Test":"TestE2EEAccountFirstDeviceRaceAndPublicProjection","Output":"=== RUN   TestE2EEAccountFirstDeviceRaceAndPublicProjection\n","OutputType":"frame"}
+{"Time":"2026-11-28T01:38:05.734014+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Test":"TestE2EEAccountFirstDeviceRaceAndPublicProjection","Output":"--- PASS: TestE2EEAccountFirstDeviceRaceAndPublicProjection (0.06s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T01:38:05.734064+09:00","Action":"pass","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Test":"TestE2EEAccountFirstDeviceRaceAndPublicProjection","Elapsed":0.06}
+{"Time":"2026-11-28T01:38:05.73412+09:00","Action":"run","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Test":"TestE2EEBackupFenceSurvivesStoreReopenAndRejectsStaleSigningKey"}
+{"Time":"2026-11-28T01:38:05.734126+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Test":"TestE2EEBackupFenceSurvivesStoreReopenAndRejectsStaleSigningKey","Output":"=== RUN   TestE2EEBackupFenceSurvivesStoreReopenAndRejectsStaleSigningKey\n","OutputType":"frame"}
+{"Time":"2026-11-28T01:38:05.751754+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Test":"TestE2EEBackupFenceSurvivesStoreReopenAndRejectsStaleSigningKey","Output":"--- PASS: TestE2EEBackupFenceSurvivesStoreReopenAndRejectsStaleSigningKey (0.02s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T01:38:05.751788+09:00","Action":"pass","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Test":"TestE2EEBackupFenceSurvivesStoreReopenAndRejectsStaleSigningKey","Elapsed":0.02}
+{"Time":"2026-11-28T01:38:05.751799+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-11-28T01:38:05.752563+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Output":"ok  \tgithub.com/openimsdk/chat/pkg/common/db/model/chat\t0.885s\n"}
+{"Time":"2026-11-28T01:38:05.752582+09:00","Action":"pass","Package":"github.com/openimsdk/chat/pkg/common/db/model/chat","Elapsed":0.885}
+{"Time":"2026-11-28T01:38:06.166449+09:00","Action":"start","Package":"github.com/openimsdk/chat/pkg/common/db/database"}
+{"Time":"2026-11-28T01:38:06.643983+09:00","Action":"run","Package":"github.com/openimsdk/chat/pkg/common/db/database","Test":"TestE2EEAccountStateRecoversInterruptedRekey"}
+{"Time":"2026-11-28T01:38:06.644066+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/database","Test":"TestE2EEAccountStateRecoversInterruptedRekey","Output":"=== RUN   TestE2EEAccountStateRecoversInterruptedRekey\n","OutputType":"frame"}
+{"Time":"2026-11-28T01:38:06.768111+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/database","Test":"TestE2EEAccountStateRecoversInterruptedRekey","Output":"--- PASS: TestE2EEAccountStateRecoversInterruptedRekey (0.12s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T01:38:06.768178+09:00","Action":"pass","Package":"github.com/openimsdk/chat/pkg/common/db/database","Test":"TestE2EEAccountStateRecoversInterruptedRekey","Elapsed":0.12}
+{"Time":"2026-11-28T01:38:06.768202+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/database","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-11-28T01:38:06.769559+09:00","Action":"output","Package":"github.com/openimsdk/chat/pkg/common/db/database","Output":"ok  \tgithub.com/openimsdk/chat/pkg/common/db/database\t0.603s\n"}
+{"Time":"2026-11-28T01:38:06.769613+09:00","Action":"pass","Package":"github.com/openimsdk/chat/pkg/common/db/database","Elapsed":0.603}

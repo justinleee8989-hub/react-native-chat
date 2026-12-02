@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "phases": [
+    "web-peer-enrolled"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual iOS simulator and Web main UI over isolated real SDK services; synthetic messages only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "0148086447e7a9f03ae20d6eab87d15fc752ade3094004a03f5a2737818cd5ee",
+    "nativeArtifact": "791c5aa263a9b3ab0c8f50f7e8c8a957c54f8383a1126a02fc132518310cb60b",
+    "webBuild": "4090145932d61fe619f0b734162cbaea5d3505b83b450ddcd263c97d6ed5b1b3"
+  },
+  "initialPeerSignInRequired": true,
+  "fixtureFriendRemarkConfiguredThroughUI": true,
+  "creation": {
+    "path": "/chats/sg_1220045870",
+    "alerts": [],
+    "buttons": [
+      "返回",
+      "聊天信息",
+      "音视频通话",
+      "聊天信息",
+      "更多附件",
+      "表情",
+      "录制语音消息"
+    ]
+  },
+  "createdGroups": 1,
+  "originalFailedGroupRetained": true,
+  "caughtExceptionCount": 18,
+  "ownedBrowserStopped": true
+}

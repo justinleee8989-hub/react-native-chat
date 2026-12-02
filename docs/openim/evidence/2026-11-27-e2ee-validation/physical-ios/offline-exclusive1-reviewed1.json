@@ -1,0 +1,44 @@
+{
+  "diagnosticOnly": true,
+  "functionalPassed": true,
+  "adopted": false,
+  "commits": 100,
+  "syncElapsedMs": 3794.849999964237,
+  "stages": {
+    "immutableRead": {
+      "count": 315,
+      "totalMs": 55.155000150203705,
+      "maxMs": 1.6150000095367432
+    },
+    "coreMutation": {
+      "count": 116,
+      "totalMs": 332.0949994921684,
+      "maxMs": 15.995000004768372
+    },
+    "snapshot": {
+      "count": 116,
+      "totalMs": 200.03499978780746,
+      "maxMs": 2.060000002384186
+    },
+    "snapshotDigest": {
+      "count": 116,
+      "totalMs": 236.22500002384186,
+      "maxMs": 2.5450000166893005
+    },
+    "durableCommit": {
+      "count": 116,
+      "totalMs": 2092.520000219345,
+      "maxMs": 30.089999973773956
+    }
+  },
+  "storageMode": {
+    "lockingMode": "exclusive",
+    "journalSizeLimit": 0,
+    "journalMode": "truncate",
+    "synchronous": 3
+  },
+  "normalWorkerReopen": true,
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "formalPerformanceAccepted": false
+}

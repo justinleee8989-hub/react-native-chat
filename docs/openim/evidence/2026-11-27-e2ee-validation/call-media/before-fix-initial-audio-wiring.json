@@ -1,0 +1,532 @@
+{
+  "alice": {
+    "workerEvents": [
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 3728.0849999785423
+      },
+      {
+        "kind": "enable",
+        "enabled": true,
+        "local": true,
+        "at": 3728.339999973774
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 3744.604999989271
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 3752.5399999916553
+      },
+      {
+        "kind": "enable",
+        "enabled": true,
+        "local": true,
+        "at": 3752.5799999833107
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 3753
+      },
+      {
+        "kind": "enable",
+        "enabled": true,
+        "local": false,
+        "at": 3805.1549999713898
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 3807.5
+      },
+      {
+        "kind": "ximFrameReady",
+        "at": 3829.649999976158
+      },
+      {
+        "kind": "ximFrameReady",
+        "at": 4113.329999983311
+      },
+      {
+        "kind": "enable",
+        "enabled": true,
+        "local": false,
+        "at": 4218.25
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 4218.534999996424
+      }
+    ],
+    "media": [
+      {
+        "type": "inbound-rtp",
+        "kind": "audio",
+        "bytesReceived": 63167,
+        "totalAudioEnergy": 0,
+        "totalSamplesReceived": 397920,
+        "concealedSamples": 0,
+        "silentConcealedSamples": 0,
+        "totalSamplesDuration": 8.309999999999867
+      },
+      {
+        "type": "inbound-rtp",
+        "kind": "video",
+        "bytesReceived": 101728,
+        "framesDecoded": 156,
+        "decoderImplementation": "libvpx"
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "audio",
+        "bytesSent": 59753
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "video",
+        "bytesSent": 1122176
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "video",
+        "bytesSent": 108670
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "video",
+        "bytesSent": 197055
+      },
+      {
+        "type": "media-source",
+        "kind": "audio",
+        "totalAudioEnergy": 1.6614800470181452,
+        "totalSamplesDuration": 8.259999999999868
+      },
+      {
+        "type": "media-source",
+        "kind": "video"
+      }
+    ],
+    "audioElements": [
+      {
+        "muted": true,
+        "volume": 1,
+        "tracks": [
+          {
+            "id": "84291d66-4837-42ac-a6af-432718d02bf0",
+            "enabled": true,
+            "muted": false,
+            "readyState": "live",
+            "receiver": false
+          }
+        ]
+      },
+      {
+        "muted": true,
+        "volume": 0,
+        "tracks": [
+          {
+            "id": "2df8febd-38bb-4258-bdf8-1a3e700ed571",
+            "enabled": true,
+            "muted": false,
+            "readyState": "live",
+            "receiver": true
+          }
+        ]
+      }
+    ],
+    "audioSources": [
+      {
+        "context": "running",
+        "tracks": [
+          {
+            "id": "2df8febd-38bb-4258-bdf8-1a3e700ed571",
+            "enabled": true,
+            "muted": false,
+            "readyState": "live",
+            "receiver": true
+          }
+        ]
+      },
+      {
+        "context": "closed",
+        "tracks": [
+          {
+            "id": "84291d66-4837-42ac-a6af-432718d02bf0",
+            "enabled": true,
+            "muted": false,
+            "readyState": "live",
+            "receiver": false
+          }
+        ]
+      },
+      {
+        "context": "closed",
+        "tracks": [
+          {
+            "id": "84291d66-4837-42ac-a6af-432718d02bf0",
+            "enabled": true,
+            "muted": false,
+            "readyState": "live",
+            "receiver": false
+          }
+        ]
+      }
+    ],
+    "audioContexts": [
+      {
+        "state": "running",
+        "time": 8.368,
+        "sampleRate": 48000
+      },
+      {
+        "state": "closed",
+        "time": 0.208,
+        "sampleRate": 48000
+      },
+      {
+        "state": "closed",
+        "time": 0.208,
+        "sampleRate": 48000
+      }
+    ],
+    "receivers": [
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": false,
+        "readyState": "live"
+      },
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "video",
+        "enabled": true,
+        "muted": false,
+        "readyState": "live"
+      },
+      {
+        "kind": "video",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "video",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "video",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      }
+    ]
+  },
+  "bob": {
+    "workerEvents": [
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 4222.740000009537
+      },
+      {
+        "kind": "enable",
+        "enabled": true,
+        "local": true,
+        "at": 4223.235000014305
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 4251.015000015497
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 4327.939999997616
+      },
+      {
+        "kind": "enable",
+        "enabled": true,
+        "local": true,
+        "at": 4327.985000014305
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 4328.145000010729
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 4399.240000009537
+      },
+      {
+        "kind": "ximFrameReady",
+        "at": 4411.840000003576
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 4575.860000014305
+      },
+      {
+        "kind": "ximFrameReady",
+        "at": 4578.645000010729
+      },
+      {
+        "kind": "enable",
+        "enabled": true,
+        "local": false,
+        "at": 5667.090000003576
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 5669.125
+      },
+      {
+        "kind": "ximFrameReady",
+        "at": 5929.854999989271
+      },
+      {
+        "kind": "enable",
+        "enabled": true,
+        "local": false,
+        "at": 6026.9000000059605
+      },
+      {
+        "kind": "ximKeyInstalled",
+        "index": 2,
+        "at": 6027.120000004768
+      }
+    ],
+    "media": [
+      {
+        "type": "inbound-rtp",
+        "kind": "audio",
+        "bytesReceived": 59656,
+        "totalAudioEnergy": 0,
+        "totalSamplesReceived": 0,
+        "concealedSamples": 0,
+        "silentConcealedSamples": 0,
+        "totalSamplesDuration": 0
+      },
+      {
+        "type": "inbound-rtp",
+        "kind": "video",
+        "bytesReceived": 103238,
+        "framesDecoded": 157,
+        "decoderImplementation": "libvpx"
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "audio",
+        "bytesSent": 0
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "audio",
+        "bytesSent": 70882
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "video",
+        "bytesSent": 8356
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "video",
+        "bytesSent": 102460
+      },
+      {
+        "type": "outbound-rtp",
+        "kind": "video",
+        "bytesSent": 623467
+      },
+      {
+        "type": "media-source",
+        "kind": "audio",
+        "totalAudioEnergy": 2.188144735894409,
+        "totalSamplesDuration": 9.319999999999846
+      },
+      {
+        "type": "media-source",
+        "kind": "video"
+      }
+    ],
+    "audioElements": [
+      {
+        "muted": true,
+        "volume": 1,
+        "tracks": [
+          {
+            "id": "c4569e0a-84e8-4d58-a113-347798b12d4f",
+            "enabled": true,
+            "muted": false,
+            "readyState": "live",
+            "receiver": false
+          }
+        ]
+      }
+    ],
+    "audioSources": [
+      {
+        "context": "closed",
+        "tracks": [
+          {
+            "id": "03cf4526-4e22-48fe-a7bd-7024a04ce97b",
+            "enabled": false,
+            "muted": false,
+            "readyState": "ended",
+            "receiver": false
+          }
+        ]
+      },
+      {
+        "context": "closed",
+        "tracks": [
+          {
+            "id": "03cf4526-4e22-48fe-a7bd-7024a04ce97b",
+            "enabled": false,
+            "muted": false,
+            "readyState": "ended",
+            "receiver": false
+          }
+        ]
+      },
+      {
+        "context": "closed",
+        "tracks": [
+          {
+            "id": "c4569e0a-84e8-4d58-a113-347798b12d4f",
+            "enabled": true,
+            "muted": false,
+            "readyState": "live",
+            "receiver": false
+          }
+        ]
+      },
+      {
+        "context": "closed",
+        "tracks": [
+          {
+            "id": "c4569e0a-84e8-4d58-a113-347798b12d4f",
+            "enabled": true,
+            "muted": false,
+            "readyState": "live",
+            "receiver": false
+          }
+        ]
+      }
+    ],
+    "audioContexts": [
+      {
+        "state": "running",
+        "time": 9.626666666666667,
+        "sampleRate": 48000
+      },
+      {
+        "state": "closed",
+        "time": 0.18666666666666668,
+        "sampleRate": 48000
+      },
+      {
+        "state": "closed",
+        "time": 0.208,
+        "sampleRate": 48000
+      },
+      {
+        "state": "closed",
+        "time": 0.208,
+        "sampleRate": 48000
+      },
+      {
+        "state": "closed",
+        "time": 0.208,
+        "sampleRate": 48000
+      }
+    ],
+    "receivers": [
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": false,
+        "readyState": "live"
+      },
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "video",
+        "enabled": true,
+        "muted": false,
+        "readyState": "live"
+      },
+      {
+        "kind": "video",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "video",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "audio",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      },
+      {
+        "kind": "video",
+        "enabled": true,
+        "muted": true,
+        "readyState": "live"
+      }
+    ]
+  }
+}

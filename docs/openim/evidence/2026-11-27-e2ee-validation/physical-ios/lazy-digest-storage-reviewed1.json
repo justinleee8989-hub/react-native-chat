@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "platforms": [
+    {
+      "platform": "browser",
+      "output": "/private/tmp/xim-e2ee-opfs-browser-qKdHHK",
+      "cases": 140,
+      "passed": 140,
+      "assetsSHA256": "0d4f0516dcc2461d33e2e635980614100935b8629ffc6e438baa3b3e055eb3c3",
+      "harnessSHA256": "3938a0dc7ace6691a2db4ba5bf9f78ea469469eba42c41f36ccb7e3c3ba95e53"
+    },
+    {
+      "platform": "desktop",
+      "output": "/private/tmp/xim-e2ee-desktop-opfs-mj90nlof",
+      "cases": 140,
+      "passed": 140,
+      "assetsSHA256": "0d4f0516dcc2461d33e2e635980614100935b8629ffc6e438baa3b3e055eb3c3",
+      "harnessSHA256": "3938a0dc7ace6691a2db4ba5bf9f78ea469469eba42c41f36ccb7e3c3ba95e53"
+    }
+  ],
+  "desktopKeyringReopenUnchanged": true,
+  "limits": [
+    "Process interruption/reopen, not physical power loss or full multi-platform acceptance"
+  ]
+}

@@ -1,0 +1,326 @@
+[
+  {
+    "start": 0,
+    "end": 65551,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 0,
+    "end": 65551,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 6030784,
+    "end": 6050170,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 19387,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 65552,
+    "end": 131103,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 131104,
+    "end": 196655,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 196656,
+    "end": 262207,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 262208,
+    "end": 327759,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 327760,
+    "end": 393311,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 393312,
+    "end": 458863,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 458864,
+    "end": 524415,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 524416,
+    "end": 589967,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 589968,
+    "end": 655519,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 655520,
+    "end": 721071,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 721072,
+    "end": 786623,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 786624,
+    "end": 852175,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 852176,
+    "end": 917727,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 917728,
+    "end": 983279,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 983280,
+    "end": 1048831,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 1376592,
+    "end": 1507695,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 131104,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 1442144,
+    "end": 1573247,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 131104,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4326432,
+    "end": 4391983,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4391984,
+    "end": 4457535,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4391984,
+    "end": 4457535,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4391984,
+    "end": 4457535,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4457536,
+    "end": 4523087,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4523088,
+    "end": 4588639,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4588640,
+    "end": 4654191,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4654192,
+    "end": 4719743,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4719744,
+    "end": 4785295,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4785296,
+    "end": 4850847,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4850848,
+    "end": 4916399,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4916400,
+    "end": 4981951,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 4981952,
+    "end": 5047503,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 5047504,
+    "end": 5113055,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 5113056,
+    "end": 5178607,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 0,
+    "end": 65551,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": true,
+    "credentialHeader": false
+  }
+]

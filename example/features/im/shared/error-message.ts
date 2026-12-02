@@ -27,7 +27,8 @@ export function errorMessage (reason: unknown, tr: Translate): string {
     return tr('error.groupNotFound')
   if (/permission denied|no permission|not (?:a )?group member|not in (?:the )?group/i.test(raw))
     return tr('error.noPermission')
-  if (value?.name === 'AbortError' || /timeout|timed out|failed to fetch|network request failed/i.test(raw))
+  // The browser says "Failed to fetch"; expo/fetch on iOS and Android starts with "fetch failed:".
+  if (value?.name === 'AbortError' || /timeout|timed out|failed to fetch|fetch failed|network request failed/i.test(raw))
     return tr('error.network')
   return tr('error.generic')
 }

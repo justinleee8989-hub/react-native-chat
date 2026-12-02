@@ -1,0 +1,654 @@
+{
+  "passed": true,
+  "scope": "Actual unmodified SDK SQLite worker/IndexedDB; separate synthetic storage with no E2EE accounts, Go SDK or network sends",
+  "batches": [
+    {
+      "inserted": 100,
+      "pages": 143,
+      "pageSize": 8192,
+      "elapsedMs": 243.504416
+    },
+    {
+      "inserted": 200,
+      "pages": 243,
+      "pageSize": 8192,
+      "elapsedMs": 176.5636669999999
+    },
+    {
+      "inserted": 300,
+      "pages": 345,
+      "pageSize": 8192,
+      "elapsedMs": 178.8716669999999
+    },
+    {
+      "inserted": 400,
+      "pages": 445,
+      "pageSize": 8192,
+      "elapsedMs": 174.15695800000003
+    },
+    {
+      "inserted": 500,
+      "pages": 546,
+      "pageSize": 8192,
+      "elapsedMs": 170.69720800000005
+    },
+    {
+      "inserted": 600,
+      "pages": 646,
+      "pageSize": 8192,
+      "elapsedMs": 165.08958299999995
+    },
+    {
+      "inserted": 700,
+      "pages": 747,
+      "pageSize": 8192,
+      "elapsedMs": 163.79437499999995
+    },
+    {
+      "inserted": 800,
+      "pages": 848,
+      "pageSize": 8192,
+      "elapsedMs": 170.73229200000014
+    },
+    {
+      "inserted": 900,
+      "pages": 948,
+      "pageSize": 8192,
+      "elapsedMs": 161.7001250000003
+    },
+    {
+      "inserted": 1000,
+      "pages": 1049,
+      "pageSize": 8192,
+      "elapsedMs": 159.9263329999999
+    },
+    {
+      "inserted": 1100,
+      "pages": 1151,
+      "pageSize": 8192,
+      "elapsedMs": 152.7327919999998
+    },
+    {
+      "inserted": 1200,
+      "pages": 1252,
+      "pageSize": 8192,
+      "elapsedMs": 170.7800830000001
+    },
+    {
+      "inserted": 1300,
+      "pages": 1352,
+      "pageSize": 8192,
+      "elapsedMs": 162.84395900000027
+    },
+    {
+      "inserted": 1400,
+      "pages": 1453,
+      "pageSize": 8192,
+      "elapsedMs": 161.32766700000047
+    },
+    {
+      "inserted": 1500,
+      "pages": 1553,
+      "pageSize": 8192,
+      "elapsedMs": 161.10795899999994
+    },
+    {
+      "inserted": 1600,
+      "pages": 1654,
+      "pageSize": 8192,
+      "elapsedMs": 167.34987499999988
+    },
+    {
+      "inserted": 1700,
+      "pages": 1755,
+      "pageSize": 8192,
+      "elapsedMs": 160.13841700000012
+    },
+    {
+      "inserted": 1800,
+      "pages": 1855,
+      "pageSize": 8192,
+      "elapsedMs": 190.0399580000003
+    },
+    {
+      "inserted": 1900,
+      "pages": 1956,
+      "pageSize": 8192,
+      "elapsedMs": 228.58629199999996
+    },
+    {
+      "inserted": 2000,
+      "pages": 2056,
+      "pageSize": 8192,
+      "elapsedMs": 163.42133399999966
+    },
+    {
+      "inserted": 2100,
+      "pages": 2158,
+      "pageSize": 8192,
+      "elapsedMs": 175.77208400000018
+    },
+    {
+      "inserted": 2200,
+      "pages": 2258,
+      "pageSize": 8192,
+      "elapsedMs": 163.32887500000015
+    },
+    {
+      "inserted": 2300,
+      "pages": 2359,
+      "pageSize": 8192,
+      "elapsedMs": 161.9148750000004
+    },
+    {
+      "inserted": 2400,
+      "pages": 2459,
+      "pageSize": 8192,
+      "elapsedMs": 173.70100000000002
+    },
+    {
+      "inserted": 2500,
+      "pages": 2560,
+      "pageSize": 8192,
+      "elapsedMs": 160.89395800000057
+    },
+    {
+      "inserted": 2600,
+      "pages": 2661,
+      "pageSize": 8192,
+      "elapsedMs": 160.94650000000001
+    },
+    {
+      "inserted": 2700,
+      "pages": 2761,
+      "pageSize": 8192,
+      "elapsedMs": 155.3527920000006
+    },
+    {
+      "inserted": 2800,
+      "pages": 2862,
+      "pageSize": 8192,
+      "elapsedMs": 162.7178329999997
+    },
+    {
+      "inserted": 2900,
+      "pages": 2962,
+      "pageSize": 8192,
+      "elapsedMs": 178.09654199999932
+    },
+    {
+      "inserted": 3000,
+      "pages": 3063,
+      "pageSize": 8192,
+      "elapsedMs": 160.64624999999978
+    },
+    {
+      "inserted": 3100,
+      "pages": 3164,
+      "pageSize": 8192,
+      "elapsedMs": 160.93395800000053
+    },
+    {
+      "inserted": 3200,
+      "pages": 3265,
+      "pageSize": 8192,
+      "elapsedMs": 157.02508299999954
+    },
+    {
+      "inserted": 3300,
+      "pages": 3365,
+      "pageSize": 8192,
+      "elapsedMs": 156.83337500000016
+    },
+    {
+      "inserted": 3400,
+      "pages": 3466,
+      "pageSize": 8192,
+      "elapsedMs": 161.17429100000027
+    },
+    {
+      "inserted": 3500,
+      "pages": 3567,
+      "pageSize": 8192,
+      "elapsedMs": 206.51095800000076
+    },
+    {
+      "inserted": 3600,
+      "pages": 3667,
+      "pageSize": 8192,
+      "elapsedMs": 163.16525000000001
+    },
+    {
+      "inserted": 3700,
+      "pages": 3768,
+      "pageSize": 8192,
+      "elapsedMs": 164.74508400000013
+    },
+    {
+      "inserted": 3800,
+      "pages": 3868,
+      "pageSize": 8192,
+      "elapsedMs": 160.94966700000077
+    },
+    {
+      "inserted": 3900,
+      "pages": 3969,
+      "pageSize": 8192,
+      "elapsedMs": 150.13133299999936
+    },
+    {
+      "inserted": 4000,
+      "pages": 4070,
+      "pageSize": 8192,
+      "elapsedMs": 158.33479199999965
+    },
+    {
+      "inserted": 4100,
+      "pages": 4171,
+      "pageSize": 8192,
+      "elapsedMs": 161.99670799999876
+    },
+    {
+      "inserted": 4200,
+      "pages": 4271,
+      "pageSize": 8192,
+      "elapsedMs": 160.15479200000118
+    },
+    {
+      "inserted": 4300,
+      "pages": 4372,
+      "pageSize": 8192,
+      "elapsedMs": 162.56095899999855
+    },
+    {
+      "inserted": 4400,
+      "pages": 4473,
+      "pageSize": 8192,
+      "elapsedMs": 162.0940410000003
+    },
+    {
+      "inserted": 4500,
+      "pages": 4573,
+      "pageSize": 8192,
+      "elapsedMs": 168.4142499999998
+    },
+    {
+      "inserted": 4600,
+      "pages": 4674,
+      "pageSize": 8192,
+      "elapsedMs": 174.00295799999913
+    },
+    {
+      "inserted": 4700,
+      "pages": 4774,
+      "pageSize": 8192,
+      "elapsedMs": 161.83849999999984
+    },
+    {
+      "inserted": 4800,
+      "pages": 4875,
+      "pageSize": 8192,
+      "elapsedMs": 159.369791000001
+    },
+    {
+      "inserted": 4900,
+      "pages": 4976,
+      "pageSize": 8192,
+      "elapsedMs": 154.50366700000086
+    },
+    {
+      "inserted": 5000,
+      "pages": 5077,
+      "pageSize": 8192,
+      "elapsedMs": 162.98945900000035
+    },
+    {
+      "inserted": 5100,
+      "pages": 5177,
+      "pageSize": 8192,
+      "elapsedMs": 160.40795900000012
+    },
+    {
+      "inserted": 5200,
+      "pages": 5278,
+      "pageSize": 8192,
+      "elapsedMs": 160.07187499999964
+    },
+    {
+      "inserted": 5300,
+      "pages": 5379,
+      "pageSize": 8192,
+      "elapsedMs": 175.48049999999967
+    },
+    {
+      "inserted": 5400,
+      "pages": 5479,
+      "pageSize": 8192,
+      "elapsedMs": 212.24783299999945
+    },
+    {
+      "inserted": 5500,
+      "pages": 5580,
+      "pageSize": 8192,
+      "elapsedMs": 171.92050000000017
+    },
+    {
+      "inserted": 5600,
+      "pages": 5680,
+      "pageSize": 8192,
+      "elapsedMs": 162.77195800000118
+    },
+    {
+      "inserted": 5700,
+      "pages": 5781,
+      "pageSize": 8192,
+      "elapsedMs": 154.16200000000026
+    },
+    {
+      "inserted": 5800,
+      "pages": 5882,
+      "pageSize": 8192,
+      "elapsedMs": 158.27941700000156
+    },
+    {
+      "inserted": 5900,
+      "pages": 5983,
+      "pageSize": 8192,
+      "elapsedMs": 187.2447090000005
+    },
+    {
+      "inserted": 6000,
+      "pages": 6083,
+      "pageSize": 8192,
+      "elapsedMs": 159.77400000000125
+    },
+    {
+      "inserted": 6100,
+      "pages": 6184,
+      "pageSize": 8192,
+      "elapsedMs": 156.25291599999946
+    },
+    {
+      "inserted": 6200,
+      "pages": 6285,
+      "pageSize": 8192,
+      "elapsedMs": 185.35704199999964
+    },
+    {
+      "inserted": 6300,
+      "pages": 6385,
+      "pageSize": 8192,
+      "elapsedMs": 165.77512500000012
+    },
+    {
+      "inserted": 6400,
+      "pages": 6486,
+      "pageSize": 8192,
+      "elapsedMs": 153.62862499999937
+    },
+    {
+      "inserted": 6500,
+      "pages": 6586,
+      "pageSize": 8192,
+      "elapsedMs": 156.24391599999944
+    },
+    {
+      "inserted": 6600,
+      "pages": 6687,
+      "pageSize": 8192,
+      "elapsedMs": 151.442583
+    },
+    {
+      "inserted": 6700,
+      "pages": 6788,
+      "pageSize": 8192,
+      "elapsedMs": 166.87895899999967
+    },
+    {
+      "inserted": 6800,
+      "pages": 6889,
+      "pageSize": 8192,
+      "elapsedMs": 168.64995799999997
+    },
+    {
+      "inserted": 6900,
+      "pages": 6989,
+      "pageSize": 8192,
+      "elapsedMs": 168.2552909999995
+    },
+    {
+      "inserted": 7000,
+      "pages": 7090,
+      "pageSize": 8192,
+      "elapsedMs": 173.20033299999886
+    },
+    {
+      "inserted": 7100,
+      "pages": 7191,
+      "pageSize": 8192,
+      "elapsedMs": 175.23191700000098
+    },
+    {
+      "inserted": 7200,
+      "pages": 7291,
+      "pageSize": 8192,
+      "elapsedMs": 156.00950000000012
+    },
+    {
+      "inserted": 7300,
+      "pages": 7392,
+      "pageSize": 8192,
+      "elapsedMs": 176.956959000001
+    },
+    {
+      "inserted": 7400,
+      "pages": 7492,
+      "pageSize": 8192,
+      "elapsedMs": 279.13687500000015
+    },
+    {
+      "inserted": 7500,
+      "pages": 7593,
+      "pageSize": 8192,
+      "elapsedMs": 165.7795839999999
+    },
+    {
+      "inserted": 7600,
+      "pages": 7694,
+      "pageSize": 8192,
+      "elapsedMs": 168.48616599999878
+    },
+    {
+      "inserted": 7700,
+      "pages": 7795,
+      "pageSize": 8192,
+      "elapsedMs": 186.72608299999956
+    },
+    {
+      "inserted": 7800,
+      "pages": 7895,
+      "pageSize": 8192,
+      "elapsedMs": 165.54733300000044
+    },
+    {
+      "inserted": 7900,
+      "pages": 7996,
+      "pageSize": 8192,
+      "elapsedMs": 160.2933750000011
+    },
+    {
+      "inserted": 8000,
+      "pages": 8097,
+      "pageSize": 8192,
+      "elapsedMs": 171.27195799999936
+    },
+    {
+      "inserted": 8100,
+      "pages": 8197,
+      "pageSize": 8192,
+      "elapsedMs": 195.41079200000058
+    },
+    {
+      "inserted": 8200,
+      "pages": 8298,
+      "pageSize": 8192,
+      "elapsedMs": 156.81349999999838
+    },
+    {
+      "inserted": 8300,
+      "pages": 8398,
+      "pageSize": 8192,
+      "elapsedMs": 159.4505420000005
+    },
+    {
+      "inserted": 8400,
+      "pages": 8499,
+      "pageSize": 8192,
+      "elapsedMs": 191.28520899999967
+    },
+    {
+      "inserted": 8500,
+      "pages": 8600,
+      "pageSize": 8192,
+      "elapsedMs": 171.4354999999996
+    },
+    {
+      "inserted": 8600,
+      "pages": 8701,
+      "pageSize": 8192,
+      "elapsedMs": 174.664166999999
+    },
+    {
+      "inserted": 8700,
+      "pages": 8801,
+      "pageSize": 8192,
+      "elapsedMs": 172.3401670000021
+    },
+    {
+      "inserted": 8800,
+      "pages": 8902,
+      "pageSize": 8192,
+      "elapsedMs": 155.14462500000081
+    },
+    {
+      "inserted": 8900,
+      "pages": 9003,
+      "pageSize": 8192,
+      "elapsedMs": 174.67412500000137
+    },
+    {
+      "inserted": 9000,
+      "pages": 9103,
+      "pageSize": 8192,
+      "elapsedMs": 179.4152920000015
+    },
+    {
+      "inserted": 9100,
+      "pages": 9204,
+      "pageSize": 8192,
+      "elapsedMs": 159.46349999999802
+    },
+    {
+      "inserted": 9200,
+      "pages": 9304,
+      "pageSize": 8192,
+      "elapsedMs": 167.7603339999987
+    },
+    {
+      "inserted": 9300,
+      "pages": 9405,
+      "pageSize": 8192,
+      "elapsedMs": 173.75374999999985
+    },
+    {
+      "inserted": 9400,
+      "pages": 9506,
+      "pageSize": 8192,
+      "elapsedMs": 168.79220899999927
+    },
+    {
+      "inserted": 9500,
+      "pages": 9607,
+      "pageSize": 8192,
+      "elapsedMs": 174.26000000000204
+    },
+    {
+      "inserted": 9600,
+      "pages": 9707,
+      "pageSize": 8192,
+      "elapsedMs": 177.24495799999931
+    },
+    {
+      "inserted": 9700,
+      "pages": 9808,
+      "pageSize": 8192,
+      "elapsedMs": 167.73112499999843
+    },
+    {
+      "inserted": 9800,
+      "pages": 9909,
+      "pageSize": 8192,
+      "elapsedMs": 166.06654100000014
+    },
+    {
+      "inserted": 9900,
+      "pages": 10009,
+      "pageSize": 8192,
+      "elapsedMs": 167.37195799999972
+    },
+    {
+      "inserted": 10000,
+      "pages": 10110,
+      "pageSize": 8192,
+      "elapsedMs": 166.07200000000012
+    }
+  ],
+  "sdk": {
+    "moduleSha256": "769cf06ad25167e5ffde7101318b233f13d3291802e2b41941f26df9d1beef25",
+    "workerSha256": "6b1794cec22faf905b358d1d7fed7f86cb861abfadfd96f97ac60766614f2e95",
+    "sqlWasmSha256": "806886f413da1a6acc1db373285adda1b6750c8d434c75a5a6042af0a65cbafd",
+    "qaOnlyChange": "Append existing initDatabaseAPI(false) entry; worker and SQL Wasm unchanged"
+  },
+  "before": {
+    "integrity": [
+      [
+        "ok"
+      ]
+    ],
+    "counts": [
+      10000,
+      1,
+      10000
+    ],
+    "failure": null
+  },
+  "zeroRowUpdate": {
+    "code": 10001,
+    "category": "no-record-updated"
+  },
+  "reopened": {
+    "integrity": [
+      [
+        "ok"
+      ]
+    ],
+    "counts": [
+      10000,
+      1,
+      10000
+    ],
+    "failure": null
+  },
+  "diagnostic": {
+    "failure": null,
+    "inserted": 10000
+  },
+  "ownedBrowsersStopped": true,
+  "logicalBytes": 82821120,
+  "doesNotEstablishRootCauseOfBusinessFailure": true,
+  "failedBusinessCasesPreserved": [
+    "R2xrRM",
+    "DDM3iR"
+  ],
+  "tokenExpiryExcludedForDDM3iR": "Both synthetic IM and chat token TTL approximately 90 days; failure occurred within issuance day"
+}

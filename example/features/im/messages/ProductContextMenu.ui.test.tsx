@@ -1,6 +1,7 @@
 import React from 'react'
+import { Text } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
-import { render } from '@testing-library/react-native'
+import { render, screen } from '@testing-library/react-native'
 import { ProductContextMenu } from './ProductContextMenu'
 
 let mockBounds = { x: 0, y: 0, width: 800, height: 600 }
@@ -60,4 +61,12 @@ it('clips and scrolls the menu when its content exceeds a short overlay', async 
   expect(menu?.node.props.style.maxHeight).toBe(96)
   expect(menu?.node.props.style.overflow).toBe('hidden')
   expect(menu?.node.props.scrollEnabled).toBe(true)
+})
+
+it('lifts the pressed message above the dimming, where it was', async () => {
+  mockBounds = { x: 10, y: 20, width: 800, height: 600 }
+  await render(<ProductContextMenu visible position='left' pageX={40} pageY={60} bubbleWidth={120} bubbleHeight={40} items={[{ key: 'reply', label: '回复', onPress: jest.fn() }]} messagePreview={<Text>原消息</Text>} onDismiss={jest.fn()} />)
+  const holder = screen.getByText('原消息').parent
+  expect(holder?.props.style).toEqual(expect.objectContaining({ position: 'absolute', left: 30, top: 40, width: 120 }))
+  expect(holder?.props.pointerEvents).toBe('none')
 })

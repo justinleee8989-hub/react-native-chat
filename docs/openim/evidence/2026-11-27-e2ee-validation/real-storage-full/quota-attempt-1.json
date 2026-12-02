@@ -1,0 +1,47 @@
+{
+  "passed": false,
+  "limits": [
+    "Owned Chrome origin quota override, not a full host disk or physical power loss"
+  ],
+  "seed": {
+    "snapshot": "4a00b43cfbbb7cc867a1dd946b83f7720e39bb433a6a1741eaf4c82ad93ef21c"
+  },
+  "initialUsage": 7224160,
+  "quota": {
+    "usage": 7224160,
+    "quota": 7289696,
+    "overrideActive": true,
+    "usageBreakdown": [
+      {
+        "storageType": "file_systems",
+        "usage": 7224160
+      },
+      {
+        "storageType": "indexeddb",
+        "usage": 0
+      },
+      {
+        "storageType": "cache_storage",
+        "usage": 0
+      },
+      {
+        "storageType": "service_workers",
+        "usage": 0
+      }
+    ]
+  },
+  "probe": {
+    "ok": true,
+    "result": {
+      "errorName": "QuotaExceededError"
+    }
+  },
+  "failedReceive": {
+    "ok": false,
+    "stage": "fail",
+    "name": "Error",
+    "message": "Encrypted store is unavailable"
+  },
+  "failure": "{\"ok\":false,\"stage\":\"fail\",\"name\":\"Error\",\"message\":\"Encrypted store is unavailable\"}\n\nfalse !== true\n",
+  "ownedBrowserStopped": true
+}

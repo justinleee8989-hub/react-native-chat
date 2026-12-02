@@ -1,0 +1,18 @@
+{
+  "actualNativePairingRevocationAndOldDatabaseRetention": "attempt5-report.json",
+  "replacementDeviceAuthorizedByExistingWebDevice": "resume-report.json",
+  "cancelThenExplicitSelectedArchiveDeletionAndRelaunch": "delete3-report.json",
+  "oldDatabaseCount": 1,
+  "beforeExplicitDeletionCount": 2,
+  "afterExplicitDeletionCount": 1,
+  "limits": [
+    "Simulator only, development-gated app",
+    "Recovery completed by another authorized device, not recovery-code UI",
+    "Database filename and encrypted header checks, not physical SecureStore forensics",
+    "Prior failures retained; no encryption implementation changed to pass the harness"
+  ],
+  "priorLocatorFailures": [
+    "Web modal testID not exposed as a native container",
+    "Custom confirmation was incorrectly assumed to be a system Alert; fixed to target actual warning text and unique hittable button"
+  ]
+}

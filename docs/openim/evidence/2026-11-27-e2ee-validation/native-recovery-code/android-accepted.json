@@ -1,0 +1,33 @@
+{
+  "case": "native-recovery-ui-XWVbzP",
+  "passed": true,
+  "physicalDevice": false,
+  "actualWebAndNativeUI": true,
+  "scenario": "Dedicated new synthetic account and separate Android AVD; no replacement of earlier failed actors",
+  "phases": [
+    "web-primary-enrolled",
+    "android-main-launched",
+    "wrong-code-rejected",
+    "wrong-code-reopened",
+    "correct-code-restored"
+  ],
+  "publicIdentityUnchanged": true,
+  "exactlyOneNewDeviceAfterCorrectRecovery": true,
+  "native": {
+    "passed": true,
+    "backgroundClearedRecoveryInput": true,
+    "wrongRecoveryRejectedWithoutDirectoryOrStorageReplacement": true,
+    "correctRecoveryAndProcessReopenPassed": true,
+    "sameDatabaseAndWrappedKeyRetained": true,
+    "restoredDatabaseFiles": 1,
+    "ownedSimulatorStopped": true
+  },
+  "ownedBrowserStopped": true,
+  "ownedServicesStopped": true,
+  "recoveryCodeInEvidence": false,
+  "releaseGateChanged": false,
+  "harnessHashes": {
+    "xim-e2ee-android-recovery-code-ui1.mjs": "055c584466eb970056c187c42eb42ef755f2505598ef663c77484aa9f7967b4b",
+    "xim-e2ee-android-recovery-code-runner1.py": "e086a88d7da1ebecd46d361e63775a7c8ff136184eee08b525d04c05073c502d"
+  }
+}

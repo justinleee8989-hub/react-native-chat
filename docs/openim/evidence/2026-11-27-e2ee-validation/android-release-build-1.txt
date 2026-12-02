@@ -1,0 +1,3 @@
+Sanitized compiler/status evidence. Raw build environment exports excluded.
+BUILD SUCCESSFUL in 6m 41s
+1238 actionable tasks: 1172 executed, 66 up-to-date

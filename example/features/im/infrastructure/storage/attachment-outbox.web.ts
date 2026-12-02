@@ -1,5 +1,6 @@
 import type { AttachmentBatch, AttachmentPersistence } from '../../messages/attachment-batch'
 import { ProductError } from '../../shared/product-error.ts'
+import { requireUnprotectedBatch } from './outbox-protection.ts'
 
 const databaseName = 'im-attachment-outbox-v1'
 const assetPrefix = 'im-outbox:'
@@ -68,7 +69,11 @@ export const attachmentOutbox: AttachmentPersistence = {
     return { ...media, uri }
   },
   async save (scope, batch) {
-    await transaction('batches', 'readwrite', store => store.put(batch, batchKey(scope, batch.id)))
+    requireUnprotectedBatch(batch)
+    await transaction('batches', 'readwrite', store => {
+      requireUnprotectedBatch(batch)
+      return store.put(batch, batchKey(scope, batch.id))
+    })
   },
   async load (scope) {
     const range = IDBKeyRange.bound(`${encodeURIComponent(scope)}/`, `${encodeURIComponent(scope)}/\uffff`)

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "sourceManifestSha256": "3923957da1220cffda2df04c8f3597530c331d751bb13dbd1fd9f75531254fc7",
+  "binarySha256": "500529649d90b3afd6da70faaa1775f45103084f1728277e3fd437a574720f86",
+  "target": "aarch64-linux-android",
+  "profile": "release",
+  "ndk": "27.1.12297006",
+  "scope": "Synthetic standalone Rust/SQLCipher core benchmark; no app data access"
+}

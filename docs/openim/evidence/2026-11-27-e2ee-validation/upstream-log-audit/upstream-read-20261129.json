@@ -1,0 +1,31 @@
+{
+  "scope": "Read-only upstream source check via GitHub connector; not a deployed upgrade or complete latest-version security audit",
+  "sources": [
+    {
+      "url": "https://github.com/openimsdk/tools/blob/main/mw/grpc/client/logger.go",
+      "blobSha": "98b25c5b351549af0a20cb9af772446cbdd073ad",
+      "observation": "RPC error interceptor still forwards the complete req value to ZError"
+    },
+    {
+      "url": "https://github.com/openimsdk/protocol/blob/main/msggateway/msggateway.proto",
+      "blobSha": "70f8576432d8ac42b9d212a682c8da95305f817a",
+      "observation": "MultiTerminalLoginCheckReq still carries a token field"
+    },
+    {
+      "url": "https://github.com/openimsdk/protocol/blob/main/msggateway/msggateway.go",
+      "blobSha": "e301628e2dc87d1baf596a43e6c64a1c9224fcfd",
+      "observation": "Custom request file contains validation but no Format method for this request"
+    },
+    {
+      "url": "https://github.com/openimsdk/protocol/blob/main/msggateway/msggateway.pb.go",
+      "blobSha": "fb3e19660894547db45134dfe2806710f0690055",
+      "observation": "No MultiTerminalLoginCheckReq Format method in generated file"
+    }
+  ],
+  "conclusion": "No adoptable verified upstream redaction fix identified from these files; existing local observed token exposure remains unresolved",
+  "limits": [
+    "Does not evaluate every upstream formatter or release",
+    "No upstream issue/message sent",
+    "OpenIM source unchanged; no upgrade or deployment performed"
+  ]
+}

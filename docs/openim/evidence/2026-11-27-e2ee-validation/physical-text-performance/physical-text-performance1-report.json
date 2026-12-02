@@ -1,0 +1,24 @@
+{
+  "passed": false,
+  "physicalDevice": true,
+  "durationSeconds": 11.707078916,
+  "scope": "Two 100-sample synthetic Android Rust/SQLCipher core timing series; not JS/FFI, app UI or complete performance gate",
+  "series": [
+    {
+      "scenario": "text-encrypt",
+      "samples": 100,
+      "p95Ms": 23.984062,
+      "maxMs": 30.299896,
+      "thresholdMs": 10,
+      "timingPassed": false
+    },
+    {
+      "scenario": "text-decrypt",
+      "samples": 100,
+      "p95Ms": 26.907083,
+      "maxMs": 42.529323,
+      "thresholdMs": 10,
+      "timingPassed": false
+    }
+  ]
+}

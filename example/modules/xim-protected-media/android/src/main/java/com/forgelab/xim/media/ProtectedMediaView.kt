@@ -1,0 +1,76 @@
+package com.forgelab.xim.media
+
+import android.content.Context
+import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.ui.PlayerView
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.views.ExpoView
+import expo.modules.kotlin.viewevent.EventDispatcher
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+class ProtectedMediaView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  override val shouldUseAndroidLayout = true
+  private val playerView = PlayerView(context)
+  private var player: ExoPlayer? = null
+  private var mailbox: RangeMailbox? = null
+  private var lease: String? = null
+  val onRead by EventDispatcher<Map<String, Any>>()
+  val onCancel by EventDispatcher<Map<String, Any>>()
+  val onFailure by EventDispatcher<Map<String, Any>>()
+  init {
+    playerView.useController = true
+    addView(playerView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+  }
+  fun configure(source: ProtectedMediaSource?) {
+    close()
+    if (source == null) return
+    if (!source.lease.matches(Regex("^[a-f0-9]{32}$")) || !source.size.isFinite() || source.size % 1 != 0.0 || source.size <= 0 || source.size > 9007199254740991.0
+      || !(source.mime.startsWith("audio/") || source.mime.startsWith("video/"))) {
+      onFailure(emptyMap()); return
+    }
+    val token = source.lease
+    lease = token
+    val reader = RangeMailbox(emit = { id, start, length ->
+      if (lease == token) onRead(mapOf("lease" to token, "request" to id, "start" to start.toDouble(), "length" to length))
+    }, cancelled = { id -> onCancel(mapOf("lease" to token, "request" to id)) })
+    mailbox = reader
+    val uri = Uri.parse("xim-e2ee://$token")
+    val factory = androidx.media3.datasource.DataSource.Factory { AuthenticatedRangeSource(uri, source.size.toLong(), reader) }
+    val item = MediaItem.Builder().setUri(uri).setMimeType(source.mime).build()
+    val media = ProgressiveMediaSource.Factory(factory).createMediaSource(item)
+    val control = DefaultLoadControl.Builder().setBufferDurationsMs(1000, 3000, 250, 500).setTargetBufferBytes(4 * 1024 * 1024).build()
+    val instance = ExoPlayer.Builder(context).setLoadControl(control).build()
+    player = instance
+    instance.addListener(object : Player.Listener {
+      override fun onPlayerError(error: PlaybackException) {
+        if (lease == token) { close(); onFailure(emptyMap()) }
+      }
+    })
+    playerView.player = instance
+    instance.playWhenReady = false
+    instance.setMediaSource(media)
+    instance.prepare()
+  }
+  fun respond(token: String, request: String, bytes: String?) {
+    if (lease == token) mailbox?.respond(request, bytes)
+  }
+  fun close() {
+    lease = null
+    mailbox?.close(); mailbox = null
+    playerView.player = null
+    player?.release(); player = null
+  }
+  override fun onDetachedFromWindow() { close(); super.onDetachedFromWindow() }
+  override fun onWindowVisibilityChanged(visibility: Int) {
+    super.onWindowVisibilityChanged(visibility)
+    if (visibility != View.VISIBLE) close()
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "observed": "Android System UI is not responding dialog covers unauthenticated login. Read-only accessibility instrumentation timed out three times. Pairing was never reached.",
+  "guestClockOffsetMs": [
+    -3994,
+    -3706
+  ],
+  "hostClockChanged": false,
+  "productProtocolChanged": false,
+  "next": "Use a responsive isolated native environment before claiming time-only pairing reproduction; no weakening of protocol checks"
+}

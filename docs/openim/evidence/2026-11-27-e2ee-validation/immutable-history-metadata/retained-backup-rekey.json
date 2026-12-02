@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "case": "R66eRW",
+  "previousCase": "ej4ej9",
+  "reportSHA256": "d23eb61aab92db3da627ff948c5a0f2b742435fdd31110466e73e56b0f85c556",
+  "migrationElapsedMs": 65383.15100000001,
+  "performanceTargetMs": 60000,
+  "performanceAccepted": false,
+  "automaticCompletion": {
+    "noticeReceived": true,
+    "automaticWorkObserved": true,
+    "localKeysRetired": true,
+    "noticeCount": 1,
+    "backupChanges": 23
+  },
+  "originalHistoryCount": 10000,
+  "originalDigestAndProcessReopenPreserved": true,
+  "state": {
+    "version": 9,
+    "historyFloor": 9,
+    "cleanupPending": false,
+    "retainedVersions": [
+      9
+    ]
+  },
+  "bidirectionalRoundTrips": 29,
+  "maxRoundTripMs": 3686.161082999999,
+  "phaseElapsedMs": {
+    "rotate-original-account-to-version9": 582.4372909999947,
+    "migrate-v9-batch-0": 1283.5340420000139,
+    "migrate-v9-batch-1": 1313.8999170000025,
+    "migrate-v9-batch-2": 772.233625000008,
+    "migrate-v9-batch-3": 1072.0792079999956,
+    "migrate-v9-batch-4": 1239.0789169999916,
+    "migrate-v9-batch-5": 1241.7103329999954,
+    "migrate-v9-batch-6": 1174.8505000000005,
+    "migrate-v9-batch-7": 1136.359500000006,
+    "migrate-v9-batch-8": 1386.9186249999912,
+    "migrate-v9-batch-9": 1341.8053750000108,
+    "migrate-v9-batch-10": 1177.983167000013,
+    "migrate-v9-batch-11": 1331.0956250000017,
+    "migrate-v9-batch-12": 1153.3162079999893,
+    "migrate-v9-batch-13": 1250.824959000005,
+    "migrate-v9-batch-14": 1302.9770419999986,
+    "migrate-v9-batch-15": 1231.8987920000072,
+    "migrate-v9-batch-16": 1249.020292000001,
+    "migrate-v9-batch-17": 1277.4132079999981,
+    "migrate-v9-batch-18": 1265.8115410000028,
+    "migrate-v9-batch-19": 1256.3015829999931,
+    "migrate-v9-batch-20": 1379.024000000005,
+    "migrate-v9-batch-21": 1303.7576660000195,
+    "migrate-v9-batch-22": 2752.751958000008,
+    "migrate-v9-batch-23": 1759.9210420000018,
+    "server-notice-and-automatic-cleanup-confirmation": 10099.329834000004
+  },
+  "literalPlaintextMatches": 0,
+  "ownedResourcesStopped": true,
+  "scope": "Single local loopback run with manual bounded migration steps during upload, followed by actual notification-driven automatic cleanup. Not wholly automatic lifecycle, native UI, Wi-Fi or formal P95."
+}

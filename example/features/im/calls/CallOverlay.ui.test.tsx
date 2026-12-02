@@ -4,11 +4,13 @@ import { beforeEach, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { calls } from '../application/store'
 import { ProductError } from '../shared/product-error'
+import { showProductToast } from '../shared/ProductToast'
 import { callPage } from './call-page'
 import CallOverlay from './CallOverlay'
 const mockSnapshot: { active: undefined, notice: string, error: unknown } = { active: undefined, notice: 'call.canceled', error: '' }
 jest.mock('../application/store', () => ({ calls: { snapshot: () => mockSnapshot, subscribe: () => () => {}, tick: () => {}, recheck: () => {}, finish: jest.fn(() => Promise.resolve()), accept: jest.fn(() => Promise.resolve()), setMediaPreference: jest.fn(), dismiss: () => {} }, useOpenIM: () => ({ session: { userID: 'me' }, conversations: [{ conversationID: 'c', userID: 'peer', showName: '真实联系人' }] }) }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: () => {} }) }))
+jest.mock('../shared/ProductToast', () => ({ showProductToast: jest.fn() }))
 jest.mock('./useRingtone', () => ({ useRingtone: () => () => {} }))
 jest.mock('../shared/useTask', () => ({ useTask: () => ({ run: (action: (...args: any[]) => unknown) => action(...(action.length ? [() => true] : [])), error: '', busy: false }) }))
 jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ visible, children }: { visible: boolean, children: React.ReactNode }) => visible ? children : null }))
@@ -22,7 +24,7 @@ it('returns directly to chat after a normal call cancellation', async () => {
   expect(view.queryByText('知道了')).toBeNull()
 })
 it('keeps an actionable acknowledgement for real call errors', async () => {
-  mockSnapshot.error = new ProductError('call.serverUnconfirmed')
+  mockSnapshot.error = new ProductError('call.recordFailed')
   const view = await render(<CallOverlay />)
   expect(view.getByText('知道了')).toBeTruthy()
   mockSnapshot.error = ''
@@ -37,9 +39,28 @@ beforeEach(() => {
   jest.mocked(calls.finish).mockClear()
 })
 it('leaves a dropped call to its own page, which says so and closes', async () => {
+  jest.mocked(showProductToast).mockClear()
+  jest.useFakeTimers()
+  const close = callPage.open()
+  try {
+    mockSnapshot.notice = 'call.droppedEnded'
+    const view = await render(<CallOverlay />)
+    expect(view.queryByText('知道了')).toBeNull()
+    expect(showProductToast).not.toHaveBeenCalled()
+  } finally {
+    close()
+    // The page counts as closing for a moment after it closes.
+    jest.advanceTimersByTime(1000)
+    jest.useRealTimers()
+    mockSnapshot.notice = 'call.canceled'
+  }
+})
+it('says a dropped call in a toast when no call page is open, with nothing to acknowledge', async () => {
+  jest.mocked(showProductToast).mockClear()
   mockSnapshot.notice = 'call.droppedEnded'
   const view = await render(<CallOverlay />)
   expect(view.queryByText('知道了')).toBeNull()
+  expect(showProductToast).toHaveBeenCalledWith('连接中断，通话已结束')
   mockSnapshot.notice = 'call.canceled'
 })
 

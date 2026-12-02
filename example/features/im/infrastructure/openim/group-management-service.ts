@@ -14,7 +14,7 @@ interface GroupManagementSDK {
   changeGroupMute: (params: { groupID: string, isMute: boolean }) => Promise<unknown>
   joinGroup: (params: { groupID: string, reqMsg: string, joinSource: 3 }) => Promise<unknown>
 }
-export function createGroupManagementService (getSDKClient: () => Promise<GroupManagementSDK>, unwrap: (value: unknown) => unknown) {
+export function createGroupManagementService (getSDKClient: () => Promise<GroupManagementSDK>, unwrap: (value: unknown) => unknown, prepareAdmission?: () => ((groupID: string, users: string[]) => Promise<void>) | undefined) {
   return {
     requests: async (received: boolean, offset = 0): Promise<GroupApplication[]> => {
       const sdk = await getSDKClient()
@@ -25,9 +25,13 @@ export function createGroupManagementService (getSDKClient: () => Promise<GroupM
       return data
     },
     respond: async (groupID: string, fromUserID: string, accept: boolean, handleMsg = '') => {
+      const admitMembers = accept ? prepareAdmission?.() : undefined
       const sdk = await getSDKClient()
       const params = { groupID, fromUserID, handleMsg }
-      return accept ? sdk.acceptGroupApplication(params) : sdk.refuseGroupApplication(params)
+      const result = await (accept ? sdk.acceptGroupApplication(params) : sdk.refuseGroupApplication(params))
+      if (accept)
+        await admitMembers?.(groupID, [fromUserID])
+      return result
     },
     role: async (groupID: string, userID: string, admin: boolean) => (await getSDKClient()).setGroupMemberInfo({ groupID, userID, roleLevel: admin ? 60 : 20 }),
     transfer: async (groupID: string, newOwnerUserID: string) => (await getSDKClient()).transferGroupOwner({ groupID, newOwnerUserID }),

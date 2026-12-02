@@ -1,0 +1,110 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-retained-state",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_9a1ba64f6a10576ddf32fcdb11674040"
+      }
+    },
+    {
+      "phase": "bob-retained-state",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_f46c9ab7ac25992e3910f8708af5208d"
+      }
+    },
+    {
+      "phase": "alice-retained-history",
+      "value": {
+        "total": 7687,
+        "seedIndices": 7687,
+        "contiguous": 7687,
+        "duplicateIndices": 0,
+        "pending": 4
+      }
+    },
+    {
+      "phase": "bob-retained-history",
+      "value": {
+        "total": 7691,
+        "seedIndices": 7691,
+        "contiguous": 7691,
+        "duplicateIndices": 0,
+        "pending": 0
+      }
+    },
+    {
+      "phase": "retry-original-pending",
+      "value": {
+        "retried": 4
+      }
+    },
+    {
+      "phase": "one-new-diagnostic-send",
+      "value": {
+        "messageID": "506c03612a2c442ca25c1edf5109163a",
+        "conversationID": "si_qaalicec61b566b68c5_qabob96d4925480d5",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "alice-history-after-retry",
+      "value": {
+        "total": 7692,
+        "seedIndices": 7691,
+        "contiguous": 7691,
+        "duplicateIndices": 0,
+        "pending": 0
+      }
+    },
+    {
+      "phase": "bob-history-after-retry",
+      "value": {
+        "total": 7692,
+        "seedIndices": 7691,
+        "contiguous": 7691,
+        "duplicateIndices": 0,
+        "pending": 0
+      }
+    }
+  ],
+  "success": true,
+  "performanceAccepted": false,
+  "network": "loopback",
+  "originalTargetMessages": 10000,
+  "limits": [
+    "Continuation of original failed seed, same retained profiles, origin and accounts; no re-enrollment, reset or new backup key",
+    "Original caught error was masked by QA assertion; a successful retry does not establish its original root cause"
+  ],
+  "harness": {
+    "driverSha256": "5d478c5f64d10876289bd161b2fea7758b52693853ecea6fed1103ebb491fa74",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "5f340c1f0c396bbe25c55050d5ccd549904b23c9b161a6ba26035af3b279b4b2",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "c92fd06e1952e79b99ee2751861e39c1fe30e74b798175e0acfebd6a9601ccdf",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "originalCase": "browser-result-R2xrRM",
+  "origin": "http://127.0.0.1:51544",
+  "originalRecoveryCodeAvailable": false,
+  "currentPhase": "bob-history-after-retry",
+  "ownedBrowsersStopped": true,
+  "evidenceCase": "browser-result-tWK0sk"
+}

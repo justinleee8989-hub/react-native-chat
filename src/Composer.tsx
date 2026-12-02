@@ -1,6 +1,8 @@
-import React, { useCallback } from 'react'
+import React, { useCallback, useState } from 'react'
 import {
+  Platform,
   StyleSheet,
+  TextInputContentSizeChangeEvent,
   TextInputProps,
   View,
 } from 'react-native'
@@ -59,6 +61,20 @@ export function Composer ({
   // padding); it grows from there up to maxHeight.
   const ONE_LINE = theme.composer.minHeight
 
+  // Android sizes a growing field from the text it last measured, and a value cleared from code (the
+  // field emptied by a send) can be skipped when the field's own typing events are ahead of it: the
+  // empty field kept the height of the long message just sent until the next keystroke. The field
+  // reports its real text height whenever its text changes, so on Android that sets the height.
+  const [contentHeight, setContentHeight] = useState<number>()
+  const onContentSizeChange = textInputProps?.onContentSizeChange
+  const handleContentSizeChange = useCallback((event: TextInputContentSizeChangeEvent) => {
+    setContentHeight(event.nativeEvent.contentSize.height)
+    onContentSizeChange?.(event)
+  }, [onContentSizeChange])
+  const measuredHeight = Platform.OS === 'android' && isMultiline && contentHeight !== undefined
+    ? Math.min(maxHeight, Math.max(ONE_LINE, contentHeight))
+    : undefined
+
   // Single-line mode: the return key sends, mirroring the send button exactly.
   const handleSubmitEditing = useCallback(() => {
     const trimmedText = text.trim()
@@ -91,10 +107,11 @@ export function Composer ({
             submitBehavior: 'submit' as const,
           })}
         {...textInputProps}
+        {...(Platform.OS === 'android' && isMultiline ? { onContentSizeChange: handleContentSizeChange } : null)}
         style={[
           styles.textInput,
           stylesWeb.textInput,
-          { minHeight: ONE_LINE, maxHeight },
+          { minHeight: ONE_LINE, maxHeight, ...(measuredHeight === undefined ? null : { height: measuredHeight }) },
           // Otherwise an empty RTL-locale field has nothing to auto-detect
           // direction from: the caret and placeholder would default to LTR.
           isRTL && { writingDirection: 'rtl', textAlign: 'right' },

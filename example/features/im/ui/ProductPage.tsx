@@ -1,6 +1,7 @@
-import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { type Href, useRouter } from 'expo-router'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useT } from '../i18n'
 import { useDesktopNavigation } from '../navigation/DesktopNavigation'
@@ -35,6 +36,7 @@ export function ProductPage ({
   onRefresh,
   refreshing = false,
   scrollRef,
+  adjustForKeyboard = false,
   overlay,
   backHref = '/(tabs)/contacts',
   headerHidden = false,
@@ -78,6 +80,8 @@ export function ProductPage ({
   refreshing?: boolean
   /** The page's scroll view, for a page that scrolls itself (the contacts letter index). */
   scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>
+  /** Keep form actions reachable above the keyboard; dragging also dismisses it. */
+  adjustForKeyboard?: boolean
   /** Drawn over the scrolling area and not scrolled with it (the contacts letter index). */
   overlay?: React.ReactNode
   backHref?: Href
@@ -86,6 +90,13 @@ export function ProductPage ({
   /** Back stays on this route and undoes a step of the page instead (a code typed twice). */
   onBack?: () => void
 }>) {
+  const PageScrollView = adjustForKeyboard ? KeyboardAwareScrollView : ScrollView
+  const setScrollRef = useCallback((scrollView: React.ComponentRef<typeof ScrollView> | null) => {
+    if (typeof scrollRef === 'function')
+      return scrollRef(scrollView)
+    if (scrollRef)
+      scrollRef.current = scrollView
+  }, [scrollRef])
   const tr = useT()
   const router = useRouter()
   const navigation = useDesktopNavigation()
@@ -145,10 +156,11 @@ export function ProductPage ({
         />}
         {headerContent}
         <View style={{ flex: 1 }}>
-          <ScrollView
-            ref={scrollRef}
+          <PageScrollView
+            ref={setScrollRef}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps='handled'
+            keyboardDismissMode={adjustForKeyboard ? 'on-drag' : 'none'}
             contentContainerStyle={{ paddingBottom: 40 }}
             refreshControl={onRefresh && (
               // The platform's own spinner, as on the chat list.
@@ -169,7 +181,7 @@ export function ProductPage ({
             {initialLoading
               ? !shownError && <ProductSkeleton kind={skeleton} group={skeletonGroup} />
               : children}
-          </ScrollView>
+          </PageScrollView>
           {overlay}
           {/* Floats over the content: in the flow it pushed the page down on every refresh (pages
               refresh on focus), and back up when the refresh ended. */}

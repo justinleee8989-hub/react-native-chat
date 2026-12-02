@@ -1,0 +1,87 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_ffb3860dfc41792a18702d3269b2d671"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_61ee892d8f8d6dcd576a891c0e55d4e0"
+      }
+    },
+    {
+      "phase": "actual-object-upload-accepted-response-lost",
+      "value": {
+        "messageID": "558a02ea71484113a9d92e35538a89b2",
+        "size": 366000,
+        "sha256": "418fccd9fed98301a4677663b5b2dd93186f98f78c6936caf2cf8d88498c6968",
+        "firstUpload": {
+          "name": "b1b01f81aa1fecc5f4d99a0e241044bd.bin",
+          "uuid": "b1b01f81aa1fecc5f4d99a0e241044bd",
+          "size": 366096,
+          "sha256": "d6a3112d92a532f1f99841229fce8c8a234f1bb28679fcd75d12ee65f7f9efbb",
+          "accepted": true,
+          "responseDropped": true
+        },
+        "pending": true,
+        "sourceRevoked": true
+      }
+    },
+    {
+      "phase": "process-reopen-retries-exact-ciphertext-without-source",
+      "value": {
+        "messageID": "558a02ea71484113a9d92e35538a89b2",
+        "acknowledged": true,
+        "ciphertextAndStorageIDUnchanged": true,
+        "pendingCleared": true
+      }
+    }
+  ],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "4bb82c2e192934d5511ec684d152aa44ab5a4a9dc9488ad8d3182ceed070d144",
+    "chatBuildProvenanceSha256": "09372295656520be41d2ae848b8d59c8b669873156a054dc8fe7ebff933ca8a8",
+    "pageSha256": "7396ad68db127ad68a7436efab6a22e515f2803d9e225a62b96094904e916084",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "peer-downloads-and-decrypts-actual-object",
+  "failure": "QA operation rejected: verifyReceivedAttachment (Error, code=none, tag=none)",
+  "failureLocations": [],
+  "objectResponses": [
+    {
+      "status": 302,
+      "redirectProtocol": "https:"
+    },
+    {
+      "status": 302,
+      "redirectProtocol": "https:"
+    }
+  ],
+  "ownedBrowsersStopped": true
+}

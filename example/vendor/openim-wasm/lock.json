@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/justinleee8989-hub/openim-sdk-core",
+  "branch": "xim/conversation-version-check",
+  "commit": "4d9958760305b16e5954d912502fc86fb1285dc2",
+  "go": "go1.27.4",
+  "wasmSha256": "f9413c9bde14d9f83f9c320bbbaaa4aaf235bdabca5f1579cc7b2a487d256b0f",
+  "wasmExecSha256": "0c949f4996f9a89698e4b5c586de32249c3b69b7baadb64d220073cc04acba14"
+}

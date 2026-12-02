@@ -1,0 +1,14 @@
+{
+  "functionalSuccess": true,
+  "acceptedRotations": 1000,
+  "syncElapsedMs": 31463.605000019073,
+  "catchupEndToEndMs": 33860.821707999974,
+  "boundary": "controller-before-pull-through-durable-epoch-and-bidirectional-probes",
+  "singleRunUnder30Seconds": false,
+  "workerManifestSha256": "0d4f0516dcc2461d33e2e635980614100935b8629ffc6e438baa3b3e055eb3c3",
+  "casePath": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/browser-result-F942ul",
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "formalP95Accepted": false,
+  "profileStorage": "external-ssd-apfs"
+}

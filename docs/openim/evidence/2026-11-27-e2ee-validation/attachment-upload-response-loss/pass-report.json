@@ -1,0 +1,98 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_b364c95583732b95b8f13a27d90c49e5"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_207aa28909af21e7c72546c3eee4076c"
+      }
+    },
+    {
+      "phase": "actual-object-upload-accepted-response-lost",
+      "value": {
+        "messageID": "47a1e7adddbd4c0fa56bcc4091b9f5b6",
+        "size": 366000,
+        "sha256": "d494cd938b7d94c6cf483500f34aa5e2be3d620f8dc2a937adf9771a77a11a9a",
+        "firstUpload": {
+          "name": "ce5a50e16f6562dc0fd08fbe0f5490d7.bin",
+          "uuid": "ce5a50e16f6562dc0fd08fbe0f5490d7",
+          "size": 366096,
+          "sha256": "0e4b2552392366325e1539975319935bb750d929fb4c6c104adf61bb9b0a05ab",
+          "accepted": true,
+          "responseDropped": true
+        },
+        "pending": true,
+        "sourceRevoked": true
+      }
+    },
+    {
+      "phase": "process-reopen-retries-exact-ciphertext-without-source",
+      "value": {
+        "messageID": "47a1e7adddbd4c0fa56bcc4091b9f5b6",
+        "acknowledged": true,
+        "ciphertextAndStorageIDUnchanged": true,
+        "pendingCleared": true
+      }
+    },
+    {
+      "phase": "peer-downloads-and-decrypts-actual-object",
+      "value": {
+        "decrypted": true,
+        "bytes": 366000,
+        "sha256Matches": true
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1030,
+        "bytes": 103542372,
+        "skippedSpecialEntries": 8,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "15a92ff070af455e0f9dd4cc68cc95ab4093e7a8f33d2b6e281d3123e78e153b",
+    "chatBuildProvenanceSha256": "09372295656520be41d2ae848b8d59c8b669873156a054dc8fe7ebff933ca8a8",
+    "pageSha256": "08b075b05df0d85a742c3fdfbd5beb35746d7b21cc9e99bceccb86588ce66aca",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "de6a95e522aff4a53165c4740d2b22bbaa3b925f892ba002e001a68370e742d6",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "objectResponses": [
+    {
+      "status": 302,
+      "redirectProtocol": "https:"
+    }
+  ],
+  "ownedBrowsersStopped": true
+}

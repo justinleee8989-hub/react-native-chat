@@ -1,0 +1,1458 @@
+diff --git a/lib/module/e2ee/RNE2EEManager.js b/lib/module/e2ee/RNE2EEManager.js
+--- a/lib/module/e2ee/RNE2EEManager.js
++++ b/lib/module/e2ee/RNE2EEManager.js
+@@ -1,176 +1,309 @@
+-"use strict";
+-
+-import { RTCDataPacketCryptorFactory, RTCFrameCryptorAlgorithm, RTCFrameCryptorFactory } from '@livekit/react-native-webrtc';
+-import { ParticipantEvent, RoomEvent, EncryptionEvent, Mutex } from 'livekit-client';
++import { RTCDataPacketCryptorFactory, RTCFrameCryptorAlgorithm, RTCFrameCryptorFactory, } from '@livekit/react-native-webrtc';
++import { ParticipantEvent, RoomEvent, EncryptionEvent, Mutex, } from 'livekit-client';
+ import EventEmitter from 'events';
++/** How long a remote track may stay undecryptable (no key, or a key that does not open it)
++ * before the call fails. The Web call uses the same grace for its missing keys. */
++const RECEIVER_KEY_GRACE_MS = 20000;
+ /**
+  * @experimental
+  */
+ export default class RNE2EEManager extends EventEmitter {
+-  frameCryptors = new Map();
+-  algorithm = RTCFrameCryptorAlgorithm.kAesGcm;
+-  encryptionEnabled = false;
+-  dataChannelEncryptionEnabled = false;
+-  dataPacketCryptorLock = new Mutex();
+-  dataPacketCryptor = undefined;
+-  constructor(keyProvider, dcEncryptionEnabled = false) {
+-    super();
+-    this.keyProvider = keyProvider;
+-    this.encryptionEnabled = false;
+-    this.dataChannelEncryptionEnabled = dcEncryptionEnabled;
+-  }
+-  get isEnabled() {
+-    return this.encryptionEnabled;
+-  }
+-  get isDataChannelEncryptionEnabled() {
+-    return this.isEnabled && this.dataChannelEncryptionEnabled;
+-  }
+-  set isDataChannelEncryptionEnabled(value) {
+-    this.dataChannelEncryptionEnabled = value;
+-  }
+-  setup(room) {
+-    if (this.room !== room) {
+-      this.room = room;
+-      this.setupEventListeners(room);
+-    }
+-  }
+-  setupEventListeners(room) {
+-    room.localParticipant.on(ParticipantEvent.LocalTrackPublished, async publication => {
+-      this.setupE2EESender(publication, room.localParticipant);
+-    }).on(ParticipantEvent.LocalTrackUnpublished, async publication => {
+-      let frameCryptor = this.findTrackCryptor(publication.trackSid);
+-      if (frameCryptor) {
+-        this.frameCryptors.delete(publication.trackSid);
+-        await frameCryptor.setEnabled(false);
+-        await frameCryptor.dispose();
+-      }
+-    });
+-    room.on(RoomEvent.TrackSubscribed, (_track, pub, participant) => {
+-      this.setupE2EEReceiver(pub, participant);
+-    }).on(RoomEvent.TrackUnsubscribed, async (_track, publication, _participant) => {
+-      let frameCryptor = this.findTrackCryptor(publication.trackSid);
+-      if (frameCryptor) {
+-        this.frameCryptors.delete(publication.trackSid);
+-        await frameCryptor.setEnabled(false);
+-        await frameCryptor.dispose();
+-      }
+-    }).on(RoomEvent.SignalConnected, () => {
+-      if (!this.room) {
+-        throw new TypeError(`expected room to be present on signal connect`);
+-      }
+-      this.setParticipantCryptorEnabled(this.room.localParticipant.isE2EEEnabled, this.room.localParticipant.identity);
+-    });
+-  }
+-  async setupE2EESender(publication, participant) {
+-    if (!publication.isEncrypted) {
+-      return;
+-    }
+-    var frameCryptor = this.findTrackCryptor(publication.trackSid);
+-    if (!frameCryptor) {
+-      frameCryptor = this.createFrameCryptorForSender(publication.track.sender, participant.identity);
+-      this.frameCryptors.set(publication.trackSid, frameCryptor);
+-      frameCryptor.setEnabled(true);
+-      frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity));
+-    }
+-  }
+-  async setupE2EEReceiver(publication, participant) {
+-    if (!publication.isEncrypted) {
+-      return;
+-    }
+-    var frameCryptor = this.findTrackCryptor(publication.trackSid);
+-    if (!frameCryptor) {
+-      frameCryptor = this.createFrameCryptorForReceiver(publication.track.receiver, participant.identity);
+-      this.frameCryptors.set(publication.trackSid, frameCryptor);
+-      frameCryptor.setEnabled(true);
+-      frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity));
+-    }
+-  }
+-  setSifTrailer(trailer) {
+-    this.keyProvider.setSifTrailer(trailer);
+-  }
+-  async getDataPacketCryptor() {
+-    let dataPacketCryptor = this.dataPacketCryptor;
+-    if (dataPacketCryptor) {
+-      return dataPacketCryptor;
+-    }
+-    let unlock = await this.dataPacketCryptorLock.lock();
+-    try {
+-      dataPacketCryptor = this.dataPacketCryptor;
+-      if (dataPacketCryptor) {
+-        return dataPacketCryptor;
+-      }
+-      dataPacketCryptor = await RTCDataPacketCryptorFactory.createDataPacketCryptor(this.algorithm, this.keyProvider.rtcKeyProvider);
+-      this.dataPacketCryptor = dataPacketCryptor;
+-      return dataPacketCryptor;
+-    } finally {
+-      unlock();
+-    }
+-  }
+-  async encryptData(data) {
+-    let room = this.room;
+-    if (!room) {
+-      throw new Error("e2eemanager isn't setup with room!");
+-    }
+-    let participantId = room.localParticipant.identity;
+-    let dataPacketCryptor = await this.getDataPacketCryptor();
+-    let encryptedPacket = await dataPacketCryptor.encrypt(participantId, this.keyProvider.getLatestKeyIndex(participantId), data);
+-    if (!encryptedPacket) {
+-      throw new Error('encryption for packet failed');
+-    }
+-    // Buffers from the native cryptor are never shared.
+-    return {
+-      uuid: '',
+-      //not used
+-      payload: encryptedPacket.payload,
+-      iv: encryptedPacket.iv,
+-      keyIndex: encryptedPacket.keyIndex
+-    };
+-  }
+-  async handleEncryptedData(payload, iv, participantIdentity, keyIndex) {
+-    let packet = {
+-      payload,
+-      iv,
+-      keyIndex
+-    };
+-    let dataPacketCryptor = await this.getDataPacketCryptor();
+-    let decryptedData = await dataPacketCryptor.decrypt(participantIdentity, packet);
+-    if (!decryptedData) {
+-      throw new Error('decryption for packet failed');
+-    }
+-    return {
+-      uuid: '',
+-      //not used
+-      // Buffers from the native cryptor are never shared.
+-      payload: decryptedData
+-    };
+-  }
+-
+-  // Utility methods
+-  //////////////////////
+-
+-  findTrackCryptor(trackId) {
+-    return this.frameCryptors.get(trackId);
+-  }
+-  createFrameCryptorForSender(sender, participantId) {
+-    return RTCFrameCryptorFactory.createFrameCryptorForRtpSender(participantId, sender, this.algorithm, this.keyProvider.rtcKeyProvider);
+-  }
+-  createFrameCryptorForReceiver(receiver, participantId) {
+-    return RTCFrameCryptorFactory.createFrameCryptorForRtpReceiver(participantId, receiver, this.algorithm, this.keyProvider.rtcKeyProvider);
+-  }
+-  setupEngine(_engine) {
+-    // No-op
+-  }
+-  setParticipantCryptorEnabled(enabled, participantIdentity) {
+-    if (this.encryptionEnabled !== enabled && participantIdentity === this.room?.localParticipant.identity) {
+-      this.encryptionEnabled = enabled;
+-      this.emit(EncryptionEvent.ParticipantEncryptionStatusChanged, enabled, this.room.localParticipant);
+-    } else {
+-      const participant = this.room?.getParticipantByIdentity(participantIdentity);
+-      if (!participant) {
+-        throw TypeError(`couldn't set encryption status, participant not found ${participantIdentity}`);
+-      }
+-      this.emit(EncryptionEvent.ParticipantEncryptionStatusChanged, enabled, participant);
+-    }
+-  }
++    room;
++    keyUpdateLock = new Mutex();
++    disposed = false;
++    pendingSenders = new Map();
++    detachListeners = [];
++    frameCryptors = new Map();
++    receiverStalls = new Map();
++    unpublishedSenders = new Map();
++    keyProvider;
++    algorithm = RTCFrameCryptorAlgorithm.kAesGcm;
++    encryptionEnabled = false;
++    dataChannelEncryptionEnabled = false;
++    dataPacketCryptorLock = new Mutex();
++    dataPacketCryptor = undefined;
++    constructor(keyProvider, dcEncryptionEnabled = false) {
++        super();
++        this.keyProvider = keyProvider;
++        this.encryptionEnabled = false;
++        this.dataChannelEncryptionEnabled = dcEncryptionEnabled;
++    }
++    get isEnabled() {
++        return this.encryptionEnabled;
++    }
++    get isDataChannelEncryptionEnabled() {
++        return this.isEnabled && this.dataChannelEncryptionEnabled;
++    }
++    set isDataChannelEncryptionEnabled(value) {
++        this.dataChannelEncryptionEnabled = value;
++    }
++    setup(room) {
++        if (this.room !== room) {
++            this.room = room;
++            this.setupEventListeners(room);
++        }
++    }
++    setupEventListeners(room) {
++        const report = (error) => this.emit(EncryptionEvent.EncryptionError, error instanceof Error ? error : new Error('Native frame encryption failed'));
++        const senderCreated = (sender) => {
++            try {
++                if (this.disposed || !room.localParticipant.isE2EEEnabled)
++                    throw new Error('Encrypted sender is not ready');
++                if (!this.unpublishedSenders.has(sender)) {
++                    this.unpublishedSenders.set(sender, this.createFrameCryptorForSender(sender, room.localParticipant.identity));
++                }
++            }
++            catch (error) {
++                report(error);
++                throw error;
++            }
++        };
++        const published = (publication) => {
++            const pending = this.setupE2EESender(publication, room.localParticipant);
++            this.pendingSenders.set(publication.trackSid, pending);
++            void pending.catch(report);
++        };
++        const remove = async (publication) => {
++            const unlock = await this.keyUpdateLock.lock();
++            try {
++                this.pendingSenders.delete(publication.trackSid);
++                const cryptor = this.frameCryptors.get(publication.trackSid);
++                this.frameCryptors.delete(publication.trackSid);
++                if (cryptor) {
++                    this.clearStall(cryptor);
++                    await cryptor.dispose();
++                }
++            }
++            finally {
++                unlock();
++            }
++        };
++        const unpublished = (publication) => { void remove(publication).catch(report); };
++        const subscribed = (_track, publication, participant) => {
++            void this.setupE2EEReceiver(publication, participant).catch(report);
++        };
++        const unsubscribed = (_track, publication) => { void remove(publication).catch(report); };
++        const connected = () => this.setParticipantCryptorEnabled(room.localParticipant.isE2EEEnabled, room.localParticipant.identity);
++        room.localParticipant.on(ParticipantEvent.LocalSenderCreated, senderCreated);
++        room.localParticipant.on(ParticipantEvent.LocalTrackPublished, published);
++        room.localParticipant.on(ParticipantEvent.LocalTrackUnpublished, unpublished);
++        room.on(RoomEvent.TrackSubscribed, subscribed);
++        room.on(RoomEvent.TrackUnsubscribed, unsubscribed);
++        room.on(RoomEvent.SignalConnected, connected);
++        this.detachListeners.push(() => { room.localParticipant.off(ParticipantEvent.LocalSenderCreated, senderCreated); }, () => { room.localParticipant.off(ParticipantEvent.LocalTrackPublished, published); }, () => { room.localParticipant.off(ParticipantEvent.LocalTrackUnpublished, unpublished); }, () => { room.off(RoomEvent.TrackSubscribed, subscribed); }, () => { room.off(RoomEvent.TrackUnsubscribed, unsubscribed); }, () => { room.off(RoomEvent.SignalConnected, connected); });
++    }
++    /** Callers keep capture paused until all active cryptors use this key. */
++    async setSharedKey(key, index) {
++        const unlock = await this.keyUpdateLock.lock();
++        try {
++            if (this.disposed)
++                throw new Error('Encryption manager is disposed');
++            if (!await this.keyProvider.setSharedKey(key, index))
++                throw new Error('Native key installation failed');
++            for (const cryptor of new Set([...this.frameCryptors.values(), ...this.unpublishedSenders.values()])) {
++                if (!await cryptor.setKeyIndex(index))
++                    throw new Error('Native key index update failed');
++            }
++        }
++        finally {
++            unlock();
++        }
++    }
++    /** Publish a capture-disabled track, await this barrier, then enable it. */
++    async waitForTrackEncryption(trackId) {
++        const pending = this.pendingSenders.get(trackId);
++        if (!pending)
++            throw new Error('No encrypted sender for published track');
++        await pending;
++        if (this.disposed || !this.frameCryptors.has(trackId))
++            throw new Error('Encrypted sender is no longer active');
++    }
++    async dispose() {
++        this.disposed = true;
++        this.receiverStalls.forEach(timer => clearTimeout(timer));
++        this.receiverStalls.clear();
++        this.detachListeners.splice(0).forEach(detach => detach());
++        const unlock = await this.keyUpdateLock.lock();
++        try {
++            const results = await Promise.allSettled([
++                ...Array.from(new Set([...this.frameCryptors.values(), ...this.unpublishedSenders.values()]), cryptor => cryptor.dispose()),
++                ...(this.dataPacketCryptor ? [this.dataPacketCryptor.dispose()] : [])
++            ]);
++            this.frameCryptors.clear();
++            this.unpublishedSenders.clear();
++            this.pendingSenders.clear();
++            await this.keyProvider.rtcKeyProvider.dispose();
++            const failed = results.find(result => result.status === 'rejected');
++            if (failed?.status === 'rejected')
++                throw failed.reason;
++        }
++        finally {
++            unlock();
++        }
++    }
++    async setupE2EESender(publication, participant) {
++        if (!publication.isEncrypted)
++            throw new Error('Unencrypted track rejected');
++        const unlock = await this.keyUpdateLock.lock();
++        try {
++            if (this.disposed)
++                throw new Error('Encryption manager is disposed');
++            var frameCryptor = this.findTrackCryptor(publication.trackSid);
++            if (!frameCryptor) {
++                const sender = publication.track.sender;
++                if (!sender)
++                    throw new Error('Published sender is absent');
++                frameCryptor = this.unpublishedSenders.get(sender);
++                if (!frameCryptor)
++                    throw new Error('Sender encryption was not installed before negotiation');
++                this.unpublishedSenders.delete(sender);
++                this.frameCryptors.set(publication.trackSid, frameCryptor);
++                if (!await frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity)))
++                    throw new Error('Native sender key is not ready');
++                if (!await frameCryptor.setEnabled(true))
++                    throw new Error('Native frame encryption is not ready');
++            }
++        }
++        finally {
++            unlock();
++        }
++    }
++    async setupE2EEReceiver(publication, participant) {
++        if (!publication.isEncrypted)
++            throw new Error('Unencrypted track rejected');
++        const unlock = await this.keyUpdateLock.lock();
++        try {
++            if (this.disposed)
++                throw new Error('Encryption manager is disposed');
++            var frameCryptor = this.findTrackCryptor(publication.trackSid);
++            if (!frameCryptor) {
++                frameCryptor = this.createFrameCryptorForReceiver(publication.track.receiver, participant.identity);
++                this.frameCryptors.set(publication.trackSid, frameCryptor);
++                if (!await frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity)))
++                    throw new Error('Native sender key is not ready');
++                if (!await frameCryptor.setEnabled(true))
++                    throw new Error('Native frame encryption is not ready');
++            }
++        }
++        finally {
++            unlock();
++        }
++    }
++    setSifTrailer(trailer) {
++        this.keyProvider.setSifTrailer(trailer);
++    }
++    async getDataPacketCryptor() {
++        let dataPacketCryptor = this.dataPacketCryptor;
++        if (dataPacketCryptor) {
++            return dataPacketCryptor;
++        }
++        let unlock = await this.dataPacketCryptorLock.lock();
++        try {
++            dataPacketCryptor = this.dataPacketCryptor;
++            if (dataPacketCryptor) {
++                return dataPacketCryptor;
++            }
++            dataPacketCryptor =
++                await RTCDataPacketCryptorFactory.createDataPacketCryptor(this.algorithm, this.keyProvider.rtcKeyProvider);
++            this.dataPacketCryptor = dataPacketCryptor;
++            return dataPacketCryptor;
++        }
++        finally {
++            unlock();
++        }
++    }
++    async encryptData(data) {
++        let room = this.room;
++        if (!room) {
++            throw new Error("e2eemanager isn't setup with room!");
++        }
++        let participantId = room.localParticipant.identity;
++        let dataPacketCryptor = await this.getDataPacketCryptor();
++        let encryptedPacket = await dataPacketCryptor.encrypt(participantId, this.keyProvider.getLatestKeyIndex(participantId), data);
++        if (!encryptedPacket) {
++            throw new Error('encryption for packet failed');
++        }
++        // Buffers from the native cryptor are never shared.
++        return {
++            uuid: '', //not used
++            payload: encryptedPacket.payload,
++            iv: encryptedPacket.iv,
++            keyIndex: encryptedPacket.keyIndex,
++        };
++    }
++    async handleEncryptedData(payload, iv, participantIdentity, keyIndex) {
++        let packet = {
++            payload,
++            iv,
++            keyIndex,
++        };
++        let dataPacketCryptor = await this.getDataPacketCryptor();
++        let decryptedData = await dataPacketCryptor.decrypt(participantIdentity, packet);
++        if (!decryptedData) {
++            throw new Error('decryption for packet failed');
++        }
++        return {
++            uuid: '', //not used
++            // Buffers from the native cryptor are never shared.
++            payload: decryptedData,
++        };
++    }
++    // Utility methods
++    //////////////////////
++    findTrackCryptor(trackId) {
++        return this.frameCryptors.get(trackId);
++    }
++    createFrameCryptorForSender(sender, participantId) {
++        const cryptor = RTCFrameCryptorFactory.createFrameCryptorForRtpSender(participantId, sender, this.algorithm, this.keyProvider.rtcKeyProvider, this.keyProvider.getLatestKeyIndex(participantId));
++        this.watchCryptor(cryptor);
++        return cryptor;
++    }
++    createFrameCryptorForReceiver(receiver, participantId) {
++        const cryptor = RTCFrameCryptorFactory.createFrameCryptorForRtpReceiver(participantId, receiver, this.algorithm, this.keyProvider.rtcKeyProvider);
++        this.watchCryptor(cryptor);
++        return cryptor;
++    }
++    watchCryptor(cryptor) {
++        cryptor.addEventListener('framecryptorstatechanged', event => {
++            // Native releases currently report either the enum or its string name.
++            const state = String(event.state);
++            if (['2', '6', 'encryptionFailed', 'internalError'].includes(state)) {
++                this.emit(EncryptionEvent.EncryptionError, new Error('Native frame cryptor failed'));
++            }
++            else if (['3', '4', 'decryptionFailed', 'missingKey'].includes(state)) {
++                // A receiver sees a member's frames under a key this side has not installed yet while a
++                // group change is in flight. Frames that stay undecryptable this long will not recover.
++                if (!this.disposed && !this.receiverStalls.has(cryptor)) {
++                    this.receiverStalls.set(cryptor, setTimeout(() => {
++                        this.receiverStalls.delete(cryptor);
++                        this.emit(EncryptionEvent.EncryptionError, new Error('Native frame cryptor has no usable key'));
++                    }, RECEIVER_KEY_GRACE_MS));
++                }
++            }
++            else if (['1', '5', 'ok', 'keyRatcheted'].includes(state)) {
++                this.clearStall(cryptor);
++            }
++        });
++    }
++    clearStall(cryptor) {
++        clearTimeout(this.receiverStalls.get(cryptor));
++        this.receiverStalls.delete(cryptor);
++    }
++    setupEngine(_engine) {
++        // No-op
++    }
++    setParticipantCryptorEnabled(enabled, participantIdentity) {
++        if (this.encryptionEnabled !== enabled &&
++            participantIdentity === this.room?.localParticipant.identity) {
++            this.encryptionEnabled = enabled;
++            this.emit(EncryptionEvent.ParticipantEncryptionStatusChanged, enabled, this.room.localParticipant);
++        }
++        else {
++            const participant = this.room?.getParticipantByIdentity(participantIdentity);
++            if (!participant) {
++                throw TypeError(`couldn't set encryption status, participant not found ${participantIdentity}`);
++            }
++            this.emit(EncryptionEvent.ParticipantEncryptionStatusChanged, enabled, participant);
++        }
++    }
+ }
+-//# sourceMappingURL=RNE2EEManager.js.map
+\ No newline at end of file
+diff --git a/lib/module/e2ee/RNKeyProvider.js b/lib/module/e2ee/RNKeyProvider.js
+--- a/lib/module/e2ee/RNKeyProvider.js
++++ b/lib/module/e2ee/RNKeyProvider.js
+@@ -18,6 +18,7 @@
+  * @experimental
+  */
+ export default class RNKeyProvider extends BaseKeyProvider {
++  latestSharedIndex = 0;
+   latestSetIndex = new Map();
+   constructor(options) {
+     const opts = {
+@@ -27,7 +28,8 @@
+       failureTolerance: options.failureTolerance ?? defaultFailureTolerance,
+       keyRingSize: options.keyringSize ?? defaultKeyRingSize,
+       keyringSize: options.keyringSize ?? defaultKeyRingSize,
+-      discardFrameWhenCryptorNotReady: defaultDiscardFrameWhenCryptorNotReady,
++      discardFrameWhenCryptorNotReady: options.discardFrameWhenCryptorNotReady ?? defaultDiscardFrameWhenCryptorNotReady,
++      keyDerivationAlgorithm: options.keyDerivationAlgorithm ?? 0,
+       keySize: options.keySize ?? defaultKeySize
+     };
+     let magicBytes = options.uncryptedMagicBytes ?? defaultMagicBytes;
+@@ -39,7 +41,7 @@
+     this.nativeKeyProvider = RTCFrameCryptorFactory.createDefaultKeyProvider(opts);
+   }
+   getLatestKeyIndex(participantId) {
+-    return this.latestSetIndex.get(participantId) ?? 0;
++    return this.getOptions().sharedKey ? this.latestSharedIndex : (this.latestSetIndex.get(participantId) ?? 0);
+   }
+ 
+   /**
+@@ -47,7 +49,13 @@
+    * @param key
+    */
+   async setSharedKey(key, keyIndex) {
+-    return this.nativeKeyProvider.setSharedKey(key, keyIndex);
++    const index = keyIndex ?? 0;
++    if (!Number.isInteger(index) || index < 0 || index >= (this.getOptions().keyringSize ?? 16)) {
++      throw new RangeError('Shared key index is outside the key ring');
++    }
++    const accepted = await this.nativeKeyProvider.setSharedKey(key, index);
++    if (accepted) this.latestSharedIndex = index;
++    return accepted;
+   }
+   async ratchetSharedKey(keyIndex) {
+     this.nativeKeyProvider.ratchetSharedKey(keyIndex);
+diff --git a/lib/typescript/src/e2ee/RNKeyProvider.d.ts b/lib/typescript/src/e2ee/RNKeyProvider.d.ts
+--- a/lib/typescript/src/e2ee/RNKeyProvider.d.ts
++++ b/lib/typescript/src/e2ee/RNKeyProvider.d.ts
+@@ -1,15 +1,18 @@
+ import { BaseKeyProvider, type KeyProviderOptions } from 'livekit-client';
+-import { RTCKeyProvider } from '@livekit/react-native-webrtc';
++import { type RTCKeyProviderOptions, RTCKeyProvider } from '@livekit/react-native-webrtc';
+ /**
+  * Options for construction an RNKeyProvider
+  */
+ export type RNKeyProviderOptions = KeyProviderOptions & {
+     uncryptedMagicBytes?: string | Uint8Array;
++    discardFrameWhenCryptorNotReady?: boolean;
++    keyDerivationAlgorithm?: RTCKeyProviderOptions["keyDerivationAlgorithm"];
+ };
+ /**
+  * @experimental
+  */
+ export default class RNKeyProvider extends BaseKeyProvider {
++    private latestSharedIndex;
+     private latestSetIndex;
+     private nativeKeyProvider;
+     constructor(options: Partial<RNKeyProviderOptions>);
+diff --git a/lib/typescript/src/e2ee/RNE2EEManager.d.ts b/lib/typescript/src/e2ee/RNE2EEManager.d.ts
+--- a/lib/typescript/src/e2ee/RNE2EEManager.d.ts
++++ b/lib/typescript/src/e2ee/RNE2EEManager.d.ts
+@@ -8,7 +8,16 @@
+  */
+ export default class RNE2EEManager extends RNE2EEManager_base implements BaseE2EEManager {
+     private room?;
++    private keyUpdateLock;
++    private disposed;
++    private pendingSenders;
++    private detachListeners;
++    setSharedKey(key: Uint8Array, index: number): Promise<void>;
++    waitForTrackEncryption(trackId: string): Promise<void>;
++    dispose(): Promise<void>;
+     private frameCryptors;
++    private receiverStalls;
++    private unpublishedSenders;
+     private keyProvider;
+     private algorithm;
+     private encryptionEnabled;
+@@ -30,6 +39,8 @@
+     private findTrackCryptor;
+     private createFrameCryptorForSender;
+     private createFrameCryptorForReceiver;
++    private watchCryptor;
++    private clearStall;
+     setupEngine(_engine: RTCEngine): void;
+     setParticipantCryptorEnabled(enabled: boolean, participantIdentity: string): void;
+ }
+diff --git a/lib/commonjs/e2ee/RNE2EEManager.js b/lib/commonjs/e2ee/RNE2EEManager.js
+--- a/lib/commonjs/e2ee/RNE2EEManager.js
++++ b/lib/commonjs/e2ee/RNE2EEManager.js
+@@ -1,182 +1,315 @@
+ "use strict";
+-
+-Object.defineProperty(exports, "__esModule", {
+-  value: true
+-});
+-exports.default = void 0;
+-var _reactNativeWebrtc = require("@livekit/react-native-webrtc");
+-var _livekitClient = require("livekit-client");
+-var _events = _interopRequireDefault(require("events"));
+-function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
++var __importDefault = (this && this.__importDefault) || function (mod) {
++    return (mod && mod.__esModule) ? mod : { "default": mod };
++};
++Object.defineProperty(exports, "__esModule", { value: true });
++const react_native_webrtc_1 = require("@livekit/react-native-webrtc");
++const livekit_client_1 = require("livekit-client");
++const events_1 = __importDefault(require("events"));
++/** How long a remote track may stay undecryptable (no key, or a key that does not open it)
++ * before the call fails. The Web call uses the same grace for its missing keys. */
++const RECEIVER_KEY_GRACE_MS = 20000;
+ /**
+  * @experimental
+  */
+-class RNE2EEManager extends _events.default {
+-  frameCryptors = new Map();
+-  algorithm = _reactNativeWebrtc.RTCFrameCryptorAlgorithm.kAesGcm;
+-  encryptionEnabled = false;
+-  dataChannelEncryptionEnabled = false;
+-  dataPacketCryptorLock = new _livekitClient.Mutex();
+-  dataPacketCryptor = undefined;
+-  constructor(keyProvider, dcEncryptionEnabled = false) {
+-    super();
+-    this.keyProvider = keyProvider;
+-    this.encryptionEnabled = false;
+-    this.dataChannelEncryptionEnabled = dcEncryptionEnabled;
+-  }
+-  get isEnabled() {
+-    return this.encryptionEnabled;
+-  }
+-  get isDataChannelEncryptionEnabled() {
+-    return this.isEnabled && this.dataChannelEncryptionEnabled;
+-  }
+-  set isDataChannelEncryptionEnabled(value) {
+-    this.dataChannelEncryptionEnabled = value;
+-  }
+-  setup(room) {
+-    if (this.room !== room) {
+-      this.room = room;
+-      this.setupEventListeners(room);
+-    }
+-  }
+-  setupEventListeners(room) {
+-    room.localParticipant.on(_livekitClient.ParticipantEvent.LocalTrackPublished, async publication => {
+-      this.setupE2EESender(publication, room.localParticipant);
+-    }).on(_livekitClient.ParticipantEvent.LocalTrackUnpublished, async publication => {
+-      let frameCryptor = this.findTrackCryptor(publication.trackSid);
+-      if (frameCryptor) {
+-        this.frameCryptors.delete(publication.trackSid);
+-        await frameCryptor.setEnabled(false);
+-        await frameCryptor.dispose();
+-      }
+-    });
+-    room.on(_livekitClient.RoomEvent.TrackSubscribed, (_track, pub, participant) => {
+-      this.setupE2EEReceiver(pub, participant);
+-    }).on(_livekitClient.RoomEvent.TrackUnsubscribed, async (_track, publication, _participant) => {
+-      let frameCryptor = this.findTrackCryptor(publication.trackSid);
+-      if (frameCryptor) {
+-        this.frameCryptors.delete(publication.trackSid);
+-        await frameCryptor.setEnabled(false);
+-        await frameCryptor.dispose();
+-      }
+-    }).on(_livekitClient.RoomEvent.SignalConnected, () => {
+-      if (!this.room) {
+-        throw new TypeError(`expected room to be present on signal connect`);
+-      }
+-      this.setParticipantCryptorEnabled(this.room.localParticipant.isE2EEEnabled, this.room.localParticipant.identity);
+-    });
+-  }
+-  async setupE2EESender(publication, participant) {
+-    if (!publication.isEncrypted) {
+-      return;
+-    }
+-    var frameCryptor = this.findTrackCryptor(publication.trackSid);
+-    if (!frameCryptor) {
+-      frameCryptor = this.createFrameCryptorForSender(publication.track.sender, participant.identity);
+-      this.frameCryptors.set(publication.trackSid, frameCryptor);
+-      frameCryptor.setEnabled(true);
+-      frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity));
+-    }
+-  }
+-  async setupE2EEReceiver(publication, participant) {
+-    if (!publication.isEncrypted) {
+-      return;
+-    }
+-    var frameCryptor = this.findTrackCryptor(publication.trackSid);
+-    if (!frameCryptor) {
+-      frameCryptor = this.createFrameCryptorForReceiver(publication.track.receiver, participant.identity);
+-      this.frameCryptors.set(publication.trackSid, frameCryptor);
+-      frameCryptor.setEnabled(true);
+-      frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity));
+-    }
+-  }
+-  setSifTrailer(trailer) {
+-    this.keyProvider.setSifTrailer(trailer);
+-  }
+-  async getDataPacketCryptor() {
+-    let dataPacketCryptor = this.dataPacketCryptor;
+-    if (dataPacketCryptor) {
+-      return dataPacketCryptor;
+-    }
+-    let unlock = await this.dataPacketCryptorLock.lock();
+-    try {
+-      dataPacketCryptor = this.dataPacketCryptor;
+-      if (dataPacketCryptor) {
+-        return dataPacketCryptor;
+-      }
+-      dataPacketCryptor = await _reactNativeWebrtc.RTCDataPacketCryptorFactory.createDataPacketCryptor(this.algorithm, this.keyProvider.rtcKeyProvider);
+-      this.dataPacketCryptor = dataPacketCryptor;
+-      return dataPacketCryptor;
+-    } finally {
+-      unlock();
+-    }
+-  }
+-  async encryptData(data) {
+-    let room = this.room;
+-    if (!room) {
+-      throw new Error("e2eemanager isn't setup with room!");
+-    }
+-    let participantId = room.localParticipant.identity;
+-    let dataPacketCryptor = await this.getDataPacketCryptor();
+-    let encryptedPacket = await dataPacketCryptor.encrypt(participantId, this.keyProvider.getLatestKeyIndex(participantId), data);
+-    if (!encryptedPacket) {
+-      throw new Error('encryption for packet failed');
+-    }
+-    // Buffers from the native cryptor are never shared.
+-    return {
+-      uuid: '',
+-      //not used
+-      payload: encryptedPacket.payload,
+-      iv: encryptedPacket.iv,
+-      keyIndex: encryptedPacket.keyIndex
+-    };
+-  }
+-  async handleEncryptedData(payload, iv, participantIdentity, keyIndex) {
+-    let packet = {
+-      payload,
+-      iv,
+-      keyIndex
+-    };
+-    let dataPacketCryptor = await this.getDataPacketCryptor();
+-    let decryptedData = await dataPacketCryptor.decrypt(participantIdentity, packet);
+-    if (!decryptedData) {
+-      throw new Error('decryption for packet failed');
+-    }
+-    return {
+-      uuid: '',
+-      //not used
+-      // Buffers from the native cryptor are never shared.
+-      payload: decryptedData
+-    };
+-  }
+-
+-  // Utility methods
+-  //////////////////////
+-
+-  findTrackCryptor(trackId) {
+-    return this.frameCryptors.get(trackId);
+-  }
+-  createFrameCryptorForSender(sender, participantId) {
+-    return _reactNativeWebrtc.RTCFrameCryptorFactory.createFrameCryptorForRtpSender(participantId, sender, this.algorithm, this.keyProvider.rtcKeyProvider);
+-  }
+-  createFrameCryptorForReceiver(receiver, participantId) {
+-    return _reactNativeWebrtc.RTCFrameCryptorFactory.createFrameCryptorForRtpReceiver(participantId, receiver, this.algorithm, this.keyProvider.rtcKeyProvider);
+-  }
+-  setupEngine(_engine) {
+-    // No-op
+-  }
+-  setParticipantCryptorEnabled(enabled, participantIdentity) {
+-    if (this.encryptionEnabled !== enabled && participantIdentity === this.room?.localParticipant.identity) {
+-      this.encryptionEnabled = enabled;
+-      this.emit(_livekitClient.EncryptionEvent.ParticipantEncryptionStatusChanged, enabled, this.room.localParticipant);
+-    } else {
+-      const participant = this.room?.getParticipantByIdentity(participantIdentity);
+-      if (!participant) {
+-        throw TypeError(`couldn't set encryption status, participant not found ${participantIdentity}`);
+-      }
+-      this.emit(_livekitClient.EncryptionEvent.ParticipantEncryptionStatusChanged, enabled, participant);
+-    }
+-  }
++class RNE2EEManager extends events_1.default {
++    room;
++    keyUpdateLock = new livekit_client_1.Mutex();
++    disposed = false;
++    pendingSenders = new Map();
++    detachListeners = [];
++    frameCryptors = new Map();
++    receiverStalls = new Map();
++    unpublishedSenders = new Map();
++    keyProvider;
++    algorithm = react_native_webrtc_1.RTCFrameCryptorAlgorithm.kAesGcm;
++    encryptionEnabled = false;
++    dataChannelEncryptionEnabled = false;
++    dataPacketCryptorLock = new livekit_client_1.Mutex();
++    dataPacketCryptor = undefined;
++    constructor(keyProvider, dcEncryptionEnabled = false) {
++        super();
++        this.keyProvider = keyProvider;
++        this.encryptionEnabled = false;
++        this.dataChannelEncryptionEnabled = dcEncryptionEnabled;
++    }
++    get isEnabled() {
++        return this.encryptionEnabled;
++    }
++    get isDataChannelEncryptionEnabled() {
++        return this.isEnabled && this.dataChannelEncryptionEnabled;
++    }
++    set isDataChannelEncryptionEnabled(value) {
++        this.dataChannelEncryptionEnabled = value;
++    }
++    setup(room) {
++        if (this.room !== room) {
++            this.room = room;
++            this.setupEventListeners(room);
++        }
++    }
++    setupEventListeners(room) {
++        const report = (error) => this.emit(livekit_client_1.EncryptionEvent.EncryptionError, error instanceof Error ? error : new Error('Native frame encryption failed'));
++        const senderCreated = (sender) => {
++            try {
++                if (this.disposed || !room.localParticipant.isE2EEEnabled)
++                    throw new Error('Encrypted sender is not ready');
++                if (!this.unpublishedSenders.has(sender)) {
++                    this.unpublishedSenders.set(sender, this.createFrameCryptorForSender(sender, room.localParticipant.identity));
++                }
++            }
++            catch (error) {
++                report(error);
++                throw error;
++            }
++        };
++        const published = (publication) => {
++            const pending = this.setupE2EESender(publication, room.localParticipant);
++            this.pendingSenders.set(publication.trackSid, pending);
++            void pending.catch(report);
++        };
++        const remove = async (publication) => {
++            const unlock = await this.keyUpdateLock.lock();
++            try {
++                this.pendingSenders.delete(publication.trackSid);
++                const cryptor = this.frameCryptors.get(publication.trackSid);
++                this.frameCryptors.delete(publication.trackSid);
++                if (cryptor) {
++                    this.clearStall(cryptor);
++                    await cryptor.dispose();
++                }
++            }
++            finally {
++                unlock();
++            }
++        };
++        const unpublished = (publication) => { void remove(publication).catch(report); };
++        const subscribed = (_track, publication, participant) => {
++            void this.setupE2EEReceiver(publication, participant).catch(report);
++        };
++        const unsubscribed = (_track, publication) => { void remove(publication).catch(report); };
++        const connected = () => this.setParticipantCryptorEnabled(room.localParticipant.isE2EEEnabled, room.localParticipant.identity);
++        room.localParticipant.on(livekit_client_1.ParticipantEvent.LocalSenderCreated, senderCreated);
++        room.localParticipant.on(livekit_client_1.ParticipantEvent.LocalTrackPublished, published);
++        room.localParticipant.on(livekit_client_1.ParticipantEvent.LocalTrackUnpublished, unpublished);
++        room.on(livekit_client_1.RoomEvent.TrackSubscribed, subscribed);
++        room.on(livekit_client_1.RoomEvent.TrackUnsubscribed, unsubscribed);
++        room.on(livekit_client_1.RoomEvent.SignalConnected, connected);
++        this.detachListeners.push(() => { room.localParticipant.off(livekit_client_1.ParticipantEvent.LocalSenderCreated, senderCreated); }, () => { room.localParticipant.off(livekit_client_1.ParticipantEvent.LocalTrackPublished, published); }, () => { room.localParticipant.off(livekit_client_1.ParticipantEvent.LocalTrackUnpublished, unpublished); }, () => { room.off(livekit_client_1.RoomEvent.TrackSubscribed, subscribed); }, () => { room.off(livekit_client_1.RoomEvent.TrackUnsubscribed, unsubscribed); }, () => { room.off(livekit_client_1.RoomEvent.SignalConnected, connected); });
++    }
++    /** Callers keep capture paused until all active cryptors use this key. */
++    async setSharedKey(key, index) {
++        const unlock = await this.keyUpdateLock.lock();
++        try {
++            if (this.disposed)
++                throw new Error('Encryption manager is disposed');
++            if (!await this.keyProvider.setSharedKey(key, index))
++                throw new Error('Native key installation failed');
++            for (const cryptor of new Set([...this.frameCryptors.values(), ...this.unpublishedSenders.values()])) {
++                if (!await cryptor.setKeyIndex(index))
++                    throw new Error('Native key index update failed');
++            }
++        }
++        finally {
++            unlock();
++        }
++    }
++    /** Publish a capture-disabled track, await this barrier, then enable it. */
++    async waitForTrackEncryption(trackId) {
++        const pending = this.pendingSenders.get(trackId);
++        if (!pending)
++            throw new Error('No encrypted sender for published track');
++        await pending;
++        if (this.disposed || !this.frameCryptors.has(trackId))
++            throw new Error('Encrypted sender is no longer active');
++    }
++    async dispose() {
++        this.disposed = true;
++        this.receiverStalls.forEach(timer => clearTimeout(timer));
++        this.receiverStalls.clear();
++        this.detachListeners.splice(0).forEach(detach => detach());
++        const unlock = await this.keyUpdateLock.lock();
++        try {
++            const results = await Promise.allSettled([
++                ...Array.from(new Set([...this.frameCryptors.values(), ...this.unpublishedSenders.values()]), cryptor => cryptor.dispose()),
++                ...(this.dataPacketCryptor ? [this.dataPacketCryptor.dispose()] : [])
++            ]);
++            this.frameCryptors.clear();
++            this.unpublishedSenders.clear();
++            this.pendingSenders.clear();
++            await this.keyProvider.rtcKeyProvider.dispose();
++            const failed = results.find(result => result.status === 'rejected');
++            if (failed?.status === 'rejected')
++                throw failed.reason;
++        }
++        finally {
++            unlock();
++        }
++    }
++    async setupE2EESender(publication, participant) {
++        if (!publication.isEncrypted)
++            throw new Error('Unencrypted track rejected');
++        const unlock = await this.keyUpdateLock.lock();
++        try {
++            if (this.disposed)
++                throw new Error('Encryption manager is disposed');
++            var frameCryptor = this.findTrackCryptor(publication.trackSid);
++            if (!frameCryptor) {
++                const sender = publication.track.sender;
++                if (!sender)
++                    throw new Error('Published sender is absent');
++                frameCryptor = this.unpublishedSenders.get(sender);
++                if (!frameCryptor)
++                    throw new Error('Sender encryption was not installed before negotiation');
++                this.unpublishedSenders.delete(sender);
++                this.frameCryptors.set(publication.trackSid, frameCryptor);
++                if (!await frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity)))
++                    throw new Error('Native sender key is not ready');
++                if (!await frameCryptor.setEnabled(true))
++                    throw new Error('Native frame encryption is not ready');
++            }
++        }
++        finally {
++            unlock();
++        }
++    }
++    async setupE2EEReceiver(publication, participant) {
++        if (!publication.isEncrypted)
++            throw new Error('Unencrypted track rejected');
++        const unlock = await this.keyUpdateLock.lock();
++        try {
++            if (this.disposed)
++                throw new Error('Encryption manager is disposed');
++            var frameCryptor = this.findTrackCryptor(publication.trackSid);
++            if (!frameCryptor) {
++                frameCryptor = this.createFrameCryptorForReceiver(publication.track.receiver, participant.identity);
++                this.frameCryptors.set(publication.trackSid, frameCryptor);
++                if (!await frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity)))
++                    throw new Error('Native sender key is not ready');
++                if (!await frameCryptor.setEnabled(true))
++                    throw new Error('Native frame encryption is not ready');
++            }
++        }
++        finally {
++            unlock();
++        }
++    }
++    setSifTrailer(trailer) {
++        this.keyProvider.setSifTrailer(trailer);
++    }
++    async getDataPacketCryptor() {
++        let dataPacketCryptor = this.dataPacketCryptor;
++        if (dataPacketCryptor) {
++            return dataPacketCryptor;
++        }
++        let unlock = await this.dataPacketCryptorLock.lock();
++        try {
++            dataPacketCryptor = this.dataPacketCryptor;
++            if (dataPacketCryptor) {
++                return dataPacketCryptor;
++            }
++            dataPacketCryptor =
++                await react_native_webrtc_1.RTCDataPacketCryptorFactory.createDataPacketCryptor(this.algorithm, this.keyProvider.rtcKeyProvider);
++            this.dataPacketCryptor = dataPacketCryptor;
++            return dataPacketCryptor;
++        }
++        finally {
++            unlock();
++        }
++    }
++    async encryptData(data) {
++        let room = this.room;
++        if (!room) {
++            throw new Error("e2eemanager isn't setup with room!");
++        }
++        let participantId = room.localParticipant.identity;
++        let dataPacketCryptor = await this.getDataPacketCryptor();
++        let encryptedPacket = await dataPacketCryptor.encrypt(participantId, this.keyProvider.getLatestKeyIndex(participantId), data);
++        if (!encryptedPacket) {
++            throw new Error('encryption for packet failed');
++        }
++        // Buffers from the native cryptor are never shared.
++        return {
++            uuid: '', //not used
++            payload: encryptedPacket.payload,
++            iv: encryptedPacket.iv,
++            keyIndex: encryptedPacket.keyIndex,
++        };
++    }
++    async handleEncryptedData(payload, iv, participantIdentity, keyIndex) {
++        let packet = {
++            payload,
++            iv,
++            keyIndex,
++        };
++        let dataPacketCryptor = await this.getDataPacketCryptor();
++        let decryptedData = await dataPacketCryptor.decrypt(participantIdentity, packet);
++        if (!decryptedData) {
++            throw new Error('decryption for packet failed');
++        }
++        return {
++            uuid: '', //not used
++            // Buffers from the native cryptor are never shared.
++            payload: decryptedData,
++        };
++    }
++    // Utility methods
++    //////////////////////
++    findTrackCryptor(trackId) {
++        return this.frameCryptors.get(trackId);
++    }
++    createFrameCryptorForSender(sender, participantId) {
++        const cryptor = react_native_webrtc_1.RTCFrameCryptorFactory.createFrameCryptorForRtpSender(participantId, sender, this.algorithm, this.keyProvider.rtcKeyProvider, this.keyProvider.getLatestKeyIndex(participantId));
++        this.watchCryptor(cryptor);
++        return cryptor;
++    }
++    createFrameCryptorForReceiver(receiver, participantId) {
++        const cryptor = react_native_webrtc_1.RTCFrameCryptorFactory.createFrameCryptorForRtpReceiver(participantId, receiver, this.algorithm, this.keyProvider.rtcKeyProvider);
++        this.watchCryptor(cryptor);
++        return cryptor;
++    }
++    watchCryptor(cryptor) {
++        cryptor.addEventListener('framecryptorstatechanged', event => {
++            // Native releases currently report either the enum or its string name.
++            const state = String(event.state);
++            if (['2', '6', 'encryptionFailed', 'internalError'].includes(state)) {
++                this.emit(livekit_client_1.EncryptionEvent.EncryptionError, new Error('Native frame cryptor failed'));
++            }
++            else if (['3', '4', 'decryptionFailed', 'missingKey'].includes(state)) {
++                // A receiver sees a member's frames under a key this side has not installed yet while a
++                // group change is in flight. Frames that stay undecryptable this long will not recover.
++                if (!this.disposed && !this.receiverStalls.has(cryptor)) {
++                    this.receiverStalls.set(cryptor, setTimeout(() => {
++                        this.receiverStalls.delete(cryptor);
++                        this.emit(livekit_client_1.EncryptionEvent.EncryptionError, new Error('Native frame cryptor has no usable key'));
++                    }, RECEIVER_KEY_GRACE_MS));
++                }
++            }
++            else if (['1', '5', 'ok', 'keyRatcheted'].includes(state)) {
++                this.clearStall(cryptor);
++            }
++        });
++    }
++    clearStall(cryptor) {
++        clearTimeout(this.receiverStalls.get(cryptor));
++        this.receiverStalls.delete(cryptor);
++    }
++    setupEngine(_engine) {
++        // No-op
++    }
++    setParticipantCryptorEnabled(enabled, participantIdentity) {
++        if (this.encryptionEnabled !== enabled &&
++            participantIdentity === this.room?.localParticipant.identity) {
++            this.encryptionEnabled = enabled;
++            this.emit(livekit_client_1.EncryptionEvent.ParticipantEncryptionStatusChanged, enabled, this.room.localParticipant);
++        }
++        else {
++            const participant = this.room?.getParticipantByIdentity(participantIdentity);
++            if (!participant) {
++                throw TypeError(`couldn't set encryption status, participant not found ${participantIdentity}`);
++            }
++            this.emit(livekit_client_1.EncryptionEvent.ParticipantEncryptionStatusChanged, enabled, participant);
++        }
++    }
+ }
+ exports.default = RNE2EEManager;
+-//# sourceMappingURL=RNE2EEManager.js.map
+\ No newline at end of file
+diff --git a/lib/commonjs/e2ee/RNKeyProvider.js b/lib/commonjs/e2ee/RNKeyProvider.js
+--- a/lib/commonjs/e2ee/RNKeyProvider.js
++++ b/lib/commonjs/e2ee/RNKeyProvider.js
+@@ -22,6 +22,7 @@
+  * @experimental
+  */
+ class RNKeyProvider extends _livekitClient.BaseKeyProvider {
++  latestSharedIndex = 0;
+   latestSetIndex = new Map();
+   constructor(options) {
+     const opts = {
+@@ -31,7 +32,8 @@
+       failureTolerance: options.failureTolerance ?? defaultFailureTolerance,
+       keyRingSize: options.keyringSize ?? defaultKeyRingSize,
+       keyringSize: options.keyringSize ?? defaultKeyRingSize,
+-      discardFrameWhenCryptorNotReady: defaultDiscardFrameWhenCryptorNotReady,
++      discardFrameWhenCryptorNotReady: options.discardFrameWhenCryptorNotReady ?? defaultDiscardFrameWhenCryptorNotReady,
++      keyDerivationAlgorithm: options.keyDerivationAlgorithm ?? 0,
+       keySize: options.keySize ?? defaultKeySize
+     };
+     let magicBytes = options.uncryptedMagicBytes ?? defaultMagicBytes;
+@@ -43,7 +45,7 @@
+     this.nativeKeyProvider = _reactNativeWebrtc.RTCFrameCryptorFactory.createDefaultKeyProvider(opts);
+   }
+   getLatestKeyIndex(participantId) {
+-    return this.latestSetIndex.get(participantId) ?? 0;
++    return this.getOptions().sharedKey ? this.latestSharedIndex : (this.latestSetIndex.get(participantId) ?? 0);
+   }
+ 
+   /**
+@@ -51,7 +53,13 @@
+    * @param key
+    */
+   async setSharedKey(key, keyIndex) {
+-    return this.nativeKeyProvider.setSharedKey(key, keyIndex);
++    const index = keyIndex ?? 0;
++    if (!Number.isInteger(index) || index < 0 || index >= (this.getOptions().keyringSize ?? 16)) {
++      throw new RangeError('Shared key index is outside the key ring');
++    }
++    const accepted = await this.nativeKeyProvider.setSharedKey(key, index);
++    if (accepted) this.latestSharedIndex = index;
++    return accepted;
+   }
+   async ratchetSharedKey(keyIndex) {
+     this.nativeKeyProvider.ratchetSharedKey(keyIndex);
+diff --git a/src/e2ee/RNKeyProvider.ts b/src/e2ee/RNKeyProvider.ts
+--- a/src/e2ee/RNKeyProvider.ts
++++ b/src/e2ee/RNKeyProvider.ts
+@@ -18,12 +18,15 @@
+  */
+ export type RNKeyProviderOptions = KeyProviderOptions & {
+   uncryptedMagicBytes?: string | Uint8Array;
++  discardFrameWhenCryptorNotReady?: boolean;
++  keyDerivationAlgorithm?: RTCKeyProviderOptions["keyDerivationAlgorithm"];
+ };
+ 
+ /**
+  * @experimental
+  */
+ export default class RNKeyProvider extends BaseKeyProvider {
++  private latestSharedIndex = 0;
+   private latestSetIndex: Map<string, number> = new Map();
+   private nativeKeyProvider: RTCKeyProvider;
+ 
+@@ -35,7 +38,8 @@
+       failureTolerance: options.failureTolerance ?? defaultFailureTolerance,
+       keyRingSize: options.keyringSize ?? defaultKeyRingSize,
+       keyringSize: options.keyringSize ?? defaultKeyRingSize,
+-      discardFrameWhenCryptorNotReady: defaultDiscardFrameWhenCryptorNotReady,
++      discardFrameWhenCryptorNotReady: options.discardFrameWhenCryptorNotReady ?? defaultDiscardFrameWhenCryptorNotReady,
++      keyDerivationAlgorithm: options.keyDerivationAlgorithm ?? 0,
+       keySize: options.keySize ?? defaultKeySize,
+     };
+ 
+@@ -52,7 +56,7 @@
+   }
+ 
+   getLatestKeyIndex(participantId: string) {
+-    return this.latestSetIndex.get(participantId) ?? 0;
++    return this.getOptions().sharedKey ? this.latestSharedIndex : (this.latestSetIndex.get(participantId) ?? 0);
+   }
+ 
+   /**
+@@ -60,7 +64,13 @@
+    * @param key
+    */
+   async setSharedKey(key: string | Uint8Array, keyIndex?: number) {
+-    return this.nativeKeyProvider.setSharedKey(key, keyIndex);
++    const index = keyIndex ?? 0;
++    if (!Number.isInteger(index) || index < 0 || index >= (this.getOptions().keyringSize ?? 16)) {
++      throw new RangeError('Shared key index is outside the key ring');
++    }
++    const accepted = await this.nativeKeyProvider.setSharedKey(key, index);
++    if (accepted) this.latestSharedIndex = index;
++    return accepted;
+   }
+ 
+   async ratchetSharedKey(keyIndex?: number) {
+diff --git a/src/e2ee/RNE2EEManager.ts b/src/e2ee/RNE2EEManager.ts
+--- a/src/e2ee/RNE2EEManager.ts
++++ b/src/e2ee/RNE2EEManager.ts
+@@ -29,6 +29,9 @@
+ import type TypedEventEmitter from 'typed-emitter';
+ import type { NonSharedUint8Array } from '../utils/types';
+ 
++/** How long a remote track may stay undecryptable (no key, or a key that does not open it)
++ * before the call fails. The Web call uses the same grace for its missing keys. */
++const RECEIVER_KEY_GRACE_MS = 20000;
+ /**
+  * @experimental
+  */
+@@ -37,7 +40,13 @@
+   implements BaseE2EEManager
+ {
+   private room?: Room;
++  private keyUpdateLock = new Mutex();
++  private disposed = false;
++  private pendingSenders = new Map<string, Promise<void>>();
++  private detachListeners: Array<() => void> = [];
+   private frameCryptors: Map<string, RTCFrameCryptor> = new Map();
++  private receiverStalls = new Map<RTCFrameCryptor, ReturnType<typeof setTimeout>>();
++  private unpublishedSenders = new Map<RTCRtpSender, RTCFrameCryptor>();
+   private keyProvider: RNKeyProvider;
+   private algorithm: RTCFrameCryptorAlgorithm =
+     RTCFrameCryptorAlgorithm.kAesGcm;
+@@ -75,76 +84,132 @@
+   }
+ 
+   private setupEventListeners(room: Room) {
+-    room.localParticipant
+-      .on(ParticipantEvent.LocalTrackPublished, async (publication) => {
+-        this.setupE2EESender(publication, room.localParticipant);
+-      })
+-      .on(ParticipantEvent.LocalTrackUnpublished, async (publication) => {
+-        let frameCryptor = this.findTrackCryptor(publication.trackSid);
+-        if (frameCryptor) {
+-          this.frameCryptors.delete(publication.trackSid);
+-          await frameCryptor.setEnabled(false);
+-          await frameCryptor.dispose();
++    const report = (error: unknown) => this.emit(EncryptionEvent.EncryptionError,
++      error instanceof Error ? error : new Error('Native frame encryption failed'));
++    const senderCreated = (sender: RTCRtpSender) => {
++      try {
++        if (this.disposed || !room.localParticipant.isE2EEEnabled) throw new Error('Encrypted sender is not ready');
++        if (!this.unpublishedSenders.has(sender)) {
++          this.unpublishedSenders.set(sender, this.createFrameCryptorForSender(sender, room.localParticipant.identity));
+         }
+-      });
+-
+-    room
+-      .on(RoomEvent.TrackSubscribed, (_track, pub, participant) => {
+-        this.setupE2EEReceiver(pub, participant);
+-      })
+-      .on(
+-        RoomEvent.TrackUnsubscribed,
+-        async (_track, publication, _participant) => {
+-          let frameCryptor = this.findTrackCryptor(publication.trackSid);
+-          if (frameCryptor) {
+-            this.frameCryptors.delete(publication.trackSid);
+-            await frameCryptor.setEnabled(false);
+-            await frameCryptor.dispose();
+-          }
+-        }
+-      )
+-      .on(RoomEvent.SignalConnected, () => {
+-        if (!this.room) {
+-          throw new TypeError(`expected room to be present on signal connect`);
++      } catch (error) {
++        report(error);
++        throw error;
++      }
++    };
++    const published = (publication: LocalTrackPublication) => {
++      const pending = this.setupE2EESender(publication, room.localParticipant);
++      this.pendingSenders.set(publication.trackSid, pending);
++      void pending.catch(report);
++    };
++    const remove = async (publication: LocalTrackPublication | RemoteTrackPublication) => {
++      const unlock = await this.keyUpdateLock.lock();
++      try {
++        this.pendingSenders.delete(publication.trackSid);
++        const cryptor = this.frameCryptors.get(publication.trackSid);
++        this.frameCryptors.delete(publication.trackSid);
++        if (cryptor) {
++          this.clearStall(cryptor);
++          await cryptor.dispose();
+         }
+-        this.setParticipantCryptorEnabled(
+-          this.room.localParticipant.isE2EEEnabled,
+-          this.room.localParticipant.identity
+-        );
+-      });
++      } finally { unlock(); }
++    };
++    const unpublished = (publication: LocalTrackPublication) => { void remove(publication).catch(report); };
++    const subscribed = (_track: unknown, publication: RemoteTrackPublication, participant: RemoteParticipant) => {
++      void this.setupE2EEReceiver(publication, participant).catch(report);
++    };
++    const unsubscribed = (_track: unknown, publication: RemoteTrackPublication) => { void remove(publication).catch(report); };
++    const connected = () => this.setParticipantCryptorEnabled(room.localParticipant.isE2EEEnabled, room.localParticipant.identity);
++    room.localParticipant.on(ParticipantEvent.LocalSenderCreated, senderCreated);
++    room.localParticipant.on(ParticipantEvent.LocalTrackPublished, published);
++    room.localParticipant.on(ParticipantEvent.LocalTrackUnpublished, unpublished);
++    room.on(RoomEvent.TrackSubscribed, subscribed);
++    room.on(RoomEvent.TrackUnsubscribed, unsubscribed);
++    room.on(RoomEvent.SignalConnected, connected);
++    this.detachListeners.push(
++      () => { room.localParticipant.off(ParticipantEvent.LocalSenderCreated, senderCreated); },
++      () => { room.localParticipant.off(ParticipantEvent.LocalTrackPublished, published); },
++      () => { room.localParticipant.off(ParticipantEvent.LocalTrackUnpublished, unpublished); },
++      () => { room.off(RoomEvent.TrackSubscribed, subscribed); },
++      () => { room.off(RoomEvent.TrackUnsubscribed, unsubscribed); },
++      () => { room.off(RoomEvent.SignalConnected, connected); }
++    );
++  }
++
++  /** Callers keep capture paused until all active cryptors use this key. */
++  async setSharedKey(key: Uint8Array, index: number): Promise<void> {
++    const unlock = await this.keyUpdateLock.lock();
++    try {
++      if (this.disposed) throw new Error('Encryption manager is disposed');
++      if (!await this.keyProvider.setSharedKey(key, index)) throw new Error('Native key installation failed');
++      for (const cryptor of new Set([...this.frameCryptors.values(), ...this.unpublishedSenders.values()])) {
++        if (!await cryptor.setKeyIndex(index)) throw new Error('Native key index update failed');
++      }
++    } finally { unlock(); }
++  }
++
++  /** Publish a capture-disabled track, await this barrier, then enable it. */
++  async waitForTrackEncryption(trackId: string): Promise<void> {
++    const pending = this.pendingSenders.get(trackId);
++    if (!pending) throw new Error('No encrypted sender for published track');
++    await pending;
++    if (this.disposed || !this.frameCryptors.has(trackId)) throw new Error('Encrypted sender is no longer active');
++  }
++
++  async dispose(): Promise<void> {
++    this.disposed = true;
++    this.receiverStalls.forEach(timer => clearTimeout(timer));
++    this.receiverStalls.clear();
++    this.detachListeners.splice(0).forEach(detach => detach());
++    const unlock = await this.keyUpdateLock.lock();
++    try {
++      const results = await Promise.allSettled([
++        ...Array.from(new Set([...this.frameCryptors.values(), ...this.unpublishedSenders.values()]), cryptor => cryptor.dispose()),
++        ...(this.dataPacketCryptor ? [this.dataPacketCryptor.dispose()] : [])
++      ]);
++      this.frameCryptors.clear();
++      this.unpublishedSenders.clear();
++      this.pendingSenders.clear();
++      await this.keyProvider.rtcKeyProvider.dispose();
++      const failed = results.find(result => result.status === 'rejected');
++      if (failed?.status === 'rejected') throw failed.reason;
++    } finally { unlock(); }
+   }
+ 
+   private async setupE2EESender(
+     publication: LocalTrackPublication,
+     participant: LocalParticipant
+   ) {
+-    if (!publication.isEncrypted) {
+-      return;
+-    }
++    if (!publication.isEncrypted) throw new Error('Unencrypted track rejected');
++    const unlock = await this.keyUpdateLock.lock();
++    try {
++      if (this.disposed) throw new Error('Encryption manager is disposed');
+ 
+     var frameCryptor = this.findTrackCryptor(publication.trackSid);
+ 
+     if (!frameCryptor) {
+-      frameCryptor = this.createFrameCryptorForSender(
+-        publication.track!.sender,
+-        participant.identity
+-      );
++      const sender = publication.track!.sender;
++      if (!sender) throw new Error('Published sender is absent');
++      frameCryptor = this.unpublishedSenders.get(sender);
++      if (!frameCryptor) throw new Error('Sender encryption was not installed before negotiation');
++      this.unpublishedSenders.delete(sender);
+ 
+       this.frameCryptors.set(publication.trackSid, frameCryptor);
+-      frameCryptor.setEnabled(true);
+-      frameCryptor.setKeyIndex(
+-        this.keyProvider.getLatestKeyIndex(participant.identity)
+-      );
++      if (!await frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity)))
++        throw new Error('Native sender key is not ready');
++      if (!await frameCryptor.setEnabled(true)) throw new Error('Native frame encryption is not ready');
+     }
++    } finally { unlock(); }
+   }
+ 
+   private async setupE2EEReceiver(
+     publication: RemoteTrackPublication,
+     participant: RemoteParticipant
+   ) {
+-    if (!publication.isEncrypted) {
+-      return;
+-    }
++    if (!publication.isEncrypted) throw new Error('Unencrypted track rejected');
++    const unlock = await this.keyUpdateLock.lock();
++    try {
++      if (this.disposed) throw new Error('Encryption manager is disposed');
+ 
+     var frameCryptor = this.findTrackCryptor(publication.trackSid);
+ 
+@@ -155,11 +220,11 @@
+       );
+ 
+       this.frameCryptors.set(publication.trackSid, frameCryptor);
+-      frameCryptor.setEnabled(true);
+-      frameCryptor.setKeyIndex(
+-        this.keyProvider.getLatestKeyIndex(participant.identity)
+-      );
++      if (!await frameCryptor.setKeyIndex(this.keyProvider.getLatestKeyIndex(participant.identity)))
++        throw new Error('Native sender key is not ready');
++      if (!await frameCryptor.setEnabled(true)) throw new Error('Native frame encryption is not ready');
+     }
++    } finally { unlock(); }
+   }
+ 
+   setSifTrailer(trailer: Uint8Array): void {
+@@ -262,24 +327,54 @@
+     sender: RTCRtpSender,
+     participantId: string
+   ): RTCFrameCryptor {
+-    return RTCFrameCryptorFactory.createFrameCryptorForRtpSender(
++    const cryptor = RTCFrameCryptorFactory.createFrameCryptorForRtpSender(
+       participantId,
+       sender,
+       this.algorithm,
+-      this.keyProvider.rtcKeyProvider
++      this.keyProvider.rtcKeyProvider,
++      this.keyProvider.getLatestKeyIndex(participantId)
+     );
++    this.watchCryptor(cryptor);
++    return cryptor;
+   }
+ 
+   private createFrameCryptorForReceiver(
+     receiver: RTCRtpReceiver,
+     participantId: string
+   ): RTCFrameCryptor {
+-    return RTCFrameCryptorFactory.createFrameCryptorForRtpReceiver(
++    const cryptor = RTCFrameCryptorFactory.createFrameCryptorForRtpReceiver(
+       participantId,
+       receiver,
+       this.algorithm,
+       this.keyProvider.rtcKeyProvider
+     );
++    this.watchCryptor(cryptor);
++    return cryptor;
++  }
++
++  private watchCryptor(cryptor: RTCFrameCryptor) {
++    cryptor.addEventListener('framecryptorstatechanged', event => {
++      // Native releases currently report either the enum or its string name.
++      const state = String(event.state);
++      if (['2', '6', 'encryptionFailed', 'internalError'].includes(state)) {
++        this.emit(EncryptionEvent.EncryptionError, new Error('Native frame cryptor failed'));
++      } else if (['3', '4', 'decryptionFailed', 'missingKey'].includes(state)) {
++        // A receiver sees a member's frames under a key this side has not installed yet while a
++        // group change is in flight. Frames that stay undecryptable this long will not recover.
++        if (!this.disposed && !this.receiverStalls.has(cryptor)) {
++          this.receiverStalls.set(cryptor, setTimeout(() => {
++            this.receiverStalls.delete(cryptor);
++            this.emit(EncryptionEvent.EncryptionError, new Error('Native frame cryptor has no usable key'));
++          }, RECEIVER_KEY_GRACE_MS));
++        }
++      } else if (['1', '5', 'ok', 'keyRatcheted'].includes(state)) {
++        this.clearStall(cryptor);
++      }
++    });
++  }
++  private clearStall(cryptor: RTCFrameCryptor) {
++    clearTimeout(this.receiverStalls.get(cryptor));
++    this.receiverStalls.delete(cryptor);
+   }
+ 
+   setupEngine(_engine: RTCEngine): void {

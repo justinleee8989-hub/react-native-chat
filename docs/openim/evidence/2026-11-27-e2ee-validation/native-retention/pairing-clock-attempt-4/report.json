@@ -1,0 +1,35 @@
+{
+  "success": false,
+  "phases": [
+    "web-main-login-and-enrollment",
+    "native-main-login-and-pairing"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/Android emulator UI; not a Release activation or physical-device acceptance",
+    "Network origin assertions observe Web requests only; Android uses compiled loopback endpoints with owned adb reverse; no packet capture"
+  ],
+  "harness": {
+    "driver": "a1925400ac51662812159f06cc2ba8023092c3a7e3d82f2c1420798d31b5df32",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "651c7ea8c1c1924b65ea03831f4f027106445d43a6ac09613f0c149293b19d3f"
+  },
+  "failure": {
+    "phase": "native-main-login-and-pairing",
+    "name": "AssertionError",
+    "message": "Native UI acceptance assertion failed"
+  },
+  "runnerExit": {
+    "code": 1,
+    "signal": null
+  },
+  "nativePhases": [
+    "android-main-launched"
+  ],
+  "nativePaired": false,
+  "nativeRevoked": false
+}

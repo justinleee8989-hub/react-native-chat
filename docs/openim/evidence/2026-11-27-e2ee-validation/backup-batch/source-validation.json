@@ -1,0 +1,1 @@
+{"passed": true, "scope": "One bounded authenticated partition read per backup page; retained transactional sealing, byte bound and error wipe", "releaseGateChanged": false}

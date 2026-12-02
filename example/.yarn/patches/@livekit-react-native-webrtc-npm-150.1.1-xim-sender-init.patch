@@ -1,0 +1,307 @@
+diff --git a/android/src/main/java/com/oney/WebRTCModule/RTCCryptoManager.java b/android/src/main/java/com/oney/WebRTCModule/RTCCryptoManager.java
+--- a/android/src/main/java/com/oney/WebRTCModule/RTCCryptoManager.java
++++ b/android/src/main/java/com/oney/WebRTCModule/RTCCryptoManager.java
+@@ -127,6 +127,14 @@
+             Log.w(TAG, "frameCryptorFactoryCreateFrameCryptorFailed: type must be sender or receiver");
+             return null;
+         } else if (type.equals("sender")) {
++            Integer initialKeyIndex = null;
++            if (params.hasKey("initialKeyIndex") && !params.isNull("initialKeyIndex")) {
++                double value = params.getDouble("initialKeyIndex");
++                if (!Double.isFinite(value) || value < 0 || value > 255 || value != (int) value) {
++                    return null;
++                }
++                initialKeyIndex = (int) value;
++            }
+             RtpSender rtpSender = pco.getSender(rtpSenderId);
+ 
+             FrameCryptor frameCryptor = FrameCryptorFactory.createFrameCryptorForRtpSender(webRTCModule.mFactory,
+@@ -134,12 +142,25 @@
+                     participantId,
+                     frameCryptorAlgorithmFromInt(algorithm),
+                     keyProvider);
++            // LocalSenderCreated runs before negotiation. Do not expose a
++            // disabled sender cryptor while asynchronous bridge calls run.
++            if (initialKeyIndex != null) {
++                frameCryptor.setKeyIndex(initialKeyIndex);
++                frameCryptor.setEnabled(true);
++                if (frameCryptor.getKeyIndex() != initialKeyIndex || !frameCryptor.isEnabled()) {
++                    frameCryptor.dispose();
++                    return null;
++                }
++            }
+             String frameCryptorId = UUID.randomUUID().toString();
+             frameCryptos.put(frameCryptorId, frameCryptor);
+             FrameCryptorStateObserver observer = new FrameCryptorStateObserver(frameCryptorId);
+             frameCryptor.setObserver(observer);
+             frameCryptoObservers.put(frameCryptorId, observer);
+ 
++            if (initialKeyIndex != null) {
++                return "xim-frame-ready-v2:" + initialKeyIndex + ":" + frameCryptorId;
++            }
+             return frameCryptorId;
+         } else {
+             RtpReceiver rtpReceiver = pco.getReceiver(rtpReceiverId);
+diff --git a/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java b/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java
+--- a/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java
++++ b/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java
+@@ -715,8 +715,15 @@
+                     return;
+                 }
+ 
+-                MediaStreamTrack track = getLocalTrack(trackId);
+-                sender.setTrack(track, false);
++                MediaStreamTrack track = trackId == null ? null : getLocalTrack(trackId);
++                if (trackId != null && track == null) {
++                    promise.reject(new Exception("Replacement track is not available"));
++                    return;
++                }
++                if (!sender.setTrack(track, false)) {
++                    promise.reject(new Exception("Sender rejected track replacement"));
++                    return;
++                }
+                 promise.resolve(true);
+             } catch (Exception e) {
+                 Log.d(TAG, "senderReplaceTrack(): " + e.getMessage());
+diff --git a/ios/RCTWebRTC/WebRTCModule+RTCFrameCryptor.m b/ios/RCTWebRTC/WebRTCModule+RTCFrameCryptor.m
+--- a/ios/RCTWebRTC/WebRTCModule+RTCFrameCryptor.m
++++ b/ios/RCTWebRTC/WebRTCModule+RTCFrameCryptor.m
+@@ -83,6 +83,12 @@
+         NSString *rtpReceiverId = constraints[@"rtpReceiverId"];
+ 
+         if ([type isEqualToString:@"sender"]) {
++            NSNumber *initialKeyIndex = constraints[@"initialKeyIndex"];
++            if (initialKeyIndex && (![initialKeyIndex isKindOfClass:NSNumber.class] ||
++                initialKeyIndex.doubleValue < 0 || initialKeyIndex.doubleValue > 255 ||
++                initialKeyIndex.doubleValue != initialKeyIndex.intValue)) {
++                return;
++            }
+             LKRTCRtpSender *sender = [self getSenderByPeerConnectionId:peerConnectionId senderId:rtpSenderId];
+ 
+             if (sender == nil) {
+@@ -95,6 +101,14 @@
+                                                                            participantId:participantId
+                                                                                algorithm:[self getAlgorithm:algorithm]
+                                                                              keyProvider:keyProvider];
++            // Initialize before returning to LocalSenderCreated and negotiation.
++            if (initialKeyIndex) {
++                [frameCryptor setKeyIndex:initialKeyIndex.intValue];
++                frameCryptor.enabled = YES;
++                if (frameCryptor.keyIndex != initialKeyIndex.intValue || !frameCryptor.enabled) {
++                    return;
++                }
++            }
+             frameCryptorId = [[NSUUID UUID] UUIDString];
+ 
+             frameCryptor.delegate = self;
+@@ -126,6 +140,9 @@
+         }
+     });
+ 
++    if (frameCryptorId && constraints[@"initialKeyIndex"] && [constraints[@"type"] isEqualToString:@"sender"]) {
++        return [NSString stringWithFormat:@"xim-frame-ready-v2:%d:%@", [constraints[@"initialKeyIndex"] intValue], frameCryptorId];
++    }
+     return frameCryptorId;
+ }
+ 
+diff --git a/ios/RCTWebRTC/WebRTCModule+Transceivers.m b/ios/RCTWebRTC/WebRTCModule+Transceivers.m
+--- a/ios/RCTWebRTC/WebRTCModule+Transceivers.m
++++ b/ios/RCTWebRTC/WebRTCModule+Transceivers.m
+@@ -45,6 +45,7 @@
+     if (peerConnection == nil) {
+         RCTLogWarn(@"PeerConnection %@ not found in senderReplaceTrack()", objectID);
+         reject(@"E_INVALID", @"Peer Connection is not initialized", nil);
++        return;
+     }
+ 
+     LKRTCRtpTransceiver *transceiver = nil;
+@@ -58,11 +59,22 @@
+     if (transceiver == nil) {
+         RCTLogWarn(@"senderReplaceTrack() transceiver is null");
+         reject(@"E_INVALID", @"Could not get transceive", nil);
++        return;
+     }
+ 
+     LKRTCRtpSender *sender = transceiver.sender;
+-    LKRTCMediaStreamTrack *track = self.localTracks[trackId];
++    LKRTCMediaStreamTrack *track = trackId == nil ? nil : self.localTracks[trackId];
++    if (trackId != nil && track == nil) {
++        reject(@"E_INVALID", @"Replacement track is not available", nil);
++        return;
++    }
+     [sender setTrack:track];
++    LKRTCMediaStreamTrack *acceptedTrack = sender.track;
++    if ((track == nil && acceptedTrack != nil) ||
++        (track != nil && ![acceptedTrack.trackId isEqualToString:track.trackId])) {
++        reject(@"E_INVALID", @"Sender rejected track replacement", nil);
++        return;
++    }
+     resolve(@true);
+ }
+ 
+diff --git a/lib/commonjs/RTCFrameCryptorFactory.js b/lib/commonjs/RTCFrameCryptorFactory.js
+--- a/lib/commonjs/RTCFrameCryptorFactory.js
++++ b/lib/commonjs/RTCFrameCryptorFactory.js
+@@ -26,16 +26,27 @@
+   RTCKeyDerivationAlgorithm[RTCKeyDerivationAlgorithm["HKDF"] = 1] = "HKDF";
+ })(RTCKeyDerivationAlgorithm || (exports.RTCKeyDerivationAlgorithm = RTCKeyDerivationAlgorithm = {}));
+ class RTCFrameCryptorFactory {
+-  static createFrameCryptorForRtpSender(participantId, sender, algorithm, keyProvider) {
++  static createFrameCryptorForRtpSender(participantId, sender, algorithm, keyProvider, initialKeyIndex) {
++    if (initialKeyIndex !== undefined && (!Number.isInteger(initialKeyIndex) || initialKeyIndex < 0 || initialKeyIndex > 255)) {
++      throw new RangeError('Initial sender key index is outside the frame range');
++    }
+     const params = {
+       'peerConnectionId': sender._peerConnectionId,
+       'rtpSenderId': sender._id,
+       participantId,
+       'keyProviderId': keyProvider._id,
+       'type': 'sender',
++      ...(initialKeyIndex === undefined ? {} : { initialKeyIndex }),
+       'algorithm': algorithm
+     };
+     const result = WebRTCModule.frameCryptorFactoryCreateFrameCryptor(params);
++    if (initialKeyIndex !== undefined) {
++        const prefix = 'xim-frame-ready-v2:' + initialKeyIndex + ':';
++        if (typeof result !== 'string' || !result.startsWith(prefix) || result.length <= prefix.length) {
++            throw new Error('Native sender initialization acknowledgement is unavailable');
++        }
++        return new _RTCFrameCryptor.default(result.slice(prefix.length), participantId);
++    }
+     if (!result) {
+       throw new Error('Error when creating frame cryptor for sender');
+     }
+diff --git a/lib/commonjs/RTCRtpSender.js b/lib/commonjs/RTCRtpSender.js
+--- a/lib/commonjs/RTCRtpSender.js
++++ b/lib/commonjs/RTCRtpSender.js
+@@ -25,11 +25,11 @@
+     }
+   }
+   async replaceTrack(track) {
+-    try {
+-      await WebRTCModule.senderReplaceTrack(this._peerConnectionId, this._id, track ? track.id : null);
+-    } catch (e) {
+-      return;
++    const accepted = await WebRTCModule.senderReplaceTrack(this._peerConnectionId, this._id, track ? track.id : null);
++    if (accepted !== true && accepted !== 1) { // iOS new architecture resolves @true as 1; failures reject
++        throw new Error("Native sender did not confirm track replacement");
+     }
++
+     this._track = track;
+   }
+   static getCapabilities(kind) {
+diff --git a/lib/module/RTCFrameCryptorFactory.js b/lib/module/RTCFrameCryptorFactory.js
+--- a/lib/module/RTCFrameCryptorFactory.js
++++ b/lib/module/RTCFrameCryptorFactory.js
+@@ -15,16 +15,27 @@
+   RTCKeyDerivationAlgorithm[RTCKeyDerivationAlgorithm["HKDF"] = 1] = "HKDF";
+ })(RTCKeyDerivationAlgorithm || (RTCKeyDerivationAlgorithm = {}));
+ export default class RTCFrameCryptorFactory {
+-  static createFrameCryptorForRtpSender(participantId, sender, algorithm, keyProvider) {
++  static createFrameCryptorForRtpSender(participantId, sender, algorithm, keyProvider, initialKeyIndex) {
++    if (initialKeyIndex !== undefined && (!Number.isInteger(initialKeyIndex) || initialKeyIndex < 0 || initialKeyIndex > 255)) {
++      throw new RangeError('Initial sender key index is outside the frame range');
++    }
+     const params = {
+       'peerConnectionId': sender._peerConnectionId,
+       'rtpSenderId': sender._id,
+       participantId,
+       'keyProviderId': keyProvider._id,
+       'type': 'sender',
++      ...(initialKeyIndex === undefined ? {} : { initialKeyIndex }),
+       'algorithm': algorithm
+     };
+     const result = WebRTCModule.frameCryptorFactoryCreateFrameCryptor(params);
++    if (initialKeyIndex !== undefined) {
++        const prefix = 'xim-frame-ready-v2:' + initialKeyIndex + ':';
++        if (typeof result !== 'string' || !result.startsWith(prefix) || result.length <= prefix.length) {
++            throw new Error('Native sender initialization acknowledgement is unavailable');
++        }
++        return new RTCFrameCryptor(result.slice(prefix.length), participantId);
++    }
+     if (!result) {
+       throw new Error('Error when creating frame cryptor for sender');
+     }
+diff --git a/lib/module/RTCRtpSender.js b/lib/module/RTCRtpSender.js
+--- a/lib/module/RTCRtpSender.js
++++ b/lib/module/RTCRtpSender.js
+@@ -18,11 +18,11 @@
+     }
+   }
+   async replaceTrack(track) {
+-    try {
+-      await WebRTCModule.senderReplaceTrack(this._peerConnectionId, this._id, track ? track.id : null);
+-    } catch (e) {
+-      return;
++    const accepted = await WebRTCModule.senderReplaceTrack(this._peerConnectionId, this._id, track ? track.id : null);
++    if (accepted !== true && accepted !== 1) { // iOS new architecture resolves @true as 1; failures reject
++        throw new Error("Native sender did not confirm track replacement");
+     }
++
+     this._track = track;
+   }
+   static getCapabilities(kind) {
+diff --git a/lib/typescript/RTCFrameCryptorFactory.d.ts b/lib/typescript/RTCFrameCryptorFactory.d.ts
+--- a/lib/typescript/RTCFrameCryptorFactory.d.ts
++++ b/lib/typescript/RTCFrameCryptorFactory.d.ts
+@@ -20,7 +20,7 @@
+     keyDerivationAlgorithm?: RTCKeyDerivationAlgorithm;
+ };
+ export default class RTCFrameCryptorFactory {
+-    static createFrameCryptorForRtpSender(participantId: string, sender: RTCRtpSender, algorithm: RTCFrameCryptorAlgorithm, keyProvider: RTCKeyProvider): RTCFrameCryptor;
++    static createFrameCryptorForRtpSender(participantId: string, sender: RTCRtpSender, algorithm: RTCFrameCryptorAlgorithm, keyProvider: RTCKeyProvider, initialKeyIndex?: number): RTCFrameCryptor;
+     static createFrameCryptorForRtpReceiver(participantId: string, receiver: RTCRtpReceiver, algorithm: RTCFrameCryptorAlgorithm, keyProvider: RTCKeyProvider): RTCFrameCryptor;
+     static createDefaultKeyProvider(options: RTCKeyProviderOptions): RTCKeyProvider;
+ }
+diff --git a/src/RTCFrameCryptorFactory.ts b/src/RTCFrameCryptorFactory.ts
+--- a/src/RTCFrameCryptorFactory.ts
++++ b/src/RTCFrameCryptorFactory.ts
+@@ -33,18 +33,30 @@
+         participantId: string,
+         sender: RTCRtpSender,
+         algorithm: RTCFrameCryptorAlgorithm,
+-        keyProvider: RTCKeyProvider
++        keyProvider: RTCKeyProvider,
++        initialKeyIndex?: number
+     ): RTCFrameCryptor {
++        if (initialKeyIndex !== undefined && (!Number.isInteger(initialKeyIndex) || initialKeyIndex < 0 || initialKeyIndex > 255)) {
++            throw new RangeError('Initial sender key index is outside the frame range');
++        }
+         const params = {
+             'peerConnectionId': sender._peerConnectionId,
+             'rtpSenderId': sender._id,
+             participantId,
+             'keyProviderId': keyProvider._id,
+             'type': 'sender',
++            ...(initialKeyIndex === undefined ? {} : { initialKeyIndex }),
+             'algorithm': algorithm
+         };
+         const result = WebRTCModule.frameCryptorFactoryCreateFrameCryptor(params);
+ 
++        if (initialKeyIndex !== undefined) {
++            const prefix = 'xim-frame-ready-v2:' + initialKeyIndex + ':';
++            if (typeof result !== 'string' || !result.startsWith(prefix) || result.length <= prefix.length) {
++                throw new Error('Native sender initialization acknowledgement is unavailable');
++            }
++            return new RTCFrameCryptor(result.slice(prefix.length), participantId);
++        }
+         if (!result) {
+             throw new Error('Error when creating frame cryptor for sender');
+         }
+diff --git a/src/RTCRtpSender.ts b/src/RTCRtpSender.ts
+--- a/src/RTCRtpSender.ts
++++ b/src/RTCRtpSender.ts
+@@ -29,10 +29,9 @@
+     }
+ 
+     async replaceTrack(track: MediaStreamTrack | null): Promise<void> {
+-        try {
+-            await WebRTCModule.senderReplaceTrack(this._peerConnectionId, this._id, track ? track.id : null);
+-        } catch (e) {
+-            return;
++        const accepted = await WebRTCModule.senderReplaceTrack(this._peerConnectionId, this._id, track ? track.id : null);
++        if (accepted !== true && accepted !== 1) { // iOS new architecture resolves @true as 1; failures reject
++            throw new Error("Native sender did not confirm track replacement");
+         }
+ 
+         this._track = track;

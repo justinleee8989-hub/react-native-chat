@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "observed": "XCTest failed to initialize: Timed out while loading Accessibility. Driver deadline stopped its own test process.",
+  "applicationFlowReached": false,
+  "loginCause": "First attempt generic login failure remains undiagnosed; second attempt did not log in",
+  "ownedSimulatorStopped": true,
+  "releaseGateChanged": false
+}

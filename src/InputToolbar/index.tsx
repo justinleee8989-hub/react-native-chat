@@ -77,7 +77,7 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   const emojiFragment = useEmojiButton({
     onPressEmoji: props.onPressEmoji,
     emojiConfig,
-    isEmojiOpen: emoji.isOpen,
+    isEmojiOpen: props.onPressEmoji ? !!props.isEmojiPanelOpen : emoji.isOpen,
     toggleEmoji: emoji.toggle,
   })
 

@@ -1,3 +1,21 @@
+export interface EncryptedAttachmentDescriptor {
+  url: string
+  thumb?: string
+  thumbSize?: number
+  thumbPurpose?: 'thumbnail' | 'cover'
+  kind?: 'image' | 'video' | 'voice' | 'file'
+  key: string
+  noncePrefix: string
+  name: string
+  mime: string
+  size: number
+  width: number
+  height: number
+  duration: number
+}
+
+export interface MessageSearchMatch { start: number, end: number }
+
 export interface IMMessage {
   clientMsgID: string
   ex?: string
@@ -14,6 +32,18 @@ export interface IMMessage {
   senderNickname?: string
   senderFaceUrl?: string
   textElem?: { content: string }
+  customElem?: { data: string, extension: string, description: string }
+  /** Decrypted content or a protected composer draft. Never persist it to the home snapshot. */
+  encryptedText?: true
+  /** Local search preview offsets in UTF-16. Never persist or send to the SDK. */
+  searchMatch?: MessageSearchMatch
+  protectedControl?: { type: 'edit', target: string, text: string } | { type: 'revoke', target: string }
+  encryptedControl?: { target: string, message?: IMMessage }
+  encryptedPending?: true
+  encryptedForward?: true
+  encryptedUnavailable?: true
+  encryptedAttachment?: EncryptedAttachmentDescriptor
+  protectedUpload?: MediaInput
   atTextElem?: { text: string, atUserList: string[], atUsersInfo?: { atUserID: string, groupNickname: string }[] }
   quoteElem?: { text: string, quoteMessage: IMMessage }
   notificationElem?: { detail: string }
@@ -41,6 +71,11 @@ export interface Conversation {
   faceURL?: string
   unreadCount: number
   latestMsg?: string
+  /**
+   * Only on a row from the home cache, which leaves out an encrypted chat's last message: when that
+   * message was sent, so the row keeps its place in the list until the real one is read.
+   */
+  snapshotTime?: number
   draftText?: string
   isPinned?: boolean
   recvMsgOpt?: number
@@ -61,16 +96,21 @@ export interface ServerConfig {
 }
 export interface IMClient {
   login: (session: Session, config: ServerConfig) => Promise<void>
-  logout: () => Promise<void>
+  synchronizeProtectedGroups?: () => Promise<void>
+  encryptionDeviceRevoked?: () => Promise<boolean>
+  prepareLogout?: () => Promise<void>
+  logout: (options?: { preserveEncryptionDevice: boolean }) => Promise<void>
   /** Tells the SDK the network may have changed, so it reconnects now rather than at its next retry. */
   networkChanged?: () => Promise<unknown>
   on: (event: string, handler: (data: unknown) => void) => () => void
+  /** Native only: an encrypted operation learned this device was revoked. Confirm before signing out. */
+  onEncryptionDeviceRevoked?: (handler: () => void) => () => void
   conversations: (offset: number) => Promise<Conversation[]>
   conversation: (sourceID: string, sessionType?: number) => Promise<Conversation>
   history: (
     id: string,
     startClientMsgID: string
-  ) => Promise<{ messageList: IMMessage[], isEnd: boolean }>
+  ) => Promise<{ messageList: IMMessage[], isEnd: boolean, cursor?: string }>
   createLocation: (location: LocationInput) => Promise<IMMessage>
   createCard: (card: ContactCard) => Promise<IMMessage>
   createMedia: (media: MediaInput) => Promise<IMMessage>
@@ -80,7 +120,22 @@ export interface IMClient {
   revoke: (conversationID: string, clientMsgID: string) => Promise<unknown>
   search: (conversationID: string, keyword: string, page: number) => Promise<{ messages: IMMessage[], total: number }>
   send: (message: IMMessage, conversation: Conversation) => Promise<IMMessage>
+  protectsLocalOutbox?: (conversation: Conversation) => boolean
+  createProtectedMediaForward?: (media: EncryptedAttachmentDescriptor) => Promise<IMMessage>
+  createProtectedMedia?: (media: MediaInput) => Promise<IMMessage>
+  openProtectedFile?: (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail') => Promise<{ uri: string, dispose: () => void }>
+  createProtectedStructuredForward?: (message: IMMessage) => Promise<IMMessage>
+  createProtectedMention?: (text: string, members: { userID: string, nickname?: string }[]) => Promise<IMMessage>
+  createProtectedControl?: (control: { type: 'edit', target: string, text: string } | { type: 'revoke', target: string }) => Promise<IMMessage>
+  createProtectedText?: (text: string, quote?: IMMessage, forward?: boolean) => Promise<IMMessage>
+  synchronizeProtectedConversation?: (conversation: Conversation, membershipChanged: boolean) => Promise<void>
+  protectedPendingMessages?: (conversation: Conversation) => Promise<IMMessage[]>
+  stageProtectedMessage?: (message: IMMessage, conversation: Conversation) => Promise<void>
   read: (id: string) => Promise<unknown>
+  /** Ask the SDK to pull what the server holds now; a message sent just after a connect can miss the push. */
+  catchUp?: () => Promise<void>
+  /** Called as soon as the connection is back, before anything waiting for it is sent. */
+  reconnected?: () => void
 }
 
 export interface MediaInput {

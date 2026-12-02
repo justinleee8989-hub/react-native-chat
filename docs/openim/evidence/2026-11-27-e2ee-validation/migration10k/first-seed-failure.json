@@ -1,0 +1,1285 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_9a1ba64f6a10576ddf32fcdb11674040"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_f46c9ab7ac25992e3910f8708af5208d"
+      }
+    }
+  ],
+  "success": false,
+  "performanceAccepted": false,
+  "network": "loopback",
+  "messages": 10000,
+  "limits": [
+    "Actual product-session, OpenIM SDK, chat and private object storage integration; not main application UI",
+    "One functional scale run on loopback, not Wi-Fi, physical-device performance or a 100-sample P95 acceptance"
+  ],
+  "harness": {
+    "driverSha256": "6a106f7be46f8aacadfcf97da7d9e3154614d6265005e63f6cfc252e3eb39fba",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "ebd3cd6cb0c8fba29dbbff17deda81a58dec02ac978475b9c8eb97851d050de7",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "c92fd06e1952e79b99ee2751861e39c1fe30e74b798175e0acfebd6a9601ccdf",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "bob-enroll",
+  "seedBatches": [
+    {
+      "through": 25,
+      "elapsedMs": 12868.298583
+    },
+    {
+      "through": 50,
+      "elapsedMs": 11919.905541
+    },
+    {
+      "through": 75,
+      "elapsedMs": 11822.487208999999
+    },
+    {
+      "through": 100,
+      "elapsedMs": 11654.942374999999
+    },
+    {
+      "through": 125,
+      "elapsedMs": 12246.215582999997
+    },
+    {
+      "through": 150,
+      "elapsedMs": 12665.572165999998
+    },
+    {
+      "through": 175,
+      "elapsedMs": 12849.440499999997
+    },
+    {
+      "through": 200,
+      "elapsedMs": 12894.828499999989
+    },
+    {
+      "through": 225,
+      "elapsedMs": 13166.206250000003
+    },
+    {
+      "through": 250,
+      "elapsedMs": 12381.373666999993
+    },
+    {
+      "through": 275,
+      "elapsedMs": 11937.614916999999
+    },
+    {
+      "through": 300,
+      "elapsedMs": 12145.173917000007
+    },
+    {
+      "through": 325,
+      "elapsedMs": 12728.580916999985
+    },
+    {
+      "through": 350,
+      "elapsedMs": 13040.628292000009
+    },
+    {
+      "through": 375,
+      "elapsedMs": 12502.15975000002
+    },
+    {
+      "through": 400,
+      "elapsedMs": 11849.910791000002
+    },
+    {
+      "through": 425,
+      "elapsedMs": 13143.875292000012
+    },
+    {
+      "through": 450,
+      "elapsedMs": 12790.419416999997
+    },
+    {
+      "through": 475,
+      "elapsedMs": 12479.977917000011
+    },
+    {
+      "through": 500,
+      "elapsedMs": 13146.862499999988
+    },
+    {
+      "through": 525,
+      "elapsedMs": 13161.117916000017
+    },
+    {
+      "through": 550,
+      "elapsedMs": 12612.192291999992
+    },
+    {
+      "through": 575,
+      "elapsedMs": 12899.449040999985
+    },
+    {
+      "through": 600,
+      "elapsedMs": 13121.050125000009
+    },
+    {
+      "through": 625,
+      "elapsedMs": 12857.41970899998
+    },
+    {
+      "through": 650,
+      "elapsedMs": 12747.586791999987
+    },
+    {
+      "through": 675,
+      "elapsedMs": 12640.715583000041
+    },
+    {
+      "through": 700,
+      "elapsedMs": 12573.390582999971
+    },
+    {
+      "through": 725,
+      "elapsedMs": 12457.475208999997
+    },
+    {
+      "through": 750,
+      "elapsedMs": 12592.756584000017
+    },
+    {
+      "through": 775,
+      "elapsedMs": 12959.308499999985
+    },
+    {
+      "through": 800,
+      "elapsedMs": 13262.618707999995
+    },
+    {
+      "through": 825,
+      "elapsedMs": 13690.202042000019
+    },
+    {
+      "through": 850,
+      "elapsedMs": 12429.94183299999
+    },
+    {
+      "through": 875,
+      "elapsedMs": 13305.171415999997
+    },
+    {
+      "through": 900,
+      "elapsedMs": 13430.964500000002
+    },
+    {
+      "through": 925,
+      "elapsedMs": 13702.543791999982
+    },
+    {
+      "through": 950,
+      "elapsedMs": 13222.923833000008
+    },
+    {
+      "through": 975,
+      "elapsedMs": 13144.871667
+    },
+    {
+      "through": 1000,
+      "elapsedMs": 12517.039708999975
+    },
+    {
+      "through": 1025,
+      "elapsedMs": 12598.108625000052
+    },
+    {
+      "through": 1050,
+      "elapsedMs": 13275.516541999998
+    },
+    {
+      "through": 1075,
+      "elapsedMs": 13398.151166999945
+    },
+    {
+      "through": 1100,
+      "elapsedMs": 13153.130665999954
+    },
+    {
+      "through": 1125,
+      "elapsedMs": 13514.099667000002
+    },
+    {
+      "through": 1150,
+      "elapsedMs": 12957.294958999963
+    },
+    {
+      "through": 1175,
+      "elapsedMs": 12847.911666000029
+    },
+    {
+      "through": 1200,
+      "elapsedMs": 12844.078374999925
+    },
+    {
+      "through": 1225,
+      "elapsedMs": 13331.841250000056
+    },
+    {
+      "through": 1250,
+      "elapsedMs": 12867.747375000035
+    },
+    {
+      "through": 1275,
+      "elapsedMs": 13098.099540999974
+    },
+    {
+      "through": 1300,
+      "elapsedMs": 12449.232332999934
+    },
+    {
+      "through": 1325,
+      "elapsedMs": 12633.331041999976
+    },
+    {
+      "through": 1350,
+      "elapsedMs": 12509.177625000011
+    },
+    {
+      "through": 1375,
+      "elapsedMs": 12616.099707999965
+    },
+    {
+      "through": 1400,
+      "elapsedMs": 13209.25329100003
+    },
+    {
+      "through": 1425,
+      "elapsedMs": 13672.471290999907
+    },
+    {
+      "through": 1450,
+      "elapsedMs": 13135.140458000009
+    },
+    {
+      "through": 1475,
+      "elapsedMs": 13211.011874999967
+    },
+    {
+      "through": 1500,
+      "elapsedMs": 13261.481374999974
+    },
+    {
+      "through": 1525,
+      "elapsedMs": 13266.433082999894
+    },
+    {
+      "through": 1550,
+      "elapsedMs": 13391.838333999971
+    },
+    {
+      "through": 1575,
+      "elapsedMs": 13221.830249999999
+    },
+    {
+      "through": 1600,
+      "elapsedMs": 13166.318417000002
+    },
+    {
+      "through": 1625,
+      "elapsedMs": 13359.21120800008
+    },
+    {
+      "through": 1650,
+      "elapsedMs": 13341.52124999999
+    },
+    {
+      "through": 1675,
+      "elapsedMs": 13177.412082999945
+    },
+    {
+      "through": 1700,
+      "elapsedMs": 13344.370707999915
+    },
+    {
+      "through": 1725,
+      "elapsedMs": 13845.504041000037
+    },
+    {
+      "through": 1750,
+      "elapsedMs": 13794.929000000004
+    },
+    {
+      "through": 1775,
+      "elapsedMs": 13903.026834000018
+    },
+    {
+      "through": 1800,
+      "elapsedMs": 13711.872832999914
+    },
+    {
+      "through": 1825,
+      "elapsedMs": 14325.582624999923
+    },
+    {
+      "through": 1850,
+      "elapsedMs": 13902.025958999991
+    },
+    {
+      "through": 1875,
+      "elapsedMs": 14138.921333000064
+    },
+    {
+      "through": 1900,
+      "elapsedMs": 13791.156583999982
+    },
+    {
+      "through": 1925,
+      "elapsedMs": 13763.35479100002
+    },
+    {
+      "through": 1950,
+      "elapsedMs": 13836.702041999903
+    },
+    {
+      "through": 1975,
+      "elapsedMs": 13905.273665999994
+    },
+    {
+      "through": 2000,
+      "elapsedMs": 13952.792625000002
+    },
+    {
+      "through": 2025,
+      "elapsedMs": 13785.599916999927
+    },
+    {
+      "through": 2050,
+      "elapsedMs": 13718.301541999914
+    },
+    {
+      "through": 2075,
+      "elapsedMs": 13901.23679200001
+    },
+    {
+      "through": 2100,
+      "elapsedMs": 13978.001833999995
+    },
+    {
+      "through": 2125,
+      "elapsedMs": 13596.738958000205
+    },
+    {
+      "through": 2150,
+      "elapsedMs": 13396.74383400008
+    },
+    {
+      "through": 2175,
+      "elapsedMs": 14177.361583000049
+    },
+    {
+      "through": 2200,
+      "elapsedMs": 13427.441499999957
+    },
+    {
+      "through": 2225,
+      "elapsedMs": 13592.101792000001
+    },
+    {
+      "through": 2250,
+      "elapsedMs": 13673.855625000084
+    },
+    {
+      "through": 2275,
+      "elapsedMs": 13797.589625000022
+    },
+    {
+      "through": 2300,
+      "elapsedMs": 13789.573542000027
+    },
+    {
+      "through": 2325,
+      "elapsedMs": 13802.216167000122
+    },
+    {
+      "through": 2350,
+      "elapsedMs": 13509.191165999975
+    },
+    {
+      "through": 2375,
+      "elapsedMs": 14098.68120900006
+    },
+    {
+      "through": 2400,
+      "elapsedMs": 13970.796958999941
+    },
+    {
+      "through": 2425,
+      "elapsedMs": 13677.846292000031
+    },
+    {
+      "through": 2450,
+      "elapsedMs": 13756.961875000037
+    },
+    {
+      "through": 2475,
+      "elapsedMs": 13624.381333999801
+    },
+    {
+      "through": 2500,
+      "elapsedMs": 14284.371624999912
+    },
+    {
+      "through": 2525,
+      "elapsedMs": 13824.543874999974
+    },
+    {
+      "through": 2550,
+      "elapsedMs": 13772.794207999948
+    },
+    {
+      "through": 2575,
+      "elapsedMs": 13837.182584000053
+    },
+    {
+      "through": 2600,
+      "elapsedMs": 13789.980625000084
+    },
+    {
+      "through": 2625,
+      "elapsedMs": 13872.28050000011
+    },
+    {
+      "through": 2650,
+      "elapsedMs": 13889.51945900009
+    },
+    {
+      "through": 2675,
+      "elapsedMs": 13723.954041999998
+    },
+    {
+      "through": 2700,
+      "elapsedMs": 14001.34604199999
+    },
+    {
+      "through": 2725,
+      "elapsedMs": 13803.94041699986
+    },
+    {
+      "through": 2750,
+      "elapsedMs": 13868.839083000086
+    },
+    {
+      "through": 2775,
+      "elapsedMs": 13546.690124999965
+    },
+    {
+      "through": 2800,
+      "elapsedMs": 13622.928166999947
+    },
+    {
+      "through": 2825,
+      "elapsedMs": 14089.113292000024
+    },
+    {
+      "through": 2850,
+      "elapsedMs": 13602.410959
+    },
+    {
+      "through": 2875,
+      "elapsedMs": 13366.15704099997
+    },
+    {
+      "through": 2900,
+      "elapsedMs": 13476.209041999886
+    },
+    {
+      "through": 2925,
+      "elapsedMs": 13393.191541000037
+    },
+    {
+      "through": 2950,
+      "elapsedMs": 13237.138459000038
+    },
+    {
+      "through": 2975,
+      "elapsedMs": 13016.751292000059
+    },
+    {
+      "through": 3000,
+      "elapsedMs": 13165.43041699985
+    },
+    {
+      "through": 3025,
+      "elapsedMs": 13008.320667000022
+    },
+    {
+      "through": 3050,
+      "elapsedMs": 13324.0048750001
+    },
+    {
+      "through": 3075,
+      "elapsedMs": 12987.10166699998
+    },
+    {
+      "through": 3100,
+      "elapsedMs": 13335.746749999933
+    },
+    {
+      "through": 3125,
+      "elapsedMs": 12760.497665999923
+    },
+    {
+      "through": 3150,
+      "elapsedMs": 13337.595041000051
+    },
+    {
+      "through": 3175,
+      "elapsedMs": 13202.568500000052
+    },
+    {
+      "through": 3200,
+      "elapsedMs": 13327.81262500002
+    },
+    {
+      "through": 3225,
+      "elapsedMs": 13578.621957999887
+    },
+    {
+      "through": 3250,
+      "elapsedMs": 13358.2607499999
+    },
+    {
+      "through": 3275,
+      "elapsedMs": 13283.316040999955
+    },
+    {
+      "through": 3300,
+      "elapsedMs": 13178.951542000053
+    },
+    {
+      "through": 3325,
+      "elapsedMs": 13564.996000000043
+    },
+    {
+      "through": 3350,
+      "elapsedMs": 13157.114917000057
+    },
+    {
+      "through": 3375,
+      "elapsedMs": 13080.751082999865
+    },
+    {
+      "through": 3400,
+      "elapsedMs": 13183.261832999997
+    },
+    {
+      "through": 3425,
+      "elapsedMs": 13196.88233300019
+    },
+    {
+      "through": 3450,
+      "elapsedMs": 13354.860916999867
+    },
+    {
+      "through": 3475,
+      "elapsedMs": 13442.191208999837
+    },
+    {
+      "through": 3500,
+      "elapsedMs": 13253.060334000038
+    },
+    {
+      "through": 3525,
+      "elapsedMs": 13328.70775000006
+    },
+    {
+      "through": 3550,
+      "elapsedMs": 13308.744791999925
+    },
+    {
+      "through": 3575,
+      "elapsedMs": 13428.765083000064
+    },
+    {
+      "through": 3600,
+      "elapsedMs": 13235.152625000104
+    },
+    {
+      "through": 3625,
+      "elapsedMs": 13472.715166999958
+    },
+    {
+      "through": 3650,
+      "elapsedMs": 13401.710749999853
+    },
+    {
+      "through": 3675,
+      "elapsedMs": 13284.29920800007
+    },
+    {
+      "through": 3700,
+      "elapsedMs": 13331.652749999892
+    },
+    {
+      "through": 3725,
+      "elapsedMs": 13371.205583999865
+    },
+    {
+      "through": 3750,
+      "elapsedMs": 13324.318834000034
+    },
+    {
+      "through": 3775,
+      "elapsedMs": 13428.954582999926
+    },
+    {
+      "through": 3800,
+      "elapsedMs": 13198.309457999887
+    },
+    {
+      "through": 3825,
+      "elapsedMs": 12929.617583999876
+    },
+    {
+      "through": 3850,
+      "elapsedMs": 13361.436457999982
+    },
+    {
+      "through": 3875,
+      "elapsedMs": 13245.026584000094
+    },
+    {
+      "through": 3900,
+      "elapsedMs": 13530.729374999879
+    },
+    {
+      "through": 3925,
+      "elapsedMs": 13451.368874999927
+    },
+    {
+      "through": 3950,
+      "elapsedMs": 13387.624665999785
+    },
+    {
+      "through": 3975,
+      "elapsedMs": 13356.566666000057
+    },
+    {
+      "through": 4000,
+      "elapsedMs": 13434.44849999994
+    },
+    {
+      "through": 4025,
+      "elapsedMs": 13065.979416999966
+    },
+    {
+      "through": 4050,
+      "elapsedMs": 13870.483874999918
+    },
+    {
+      "through": 4075,
+      "elapsedMs": 13163.36370899994
+    },
+    {
+      "through": 4100,
+      "elapsedMs": 13345.826208000071
+    },
+    {
+      "through": 4125,
+      "elapsedMs": 13650.301624999847
+    },
+    {
+      "through": 4150,
+      "elapsedMs": 13254.660957999993
+    },
+    {
+      "through": 4175,
+      "elapsedMs": 13643.50483299978
+    },
+    {
+      "through": 4200,
+      "elapsedMs": 13223.531500000041
+    },
+    {
+      "through": 4225,
+      "elapsedMs": 12999.640416999813
+    },
+    {
+      "through": 4250,
+      "elapsedMs": 13527.669749999885
+    },
+    {
+      "through": 4275,
+      "elapsedMs": 12697.78674999997
+    },
+    {
+      "through": 4300,
+      "elapsedMs": 13478.968084000051
+    },
+    {
+      "through": 4325,
+      "elapsedMs": 12771.178084000014
+    },
+    {
+      "through": 4350,
+      "elapsedMs": 13330.066750000231
+    },
+    {
+      "through": 4375,
+      "elapsedMs": 13157.338624999858
+    },
+    {
+      "through": 4400,
+      "elapsedMs": 13710.176583999768
+    },
+    {
+      "through": 4425,
+      "elapsedMs": 13318.417084000073
+    },
+    {
+      "through": 4450,
+      "elapsedMs": 13501.254417000338
+    },
+    {
+      "through": 4475,
+      "elapsedMs": 13306.57195900008
+    },
+    {
+      "through": 4500,
+      "elapsedMs": 13291.216500000097
+    },
+    {
+      "through": 4525,
+      "elapsedMs": 13373.015040999744
+    },
+    {
+      "through": 4550,
+      "elapsedMs": 13458.313457999844
+    },
+    {
+      "through": 4575,
+      "elapsedMs": 13659.974875000305
+    },
+    {
+      "through": 4600,
+      "elapsedMs": 14027.544541999698
+    },
+    {
+      "through": 4625,
+      "elapsedMs": 13330.777625000104
+    },
+    {
+      "through": 4650,
+      "elapsedMs": 13259.807666999754
+    },
+    {
+      "through": 4675,
+      "elapsedMs": 13432.893833999988
+    },
+    {
+      "through": 4700,
+      "elapsedMs": 13449.529500000179
+    },
+    {
+      "through": 4725,
+      "elapsedMs": 13071.798041999806
+    },
+    {
+      "through": 4750,
+      "elapsedMs": 13309.33120799996
+    },
+    {
+      "through": 4775,
+      "elapsedMs": 12781.639999999665
+    },
+    {
+      "through": 4800,
+      "elapsedMs": 12459.624749999959
+    },
+    {
+      "through": 4825,
+      "elapsedMs": 12466.574125000276
+    },
+    {
+      "through": 4850,
+      "elapsedMs": 13235.420791999903
+    },
+    {
+      "through": 4875,
+      "elapsedMs": 12503.149416999891
+    },
+    {
+      "through": 4900,
+      "elapsedMs": 12741.642250000034
+    },
+    {
+      "through": 4925,
+      "elapsedMs": 12587.268500000238
+    },
+    {
+      "through": 4950,
+      "elapsedMs": 12903.980750000104
+    },
+    {
+      "through": 4975,
+      "elapsedMs": 13045.058332999703
+    },
+    {
+      "through": 5000,
+      "elapsedMs": 13079.96237500012
+    },
+    {
+      "through": 5025,
+      "elapsedMs": 13052.410084000323
+    },
+    {
+      "through": 5050,
+      "elapsedMs": 13206.986333999783
+    },
+    {
+      "through": 5075,
+      "elapsedMs": 12947.349167000037
+    },
+    {
+      "through": 5100,
+      "elapsedMs": 13967.899750000332
+    },
+    {
+      "through": 5125,
+      "elapsedMs": 13686.053708999883
+    },
+    {
+      "through": 5150,
+      "elapsedMs": 13940.389667000156
+    },
+    {
+      "through": 5175,
+      "elapsedMs": 13308.68508299999
+    },
+    {
+      "through": 5200,
+      "elapsedMs": 13708.533249999862
+    },
+    {
+      "through": 5225,
+      "elapsedMs": 13640.162583999801
+    },
+    {
+      "through": 5250,
+      "elapsedMs": 13932.945291999727
+    },
+    {
+      "through": 5275,
+      "elapsedMs": 13539.453958000056
+    },
+    {
+      "through": 5300,
+      "elapsedMs": 13952.24845900014
+    },
+    {
+      "through": 5325,
+      "elapsedMs": 13445.732499999925
+    },
+    {
+      "through": 5350,
+      "elapsedMs": 12975.082041000016
+    },
+    {
+      "through": 5375,
+      "elapsedMs": 13158.733291999903
+    },
+    {
+      "through": 5400,
+      "elapsedMs": 12890.249749999959
+    },
+    {
+      "through": 5425,
+      "elapsedMs": 12424.79379200004
+    },
+    {
+      "through": 5450,
+      "elapsedMs": 12749.735166999977
+    },
+    {
+      "through": 5475,
+      "elapsedMs": 13148.050290999934
+    },
+    {
+      "through": 5500,
+      "elapsedMs": 12911.811792000197
+    },
+    {
+      "through": 5525,
+      "elapsedMs": 13116.859250000212
+    },
+    {
+      "through": 5550,
+      "elapsedMs": 12906.682709000073
+    },
+    {
+      "through": 5575,
+      "elapsedMs": 12523.039082999807
+    },
+    {
+      "through": 5600,
+      "elapsedMs": 13247.223958000075
+    },
+    {
+      "through": 5625,
+      "elapsedMs": 12996.692792000249
+    },
+    {
+      "through": 5650,
+      "elapsedMs": 13279.681875000242
+    },
+    {
+      "through": 5675,
+      "elapsedMs": 13121.173000000417
+    },
+    {
+      "through": 5700,
+      "elapsedMs": 13441.637208000291
+    },
+    {
+      "through": 5725,
+      "elapsedMs": 13376.659750000108
+    },
+    {
+      "through": 5750,
+      "elapsedMs": 13168.870416999795
+    },
+    {
+      "through": 5775,
+      "elapsedMs": 12842.276832999662
+    },
+    {
+      "through": 5800,
+      "elapsedMs": 13640.967792000156
+    },
+    {
+      "through": 5825,
+      "elapsedMs": 13133.56004099967
+    },
+    {
+      "through": 5850,
+      "elapsedMs": 13188.494957999792
+    },
+    {
+      "through": 5875,
+      "elapsedMs": 13205.94449999975
+    },
+    {
+      "through": 5900,
+      "elapsedMs": 13569.583291999996
+    },
+    {
+      "through": 5925,
+      "elapsedMs": 12964.570416000206
+    },
+    {
+      "through": 5950,
+      "elapsedMs": 13550.234834000003
+    },
+    {
+      "through": 5975,
+      "elapsedMs": 12931.59987499984
+    },
+    {
+      "through": 6000,
+      "elapsedMs": 12938.965749999974
+    },
+    {
+      "through": 6025,
+      "elapsedMs": 13680.785125000402
+    },
+    {
+      "through": 6050,
+      "elapsedMs": 13459.4877910004
+    },
+    {
+      "through": 6075,
+      "elapsedMs": 13606.79283399973
+    },
+    {
+      "through": 6100,
+      "elapsedMs": 13327.022499999963
+    },
+    {
+      "through": 6125,
+      "elapsedMs": 13137.061249999795
+    },
+    {
+      "through": 6150,
+      "elapsedMs": 13684.543082999997
+    },
+    {
+      "through": 6175,
+      "elapsedMs": 13032.598624999635
+    },
+    {
+      "through": 6200,
+      "elapsedMs": 13372.622708000243
+    },
+    {
+      "through": 6225,
+      "elapsedMs": 13099.180625000037
+    },
+    {
+      "through": 6250,
+      "elapsedMs": 13461.426417000126
+    },
+    {
+      "through": 6275,
+      "elapsedMs": 13312.636832999997
+    },
+    {
+      "through": 6300,
+      "elapsedMs": 13025.021000000183
+    },
+    {
+      "through": 6325,
+      "elapsedMs": 13216.933000000194
+    },
+    {
+      "through": 6350,
+      "elapsedMs": 13385.474082999863
+    },
+    {
+      "through": 6375,
+      "elapsedMs": 13907.27666600002
+    },
+    {
+      "through": 6400,
+      "elapsedMs": 13236.33820799971
+    },
+    {
+      "through": 6425,
+      "elapsedMs": 13280.890458000358
+    },
+    {
+      "through": 6450,
+      "elapsedMs": 13324.299333999865
+    },
+    {
+      "through": 6475,
+      "elapsedMs": 13586.711333000101
+    },
+    {
+      "through": 6500,
+      "elapsedMs": 13461.849457999691
+    },
+    {
+      "through": 6525,
+      "elapsedMs": 13280.186332999729
+    },
+    {
+      "through": 6550,
+      "elapsedMs": 13156.34683299996
+    },
+    {
+      "through": 6575,
+      "elapsedMs": 13512.32412499981
+    },
+    {
+      "through": 6600,
+      "elapsedMs": 13312.917209000327
+    },
+    {
+      "through": 6625,
+      "elapsedMs": 13765.937832999974
+    },
+    {
+      "through": 6650,
+      "elapsedMs": 13236.218084000051
+    },
+    {
+      "through": 6675,
+      "elapsedMs": 12642.263791000005
+    },
+    {
+      "through": 6700,
+      "elapsedMs": 12869.241834000219
+    },
+    {
+      "through": 6725,
+      "elapsedMs": 12247.64366699988
+    },
+    {
+      "through": 6750,
+      "elapsedMs": 12970.11149999965
+    },
+    {
+      "through": 6775,
+      "elapsedMs": 11906.233541000169
+    },
+    {
+      "through": 6800,
+      "elapsedMs": 13278.11333400011
+    },
+    {
+      "through": 6825,
+      "elapsedMs": 12317.00458399998
+    },
+    {
+      "through": 6850,
+      "elapsedMs": 12955.001625000034
+    },
+    {
+      "through": 6875,
+      "elapsedMs": 12223.958749999758
+    },
+    {
+      "through": 6900,
+      "elapsedMs": 12400.091415999923
+    },
+    {
+      "through": 6925,
+      "elapsedMs": 12468.281708000228
+    },
+    {
+      "through": 6950,
+      "elapsedMs": 12975.322916999925
+    },
+    {
+      "through": 6975,
+      "elapsedMs": 12722.76933299983
+    },
+    {
+      "through": 7000,
+      "elapsedMs": 12834.620707999915
+    },
+    {
+      "through": 7025,
+      "elapsedMs": 12378.748583999928
+    },
+    {
+      "through": 7050,
+      "elapsedMs": 12332.525041999761
+    },
+    {
+      "through": 7075,
+      "elapsedMs": 12458.802874999586
+    },
+    {
+      "through": 7100,
+      "elapsedMs": 12316.19670900004
+    },
+    {
+      "through": 7125,
+      "elapsedMs": 12377.24695800012
+    },
+    {
+      "through": 7150,
+      "elapsedMs": 12486.511957999784
+    },
+    {
+      "through": 7175,
+      "elapsedMs": 12165.542125000153
+    },
+    {
+      "through": 7200,
+      "elapsedMs": 12548.938333000056
+    },
+    {
+      "through": 7225,
+      "elapsedMs": 13030.206375000067
+    },
+    {
+      "through": 7250,
+      "elapsedMs": 13289.744375000242
+    },
+    {
+      "through": 7275,
+      "elapsedMs": 13081.249916000292
+    },
+    {
+      "through": 7300,
+      "elapsedMs": 13234.232084000017
+    },
+    {
+      "through": 7325,
+      "elapsedMs": 13092.840208000038
+    },
+    {
+      "through": 7350,
+      "elapsedMs": 13308.809791000094
+    },
+    {
+      "through": 7375,
+      "elapsedMs": 13214.408666000236
+    },
+    {
+      "through": 7400,
+      "elapsedMs": 13221.19516699994
+    },
+    {
+      "through": 7425,
+      "elapsedMs": 13522.632209000178
+    },
+    {
+      "through": 7450,
+      "elapsedMs": 13441.20283399988
+    },
+    {
+      "through": 7475,
+      "elapsedMs": 13181.627916999627
+    },
+    {
+      "through": 7500,
+      "elapsedMs": 13423.209041999653
+    },
+    {
+      "through": 7525,
+      "elapsedMs": 13231.13579200022
+    },
+    {
+      "through": 7550,
+      "elapsedMs": 13744.604917000048
+    },
+    {
+      "through": 7575,
+      "elapsedMs": 13601.743792000227
+    },
+    {
+      "through": 7600,
+      "elapsedMs": 13357.802750000264
+    },
+    {
+      "through": 7625,
+      "elapsedMs": 13813.137041000184
+    },
+    {
+      "through": 7650,
+      "elapsedMs": 13435.64304200001
+    },
+    {
+      "through": 7675,
+      "elapsedMs": 13193.863374999724
+    }
+  ],
+  "failure": "QA operation rejected: seedBatch (Error, code=none, tag=none)",
+  "failureLocations": [],
+  "ownedBrowsersStopped": true,
+  "evidenceCase": "browser-result-R2xrRM"
+}

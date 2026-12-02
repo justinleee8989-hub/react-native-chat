@@ -1,0 +1,69 @@
+{
+  "success": true,
+  "phases": [
+    "web-peer-enrolled",
+    "android-main-launched",
+    "native-registered",
+    "remote-file-ciphertext-message-confirmed",
+    "native-remote-video-playing",
+    "native-remote-video-seek",
+    "native-remote-video-paused",
+    "native-remote-video-closed",
+    "native-remote-video-corruption-rejected"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual Android emulator and Web main UI video send, remote range playback, seek, close and corrupted-response rejection over isolated SDK/MinIO; synthetic file only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "49273446cdc0b4a15b0940db748c921d1679baadd5b4e0a58672d89f4f2459c2",
+    "nativeArtifact": "453652942dc4252566a68aba153f468c7b2e0a4581f344d96f85234619ef239e",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "initialPeerSignInRequired": true,
+  "originalMessageReused": true,
+  "playback": [
+    {
+      "phase": "playing",
+      "seconds": 4
+    },
+    {
+      "phase": "seek",
+      "seconds": 43
+    },
+    {
+      "phase": "paused",
+      "seconds": 44
+    }
+  ],
+  "temporaryMediaRemoved": true,
+  "native": {
+    "passed": true,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "knownDevelopmentWarningsDismissed": 2,
+    "baselineDatabaseFiles": 4,
+    "temporaryCacheFilesScanned": 1,
+    "temporaryMediaRemoved": true,
+    "reopenedDatabaseFiles": 4,
+    "originalDatabasesAndWrappedKeysRetained": true
+  },
+  "ranges": {
+    "requests": 36,
+    "maxBytes": 131104,
+    "distinctOffsets": 35,
+    "credentialHeaderAbsent": true,
+    "corruptedResponses": 1
+  },
+  "wire": {
+    "oneEncryptedMessage": true,
+    "plaintextMarkerAbsent": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}
