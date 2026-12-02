@@ -40,6 +40,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withOpenIMNativeCore.cjs",
       [
         "expo-splash-screen",
         {
@@ -57,6 +58,14 @@
       [
         "expo-build-properties",
         {
+          "ios": {
+            "extraPods": [
+              {
+                "name": "OpenIMSDKCore",
+                "path": "../vendor/openim-native/ios"
+              }
+            ]
+          },
           "android": {
             "extraProguardRules": "# WebRTC ships a reference to an optional generated JNI bridge.\n-dontwarn livekit.org.jni_zero.JniZeroJni\n# R8 optimizes ML Kit's barcode scanner into a null field, and 扫一扫 crashes on opening.\n-keep class com.google.mlkit.** { *; }\n-keep class com.google.android.gms.internal.mlkit_** { *; }\n"
           }

@@ -12,16 +12,29 @@ import { chatPushAnimation } from '@/features/im/navigation/chat-transition'
 import { ProductFrame } from '@/features/im/navigation/ProductShell'
 import SessionGuard from '@/features/im/navigation/SessionGuard'
 import { StartupReadinessProvider } from '@/features/im/navigation/StartupReadiness'
+import { PairingRequestPrompt } from '@/features/im/profile/PairingRequestPrompt'
+import { useProductScheme } from '@/features/im/ui/preferences'
 import { useColorScheme } from '@/hooks/use-color-scheme'
 
 // Hand off to the first laid-out app frame without a white fade covering ready content.
 SplashScreen.setOptions({ fade: false, duration: 0 })
 void SplashScreen.preventAutoHideAsync()
 
-LogBox.ignoreLogs(['Open debugger to view warnings'])
+// A development build packaged without Metro (the device QA builds) has no dev server for Expo's
+// devtools socket, and says so on every launch; with Metro it connects and says nothing.
+// Keyboard Controller's chat scroll view hands Reanimated dependency arrays, which native ignores;
+// Reanimated still says so once in development. Our own worklet hooks pass none.
+LogBox.ignoreLogs([
+  'Open debugger to view warnings',
+  'Cannot create devtools websocket connections in embedded environments',
+  '[Reanimated] Dependencies should only be used on the web',
+])
 
 export default function RootLayout () {
   const colorScheme = useColorScheme()
+  // The app's own light or dark (外观 can differ from the system's): 'auto' followed the system,
+  // and a dark app on a light phone had dark clock and icons on its dark pages.
+  const productScheme = useProductScheme()
 
   return (
     <GestureHandlerRootView style={styles.container}>
@@ -40,8 +53,9 @@ export default function RootLayout () {
             <Stack.Screen name='modal' options={{ headerShown: true, presentation: 'modal', title: 'Modal' }} />
           </Stack></ProductFrame>
           <CallOverlay />
+          <PairingRequestPrompt />
           <SessionGuard />
-          <StatusBar style='auto' />
+          <StatusBar style={productScheme === 'dark' ? 'light' : 'dark'} />
         </ThemeProvider></StartupReadinessProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

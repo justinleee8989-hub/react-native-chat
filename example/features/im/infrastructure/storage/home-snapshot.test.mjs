@@ -53,3 +53,54 @@ test('required save reports failure when neither write nor removal is possible',
   await assert.rejects(cache.save('qa', config, [], { required: true }))
   await cache.save('qa', config, [])
 })
+
+test('never saves decrypted previews to the home snapshot', async () => {
+  const { cache, data } = fixture()
+  const plaintext = 'decrypted test preview'
+  await cache.save('qa', config, [{
+    ...conversation,
+    latestMsg: JSON.stringify({ encryptedText: true, textElem: { content: plaintext } }),
+  }])
+  assert.equal((await cache.load('qa', config)).conversations[0].latestMsg, undefined)
+  assert.equal([...data.values()].some(value => value.includes(plaintext)), false)
+})
+
+
+test('nested protected replies and unmarked encrypted drafts cannot enter the home cache', async () => {
+  for (const message of [
+    { protectedControl: { type: 'edit', target: 'one', text: 'private fixture' } },
+    { protectedUpload: { uri: 'private fixture' } },
+    { quoteElem: { quoteMessage: { encryptedText: true, textElem: { content: 'private fixture' } } } },
+    { ex: JSON.stringify({ imRichReplyV1: { encryptedText: true, textElem: { content: 'private fixture' } } }) },
+  ]) {
+    const { cache, data } = fixture()
+    await cache.save('qa', config, [{ ...conversation, latestMsg: JSON.stringify(message) }])
+    assert.equal((await cache.load('qa', config)).conversations[0].latestMsg, undefined)
+    assert.equal([...data.values()].some(value => value.includes('private fixture')), false)
+  }
+})
+
+test('legacy protected previews are filtered on read without deleting the saved record', async () => {
+  const { cache, data } = fixture()
+  await cache.save('qa', config, [conversation])
+  const key = [...data.keys()][0]
+  const legacy = JSON.parse(data.get(key))
+  legacy.conversations[0].latestMsg = JSON.stringify({ encryptedText: true, textElem: { content: 'old private fixture' } })
+  const stored = JSON.stringify(legacy)
+  data.set(key, stored)
+  assert.equal((await cache.load('qa', config)).conversations[0].latestMsg, undefined)
+  assert.equal(data.get(key), stored)
+})
+
+test('an encrypted chat is cached with the time of its last message, never the message', async () => {
+  const { cache, data } = fixture()
+  const latestMsg = JSON.stringify({ clientMsgID: 'm', sendTime: 1764000000000, contentType: 101, encryptedText: true, textElem: { content: 'secret words' } })
+  await cache.save('qa', config, [{ ...conversation, latestMsg }])
+  assert.equal([...data.values()].some(v => v.includes('secret words')), false)
+  const [row] = (await cache.load('qa', config)).conversations
+  assert.equal(row.latestMsg, undefined)
+  assert.equal(row.snapshotTime, 1764000000000)
+  // Saved again from the cached rows (before the live list arrives), the time stays.
+  await cache.save('qa', config, [row])
+  assert.equal((await cache.load('qa', config)).conversations[0].snapshotTime, 1764000000000)
+})

@@ -12,6 +12,7 @@ import { useProductTheme } from '../ui/theme'
 import { ProductPickerModal } from './ProductPickerModal'
 
 interface Props {
+  sourceConversationID: string
   message: IMMessage
   onClose: () => void
 }
@@ -23,7 +24,7 @@ export default function ForwardPicker (props: Props) {
   return <SessionForwardPicker key={`${session.userID}:${session.imToken}`} {...props} />
 }
 
-function SessionForwardPicker ({ message, onClose }: Props) {
+function SessionForwardPicker ({ sourceConversationID, message, onClose }: Props) {
   const tr = useT()
   const state = useOpenIM()
   const t = useProductTheme()
@@ -88,7 +89,7 @@ function SessionForwardPicker ({ message, onClose }: Props) {
           onCancel={() => setTarget(undefined)}
           onConfirm={() => {
             void task.run(async current => {
-              await forwardMessage(target.conversationID, message)
+              await forwardMessage(target.conversationID, message, sourceConversationID)
               if (current())
                 onClose()
             })

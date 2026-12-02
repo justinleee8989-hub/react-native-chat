@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
+import * as outboxProtection from './storage/outbox-protection.ts'
 import { withI18n } from '../i18n/test-modules.mjs'
 
 function loadModule (relativePath, dependencies) {
@@ -14,6 +15,7 @@ function loadModule (relativePath, dependencies) {
   runInNewContext(compiled, {
     exports,
     require: name => {
+      if (name === './outbox-protection.ts') return outboxProtection
       if (/shared\/(product-error|error-message)|i18n\/translate/.test(name)) return withI18n()(name)
       if (name in dependencies)
         return dependencies[name]

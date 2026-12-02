@@ -1,0 +1,96 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs/promises')
+const os = require('node:os')
+const path = require('node:path')
+const test = require('node:test')
+const { fileURLToPath } = require('node:url')
+const { createAppProtocol } = require('./protocol.cjs')
+const { stageDesktop } = require('./stage.cjs')
+
+async function fixture (t) {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-desktop-shell-'))
+  t.after(() => fs.rm(root, { recursive: true, force: true }))
+  const web = path.join(root, 'web')
+  await fs.mkdir(web)
+  await fs.writeFile(path.join(web, 'index.html'), 'XIM document')
+  await fs.writeFile(path.join(web, 'app.js'), 'XIM script')
+  const reads = []
+  const handler = await createAppProtocol(web, async (url, options) => {
+    reads.push({ url, options })
+    return new Response(options.method === 'HEAD' ? null : await fs.readFile(fileURLToPath(url)))
+  })
+  return { root, web, handler, reads }
+}
+
+function request (url, method = 'GET', headers = {}, destination = '') {
+  return { url, method, headers: new Headers(headers), destination }
+}
+
+test('serves only the exact local origin, bundle assets and SPA routes', async t => {
+  const env = await fixture(t)
+  assert.equal(await (await env.handler(request('app://xim/chats/contacts'))).text(), 'XIM document')
+  assert.equal(await (await env.handler(request('app://xim/app.js'))).text(), 'XIM script')
+  for (const url of ['app://outside/app.js', 'app://xim:80/app.js', 'app://user@xim/app.js', 'https://xim/app.js'])
+    assert.equal((await env.handler(request(url))).status, 404)
+  assert.equal((await env.handler(request('app://xim/app.js', 'POST'))).status, 405)
+  assert.equal((await env.handler(request('app://xim/missing.js'))).status, 404)
+  assert.equal((await env.handler(request('app://xim/missing', 'GET', {}, 'worker'))).status, 404)
+  const head = await env.handler(request('app://xim/app.js', 'HEAD', { Range: 'bytes=0-3' }))
+  assert.equal(await head.text(), '')
+  assert.equal(env.reads.at(-1).options.headers.get('Range'), 'bytes=0-3')
+  assert.equal(head.headers.get('X-Content-Type-Options'), 'nosniff')
+  for (const url of ['app://xim/', 'app://xim/chats/contacts', 'app://xim/app.js']) {
+    const response = await env.handler(request(url))
+    assert.equal(response.headers.get('Cross-Origin-Opener-Policy'), 'same-origin')
+    assert.equal(response.headers.get('Cross-Origin-Embedder-Policy'), 'require-corp')
+    assert.equal(response.headers.get('Cross-Origin-Resource-Policy'), 'same-origin')
+  }
+})
+
+test('rejects encoded traversal, malformed escapes, sibling-prefix paths and external symlinks', async t => {
+  const env = await fixture(t)
+  const outside = path.join(env.root, 'web-other')
+  await fs.mkdir(outside)
+  await fs.writeFile(path.join(outside, 'secret'), 'do not serve')
+  await fs.symlink(path.join(outside, 'secret'), path.join(env.web, 'link'))
+  for (const pathname of ['/..%2fweb-other/secret', '/%2e%2e%2fweb-other/secret', '/bad%zz', '/%00', '/a%5cb', '/link'])
+    assert.equal((await env.handler(request('app://xim' + pathname))).status, 404)
+  assert.equal(env.reads.length, 0)
+})
+
+test('stages the maintained shell without replacing prior output or signing anything', async t => {
+  const env = await fixture(t)
+  const output = path.join(env.root, 'new-app')
+  await stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0-beta.5' })
+  const metadata = JSON.parse(await fs.readFile(path.join(output, 'package.json')))
+  assert.equal(metadata.main, 'main.cjs')
+  assert.equal(metadata.version, '1.0.0-beta.5')
+  assert.equal(await fs.readFile(path.join(output, 'web/index.html'), 'utf8'), 'XIM document')
+  assert.ok((await fs.readFile(path.join(output, 'e2ee/ipc.cjs'), 'utf8')).includes('installEncryptionKeyring'))
+  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0' }), { code: 'EEXIST' })
+  assert.equal(JSON.parse(await fs.readFile(path.join(output, 'package.json'))).version, '1.0.0-beta.5')
+  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: path.join(env.web, 'recursive'), version: '1.0.0' }), /inside/)
+})
+
+test('rejects symlinked exports and removes only a partially created new output', async t => {
+  const env = await fixture(t)
+  const output = path.join(env.root, 'rejected-app')
+  const original = path.join(env.root, 'outside')
+  await fs.writeFile(original, 'original')
+  await fs.symlink(original, path.join(env.web, 'external'))
+  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0' }), /regular/)
+  await assert.rejects(fs.stat(output), { code: 'ENOENT' })
+  assert.equal(await fs.readFile(original, 'utf8'), 'original')
+})
+
+
+test('never substitutes the SPA document for a worker, media or stylesheet directory', async t => {
+  const env = await fixture(t)
+  await fs.mkdir(path.join(env.web, 'assets'))
+  for (const destination of ['worker', 'sharedworker', 'script', 'style', 'image', 'audio', 'video', 'font']) {
+    assert.equal((await env.handler(request('app://xim/assets', 'GET', {}, destination))).status, 404)
+    assert.equal((await env.handler(request('app://xim/missing', 'GET', {}, destination))).status, 404)
+  }
+  assert.equal(env.reads.length, 0)
+  assert.equal(await (await env.handler(request('app://xim/assets', 'GET', {}, 'document'))).text(), 'XIM document')
+})

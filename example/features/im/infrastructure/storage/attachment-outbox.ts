@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Directory, File, Paths } from 'expo-file-system'
 import type { AttachmentBatch, AttachmentPersistence } from '../../messages/attachment-batch'
 import { ProductError } from '../../shared/product-error.ts'
+import { requireUnprotectedBatch } from './outbox-protection.ts'
 
 const prefix = 'im-attachment-outbox:v1:'
 const root = () => new Directory(Paths.document, 'im-attachment-outbox-v1')
@@ -23,6 +24,7 @@ export const attachmentOutbox: AttachmentPersistence = {
     return { ...media, uri: target.uri }
   },
   async save (scope, batch) {
+    requireUnprotectedBatch(batch)
     await AsyncStorage.setItem(recordKey(scope, batch.id), JSON.stringify(batch))
   },
   async load (scope) {

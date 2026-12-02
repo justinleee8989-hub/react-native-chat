@@ -1,0 +1,78 @@
+import type { EncryptedAttachmentDescriptor } from '../../../domain/types.ts'
+import { encodeHex } from '../../../e2ee/binary.ts'
+import { openDesktopMedia, type DesktopMediaBridge } from './desktop-media.ts'
+import { encodeWebMediaDescriptor } from './media-command.ts'
+import { serveMediaReadPort } from './media-read-port.ts'
+import type { AuthenticatedMediaReader } from './media-read-queue.ts'
+
+export const protectedPlayerPath = '/xim-e2ee/v9/media/player.html'
+
+/** A fixed, separately controlled iframe keeps its media service worker scoped
+ * away from the application. Neither object URLs nor whole-file Blobs are used.
+ */
+export function mountProtectedMediaPlayer (
+  frame: HTMLIFrameElement, media: EncryptedAttachmentDescriptor,
+  read: AuthenticatedMediaReader, current: () => boolean, failed: () => void = () => {}, desktop?: DesktopMediaBridge
+) {
+  encodeWebMediaDescriptor(media).fill(0)
+  const token = encodeHex(crypto.getRandomValues(new Uint8Array(16)))
+  let active = true
+  let connected = false
+  let release: (() => void) | undefined
+  const timeout = setTimeout(() => {
+    close(); failed()
+  }, 35000)
+  const close = () => {
+    if (!active)
+      return
+    active = false
+    clearTimeout(timeout)
+    window.removeEventListener('message', ready)
+    try {
+      release?.()
+    } finally {
+      frame.src = 'about:blank'
+    }
+  }
+  const ready = (event: MessageEvent) => {
+    if (event.origin !== location.origin || event.source !== frame.contentWindow || event.data?.token !== token)
+      return
+    if (event.data.type === 'xim:media:failed') {
+      close()
+      failed()
+      return
+    }
+    if (event.data.type === 'xim:media:playing') {
+      clearTimeout(timeout)
+      return
+    }
+    if (event.data.type !== 'xim:media:ready')
+      return
+    if (!active || !current() || connected) {
+      close()
+      return
+    }
+    connected = true
+    if (desktop) {
+      void openDesktopMedia(desktop, { size: media.size, mime: media.mime }, read, () => active && current()).then(lease => {
+        if (!active || !current()) {
+          lease.close()
+          return
+        }
+        release = lease.close
+        frame.contentWindow!.postMessage({ type: 'xim:media:desktop', token, size: media.size, mime: media.mime, uri: lease.uri }, location.origin)
+      }).catch(() => {
+        close(); failed()
+      })
+      return
+    }
+    const channel = new MessageChannel()
+    release = serveMediaReadPort(channel.port1, read, () => active && current())
+    frame.contentWindow!.postMessage({ type: 'xim:media:connect', token, size: media.size, mime: media.mime }, location.origin, [channel.port2])
+  }
+  window.addEventListener('message', ready)
+  frame.referrerPolicy = 'no-referrer'
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin')
+  frame.src = protectedPlayerPath + '#' + token
+  return close
+}

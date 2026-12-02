@@ -11,13 +11,18 @@ const mockRemove = jest.fn<(...args: unknown[]) => Promise<void>>(async () => {}
 const mockPush = jest.fn()
 const mockHistory = jest.fn()
 const mockConversations = [{ conversationID: 'one', conversationType: 1, showName: 'Alice', unreadCount: 0 }, { conversationID: 'two', conversationType: 1, showName: 'Bob', unreadCount: 0 }]
+jest.mock('../navigation/entry-performance', () => ({ traceChatEntry: jest.fn() }))
+jest.mock('../shared/diagnostics', () => ({ diagnosticsEnabled: true, diagnostic: jest.fn() }))
+const mockStartupLayout = jest.fn()
+const mockStartupPress = jest.fn()
+jest.mock('../navigation/startup-diagnostics', () => ({ startupDiagnostics: { homeLayout: (...args: unknown[]) => mockStartupLayout(...args), press: (...args: unknown[]) => mockStartupPress(...args) } }))
 const mockReady = jest.fn()
 let mockListProps: any
 let mockBusy = false
 let mockLoaded = true
 let mockError = ''
 let mockSyncError: unknown = ''
-jest.mock('../navigation/StartupReadiness', () => ({ useStartupReadiness: () => ({ markReady: mockReady }) }))
+jest.mock('../navigation/StartupReadiness', () => ({ sessionKey: (session: { userID: string, imToken: string } | undefined) => session ? `${session.userID}:${session.imToken}` : '', useStartupReadiness: () => ({ markReady: mockReady }) }))
 let mockStatus = '已连接'
 jest.mock('../application/store', () => ({ prefetchConversationHistory: (id: string) => mockHistory(id), useOpenIM: () => ({ session: { userID: 'me', imToken: 'token' }, conversations: mockConversations, messages: { one: [{ clientMsgID: 'old', contentType: 101, textElem: { content: 'older unique text' } }] }, busy: mockBusy, conversationsLoaded: mockLoaded, error: mockError, syncError: mockSyncError, status: mockStatus }), setPinned: (...args: unknown[]) => mockPin(...args as []), setArchived: (...args: unknown[]) => mockArchive(...args as []), removeConversations: (...args: unknown[]) => mockRemove(...args as []), setMuted: jest.fn(), refresh: jest.fn(), reportError: jest.fn(), reportSyncError: jest.fn() }))
 jest.mock('expo-router', () => ({ usePathname: () => '/chats/one', useFocusEffect: () => {}, useRouter: () => ({ push: mockPush, prefetch: (href: string) => {
@@ -34,7 +39,7 @@ jest.mock('../ui/primitives', () => ({
   ProductSheet: ({ children, items }: any) => <MockView>{children}{items?.map((item: any) => <MockPressable key={item.title} onPress={item.onPress}><MockText>{item.title}</MockText></MockPressable>)}</MockView>,
   ProductRow: ({ title, onPress }: { title: string, onPress: () => void }) => <MockPressable onPress={onPress}><MockText>{title}</MockText></MockPressable>,
 }))
-jest.mock('./ProductChatRow', () => ({ ProductChatRow: ({ chat, onPress, onMenu, onSwipe }: { chat: { title: string }, onPress: () => void, onMenu: () => void, onSwipe: () => void }) => <MockView><MockPressable onPress={onPress} onLongPress={onMenu}><MockText>{chat.title}</MockText></MockPressable><MockPressable onPress={onSwipe}><MockText>swipe {chat.title}</MockText></MockPressable></MockView> }))
+jest.mock('./ProductChatRow', () => ({ ProductChatRow: ({ chat, testID, onPress, onMenu, onSwipe }: { chat: { title: string }, testID?: string, onPress: () => void, onMenu: () => void, onSwipe: () => void }) => <MockView><MockPressable testID={testID} onPress={onPress} onLongPress={onMenu}><MockText>{chat.title}</MockText></MockPressable><MockPressable onPress={onSwipe}><MockText>swipe {chat.title}</MockText></MockPressable></MockView> }))
 jest.mock('@kesha-antonov/react-native-chat', () => ({ ChatList: (props: any) => {
   mockListProps = props
   const { chats, renderChat, onArchiveChats } = props
@@ -138,4 +143,46 @@ it('accepts laid-out cached rows before background synchronization finishes', as
     mockBusy = false
     mockLoaded = true
   }
+})
+
+
+it('reports healthy home content layout and the actual chat press to startup diagnostics', async () => {
+  const view = await render(<ChatListScreen autoRefresh={false} />)
+  mockListProps.listProps.onContentSizeChange(100, 100)
+  expect(mockStartupLayout).toHaveBeenCalledWith('me:token', true)
+  expect(view.getByTestId('xim-startup-list')).toBeTruthy()
+  expect(view.getAllByTestId('xim-startup-first-chat')).toHaveLength(1)
+  await fireEvent.press(view.getByText('Alice'))
+  expect(mockStartupPress).toHaveBeenCalledWith('me:token', 'one', true)
+})
+
+it('does not qualify a failed list as healthy startup evidence even when cached rows exist', async () => {
+  mockSyncError = new ProductError('sync.chatsFailed')
+  try {
+    const view = await render(<ChatListScreen autoRefresh={false} />)
+    mockListProps.listProps.onContentSizeChange(100, 100)
+    expect(mockStartupLayout).toHaveBeenCalledWith('me:token', false)
+    expect(view.queryByTestId('xim-startup-first-chat')).toBeNull()
+    expect(view.queryByTestId('xim-startup-list')).toBeNull()
+    await fireEvent.press(view.getByText('Alice'))
+    expect(mockStartupPress).toHaveBeenCalledWith('me:token', 'one', false)
+  } finally {
+    mockSyncError = ''
+  }
+})
+
+it('does not count filtered chat results as the startup home list', async () => {
+  const view = await render(<ChatListScreen autoRefresh={false} />)
+  await fireEvent.changeText(view.getByLabelText('搜索'), 'Alice')
+  mockListProps.listProps.onContentSizeChange(100, 100)
+  expect(mockStartupLayout).toHaveBeenCalledWith('me:token', false)
+  expect(view.queryByTestId('xim-startup-first-chat')).toBeNull()
+  await fireEvent.press(view.getByText('Alice'))
+  expect(mockStartupPress).toHaveBeenCalledWith('me:token', 'one', false)
+})
+
+it('does not let the archive layout claim startup home readiness', async () => {
+  await render(<ChatListScreen autoRefresh={false} archived />)
+  mockListProps.listProps.onContentSizeChange(100, 100)
+  expect(mockStartupLayout).not.toHaveBeenCalled()
 })

@@ -5,6 +5,7 @@ import { profile } from '../application/profile'
 import { logout, useOpenIM } from '../application/store'
 import type { SelfProfile } from '../domain/profile'
 import { languageNames, useLanguage, useT } from '../i18n'
+import { useEncryptionReadiness } from '../profile/encryption-readiness'
 import { rememberedValue } from '../shared/remembered'
 import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
@@ -27,11 +28,13 @@ function MyAccount ({ userID, account }: { userID: string, account: string }) {
   const tr = useT()
   const language = useLanguage()
   const t = useProductTheme()
+  const encryption = useEncryptionReadiness()
   const { desktop } = useProductLayout()
   const router = useRouter()
   const openMaster = useMasterNavigation()
   const { busy } = useOpenIM()
   const task = useTask()
+  const signOut = useTask()
   const { run } = task
   const [kept] = useState(() => remembered.get(account))
   const [blacklistCount, setBlacklistCount] = useState(kept?.blacklistCount ?? 0)
@@ -97,6 +100,11 @@ function MyAccount ({ userID, account }: { userID: string, account: string }) {
           />
           <ProductRow
             title={tr('me.accountSecurity')}
+            trailing={encryption && (
+              <Text style={{ color: encryption === 'ready' ? t.text2 : t.danger, fontSize: 15 }}>
+                {tr(encryption === 'ready' ? 'e2ee.myOn' : 'e2ee.myOff')}
+              </Text>
+            )}
             onPress={() => openMaster('/chats/settings?section=security' as Href)}
           />
         </ProductCard>
@@ -128,10 +136,14 @@ function MyAccount ({ userID, account }: { userID: string, account: string }) {
           title={tr('me.signOutConfirmTitle')}
           message={tr('me.signOutConfirmMessage')}
           confirmLabel={tr('me.signOutConfirm')}
-          busy={busy}
+          busy={busy || signOut.busy}
+          error={signOut.error}
           onCancel={() => setConfirmLogout(false)}
           onConfirm={() => {
-            void logout().then(() => router.replace('/auth/login' as Href))
+            void signOut.run(async () => {
+              await logout()
+              router.replace('/auth/login' as Href)
+            })
           }}
         />
       )}

@@ -12,7 +12,7 @@ import { mergeDirectory } from '../domain/directory'
 import { groupManagementPermissions, type GroupApplication } from '../domain/group-management'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
-import { Action } from '../shared/shared'
+import { LoadMore } from '../shared/shared'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { useTask } from '../shared/useTask'
 import { ProductAvatar, ProductListRow, ProductButton, ProductSegment } from '../ui/primitives'
@@ -174,7 +174,7 @@ function RequestList ({
         />
       ))}
       {more && (
-        <Action
+        <LoadMore
           title={tr('requests.loadMore')}
           disabled={task.busy}
           onPress={() => {

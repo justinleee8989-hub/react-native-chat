@@ -17,7 +17,7 @@ import { useT } from '../i18n'
 import { ProductError } from '../shared/product-error'
 import { ProductPromptField } from '../shared/ProductPromptField'
 import { showProductToast } from '../shared/ProductToast'
-import { Action, Confirm } from '../shared/shared'
+import { Confirm, LoadMore } from '../shared/shared'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { useTask } from '../shared/useTask'
 import { ProductCard, ProductRow, ProductSheet, ProductSwitch } from '../ui/primitives'
@@ -366,7 +366,7 @@ function Management ({
         </ProductSheet>
       )}
       {!unavailable && membersPage && more && (
-        <Action
+        <LoadMore
           title={tr('manage.loadMore')}
           disabled={task.busy}
           onPress={() => {

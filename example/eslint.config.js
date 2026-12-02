@@ -9,7 +9,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
   {
-    ignores: ['public/openim-sdk/**', 'public/openim-sdk-loader.js', 'public/wasm_exec.js', '**/node_modules/**', '**/lib/**', '**/build/**', '**/dist/**', '**/.expo/**', '**/android/**', '**/ios/**'],
+    ignores: ['public/xim-e2ee/**', 'public/openim-sdk/**', 'public/openim-sdk-loader.js', 'public/wasm_exec.js', 'vendor/openim-wasm/wasm_exec.js', 'modules/xim-e2ee/src/react-native/**', 'modules/xim-e2ee/target/**', '**/node_modules/**', '**/lib/**', '**/build/**', '**/dist/**', '**/.expo/**', '**/android/**', '**/ios/**'],
   },
   {
     files: ['**/*.{js,jsx,ts,tsx}'],

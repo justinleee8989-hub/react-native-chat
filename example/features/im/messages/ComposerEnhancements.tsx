@@ -5,18 +5,16 @@ import type { Conversation } from '../domain/types'
 import type { MessageKey } from '../i18n'
 import {
   changeInputState,
+  clearDeliveredDraft,
   createAtMessage,
   listGroupMembers,
   readDraft,
+  readDraftMentions,
   subscribeInputStatus,
   writeDraft,
-} from '../infrastructure/openim/composer-client'
-import {
-  getDraftStorageScope,
-  clearDeliveredDraft,
-  readDraftMentions,
   writeDraftMentions,
-} from '../infrastructure/openim/composer-storage'
+} from '../infrastructure/openim/composer-client'
+import { getDraftStorageScope } from '../infrastructure/openim/composer-storage'
 import { ProductError } from '../shared/product-error'
 
 const drafts = createComposerState({
@@ -355,9 +353,9 @@ export function useComposerEnhancements (options: {
       )
       if (!valid.length)
         return Promise.reject(new ProductError('composer.pickMember'))
-      return createAtMessage(value, valid)
+      return createAtMessage(value, valid, convID)
     },
-    [isGroup, members, membersLoading, membersError, selectedMentionIDs]
+    [isGroup, members, membersLoading, membersError, selectedMentionIDs, convID]
   )
   const selectMention = useCallback(
     (member: ComposerMember) => {

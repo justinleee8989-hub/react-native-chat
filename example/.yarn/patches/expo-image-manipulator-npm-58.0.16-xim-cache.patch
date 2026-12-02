@@ -1,0 +1,158 @@
+diff --git a/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt b/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt
+--- a/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt
++++ b/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt
+@@ -6,9 +6,22 @@
+ 
+ internal object FileUtils {
+   @Throws(IOException::class)
+-  fun generateRandomOutputPath(cacheDirectory: File, imageFormat: ImageFormat): String {
+-    val directory = File(cacheDirectory, "ImageManipulator")
++  fun generateRandomOutputPath(cacheDirectory: File, imageFormat: ImageFormat, cacheSubdirectory: String? = null): String {
++    val relative = cacheSubdirectory ?: "ImageManipulator"
++    val parts = relative.split('/')
++    if (parts.size > 4 || parts.any { !it.matches(Regex("[A-Za-z0-9_-]{1,64}")) }) {
++      throw ImageWriteFailedException("Invalid cache subdirectory")
++    }
++    val root = cacheDirectory.canonicalFile
++    val directory = File(root, relative)
++    fun checkDirectory() {
++      if (!directory.canonicalPath.startsWith(root.path + File.separator)) {
++        throw ImageWriteFailedException("Cache subdirectory escapes the cache root")
++      }
++    }
++    checkDirectory()
+     ensureDirExists(directory)
++    checkDirectory()
+     return "${directory}${File.separator}${UUID.randomUUID()}${imageFormat.fileExtension}"
+   }
+ 
+diff --git a/android/src/main/java/expo/modules/imagemanipulator/ImageManipulatorArguments.kt b/android/src/main/java/expo/modules/imagemanipulator/ImageManipulatorArguments.kt
+--- a/android/src/main/java/expo/modules/imagemanipulator/ImageManipulatorArguments.kt
++++ b/android/src/main/java/expo/modules/imagemanipulator/ImageManipulatorArguments.kt
+@@ -57,6 +57,9 @@
+   val base64: Boolean = false
+ 
+   @Field
++  val cacheSubdirectory: String? = null
++
++  @Field
+   val compress: Double = 1.0
+ 
+   @Field
+diff --git a/android/src/main/java/expo/modules/imagemanipulator/ImageManipulatorModule.kt b/android/src/main/java/expo/modules/imagemanipulator/ImageManipulatorModule.kt
+--- a/android/src/main/java/expo/modules/imagemanipulator/ImageManipulatorModule.kt
++++ b/android/src/main/java/expo/modules/imagemanipulator/ImageManipulatorModule.kt
+@@ -68,6 +68,7 @@
+ 
+   override fun definition() = ModuleDefinition {
+     Name("ExpoImageManipulator")
++    Constants("supportsCacheSubdirectory" to true)
+ 
+     Function("manipulate") { url: EitherOfThree<Uri, SharedRef<Bitmap>, SharedRef<Drawable>>, options: ImageLoadOptions? ->
+       return@Function if (url.`is`(Uri::class)) {
+@@ -120,7 +121,7 @@
+ 
+       AsyncFunction("saveAsync") Coroutine { image: ImageRef, options: ManipulateOptions? ->
+         val options = options ?: ManipulateOptions()
+-        val path = FileUtils.generateRandomOutputPath(appContext.cacheDirectory, options.format)
++        val path = FileUtils.generateRandomOutputPath(appContext.cacheDirectory, options.format, options.cacheSubdirectory)
+         val compression = (options.compress * 100).toInt()
+         val resultBitmap = image.ref
+ 
+diff --git a/build/ImageManipulator.types.d.ts b/build/ImageManipulator.types.d.ts
+--- a/build/ImageManipulator.types.d.ts
++++ b/build/ImageManipulator.types.d.ts
+@@ -91,6 +91,8 @@
+      * Whether to also include the image data in Base64 format.
+      */
+     base64?: boolean;
++    /** Relative cache directory; safe path components only. Native platforms only. */
++    cacheSubdirectory?: string;
+     /**
+      * A value in range `0.0` - `1.0` specifying compression level of the result image. `1` means
+      * no compression (highest quality) and `0` the highest compression (lowest quality).
+@@ -120,6 +122,8 @@
+     maxHeight?: number;
+ };
+ export declare class ImageManipulator extends NativeModule {
++    /** Native saveAsync supports a caller-owned cache directory. */
++    readonly supportsCacheSubdirectory: boolean;
+     /**
+      * @hidden
+      */
+diff --git a/ios/ImageManipulatorArguments.swift b/ios/ImageManipulatorArguments.swift
+--- a/ios/ImageManipulatorArguments.swift
++++ b/ios/ImageManipulatorArguments.swift
+@@ -54,6 +54,9 @@
+   var base64: Bool = false
+ 
+   @Field
++  var cacheSubdirectory: String?
++
++  @Field
+   var compress: Double = 1.0
+ 
+   @Field
+diff --git a/ios/ImageManipulatorModule.swift b/ios/ImageManipulatorModule.swift
+--- a/ios/ImageManipulatorModule.swift
++++ b/ios/ImageManipulatorModule.swift
+@@ -9,6 +9,7 @@
+ public class ImageManipulatorModule: Module {
+   public func definition() -> ModuleDefinition {
+     Name("ExpoImageManipulator")
++    Constants(["supportsCacheSubdirectory": true])
+ 
+     Function("manipulate") { (source: Either<URL, SharedRef<UIImage>>, options: ImageLoadOptions?) -> ImageManipulatorContext in
+       let context = ImageManipulatorContext { [weak appContext] in
+diff --git a/ios/ImageManipulatorUtils.swift b/ios/ImageManipulatorUtils.swift
+--- a/ios/ImageManipulatorUtils.swift
++++ b/ios/ImageManipulatorUtils.swift
+@@ -138,11 +138,26 @@
+     throw FileSystemNotFoundException()
+   }
+ 
+-  let directory = URL(fileURLWithPath: cachesDirectory.path).appendingPathComponent("ImageManipulator")
++  let relative = options.cacheSubdirectory ?? "ImageManipulator"
++  let parts = relative.components(separatedBy: "/")
++  guard parts.count <= 4, parts.allSatisfy({
++    $0.range(of: "^[A-Za-z0-9_-]{1,64}$", options: .regularExpression) != nil
++  }) else {
++    throw ImageWriteFailedException("Invalid cache subdirectory")
++  }
++  let root = cachesDirectory.resolvingSymlinksInPath().standardizedFileURL
++  let directory = root.appendingPathComponent(relative, isDirectory: true)
++  func checkDirectory() throws {
++    guard directory.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(root.path + "/") else {
++      throw ImageWriteFailedException("Cache subdirectory escapes the cache root")
++    }
++  }
++  try checkDirectory()
+   let filename = UUID().uuidString.appending(options.format.fileExtension)
+   let fileUrl = directory.appendingPathComponent(filename)
+ 
+   FileSystemUtilities.ensureDirExists(at: directory)
++  try checkDirectory()
+ 
+   guard let data = imageData(from: image, format: options.format, compression: options.compress) else {
+     throw CorruptedImageDataException()
+diff --git a/src/ImageManipulator.types.ts b/src/ImageManipulator.types.ts
+--- a/src/ImageManipulator.types.ts
++++ b/src/ImageManipulator.types.ts
+@@ -112,6 +112,8 @@
+    * Whether to also include the image data in Base64 format.
+    */
+   base64?: boolean;
++  /** Relative cache directory; safe path components only. Native platforms only. */
++  cacheSubdirectory?: string;
+   /**
+    * A value in range `0.0` - `1.0` specifying compression level of the result image. `1` means
+    * no compression (highest quality) and `0` the highest compression (lowest quality).
+@@ -144,6 +146,8 @@
+ };
+ 
+ export declare class ImageManipulator extends NativeModule {
++  /** Native saveAsync supports a caller-owned cache directory. */
++  readonly supportsCacheSubdirectory: boolean;
+   /**
+    * @hidden
+    */

@@ -38,3 +38,57 @@ test('missing users resolve as an empty result while unrelated SDK errors propag
   const failingService = createDirectoryService(async () => ({ getUsersInfo: async () => { throw outage } }), value => value)
   await assert.rejects(failingService.users('existing-user'), error => error === outage)
 })
+
+
+test('only completed explicit create and invite actions authorize encrypted accounts', async () => {
+  const grants = []
+  const service = createDirectoryService(async () => ({
+    createGroup: async () => ({ groupID: 'g', groupName: 'Team' }),
+    inviteUserToGroup: async ({ userIDList }) => { if (userIDList.includes('rejected')) throw new Error('denied') },
+  }), value => value, () => async (group, users) => { grants.push([group, users]) })
+  await service.create('Team', ['alice'])
+  await service.invite('g', ['bob'])
+  await assert.rejects(service.invite('g', ['rejected']), /denied/)
+  assert.deepEqual(grants, [['g', ['alice']], ['g', ['bob']]])
+})
+
+test('records an already-created group before encryption setup fails and resumes without creating again', async () => {
+  let created = 0
+  let attempts = 0
+  let saved
+  const service = createDirectoryService(async () => ({
+    createGroup: async () => { created++; return { groupID: 'existing', groupName: 'Team' } },
+  }), value => value, () => async (group, users) => {
+    assert.equal(group, 'existing')
+    assert.deepEqual(users, ['alice'])
+    if (++attempts === 1) throw new Error('encryption setup offline')
+  })
+  await assert.rejects(service.create('Team', ['alice'], group => { saved = group.groupID }), /offline/)
+  assert.equal(saved, 'existing')
+  await service.resumeCreation(saved, ['alice'])
+  assert.equal(created, 1)
+  assert.equal(attempts, 2)
+})
+
+for (const operation of ['create', 'invite']) {
+  for (const mutateSDKInput of [false, true]) {
+    test(`${operation} keeps the selected accounts across caller and SDK mutation (${mutateSDKInput})`, async () => {
+      const users = ['approved']
+      const grants = []
+      const capture = accounts => {
+        assert.deepEqual(accounts, ['approved'])
+        if (mutateSDKInput) accounts.push('sdk-added')
+      }
+      const service = createDirectoryService(async () => ({
+        createGroup: async ({ memberUserIDs }) => { capture(memberUserIDs); return { groupID: 'g', groupName: 'Team' } },
+        inviteUserToGroup: async ({ userIDList }) => { capture(userIDList); return {} },
+      }), value => value, () => async (group, accounts) => { grants.push([group, accounts]) })
+      const pending = operation === 'create'
+        ? service.create('Team', users, () => users.push('callback-added'))
+        : service.invite('g', users)
+      users.splice(0, 1, 'caller-added')
+      await pending
+      assert.deepEqual(grants, [['g', ['approved']]])
+    })
+  }
+}

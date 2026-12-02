@@ -1,5 +1,6 @@
 import { mergeMessages, routeMessages } from '../domain/model'
 import type { Conversation, GroupMessageReadGuard, GroupMessageReadInfo, IMMessage, ServerConfig, Session } from '../domain/types'
+import { refreshEncryptedReplies, replaceEncryptedContent } from '../e2ee/message-projection'
 import type { HomeSnapshot } from '../infrastructure/storage/home-snapshot'
 import { isProductError, ProductError } from '../shared/product-error.ts'
 import { type ConnectionStatus, offlineStatus } from './connection-status'
@@ -128,7 +129,14 @@ export function createRuntime (config: ServerConfig) {
   }
   function addMessages (id: string, incoming: IMMessage[]) {
     touchMessageCache(id)
-    update(boundMessages({ ...state.messages, [id]: mergeMessages(state.messages[id] || [], incoming) }))
+    const controls = incoming.filter(message => message.encryptedControl)
+    let merged = mergeMessages(state.messages[id] || [], incoming.filter(message => !message.encryptedControl))
+    for (const control of controls) {
+      const replacement = control.encryptedControl?.message
+      if (replacement)
+        merged = merged.map(source => source.clientMsgID === control.encryptedControl?.target ? replaceEncryptedContent(source, replacement) : source)
+    }
+    update(boundMessages({ ...state.messages, [id]: refreshEncryptedReplies(merged) }))
   }
   function syncMessageReaders (conversationID: string, messageID: string, readCount: number, unreadCount: number, guard?: GroupMessageReadGuard) {
     if (!Number.isSafeInteger(readCount) || readCount < 0 || !Number.isSafeInteger(unreadCount) || unreadCount < 0)

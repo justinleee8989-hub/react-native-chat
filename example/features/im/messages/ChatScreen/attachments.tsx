@@ -1,6 +1,6 @@
 import React from 'react'
 import type { AttachmentsProps, ReplyMessage } from '@kesha-antonov/react-native-chat'
-import { reportSendError, sendAttachmentBatchChecked, sendCard, sendLocation } from '../../application/store'
+import { createAttachmentBatch, reportSendError, runAttachmentBatch, sendCard, sendLocation } from '../../application/store'
 import type { Session } from '../../domain/types'
 import { ProductError } from '../../shared/product-error'
 import { ProductComposerMenu } from '../ProductComposerMenu'
@@ -45,7 +45,9 @@ export function chatAttachments ({ id, group, activeReply, batchSession, session
         const sourceID = sendingReply ? String(sendingReply._id) : undefined
         if (batchSession.current !== session)
           throw new ProductError('attachments.signInChangedResend')
-        await sendAttachmentBatchChecked(
+        // A batch that was made and then failed is said by its tray (with 继续发送) and on its
+        // message: said again here, the same failure stood above the chat a second time.
+        const batch = await createAttachmentBatch(
           id,
           attachments
             .filter(attachment => attachment.type !== 'location')
@@ -57,6 +59,7 @@ export function chatAttachments ({ id, group, activeReply, batchSession, session
           sourceID
         )
         sent(sendingReply)
+        await runAttachmentBatch(batch.id).catch(() => {})
       } catch (error) {
         reportSendError(error)
       }

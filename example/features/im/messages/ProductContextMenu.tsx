@@ -53,6 +53,16 @@ export function ProductContextMenu (props: ContextMenuProps) {
           onPress={props.onDismiss}
           style={StyleSheet.absoluteFill}
         />
+        {/* The pressed message, lifted above the dimming at its own place, so it is clear which
+            one the menu is for. The library hides the original while this copy is shown. */}
+        {props.messagePreview != null && (
+          <View
+            pointerEvents='none'
+            style={{ position: 'absolute', left: x, top: y, width: props.bubbleWidth }}
+          >
+            {props.messagePreview}
+          </View>
+        )}
         <ScrollView
           style={{
             position: 'absolute',

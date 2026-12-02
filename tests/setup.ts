@@ -28,7 +28,8 @@ jest.mock('react-native-reanimated', () => {
   // value on every render, so every callback depending on one changed identity each time and
   // a test could not tell a real remount (a new `CellRendererComponent`) from that.
   const React = require('react')
-  mock.useSharedValue = (init: unknown) => {
+  // A named hook, so the rules of hooks see React.useRef inside a hook.
+  mock.useSharedValue = function useSharedValue (init: unknown) {
     const ref = React.useRef(null)
     if (ref.current == null) {
       const value = baseUseSharedValue(init)

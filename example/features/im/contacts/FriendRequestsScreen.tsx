@@ -7,7 +7,7 @@ import LoginScreen from '../auth/LoginScreen'
 import { mergeDirectory, type FriendRequest } from '../domain/directory'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
-import { Action } from '../shared/shared'
+import { Action, LoadMore } from '../shared/shared'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { useTask } from '../shared/useTask'
 import { ProductAvatar, ProductListRow, ProductButton, ProductSegment } from '../ui/primitives'
@@ -150,7 +150,7 @@ function Requests () {
         />
       )}
       {more && (
-        <Action
+        <LoadMore
           title={tr('requests.loadMore')}
           disabled={task.busy}
           onPress={() => {

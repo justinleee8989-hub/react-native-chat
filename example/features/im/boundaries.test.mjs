@@ -20,5 +20,8 @@ test('business screens do not import SDKs or demo data, domain stays platform in
     assert.doesNotMatch(source, /from ['"][^'"]*components\/chat-list\/(data|store)['"]/, local)
     if (local.startsWith('domain/'))
       assert.doesNotMatch(source, /from ['"](?:react-native|.*infrastructure|.*application)/, local)
+    // Encryption rules and formats: no SDK, network or storage, so infrastructure builds on them.
+    if (local.startsWith('e2ee/'))
+      assert.doesNotMatch(source, /from ['"](?:react-native|expo-|.*infrastructure|.*application)/, local)
   }
 })

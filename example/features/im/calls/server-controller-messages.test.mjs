@@ -130,6 +130,23 @@ test('the call on this device is still followed by the list, and a group call st
   assert.equal(c.snapshot().active?.phase, 'connected')
   const group = { ...ringing, room: 'imcall-group', caller: 'peer', callee: undefined, groupID: 'group', status: 'accepted', members: { me: { lease: 90000 } } }
   const other = controller(() => [group]).c
+  await other.join(group.room)
   await other.poll()
   assert.equal(other.snapshot().active?.room, 'imcall-group')
+})
+
+test('listing a group call on another device never joins or leaves it here', async () => {
+  const group = { ...ringing, room: 'imcall-group', callee: undefined, groupID: 'group', status: 'accepted', members: { me: { lease: 90000 } } }
+  for (const caller of ['me', 'peer']) {
+    const { c, actions } = controller(() => [{ ...group, caller }])
+    c.recheck()
+    await c.poll()
+    assert.equal(c.snapshot().active, undefined)
+    await c.finish()
+    assert.deepEqual(actions, ['list'])
+    await c.join(group.room)
+    assert.equal(c.snapshot().active?.room, group.room)
+    await c.poll()
+    assert.equal(c.snapshot().active?.room, group.room)
+  }
 })

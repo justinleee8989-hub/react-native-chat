@@ -25,6 +25,14 @@ index 0705b33dfea0d16cdcc3002c7d4be948ee7217be..e833547ed6701f76f080f52c4bbc69d4
      defaultConfig {
          minSdkVersion safeExtGet('OpenImSdkRn_minSdkVersion', 16)
          targetSdkVersion safeExtGet('OpenImSdkRn_targetSdkVersion', 33)
+@@ -58,5 +58,6 @@ dependencies {
+     implementation "com.facebook.react:react-native:+"  // From node_modules
+     implementation 'androidx.collection:collection:1.1.0'
+     implementation 'com.alibaba:fastjson:1.1.72.android'
+-    implementation 'io.openim:core-sdk:3.8.3-patch12+1'
++    // XIM's own OpenIM core build: a local Maven repository the app adds (plugins/withOpenIMNativeCore.cjs).
++    implementation 'io.openim:core-sdk:3.8.3-xim.1'
+     // implementation fileTree(dir: 'libs', include: ['*.aar', '*.jar'], exclude: [])
 diff --git a/android/src/main/java/com/openimsdkrn/OpenImSdkRnModule.java b/android/src/main/java/com/openimsdkrn/OpenImSdkRnModule.java
 --- a/android/src/main/java/com/openimsdkrn/OpenImSdkRnModule.java
 +++ b/android/src/main/java/com/openimsdkrn/OpenImSdkRnModule.java
@@ -75,3 +83,16 @@ diff --git a/ios/OpenImSdkRn.m b/ios/OpenImSdkRn.m
  }
  
  RCT_EXPORT_METHOD(updateFcmToken:(NSString *)fcmToken expireTime:(nonnull NSNumber *)expireTime operationID:(NSString *)operationID resolver:(RCTPromiseResolveBlock)resolver rejecter:(RCTPromiseRejectBlock)rejecter) {
+diff --git a/open-im-sdk-rn.podspec b/open-im-sdk-rn.podspec
+--- a/open-im-sdk-rn.podspec
++++ b/open-im-sdk-rn.podspec
+@@ -23,7 +23,8 @@ Pod::Spec.new do |s|
+   # else
+   s.static_framework = true
+   s.dependency "React-Core"
+-  s.dependency "OpenIMSDKCore","3.8.3-hotfix.12"
++  # XIM's own OpenIM core build (example/vendor/openim-native), not the CocoaPods release.
++  s.dependency "OpenIMSDKCore","3.8.3-xim.1"
+   s.library = 'resolv'
+   # Don't install the dependencies when we run `pod install` in the old architecture.
+   if ENV['RCT_NEW_ARCH_ENABLED'] == '1' then

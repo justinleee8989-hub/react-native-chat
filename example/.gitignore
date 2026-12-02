@@ -66,3 +66,6 @@ app-example
 
 /public/openim-sdk/
 /public/openim-sdk-loader.js
+
+# Generated E2EE browser worker and reviewed vendor assets
+/public/xim-e2ee/

@@ -72,3 +72,22 @@ test('any other extras failure still fails the load', async () => {
   const service = serviceAnswering({ errCode: 1505, errMsg: 'TokenUnknownError' })
   await assert.rejects(service.load('si_a_b', ['m1']), error => error.errCode === 1505)
 })
+
+test('SDK quote copies prefer newer local edits but accept a genuinely newer plaintext edit', () => {
+  const message = { clientMsgID: 'revision', contentType: 101, textElem: { content: 'original' }, projection: { text: 'local edit', revision: 2 } }
+  assert.equal(exports.sdkMessageWithProjection(message, { text: 'stale', revision: 1 }).textElem.content, 'local edit')
+  assert.equal(exports.sdkMessageWithProjection(message, { text: 'new remote edit', revision: 3 }).textElem.content, 'new remote edit')
+  assert.equal(message.textElem.content, 'original')
+  assert.equal(message.projection.text, 'local edit')
+})
+
+test('plaintext extras cannot replace decrypted content even with a higher revision', () => {
+  const message = { clientMsgID: 'encrypted', contentType: 101, encryptedText: true, textElem: { content: 'verified body' } }
+  const forged = { text: 'unverified replacement', revision: 999 }
+  assert.equal(exports.sdkMessageWithProjection(message, forged).textElem.content, 'verified body')
+  const edited = { ...message, projection: { text: 'verified edit', revision: 2 } }
+  const forwarded = exports.sdkMessageWithProjection(edited, forged)
+  assert.equal(forwarded.textElem.content, 'verified edit')
+  assert.equal(forwarded.projection, undefined)
+  assert.equal(edited.projection.text, 'verified edit')
+})

@@ -37,7 +37,8 @@ export function AttachmentBatchTray ({ batches, onRetry, onCancel }: AttachmentB
                   ? tr('attachments.sending', { done, total })
                   : tr('attachments.unfinished', { done, total })}
             </Text>
-            {batch.error ? <Text style={{ color: colors.danger }}>{tr(isMessageKey(batch.error) ? batch.error : 'error.generic')}</Text> : null}
+            {/* Only a reason it can name: the title already says it was not sent, and 操作失败 under it said nothing more. */}
+            {batch.error && isMessageKey(batch.error) ? <Text style={{ color: colors.danger }}>{tr(batch.error)}</Text> : null}
             {!sending ? (
               <View style={{ flexDirection: 'row', gap: 16 }}>
                 {!blocked ? (

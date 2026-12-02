@@ -1,14 +1,10 @@
 import { parseInputStatus } from '../../application/composer-state'
 import { ProductError } from '../../shared/product-error.ts'
-import { client, getSDKClient } from './client.web'
-import { getDraftStorageScope, readLocalDraft, writeLocalDraft } from './composer-storage'
+import { client, getSDKClient, protectedSession } from './client.web'
 
 type ComposerSDK = {
   getSelfUserInfo: (operationID?: string) => Promise<unknown>
-  getMultipleConversation: (conversationIDList: string[], operationID?: string) => Promise<unknown>
-  setConversationDraft: (params: { conversationID: string, draftText: string }, operationID?: string) => Promise<unknown>
   changeInputStates: (params: { conversationID: string, focus: boolean }, operationID?: string) => Promise<unknown>
-  createTextAtMessage: (params: { text: string, atUserIDList: string[], atUsersInfo?: { atUserID: string, groupNickname: string }[] }, operationID?: string) => Promise<unknown>
   getGroupMemberList: (params: { groupID: string, offset: number, count: number, filter: 0 }, operationID?: string) => Promise<unknown>
 }
 
@@ -16,29 +12,11 @@ const operationID = () => `composer-${Date.now()}-${Math.random().toString(36).s
 const dataOf = (value: unknown): any => (value as { data?: unknown })?.data ?? value
 
 export async function readDraft (userID: string, conversationID: string) {
-  const local = await readLocalDraft(userID, conversationID)
-  if (local !== undefined)
-    return local
-  const sdk = await getSDKClient() as ComposerSDK
-  const self = dataOf(await sdk.getSelfUserInfo(operationID()))
-  if (self?.userID !== userID)
-    return ''
-  const conversations = dataOf(await sdk.getMultipleConversation([conversationID], operationID()))
-  if (!Array.isArray(conversations))
-    return ''
-  return conversations.find(item => item?.conversationID === conversationID)?.draftText || ''
+  return protectedSession().drafts.read(userID, conversationID)
 }
 
 export async function writeDraft (userID: string, conversationID: string, text: string) {
-  const scope = getDraftStorageScope()
-  await writeLocalDraft(userID, conversationID, text)
-  const sdk = await getSDKClient() as ComposerSDK
-  const self = dataOf(await sdk.getSelfUserInfo(operationID()))
-  if (self?.userID !== userID)
-    return
-  if (scope !== getDraftStorageScope())
-    return
-  return sdk.setConversationDraft({ conversationID, draftText: text }, operationID())
+  return protectedSession().drafts.write(userID, conversationID, text)
 }
 
 export async function changeInputState (conversationID: string, focus: boolean) {
@@ -47,12 +25,7 @@ export async function changeInputState (conversationID: string, focus: boolean) 
 }
 
 export async function createAtMessage (text: string, members: { userID: string, nickname?: string }[]) {
-  const sdk = await getSDKClient() as ComposerSDK
-  return dataOf(await sdk.createTextAtMessage({
-    text,
-    atUserIDList: members.map(member => member.userID),
-    atUsersInfo: members.map(member => ({ atUserID: member.userID, groupNickname: member.nickname || member.userID })),
-  }, operationID()))
+  return protectedSession().messages.mention(text, members)
 }
 
 export async function listGroupMembers (groupID: string) {
@@ -86,4 +59,17 @@ export function subscribeInputStatus (listener: (status: { conversationID: strin
     if (status)
       listener(status)
   })
+}
+
+
+export async function readDraftMentions (userID: string, conversationID: string) {
+  return protectedSession().drafts.mentions(userID, conversationID)
+}
+
+export async function writeDraftMentions (userID: string, conversationID: string, ids: string[]) {
+  return protectedSession().drafts.writeMentions(userID, conversationID, ids)
+}
+
+export async function clearDeliveredDraft (userID: string, conversationID: string) {
+  return protectedSession().drafts.clear(userID, conversationID)
 }

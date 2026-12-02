@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { type TextInput, View } from 'react-native'
 import { Chat, ReplyMessage } from '@kesha-antonov/react-native-chat'
 import { useRouter } from 'expo-router'
 import { offlineStatus } from '../../application/connection-status'
@@ -13,11 +13,14 @@ import {
   useOpenIM,
 } from '../../application/store'
 import LoginScreen from '../../auth/LoginScreen'
+import { CallConfirm } from '../../calls/CallConfirm'
 import { startConversationCall } from '../../calls/CallControls'
 import type { IMMessage } from '../../domain/types'
 import { useT } from '../../i18n'
 import { traceChatEntryOnce } from '../../navigation/entry-performance'
+import { startupDiagnostics } from '../../navigation/startup-diagnostics'
 import { useChatEntryReady } from '../../navigation/useChatEntry'
+import { useEncryptionReadiness } from '../../profile/encryption-readiness'
 import { errorMessage } from '../../shared/error-message'
 import { ProductError } from '../../shared/product-error'
 import { ProductToast, showProductToast } from '../../shared/ProductToast'
@@ -44,7 +47,7 @@ import { useMessageLocation } from '../useMessageLocation'
 import { chatAttachments } from './attachments'
 import { ChatNotices } from './ChatNotices'
 import { chatHistoryProps } from './history'
-import { renderChatInputToolbar } from './inputToolbar'
+import { chatStoreError, renderChatInputToolbar } from './inputToolbar'
 import { MissingConversation } from './MissingConversation'
 import { styles } from './styles'
 import { useChatSend } from './useChatSend'
@@ -77,6 +80,10 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const [forward, setForward] = useState<IMMessage>()
   const [reply, setReply] = useState<ReplyMessage | null>(null)
   const [revoke, setRevoke] = useState<string>()
+  const [callAsked, setCallAsked] = useState(false)
+  // The composer's field: 回复 brings the keyboard up for the answer, and the emoji panel's keyboard
+  // button brings it back.
+  const composerRef = useRef<React.ComponentRef<typeof TextInput>>(null)
   const [readerRefreshToken, setReaderRefreshToken] = useState(0)
   const task = useTask()
   const theme = useProductChatTheme()
@@ -87,6 +94,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const conversation = state.conversations.find(item => item.conversationID === id)
   const sessionID = state.session?.userID
   const access = useConversationAccess(conversation, state.session?.userID || '')
+  const encryption = useEncryptionReadiness()
   const batches = useAttachmentBatches().filter(batch => batch.conversationID === id)
   const rawMessages = state.messages[id] || EMPTY_MESSAGES
   const onEntryReady = useChatEntryReady(
@@ -114,7 +122,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
       (message.status === 1 || message.status === 2) && message.contentType < 1000
   )?.clientMsgID
   const extras = useMessageExtras(id, rawMessages)
-  useOpeningTransition(entryAccount, id, messageListLayout.onTransitionEnd)
+  const startupTestID = useOpeningTransition(entryAccount, id, messageListLayout.onTransitionEnd)
   const composer = useComposerEnhancements({
     userID: state.session?.userID || '',
     conversation: conversation || {
@@ -137,7 +145,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
     }
   }, [state.session])
   const askReadersAgain = useCallback(() => setReaderRefreshToken(value => value + 1), [])
-  useFocusedConversation({ id, session: state.session, available: !!conversation, onForeground: askReadersAgain })
+  useFocusedConversation({ id, session: state.session, available: !!conversation, status: state.status, onForeground: askReadersAgain })
   // A page opened over this chat shows its own toasts.
   const front = useInFront()
   // On PC the chat list stands beside the chat and says it.
@@ -158,6 +166,8 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
       }
     })
   }
+  // The header's phone and a call's line in the chat ask first (`CallConfirm`).
+  const askCall = useCallback(() => setCallAsked(true), [])
 
   // Everything the message rows render with, kept still across this page's frequent re-renders.
   const rows = useChatRows({
@@ -170,7 +180,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
     isGroup: !!conversation?.groupID,
     rowWidth: messageListLayout.width,
     lastOwnMessageID,
-    requestCall,
+    requestCall: askCall,
     onRevoke: setRevoke,
   })
 
@@ -180,8 +190,12 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
     return <MissingConversation />
   return (
     <View
+      testID={startupTestID}
       style={[styles.container, { backgroundColor: background }]}
-      onLayout={() => traceChatEntryOnce(entryAccount, id, 'page-layout')}
+      onLayout={() => {
+        traceChatEntryOnce(entryAccount, id, 'page-layout')
+        startupDiagnostics.chat(entryAccount, id, 'chat-layout')
+      }}
     >
       <ProductChatHeader
         conversation={conversation}
@@ -194,7 +208,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
               : tr('typing.peerDots')
             : ''
         }
-        onCall={requestCall}
+        onCall={askCall}
         onMore={() => router.push(`/chats/conversation/${encodeURIComponent(id)}`)}
       />
       {!!conversation.groupID && mentionOpen && (
@@ -207,7 +221,8 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           }}
         />
       )}
-      {forward && <ForwardPicker message={forward} onClose={() => setForward(undefined)} />}
+      {callAsked && <CallConfirm name={conversation.showName} onCall={requestCall} onClose={() => setCallAsked(false)} />}
+      {forward && <ForwardPicker sourceConversationID={id} message={forward} onClose={() => setForward(undefined)} />}
       {revoke && (
         <Confirm
           error={task.error}
@@ -226,122 +241,132 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           }}
         />
       )}
-      <ChatNotices
-        accessError={errorMessage(access.error, tr)}
-        onRetryAccess={() => {
-          void access.refresh()
-        }}
-        taskError={task.error}
-        draftError={!!composer.draftError}
-        onRetryDraft={composer.retryDraft}
-        storeError={errorMessage(state.error, tr)}
-        locating={locating}
-      />
-      <AttachmentBatchTray
-        batches={batches}
-        onRetry={batchID => runAttachmentBatch(batchID).catch(reportError)}
-        onCancel={cancelAttachmentBatch}
-      />
-      <Chat
-        deferMessageListMount={false}
-        messagesContainerStyle={
-          desktop ? { maxWidth: 920, width: '100%', alignSelf: 'center' } : undefined
-        }
-        colorScheme={scheme}
-        theme={theme}
-        darkTheme={theme}
-        renderWallpaper={renderWallpaper}
-        icons={productChatIcons}
-        labels={productChatLabels(tr)}
-        renderChatEmpty={rows.renderChatEmpty}
-        renderDay={rows.renderDay}
-        renderBubble={rows.renderBubble}
-        renderMessage={rows.renderMessage}
-        renderInputToolbar={renderChatInputToolbar({ accessNotice: access.notice, selfID: sessionID, theme, tr })}
-        {...chatHistoryProps({
-          tr,
-          id,
-          available: rawMessages.length > 0 && !state.historyEnd[id],
-          loading: !!state.historyLoading?.[id],
-          paging: !!state.historyPaging?.[id],
-          theme,
-        })}
-        onPressAvatar={user => router.push(`/chats/people/${encodeURIComponent(user._id)}`)}
-        messagesContainerRef={messageListLayout.messagesContainerRef}
-        listProps={{
-          onLayout: event => {
-            traceChatEntryOnce(entryAccount, id, 'list-layout')
-            messageListLayout.onLayout(event)
-          },
-          onReady: onListReady,
-          onScrollBeginDrag: messageListLayout.onScrollBeginDrag,
-          drawDistance: messageListLayout.drawDistance,
-          // History prepends and measured row corrections must preserve the visible anchor
-          // immediately; animating their positions creates gaps during native flings.
-          itemLayoutAnimation: undefined,
-          onStartReachedThreshold: 1,
-          showsVerticalScrollIndicator: false,
-          contentContainerStyle: { paddingTop: desktop ? 16 : 8, paddingBottom: desktop ? 18 : 12 },
-        }}
-        chatRef={chatRef}
-        mediaPlayback={{ isNowPlayingBarEnabled: false, isAutoPlayNextEnabled: false }}
-        locale={tr.locale}
-        text={composer.text}
-        onDraftChange={value => {
-          const newlyTypedAt = value !== composer.text && /(^|\s)@$/.test(value)
-          composer.onDraftChange(value)
-          if (conversation.groupID && newlyTypedAt)
-            setMentionOpen(true)
-        }}
-        textInputProps={{
-          numberOfLines: 1,
-          placeholder: tr('composer.placeholder'),
-          onFocus: composer.onFocus,
-          onBlur: composer.onBlur,
-        }}
-        isTyping={composer.typingUsers.length > 0}
-        renderTypingIndicator={() => (
-          <ProductTyping group={!!conversation.groupID} user={composer.typingUsers[0]} />
-        )}
-        messages={rows.messages}
-        renderCustomView={rows.renderCustomView}
-        onSend={onSend}
-        onEditMessage={extras.edit}
-        reactions={rows.reactions}
-        user={{ _id: state.session.userID }}
-        isGroupChat={!!conversation.groupID}
-        reply={{
-          onPress: source => requestLocation(String(source._id)),
-          message: reply,
-          onReply: setReply,
-          onClear: () => setReply(null),
-        }}
-        attachments={chatAttachments({
-          id,
-          group: !!conversation.groupID,
-          activeReply,
-          batchSession,
-          session: state.session,
-          setReply,
-          onMention: () => setMentionOpen(true),
-        })}
-        audioRecording={{
-          isViewOnceEnabled: false,
-          onError: reportVoiceRecordingError,
-          onTooShort: () => reportError(new ProductError('recording.tooShort')),
-          onPermissionDenied: () => reportError(new ProductError('recording.allowMic')),
-        }}
-        videoRecording={false}
-        onForwardMessage={message =>
-          setForward(rawMessages.find(item => item.clientMsgID === message._id))
-        }
-        onRetryMessage={message => {
-          const raw = rawMessages.find(item => item.clientMsgID === message._id)
-          if (raw)
-            void retryMessage(id, raw).catch(reportError)
-        }}
-        messageActions={rows.messageActions}
-      />
+      <View style={styles.body}>
+        <View style={styles.notices} pointerEvents='box-none'>
+          <ChatNotices
+            conversationID={id}
+            accessError={errorMessage(access.error, tr)}
+            onRetryAccess={() => {
+              void access.refresh()
+            }}
+            taskError={task.error}
+            draftError={!!composer.draftError}
+            onRetryDraft={composer.retryDraft}
+            storeError={errorMessage(chatStoreError(state.error, encryption === 'setup'), tr)}
+            locating={locating}
+          />
+          <AttachmentBatchTray
+            batches={batches}
+            // A failure is said by the tray itself (and on the message): not again above the chat.
+            onRetry={batchID => runAttachmentBatch(batchID).catch(() => {})}
+            onCancel={cancelAttachmentBatch}
+          />
+        </View>
+        <Chat
+          deferMessageListMount={false}
+          messagesContainerStyle={
+            desktop ? { maxWidth: 920, width: '100%', alignSelf: 'center' } : undefined
+          }
+          colorScheme={scheme}
+          theme={theme}
+          darkTheme={theme}
+          renderWallpaper={renderWallpaper}
+          icons={productChatIcons}
+          labels={productChatLabels(tr)}
+          renderChatEmpty={rows.renderChatEmpty}
+          renderDay={rows.renderDay}
+          renderBubble={rows.renderBubble}
+          renderMessage={rows.renderMessage}
+          renderInputToolbar={renderChatInputToolbar({ accessNotice: access.notice, encryptionOff: encryption === 'setup', onSetUpEncryption: () => router.push('/chats/encryption'), selfID: sessionID, theme, tr })}
+          {...chatHistoryProps({
+            tr,
+            id,
+            available: rawMessages.length > 0 && !state.historyEnd[id],
+            loading: !!state.historyLoading?.[id],
+            paging: !!state.historyPaging?.[id],
+            theme,
+          })}
+          onPressAvatar={user => router.push(`/chats/people/${encodeURIComponent(user._id)}`)}
+          messagesContainerRef={messageListLayout.messagesContainerRef}
+          listProps={{
+            onLayout: event => {
+              traceChatEntryOnce(entryAccount, id, 'list-layout')
+              messageListLayout.onLayout(event)
+            },
+            onReady: onListReady,
+            onScrollBeginDrag: messageListLayout.onScrollBeginDrag,
+            drawDistance: messageListLayout.drawDistance,
+            // History prepends and measured row corrections must preserve the visible anchor
+            // immediately; animating their positions creates gaps during native flings.
+            itemLayoutAnimation: undefined,
+            onStartReachedThreshold: 1,
+            showsVerticalScrollIndicator: false,
+            contentContainerStyle: { paddingTop: desktop ? 16 : 8, paddingBottom: desktop ? 18 : 12 },
+          }}
+          chatRef={chatRef}
+          mediaPlayback={{ isNowPlayingBarEnabled: false, isAutoPlayNextEnabled: false }}
+          locale={tr.locale}
+          text={composer.text}
+          onDraftChange={value => {
+            const newlyTypedAt = value !== composer.text && /(^|\s)@$/.test(value)
+            composer.onDraftChange(value)
+            if (conversation.groupID && newlyTypedAt)
+              setMentionOpen(true)
+          }}
+          textInputProps={{
+            ref: composerRef,
+            numberOfLines: 1,
+            placeholder: tr('composer.placeholder'),
+            onFocus: composer.onFocus,
+            onBlur: composer.onBlur,
+          }}
+          isTyping={composer.typingUsers.length > 0}
+          renderTypingIndicator={() => (
+            <ProductTyping group={!!conversation.groupID} user={composer.typingUsers[0]} />
+          )}
+          messages={rows.messages}
+          renderCustomView={rows.renderCustomView}
+          onSend={onSend}
+          onEditMessage={extras.edit}
+          reactions={rows.reactions}
+          user={{ _id: state.session.userID }}
+          isGroupChat={!!conversation.groupID}
+          reply={{
+            onPress: source => requestLocation(String(source._id)),
+            message: reply,
+            onReply: message => {
+              setReply(message)
+              composerRef.current?.focus()
+            },
+            onClear: () => setReply(null),
+          }}
+          attachments={chatAttachments({
+            id,
+            group: !!conversation.groupID,
+            activeReply,
+            batchSession,
+            session: state.session,
+            setReply,
+            onMention: () => setMentionOpen(true),
+          })}
+          audioRecording={{
+            isViewOnceEnabled: false,
+            onError: reportVoiceRecordingError,
+            onTooShort: () => reportError(new ProductError('recording.tooShort')),
+            onPermissionDenied: () => reportError(new ProductError('recording.allowMic')),
+          }}
+          videoRecording={false}
+          onForwardMessage={message =>
+            setForward(rawMessages.find(item => item.clientMsgID === message._id))
+          }
+          onRetryMessage={message => {
+            const raw = rawMessages.find(item => item.clientMsgID === message._id)
+            if (raw)
+              void retryMessage(id, raw).catch(reportError)
+          }}
+          messageActions={rows.messageActions}
+        />
+      </View>
       {/* Last, so it draws over the chat. Only while in front, as the chat list does. */}
       {front && <ProductToast />}
     </View>

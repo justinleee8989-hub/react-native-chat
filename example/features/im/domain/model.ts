@@ -11,9 +11,17 @@ export function mergeMessages (current: IMMessage[], incoming: IMMessage[]): IMM
   for (const message of incoming)
     if (message.clientMsgID)
       byID.set(message.clientMsgID, { ...byID.get(message.clientMsgID), ...message })
-  return [...byID.values()].sort(
-    (a, b) => b.sendTime - a.sendTime || b.clientMsgID.localeCompare(a.clientMsgID)
-  )
+  return [...byID.values()].sort(compareNewestFirst)
+}
+
+/**
+ * Newest first. OpenIM gives every message stored in one batch the same send time,
+ * so the server's sequence orders them; at an equal time a message the server has
+ * not yet sequenced counts as newer.
+ */
+export function compareNewestFirst (a: IMMessage, b: IMMessage) {
+  return b.sendTime - a.sendTime || (b.seq ? 0 : 1) - (a.seq ? 0 : 1) || (b.seq ?? 0) - (a.seq ?? 0)
+    || b.clientMsgID.localeCompare(a.clientMsgID)
 }
 export function belongsToConversation (
   message: IMMessage,
@@ -54,7 +62,12 @@ export function toMessage (message: IMMessage, tr: Translate): IMessage {
     return { _id: message.clientMsgID, text: notice, system: true,
       createdAt: new Date(message.sendTime || message.createTime || Date.now()), user: { _id: 'system' } }
   const quoted = message.quoteElem?.quoteMessage || readReply(message)
-  const imageDimensions = { imageWidth: message.pictureElem?.sourcePicture?.width, imageHeight: message.pictureElem?.sourcePicture?.height }
+  // A photo for an encrypted chat is a file named after it until it is uploaded; failed, it stayed
+  // one (43.png and a file icon). The photo is on this device: it shows as the photo meanwhile.
+  const uploadingPhoto = message.protectedUpload?.type === 'image' ? message.protectedUpload : undefined
+  const imageDimensions = uploadingPhoto
+    ? { imageWidth: uploadingPhoto.width, imageHeight: uploadingPhoto.height }
+    : { imageWidth: message.pictureElem?.sourcePicture?.width, imageHeight: message.pictureElem?.sourcePicture?.height }
   return applyExtras({
     ...imageDimensions,
     _id: message.clientMsgID,
@@ -67,26 +80,27 @@ export function toMessage (message: IMMessage, tr: Translate): IMessage {
         : message.contentType === 114
           ? (message.quoteElem?.text ?? '')
           : message.contentType === 101
-            ? signalSummary(message.textElem?.content ?? '', tr)
+            ? (message.encryptedPending && !message.textElem ? tr('e2ee.pendingText') : signalSummary(message.textElem?.content ?? '', tr))
             : message.contentType === 108
               ? tr('preview.card', { name: message.cardElem?.nickname || message.cardElem?.userID || '' })
               : message.contentType === 109
                 ? tr('preview.location', { name: message.locationElem?.description || '' })
                 : [102, 103, 104, 105].includes(message.contentType)
                   ? ''
-                  : tr('preview.unsupported'),
-    createdAt: new Date(message.sendTime || message.createTime || Date.now()),
+                  : message.encryptedUnavailable ? tr('e2ee.waitingMessage') : tr('preview.unsupported'),
+    // An unsent message sorts after the history but shows when it was written.
+    createdAt: new Date((message.encryptedPending ? message.createTime : undefined) || message.sendTime || message.createTime || Date.now()),
     user: {
       _id: message.sendID || 'unknown',
       name: message.senderNickname || message.sendID,
       avatar: message.senderFaceUrl,
     },
-    image: message.pictureElem?.sourcePicture?.url || message.pictureElem?.sourcePath,
+    image: uploadingPhoto?.uri || message.pictureElem?.sourcePicture?.url || message.pictureElem?.sourcePath,
     imagePlaceholder: message.pictureElem?.snapshotPicture?.url,
     audio: message.soundElem?.sourceUrl || message.soundElem?.soundPath,
     video: message.videoElem?.videoUrl || message.videoElem?.videoPath,
     duration: message.soundElem?.duration ?? message.videoElem?.duration,
-    file: message.fileElem
+    file: message.fileElem && !uploadingPhoto
       ? {
         uri: message.fileElem.sourceUrl || message.fileElem.filePath || '',
         name: message.fileElem.fileName || tr('file.defaultName'),
@@ -118,6 +132,10 @@ export function toChat (conversation: Conversation, tr: Translate, userID?: stri
   } catch {
     /* An invalid preview must not hide the conversation. */
   }
+  // A cached encrypted chat: no preview until its message is read, but its time, so the list
+  // does not show it at the bottom and move it up a moment later.
+  if (!lastMessage && conversation.snapshotTime)
+    lastMessage = { _id: `${conversation.conversationID}:snapshot`, text: '', system: true, createdAt: new Date(conversation.snapshotTime), user: { _id: '' } }
   return {
     id: conversation.conversationID,
     avatarID: conversation.groupID || conversation.userID || conversation.conversationID,

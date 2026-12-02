@@ -1,0 +1,259 @@
+import { getRandomBytesAsync, randomUUID } from 'expo-crypto'
+import { Directory, File, FileMode } from 'expo-file-system'
+import { fetch } from 'expo/fetch'
+
+import type { EncryptedAttachmentDescriptor, MediaInput } from '../../domain/types'
+import { encodeBytes } from '../../e2ee/binary'
+import { getSDKClient } from '../openim/client'
+import { exportedFileName } from './attachment-name'
+import { encryptedAttachmentCause } from './attachment-object'
+import { createAttachmentPreview } from './attachment-preview.native'
+import { runNativeMediaWork } from './native-media-work'
+import { newAttachmentDirectory } from './temporary-media.native'
+
+export interface AttachmentSecret {
+  fileKey: Uint8Array
+  noncePrefix: Uint8Array
+}
+
+export type AttachmentRole = 'original' | 'thumbnail' | 'cover'
+
+export function nativePath (file: File): string {
+  if (!file.uri.startsWith('file://'))
+    throw new Error('Attachment must be copied into app storage')
+  return decodeURIComponent(file.uri.slice('file://'.length))
+}
+
+function checkURL (url: string): string {
+  if (!/^https?:\/\/[^\s]+$/.test(url))
+    throw new Error('Invalid encrypted attachment URL')
+  return url
+}
+
+function checkSize (size: number): bigint {
+  if (!Number.isSafeInteger(size) || size < 0)
+    throw new Error('Invalid encrypted attachment size')
+  return BigInt(size)
+}
+
+function requireCurrent (current: () => boolean): void {
+  if (!current())
+    throw new Error('The signed-in account changed')
+}
+
+export async function newAttachmentSecret (): Promise<AttachmentSecret> {
+  const random = await getRandomBytesAsync(40)
+  try {
+    return { fileKey: random.slice(0, 32), noncePrefix: random.slice(32) }
+  } finally {
+    random.fill(0)
+  }
+}
+
+export async function attachmentCommand (source: File, staging: File, destination: File, plaintextBytes: number, secret: AttachmentSecret, role: AttachmentRole) {
+  const bindings = await import('@xim/e2ee')
+  const kind = {
+    original: bindings.AttachmentKind.Original,
+    thumbnail: bindings.AttachmentKind.Thumbnail,
+    cover: bindings.AttachmentKind.Cover,
+  }[role]
+  const fileKey = Uint8Array.from(secret.fileKey)
+  const request = bindings.AttachmentFileRequest.create({
+    source: nativePath(source),
+    staging: nativePath(staging),
+    destination: nativePath(destination),
+    plaintextBytes: checkSize(plaintextBytes),
+    fileKey: fileKey.buffer,
+    noncePrefix: Uint8Array.from(secret.noncePrefix).buffer,
+    kind,
+  })
+  return { bindings, request, fileKey }
+}
+
+/** The caller owns the secret and persists it in the encrypted outbox for retries. */
+export async function uploadEncryptedAttachment (
+  input: { uri: string, role: AttachmentRole },
+  secret: AttachmentSecret,
+  current: () => boolean
+): Promise<{ url: string, size: number }> {
+  requireCurrent(current)
+  const dir = newAttachmentDirectory()
+  const local = new File(dir, 'source')
+  const staging = new File(dir, 'ciphertext-part')
+  const sealed = new File(dir, 'ciphertext')
+  try {
+    await new File(input.uri).copy(local)
+    if (!local.exists)
+      throw new Error('Attachment is unavailable')
+    const size = local.size
+    const { bindings, request, fileKey } = await attachmentCommand(local, staging, sealed, size, secret, input.role)
+    try {
+      await runNativeMediaWork(() => bindings.sealAttachmentFile(request), current)
+    } finally {
+      fileKey.fill(0)
+    }
+    requireCurrent(current)
+    const sdk = await getSDKClient()
+    requireCurrent(current)
+    const name = randomUUID()
+    const upload = await sdk.uploadFile({
+      name,
+      uuid: name,
+      contentType: 'application/octet-stream',
+      filepath: nativePath(sealed),
+      cause: encryptedAttachmentCause,
+    })
+    requireCurrent(current)
+    return { url: checkURL(upload.url), size }
+  } finally {
+    if (dir.exists)
+      dir.delete()
+  }
+}
+
+async function downloadCiphertext (url: string, file: File, plaintextBytes: number, current: () => boolean): Promise<void> {
+  const expectedSize = plaintextBytes + Math.max(1, Math.ceil(plaintextBytes / (64 * 1024))) * 16
+  if (!Number.isSafeInteger(expectedSize))
+    throw new Error('Encrypted attachment size exceeds local storage limits')
+  const controller = new AbortController()
+  const response = await fetch(checkURL(url), { signal: controller.signal })
+  if (!response.ok || !response.body) {
+    controller.abort()
+    throw new Error('Encrypted attachment download failed')
+  }
+  const reader = response.body.getReader()
+  try {
+    file.create()
+    const handle = file.open(FileMode.WriteOnly)
+    let received = 0
+    try {
+      for (;;) {
+        requireCurrent(current)
+        const { done, value } = await reader.read()
+        if (done)
+          break
+        received += value.byteLength
+        if (received > expectedSize)
+          throw new Error('Encrypted attachment exceeds its authenticated size')
+        await handle.writeBytes(value)
+      }
+    } finally {
+      handle.close()
+    }
+    if (received !== expectedSize)
+      throw new Error('Encrypted attachment is incomplete')
+  } finally {
+    controller.abort()
+    reader.releaseLock()
+  }
+}
+
+export interface OpenedAttachment {
+  uri: string
+  dispose: () => void
+}
+
+/** Callers pass only metadata that was obtained from an authenticated encrypted message. */
+export async function downloadEncryptedAttachment (
+  input: { url: string, size: number, role: AttachmentRole, name?: string },
+  secret: AttachmentSecret,
+  current: () => boolean
+): Promise<OpenedAttachment> {
+  requireCurrent(current)
+  checkSize(input.size)
+  const dir = newAttachmentDirectory()
+  const encrypted = new File(dir, 'ciphertext')
+  const exported = input.name === undefined ? dir : new Directory(dir, 'export')
+  const output = new File(exported, input.name === undefined ? 'plaintext' : exportedFileName(input.name))
+  // The native publisher requires one directory; sanitized names cannot start with a dot.
+  const staging = new File(exported, '.plaintext-part')
+  try {
+    if (exported !== dir)
+      exported.create()
+    await downloadCiphertext(input.url, encrypted, input.size, current)
+    requireCurrent(current)
+    const { bindings, request, fileKey } = await attachmentCommand(encrypted, staging, output, input.size, secret, input.role)
+    try {
+      await runNativeMediaWork(() => bindings.openAttachmentFile(request), current)
+    } finally {
+      fileKey.fill(0)
+    }
+    requireCurrent(current)
+    encrypted.delete()
+    return {
+      uri: output.uri,
+      dispose: () => {
+        if (dir.exists)
+          dir.delete()
+      },
+    }
+  } catch (error) {
+    if (dir.exists)
+      dir.delete()
+    throw error
+  }
+}
+
+export async function prepareEncryptedAttachment (
+  input: { uri: string, name: string, mime: string, width?: number, height?: number, duration?: number },
+  secret: AttachmentSecret,
+  current: () => boolean
+): Promise<EncryptedAttachmentDescriptor> {
+  const { url, size } = await uploadEncryptedAttachment({ uri: input.uri, role: 'original' }, secret, current)
+  return {
+    url,
+    size,
+    key: encodeBytes(secret.fileKey.slice().buffer),
+    noncePrefix: encodeBytes(secret.noncePrefix.slice().buffer),
+    name: input.name,
+    mime: input.mime,
+    width: input.width ?? 0,
+    height: input.height ?? 0,
+    duration: input.duration ?? 0,
+  }
+}
+
+export async function prepareChatAttachment (
+  media: MediaInput,
+  secret: AttachmentSecret,
+  current: () => boolean
+): Promise<EncryptedAttachmentDescriptor> {
+  const original = new File(media.uri)
+  const descriptor = await prepareEncryptedAttachment({
+    ...media,
+    name: media.name || original.name || media.type,
+    mime: media.mimeType || 'application/octet-stream',
+  }, secret, current)
+  if (media.type !== 'image' && media.type !== 'video')
+    return { ...descriptor, kind: media.type === 'audio' ? 'voice' : 'file' }
+
+  requireCurrent(current)
+  const preview = await createAttachmentPreview(media)
+  try {
+    if (!preview)
+      throw new Error('Attachment preview is unavailable')
+    const { url, size } = await uploadEncryptedAttachment({ uri: preview.file.uri, role: media.type === 'video' ? 'cover' : 'thumbnail' }, secret, current)
+    return { ...descriptor, kind: media.type, thumb: url, thumbSize: size, thumbPurpose: media.type === 'video' ? 'cover' : 'thumbnail', duration: descriptor.duration || preview.duration }
+  } finally {
+    preview?.dispose()
+  }
+}
+
+export async function openEncryptedAttachment (
+  media: EncryptedAttachmentDescriptor,
+  current: () => boolean,
+  role: 'original' | 'thumbnail' = 'original'
+): Promise<OpenedAttachment> {
+  const fileKey = Uint8Array.from(atob(media.key), char => char.charCodeAt(0))
+  try {
+    const noncePrefix = Uint8Array.from(atob(media.noncePrefix), char => char.charCodeAt(0))
+    if (role === 'thumbnail') {
+      if (!media.thumb || media.thumbSize === undefined || media.thumbSize > 2 * 1024 * 1024)
+        throw new Error('Encrypted thumbnail metadata is unavailable')
+      return await downloadEncryptedAttachment({ url: media.thumb, size: media.thumbSize, role: media.thumbPurpose ?? 'thumbnail' }, { fileKey, noncePrefix }, current)
+    }
+    return await downloadEncryptedAttachment({ url: media.url, size: media.size, role, name: media.name }, { fileKey, noncePrefix }, current)
+  } finally {
+    fileKey.fill(0)
+  }
+}

@@ -9,6 +9,7 @@ const mockSession = { userID: 'qa', imToken: 'qa-token' }
 let mockState: any = { initialized: true, session: mockSession, busy: true }
 let mockSegments = ['(tabs)', 'chats']
 const mockReplace = jest.fn()
+jest.mock('../../../modules/xim-startup-clock', () => ({ readStartupClock: () => undefined }))
 jest.mock('../application/store', () => ({ useOpenIM: () => mockState }))
 jest.mock('expo-router', () => ({ useSegments: () => mockSegments, useRootNavigationState: () => ({ key: 'root' }), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('expo-splash-screen', () => ({ hide: jest.fn() }))

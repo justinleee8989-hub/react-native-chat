@@ -7,7 +7,7 @@ import { useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
 import type { Person } from '../domain/directory'
 import type { SelfProfile } from '../domain/profile'
-import { HeaderAction, SettingField, ProductHint } from '../groups/group-ui'
+import { HeaderAction, SettingField, SettingValue, ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
@@ -22,6 +22,7 @@ import {
 import { ProductPage, ProductEmpty, ProductInset, ProductSection } from '../ui/ProductPage'
 import { ProductSkeleton } from '../ui/ProductSkeleton'
 import { useProductTheme } from '../ui/theme'
+import { useEncryptionReadiness } from './encryption-readiness'
 import PasswordForm from './PasswordForm'
 import { profileEmail } from './profile-email'
 
@@ -156,26 +157,8 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
                 onChangeText={setNickname}
                 placeholder={tr('settings.nicknamePlaceholder')}
               />
-              <ProductRow
-                title={tr('person.userID')}
-                trailing={
-                  <Text
-                    selectable
-                    numberOfLines={1}
-                    style={{ color: t.text2, fontSize: 15, maxWidth: '58%' }}
-                  >
-                    {self?.userID}
-                  </Text>
-                }
-              />
-              <ProductRow
-                title={tr('person.email')}
-                trailing={
-                  <Text selectable style={{ color: t.text2, fontSize: 15, maxWidth: '58%' }}>
-                    {profileEmail(self)}
-                  </Text>
-                }
-              />
+              <SettingValue label={tr('person.userID')} value={self?.userID} />
+              <SettingValue label={tr('person.email')} value={profileEmail(self)} />
             </ProductCard>
           </ProductInset>
           <ProductHint>{tr('settings.idEmailFixed')}</ProductHint>
@@ -269,7 +252,30 @@ function Settings ({ session, chatURL }: { session: NonNullable<ReturnType<typeo
           </ProductHint>
         </>
       )}
-      {show('security') && <PasswordForm />}
+      {show('security') && (
+        <>
+          <ProductInset>
+            <ProductCard>
+              <ProductRow title={tr('e2ee.title')} trailing={<EncryptionEntryStatus />} onPress={() => router.push('/chats/encryption' as Href)} />
+            </ProductCard>
+          </ProductInset>
+          <PasswordForm />
+        </>
+      )}
     </ProductPage>
+  )
+}
+
+/** 已开启 / 未开启 beside 端到端加密, once known. */
+function EncryptionEntryStatus () {
+  const tr = useT()
+  const t = useProductTheme()
+  const readiness = useEncryptionReadiness()
+  if (!readiness)
+    return null
+  return (
+    <Text style={{ fontSize: 15, color: readiness === 'ready' ? t.ok : t.danger }}>
+      {tr(readiness === 'ready' ? 'e2ee.entryOn' : 'e2ee.entryOff')}
+    </Text>
   )
 }

@@ -67,6 +67,37 @@ it('says a lost connection at once', async () => {
   expect(title()).toBe('未连接')
 })
 
+it('does not flash 未连接 for a first attempt that fails while starting and is retried at once', async () => {
+  const view = await render(<Header status='connecting' />)
+  await wait(400)
+  await view.rerender(<Header status='offline' />)
+  expect(title()).toBe('消息')
+  await wait(900)
+  await view.rerender(<Header status='connecting' />)
+  await view.rerender(<Header status='fetching' />)
+  await view.rerender(<Header status='connected' />)
+  await wait(5000)
+  expect(title()).toBe('消息')
+})
+
+it('says a failure while starting once it has lasted, counted from when the wait began', async () => {
+  const view = await render(<Header status='connecting' />)
+  await wait(400)
+  await view.rerender(<Header status='offline' />)
+  await wait(2500)
+  expect(title()).toBe('消息')
+  await wait(200)
+  expect(title()).toBe('未连接')
+})
+
+it('says a failure at once after the slow connection was already said', async () => {
+  const view = await render(<Header status='connecting' />)
+  await wait(1600)
+  expect(title()).toBe('连接中')
+  await view.rerender(<Header status='offline' />)
+  expect(title()).toBe('未连接')
+})
+
 it('says it to a screen reader once, from the page in front only', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
   try {

@@ -40,3 +40,25 @@ it('leaves out the unread part when everything is read', async () => {
   expect(label.startsWith('Bob, ok, ')).toBe(true)
   expect(label).not.toContain('未读')
 })
+
+it('keeps the startup selector separate from the spoken row label', async () => {
+  const chat = { id: 'private-conversation', title: 'Bob', unreadCount: 0 }
+  const view = await render(
+    <ProductChatRow chat={chat as never} testID='xim-startup-first-chat' selected={false} selecting={false} active={false} onPress={noop} onMenu={noop} />
+  )
+  const row = view.getByTestId('xim-startup-first-chat')
+  expect(row.props.accessibilityRole).toBe('button')
+  expect(row.props.accessibilityLabel).toBe('Bob')
+})
+
+it('draws the line under every row but the last', async () => {
+  const chat = { id: 'bob', title: 'Bob', unreadCount: 0 }
+  const view = await render(
+    <ProductChatRow chat={chat as never} selected={false} selecting={false} active={false} onPress={noop} onMenu={noop} />
+  )
+  expect(view.getByTestId('chat-row-separator')).toBeTruthy()
+  await view.rerender(
+    <ProductChatRow chat={chat as never} last selected={false} selecting={false} active={false} onPress={noop} onMenu={noop} />
+  )
+  expect(view.queryByTestId('chat-row-separator')).toBeNull()
+})

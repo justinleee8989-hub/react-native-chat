@@ -4,9 +4,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { directory } from '../application/directory'
 import { checkGroupManagement, groupManagement } from '../application/group-management'
 import { openConversation, refresh } from '../application/store'
+import { startConversationCall } from '../calls/CallControls'
 import { ProductError } from '../shared/product-error'
 import CreateGroupScreen from './CreateGroupScreen'
 import GroupManagementScreen from './GroupManagementScreen'
+import GroupScreen from './GroupScreen'
 import GroupsScreen from './GroupsScreen'
 import InviteGroupScreen from './InviteGroupScreen'
 import JoinGroupScreen from './JoinGroupScreen'
@@ -18,8 +20,9 @@ let mockCanGoBack = false
 let mockManage = ''
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, canGoBack: () => mockCanGoBack, replace: mockReplace, back: mockBack }), useLocalSearchParams: () => ({ id: 'g1', manage: mockManage }) }))
 jest.mock('../application/store', () => ({ openConversation: jest.fn(), refresh: jest.fn(), useOpenIM: () => ({ session: { userID: 'self', imToken: 'token' } }) }))
-jest.mock('../application/directory', () => ({ directory: { groups: jest.fn(), member: jest.fn(), friends: jest.fn(), create: jest.fn(), members: jest.fn(), group: jest.fn(), update: jest.fn(), dismiss: jest.fn(), leave: jest.fn(), invite: jest.fn() }, groupDirectoryEvents: [], subscribeDirectory: () => () => {} }))
+jest.mock('../application/directory', () => ({ directory: { groups: jest.fn(), member: jest.fn(), friends: jest.fn(), create: jest.fn(), resumeCreation: jest.fn(), members: jest.fn(), group: jest.fn(), update: jest.fn(), dismiss: jest.fn(), leave: jest.fn(), invite: jest.fn() }, groupDirectoryEvents: [], subscribeDirectory: () => () => {} }))
 jest.mock('../application/group-management', () => ({ checkGroupManagement: jest.fn(), groupApplicationEvents: [], groupManagement: { requests: jest.fn(async () => []), muteGroup: jest.fn(), role: jest.fn(), muteMember: jest.fn(), join: jest.fn() } }))
+jest.mock('../calls/CallControls', () => ({ startConversationCall: jest.fn() }))
 jest.mock('../auth/LoginScreen', () => () => null)
 beforeEach(() => {
   jest.clearAllMocks(); mockCanGoBack = false; mockManage = ''; jest.mocked(directory.friends).mockResolvedValue([{ userID: 'friend', nickname: '好友' }]); jest.mocked(directory.create).mockResolvedValue({ groupID: 'new', groupName: '新群' }); jest.mocked(openConversation).mockResolvedValue('real-conversation'); jest.mocked(refresh).mockResolvedValue(undefined); jest.mocked(directory.member).mockResolvedValue({ userID: 'self', roleLevel: 100 }); jest.mocked(directory.members).mockResolvedValue([{ userID: 'friend', nickname: '好友', roleLevel: 20 }]); jest.mocked(directory.group).mockResolvedValue({ groupID: 'g1', groupName: '测试群', memberCount: 2 }); jest.mocked(directory.update).mockResolvedValue(undefined); jest.mocked(checkGroupManagement).mockResolvedValue(undefined); jest.mocked(groupManagement.requests).mockResolvedValue([]); jest.mocked(directory.groups).mockResolvedValue([{ groupID: 'g1', groupName: '测试群', memberCount: 3 }])
@@ -54,7 +57,7 @@ it('creates a real group and opens its conversation instead of its profile', asy
   await fireEvent.press(screen.getByRole('checkbox', { name: '好友' }))
   await fireEvent.press(screen.getByRole('button', { name: '创建' }))
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/chats/real-conversation'))
-  expect(directory.create).toHaveBeenCalledWith('新群', ['friend'])
+  expect(directory.create).toHaveBeenCalledWith('新群', ['friend'], expect.any(Function))
   expect(openConversation).toHaveBeenCalledWith('new', 3)
 })
 it('shows a validation error when confirming a cleared group name', async () => {
@@ -164,4 +167,23 @@ it.each([
     expect(screen.getByText(title)).toBeTruthy()
   for (const title of hidden)
     expect(screen.queryByText(title)).toBeNull()
+})
+
+it('does not replace the call route with a chat after starting a group call', async () => {
+  jest.mocked(startConversationCall).mockImplementationOnce(async () => {
+    mockPush({ pathname: '/chats/call', params: { room: 'owned-group-call' } })
+  })
+  await render(<GroupScreen />)
+  await waitFor(() => expect(screen.getByRole('button', { name: '音视频通话' })).toBeTruthy())
+  await fireEvent.press(screen.getByRole('button', { name: '音视频通话' }))
+  await waitFor(() => expect(startConversationCall).toHaveBeenCalledWith({ groupID: 'g1', showName: '测试群' }, 'real-conversation'))
+  expect(mockPush.mock.calls).toEqual([[{ pathname: '/chats/call', params: { room: 'owned-group-call' } }]])
+})
+
+it('still opens the group conversation from the message action', async () => {
+  await render(<GroupScreen />)
+  await waitFor(() => expect(screen.getByRole('button', { name: '发消息' })).toBeTruthy())
+  await fireEvent.press(screen.getByRole('button', { name: '发消息' }))
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/chats/real-conversation'))
+  expect(startConversationCall).not.toHaveBeenCalled()
 })

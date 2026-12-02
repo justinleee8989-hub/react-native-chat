@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import * as Crypto from 'expo-crypto'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { contactDirectoryEvents, directory } from '../application/directory'
@@ -252,6 +252,12 @@ function PersonDetails ({ id, selfID, more }: { id: string, selfID: string, more
                 )}
                 <ProductRow title={tr('person.userID')} trailing={value(id)} />
                 {self && <ProductRow title={tr('person.email')} trailing={value(profileEmail(person))} />}
+                {!self && person.isFriend && Platform.OS !== 'web' && (
+                  <ProductRow title={tr('e2ee.safetyCode')} onPress={() =>
+                    router.push(`/chats/security-check/${encodeURIComponent(id)}` as Href)
+                  }
+                  />
+                )}
               </ProductCard>
               {blocked && (
                 <Text style={{ color: t.text2 }}>{tr('person.blockedNotice')}</Text>

@@ -11,6 +11,14 @@ test('history and live events merge by client ID and preserve chronological disp
   assert.deepEqual(result.map(m => m.clientMsgID), ['b', 'a'])
   assert.equal(result[1].status, 2)
 })
+test('messages stored in one server batch share a send time and keep their sequence order', () => {
+  const earlier = { clientMsgID: 'z', sendTime: 5, seq: 9, status: 2 }
+  const later = { clientMsgID: 'a', sendTime: 5, seq: 10, status: 2 }
+  const pending = { clientMsgID: 'm', sendTime: 5, status: 3 }
+  assert.deepEqual(mergeMessages([earlier], [later]).map(m => m.clientMsgID), ['a', 'z'])
+  assert.deepEqual(mergeMessages([later], [earlier]).map(m => m.clientMsgID), ['a', 'z'])
+  assert.deepEqual(mergeMessages([earlier, later], [pending]).map(m => m.clientMsgID), ['m', 'a', 'z'])
+})
 test('incoming direct messages cannot leak into a different chat', () => {
   assert.equal(belongsToConversation({ sendID: 'bob', recvID: 'me' }, { userID: 'bob' }, 'me'), true)
   assert.equal(belongsToConversation({ sendID: 'bob', recvID: 'me' }, { userID: 'alice' }, 'me'), false)
@@ -48,6 +56,17 @@ test('failed media retains local preview and advertises failure; progress uses o
   assert.deepEqual(toMessage({ ...message, status: 1 }, zhT).transfer, { type: 'upload', progress: 0.5 })
 })
 
+test('an encrypted chat photo not yet uploaded shows as the photo on this device, not as a file', () => {
+  const photo = { clientMsgID: 'p', createTime: 10, contentType: 105, status: 3, encryptedText: true, fileElem: { fileName: '43.png' },
+    protectedUpload: { type: 'image', uri: 'file:///43.png', name: '43.png', width: 300, height: 400 } }
+  const shown = toMessage(photo, zhT)
+  assert.equal(shown.image, 'file:///43.png')
+  assert.equal(shown.file, undefined)
+  assert.equal(shown.imageHeight, 400)
+  assert.equal(shown.isFailed, true)
+  const file = { ...photo, protectedUpload: { type: 'file', uri: 'file:///a.pdf', name: 'a.pdf' }, fileElem: { fileName: 'a.pdf' } }
+  assert.equal(toMessage(file, zhT).file.name, 'a.pdf')
+})
 test('quote replies retain original author and bubble reference', () => {
   const original = { clientMsgID: 'original', sendID: 'bob', senderNickname: 'Bob', sendTime: 1, status: 2, contentType: 101, textElem: { content: 'hello' } }
   const result = toMessage({ ...original, clientMsgID: 'reply', contentType: 114, quoteElem: { text: 'answer', quoteMessage: original } }, zhT)
@@ -111,4 +130,19 @@ test('quoted non-text messages retain playable payload plus their original quote
   assert.equal(mapped.audio, 'https://example.org/audio')
   assert.equal(mapped.replyMessage.image, 'https://example.org/photo')
   assert.equal(mapped.replyMessage._id, 'source')
+})
+
+test('a restored pending message shows its own text, and the placeholder only without a body', () => {
+  const pending = { clientMsgID: 'p', sendID: 'me', sendTime: 10, status: 3, contentType: 101, encryptedPending: true, encryptedText: true }
+  assert.equal(toMessage({ ...pending, textElem: { content: 'written offline' } }, zhT).text, 'written offline')
+  assert.equal(toMessage(pending, zhT).text, zhT('e2ee.pendingText'))
+})
+
+test('a cached encrypted chat keeps its place by time, with no preview and no sender prefix', () => {
+  const chat = toChat({ conversationID: 'sg_a', groupID: 'a', conversationType: 3, showName: 'G', unreadCount: 0, snapshotTime: 1764000000000 }, zhT)
+  assert.equal(new Date(chat.lastMessage.createdAt).getTime(), 1764000000000)
+  assert.equal(chat.lastMessage.text, '')
+  assert.equal(chat.lastMessage.system, true)
+  const live = toChat({ conversationID: 'sg_a', groupID: 'a', conversationType: 3, showName: 'G', unreadCount: 0 }, zhT)
+  assert.equal(live.lastMessage, undefined)
 })

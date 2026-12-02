@@ -19,23 +19,28 @@ const LOGO = 0.22
  * tab's page kept mounted) then borrows the first's definition and draws blank.
  */
 export function FriendQRCode ({ userID, size }: { userID: string, size: number }) {
-  const { size: modules, d } = useMemo(() => qrPath(friendQRValue(userID)), [userID])
+  return <ProductQRCode value={friendQRValue(userID)} size={size} />
+}
+
+export function ProductQRCode ({ value, size, plain = false }: { value: string, size: number, plain?: boolean }) {
+  const { size: modules, d } = useMemo(() => qrPath(value, plain ? 'M' : 'H'), [value, plain])
   const gradient = `qr-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`
-  const box = modules + QUIET * 2
+  const quiet = plain ? 4 : QUIET
+  const box = modules + quiet * 2
   const logo = Math.round(size * LOGO)
   return (
     <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size} viewBox={`${-QUIET} ${-QUIET} ${box} ${box}`}>
+      <Svg width={size} height={size} viewBox={`${-quiet} ${-quiet} ${box} ${box}`}>
         <Defs>
           <LinearGradient id={gradient} x1='0' y1='0' x2='1' y2='1'>
             <Stop offset='0' stopColor={GRADIENT[0]} />
             <Stop offset='1' stopColor={GRADIENT[GRADIENT.length - 1]} />
           </LinearGradient>
         </Defs>
-        <Rect x={-QUIET} y={-QUIET} width={box} height={box} fill='#FFFFFF' />
+        <Rect x={-quiet} y={-quiet} width={box} height={box} fill='#FFFFFF' />
         <Path d={d} fill={`url(#${gradient})`} />
       </Svg>
-      <View pointerEvents='none' style={styles.center}>
+      {!plain && <View pointerEvents='none' style={styles.center}>
         <View style={[styles.logoFrame, { width: logo + 6, height: logo + 6, borderRadius: logo * 0.3 }]}>
           {/* The app's own mark, as on the startup screen. */}
           <Image
@@ -43,7 +48,7 @@ export function FriendQRCode ({ userID, size }: { userID: string, size: number }
             style={{ width: logo, height: logo, borderRadius: logo * 0.25 }}
           />
         </View>
-      </View>
+      </View>}
     </View>
   )
 }

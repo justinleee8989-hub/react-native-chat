@@ -25,7 +25,7 @@ it('confirms the selected recipient and blocks dismissal and duplicate sends whi
   }))
   const close = jest.fn()
   const message = { clientMsgID: 'm1', contentType: 101, sendTime: 1000, status: 2 }
-  const view = await render(<ForwardPicker message={message} onClose={close} />)
+  const view = await render(<ForwardPicker sourceConversationID='source-chat' message={message} onClose={close} />)
   await fireEvent.press(view.getByText('小林'))
   expect(mockForward).not.toHaveBeenCalled()
   await fireEvent.press(view.getByText('转发'))
@@ -35,7 +35,7 @@ it('confirms the selected recipient and blocks dismissal and duplicate sends whi
   })
   expect(close).not.toHaveBeenCalled()
   expect(mockForward).toHaveBeenCalledTimes(1)
-  expect(mockForward).toHaveBeenCalledWith('c1', message)
+  expect(mockForward).toHaveBeenCalledWith('c1', message, 'source-chat')
   await act(async () => finish())
   await waitFor(() => expect(close).toHaveBeenCalledTimes(1))
 })
@@ -47,7 +47,7 @@ it('uses the transparent desktop picker surface, rounded corners, and visible in
   mockDesktop = true
   try {
     const message = { clientMsgID: 'm2', contentType: 101, sendTime: 1000, status: 2 }
-    const view = await render(<ForwardPicker message={message} onClose={jest.fn()} />)
+    const view = await render(<ForwardPicker sourceConversationID='source-chat' message={message} onClose={jest.fn()} />)
     let node: ReturnType<typeof view.getByText> | null = view.getByText('小林')
     let row: ReturnType<typeof view.getByText> | undefined
     while (node) {

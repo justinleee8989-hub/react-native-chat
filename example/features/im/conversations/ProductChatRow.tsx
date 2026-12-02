@@ -16,6 +16,7 @@ import { useProductTheme } from '../ui/theme'
 
 export function ProductChatRow ({
   chat,
+  testID,
   last,
   archived,
   selected,
@@ -28,6 +29,7 @@ export function ProductChatRow ({
   user,
 }: {
   chat: ChatListItem & { avatarID?: string }
+  testID?: string
   last?: boolean
   archived?: boolean
   user?: User
@@ -82,6 +84,7 @@ export function ProductChatRow ({
     <View {...swipe.panHandlers}>
       <Pressable
         {...web}
+        testID={testID}
         accessibilityRole='button'
         accessibilityLabel={rowLabel}
         accessibilityState={{ selected }}
@@ -134,10 +137,14 @@ export function ProductChatRow ({
             minWidth: 0,
             alignSelf: 'stretch',
             justifyContent: 'center',
-            borderBottomWidth: desktop || last ? 0 : 0.5,
-            borderColor: t.line,
           }}
         >
+          {!desktop && !last && (
+            <View
+              testID='chat-row-separator'
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 0.5, backgroundColor: t.line }}
+            />
+          )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text
               numberOfLines={1}

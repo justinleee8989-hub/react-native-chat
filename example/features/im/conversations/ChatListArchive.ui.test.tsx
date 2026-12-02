@@ -16,6 +16,7 @@ const mockRenderedChatIDs: string[] = []
 const mockPalette = { page: '#F8F9FC', bg: '#FFFFFF', surface: '#FFFFFF', surface2: '#EEF1F6', text: '#162033', text2: '#586174', text3: '#788194', accent: '#2864D7', accentWeak: '#E7EEFF', onAccent: '#FFFFFF', line: '#DDE2EA', danger: '#D33B49', scrim: '#00000066' }
 const mockRouter = { push: jest.fn(), replace: jest.fn() }
 
+jest.mock('../../../modules/xim-startup-clock', () => ({ readStartupClock: () => undefined }))
 jest.mock('../application/store', () => ({
   useOpenIM: () => ({ session: { userID: 'me', imToken: 'token' }, conversations: mockConversations, messages: {}, busy: false, status: '已连接' }),
   refresh: jest.fn(), reportError: jest.fn(), setPinned: jest.fn(), setMuted: jest.fn(), removeConversations: jest.fn(), setArchived: jest.fn(),

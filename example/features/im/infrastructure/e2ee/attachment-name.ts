@@ -1,0 +1,19 @@
+/** Keep an explicit export inside its private directory and below native
+ * filesystem byte limits, retaining the extension when a long name is cut.
+ */
+export function exportedFileName (name: string) {
+  const value = name.trim().replace(/[\/\\\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/gu, '_').replace(/^[.\s]+/u, '').trim()
+  const extension = value.match(/\.[a-zA-Z0-9]{1,16}$/)?.[0] ?? ''
+  const stem = extension ? value.slice(0, -extension.length) : value
+  let result = ''
+  let bytes = extension.length
+  for (const character of stem) {
+    const code = character.codePointAt(0)!
+    const size = code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4
+    if (bytes + size > 180)
+      break
+    result += character
+    bytes += size
+  }
+  return result + extension || 'attachment'
+}

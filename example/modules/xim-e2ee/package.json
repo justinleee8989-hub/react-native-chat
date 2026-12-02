@@ -1,0 +1,31 @@
+{
+  "name": "@xim/e2ee",
+  "version": "0.1.0",
+  "private": true,
+  "description": "XIM native MLS storage module",
+  "homepage": "https://github.com/justinleee8989-hub/IM",
+  "author": "XIM",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/justinleee8989-hub/IM"
+  },
+  "main": "src/react-native/index.tsx",
+  "react-native": "src/react-native/index.tsx",
+  "codegenConfig": {
+    "name": "XimE2EESpec",
+    "type": "modules",
+    "jsSrcsDir": "src/react-native",
+    "android": {
+      "javaPackageName": "com.forgelab.xim.e2ee"
+    }
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "dependencies": {
+    "@ubjs/core": "0.31.0-7",
+    "uniffi-bindgen-react-native": "0.31.0-7"
+  }
+}

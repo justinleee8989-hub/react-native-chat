@@ -1,4 +1,5 @@
 import type { HeldMessage, MessageOutbox } from '../../application/messaging'
+import { requireUnprotectedMessage } from '../../e2ee/protected-message.ts'
 
 const prefix = 'im-message-outbox:v1:'
 const scopeKey = (scope: string) => `${prefix}${encodeURIComponent(scope)}:`
@@ -16,6 +17,7 @@ export const messageOutbox: MessageOutbox = {
     return records
   },
   async save (scope, held) {
+    requireUnprotectedMessage(held.message)
     localStorage.setItem(`${scopeKey(scope)}${held.message.clientMsgID}`, JSON.stringify(held))
   },
   async remove (scope, clientMsgID) {

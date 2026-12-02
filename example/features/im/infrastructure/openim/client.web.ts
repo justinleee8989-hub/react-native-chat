@@ -3,7 +3,10 @@ import { platformID } from '../../config'
 import type { IMClient } from '../../domain/types'
 import type { MessageKey } from '../../i18n'
 import { ProductError } from '../../shared/product-error.ts'
-import { createWebMedia } from './media.web'
+import type { E2EETransport } from '../e2ee/api-transport'
+import { createProductOwner } from '../e2ee/group-keys/owner'
+import { createWebProductSession } from '../e2ee/web/product-session'
+import { installWebDatabaseClose } from './web-database'
 import { endWebSession } from './web-session'
 
 type SDK = ReturnType<typeof getSDK>
@@ -14,6 +17,9 @@ interface WebRuntime {
   handlers: Set<Subscription>
   login?: { key: string, promise: Promise<void> }
   authenticatedKey?: string
+  generation?: number
+  encryption?: ReturnType<typeof encryptionOwner>
+  encryptionAPIURL?: string
 }
 // WASM and its database worker live for the page, not the Metro module lifetime.
 const browserRuntime = typeof window === 'undefined' ? undefined : window as Window & { __openIMRuntime?: WebRuntime }
@@ -69,6 +75,7 @@ function ready () {
         }
         if (!browser.OpenIMWebSDK)
           throw new ProductError('web.sdkLoadFailed')
+        installWebDatabaseClose(browser)
         state.sdk = browser.OpenIMWebSDK.getSDK({
           coreWasmPath: '/openim.wasm',
           sqlWasmPath: '/sql-wasm.wasm',
@@ -84,29 +91,68 @@ function ready () {
   return state.loading
 }
 export const client: IMClient = {
+  protectsLocalOutbox: conversation => [1, 2, 3].includes(conversation.conversationType),
+  createProtectedText: async (text, quote, forward) => protectedSession().messages.text(text, quote, forward),
+  createProtectedMedia: async media => protectedSession().messages.media(media),
+  createProtectedMention: async (text, members) => protectedSession().messages.mention(text, members),
+  createProtectedControl: async control => protectedSession().messages.control(control),
+  createProtectedMediaForward: async media => protectedSession().messages.mediaForward(media),
+  createProtectedStructuredForward: async message => protectedSession().messages.structuredForward(message),
+  stageProtectedMessage: (message, conversation) => protectedSession().chat.stage(message, conversation),
+  protectedPendingMessages: conversation => protectedSession().chat.pendingMessages(conversation),
+  synchronizeProtectedConversation: (conversation, membershipChanged) => protectedSession().chat.synchronize(conversation, membershipChanged),
+  async synchronizeProtectedGroups() {
+    await state.encryption?.current()?.actions.synchronizeGroups()
+  },
+  async encryptionDeviceRevoked() {
+    return await state.encryption?.current()?.actions.deviceRevoked() ?? false
+  },
   async login(session, config) {
-    const instance = await ready()
-    const key = JSON.stringify([session.userID, session.imToken, platformID, config.api, config.ws])
+    const identity = { ...session }
+    const server = { ...config }
+    const key = JSON.stringify([identity.userID, identity.imToken, identity.chatToken, platformID, server.api, server.ws, server.chat])
     if (state.login) {
       if (state.login.key !== key)
         throw new ProductError('web.otherAccountConnecting')
       return withTimeout(state.login.promise, 30000, 'web.connectTimeout')
     }
-    const promise = (async () => {
-      if (state.authenticatedKey === key && (await instance.getLoginStatus()).data === 3)
-        return
-      state.authenticatedKey = undefined
-      await instance.login({
-        userID: session.userID,
-        token: session.imToken,
-        platformID,
-        apiAddr: config.api,
-        wsAddr: config.ws,
-        logLevel: 1,
-        isLogStandardOutput: false,
-      })
+    const reusable = state.authenticatedKey === key
+    const generation = reusable ? state.generation ?? 0 : (state.generation ?? 0) + 1
+    state.generation = generation
+    state.authenticatedKey = undefined
+    const check = () => {
+      if (state.generation !== generation)
+        throw new ProductError('session.changedResend')
+    }
+    // Reserve the attempt before loading resources. Logout must also invalidate
+    // a login still waiting for scripts or its protected database owner.
+    const promise = Promise.resolve().then(async () => {
+      check()
+      if (state.encryptionAPIURL !== server.api) {
+        await state.encryption?.close()
+        check()
+        state.encryption = encryptionOwner(server.api)
+        state.encryptionAPIURL = server.api
+      }
+      await getEncryptionSession({ session: identity, baseURL: server.chat, current: () => state.generation === generation })
+      check()
+      const instance = await ready()
+      check()
+      const connected = reusable && (await instance.getLoginStatus()).data === 3
+      check()
+      if (!connected)
+        await instance.login({
+          userID: identity.userID,
+          token: identity.imToken,
+          platformID,
+          apiAddr: server.api,
+          wsAddr: server.ws,
+          logLevel: 1,
+          isLogStandardOutput: false,
+        })
+      check()
       state.authenticatedKey = key
-    })()
+    })
     const attempt = { key, promise }
     state.login = attempt
     void promise.finally(() => {
@@ -119,8 +165,15 @@ export const client: IMClient = {
       'web.sdkTimeout'
     )
   },
+  async prepareLogout() {
+    await state.encryption?.current()?.prepareLogout()
+  },
   async logout() {
     state.authenticatedKey = undefined
+    state.generation = (state.generation ?? 0) + 1
+    const pending = state.login?.promise
+    await state.encryption?.close()
+    await pending?.catch(() => {})
     if (state.sdk)
       await endWebSession(
         () => withTimeout(state.sdk!.logout(), 5000, 'web.logoutTimeout'),
@@ -130,7 +183,10 @@ export const client: IMClient = {
   on(name, handler) {
     // The Web SDK uses capitalized enum values; native uses lower-case event names.
     const event = `${name[0].toUpperCase()}${name.slice(1)}` as SdkEvent
-    const listener = (response: { data: unknown }) => handler(response.data)
+    // A closing or not-yet-created owner must never expose raw SDK events.
+    const listener = (response: { data: unknown }) => {
+      state.encryption?.current()?.events.deliver(name, response.data, handler)
+    }
     const subscription = { event, listener }
     state.handlers.add(subscription)
     state.sdk?.on(event, listener)
@@ -140,58 +196,93 @@ export const client: IMClient = {
     }
   },
   async conversations(offset) {
-    return (await (await ready()).getConversationListSplit({ offset, count: 100 })).data
+    const owner = protectedSession()
+    const rows = (await (await ready()).getConversationListSplit({ offset, count: 100 })).data
+    return owner.events.conversations(rows)
   },
   async conversation(sourceID, sessionType = 1) {
-    return (await (await ready()).getOneConversation({ sourceID, sessionType })).data
+    const owner = protectedSession()
+    const row = (await (await ready()).getOneConversation({ sourceID, sessionType })).data
+    return owner.events.conversation(row)
   },
+  // History is OpenIM's own pages, opened on the fly; nothing protected is kept elsewhere.
   async history(conversationID, startClientMsgID) {
-    return (
-      await (
-        await ready()
-      ).getAdvancedHistoryMessageList({ conversationID, startClientMsgID, count: 30, viewType: 0 })
-    ).data
+    const owner = protectedSession()
+    const page = (await (await ready()).getAdvancedHistoryMessageList({ conversationID, startClientMsgID, count: 30, viewType: 0 })).data
+    const messageList = await owner.events.messages(page.messageList ?? [], conversationID)
+    if (state.encryption?.current() !== owner)
+      throw new ProductError('session.changedResend')
+    const oldest = [...(page.messageList ?? [])].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.sendTime - b.sendTime)[0]
+    return { ...page, messageList, cursor: oldest?.clientMsgID }
   },
-  async createMedia(media) {
-    return createWebMedia(await ready(), media)
-  },
-  async createLocation(location) {
-    return (await (await ready()).createLocationMessage(location)).data
-  },
-  async createCard(card) {
-    return (await (await ready()).createCardMessage(card)).data
-  },
-  async createText(text) {
-    return (await (await ready()).createTextMessage(text)).data
-  },
-  async createQuote(text, message) {
-    return (await (await ready()).createQuoteMessage({ text, message: JSON.stringify(message) })).data
-  },
+  createMedia: async media => protectedSession().messages.media(media),
+  createLocation: async location => protectedSession().messages.location(location),
+  createCard: async card => protectedSession().messages.card(card),
+  createText: async text => protectedSession().messages.text(text),
+  createQuote: async (text, message) => protectedSession().messages.text(text, message),
   async createForward(message) {
-    return (await (await ready()).createForwardMessage(message as Parameters<SDK['createForwardMessage']>[0])).data
+    const drafts = protectedSession().messages
+    if (message.encryptedAttachment)
+      return drafts.mediaForward(message.encryptedAttachment)
+    if ([106, 108, 109].includes(message.contentType))
+      return drafts.structuredForward(message)
+    return drafts.text(message.quoteElem?.text ?? message.textElem?.content ?? '', undefined, true)
   },
-  async revoke(conversationID, clientMsgID) {
-    return (await ready()).revokeMessage({ conversationID, clientMsgID })
+  // Plaintext revocation and server-side search would expose protected content.
+  async revoke() {
+    throw new ProductError('e2ee.messageUnsupported')
   },
-  async search(conversationID, keyword, pageIndex) {
-    const { data } = await (await ready()).searchLocalMessages({ conversationID, keywordList: [keyword], pageIndex, count: 30 })
-    return { messages: data.searchResultItems?.flatMap(item => item.messageList) || [], total: data.totalCount }
+  async search() {
+    throw new ProductError('e2ee.messageUnsupported')
   },
-  async send(message, conversation) {
-    const instance = await ready()
-    return (
-      await instance.sendMessage({
-        message: message as Parameters<SDK['sendMessage']>[0]['message'],
-        recvID: conversation.userID || '',
-        groupID: conversation.groupID || '',
-      })
-    ).data
-  },
+  send: async (message, conversation) => protectedSession().chat.send(message, conversation),
   async read(conversationID) {
     return (await ready()).markConversationMessageAsRead(conversationID)
+  },
+  reconnected() {
+    void state.encryption?.current()?.chat.reconnected().catch(() => {})
+  },
+  async catchUp() {
+    // Saying the page is in the foreground makes the SDK pull missed messages (no push on the web).
+    await (await ready()).setAppBackgroundStatus(false)
   },
 }
 
 export async function getSDKClient () {
-  return ready()
+  const owner = protectedSession()
+  const instance = await ready()
+  if (protectedSession() !== owner)
+    throw new ProductError('session.changedResend')
+  return instance
 }
+
+function encryptionOwner (apiURL?: string) {
+  // Login acquires this owner before SDK login; settings share its lifetime.
+  return createProductOwner(auth => createWebProductSession(auth, ready, 'XIM', apiURL))
+}
+
+export function getEncryptionSession (auth: E2EETransport) {
+  if (!state.encryption)
+    state.encryption = encryptionOwner()
+  return state.encryption.acquire(auth)
+}
+
+export function protectedSession () {
+  const owner = state.encryption?.current()
+  if (!owner)
+    throw new ProductError('e2ee.deviceSetupRequired')
+  return owner
+}
+
+export function prepareEncryptedGroupAdmission () {
+  const owner = protectedSession()
+  // New members get copies of every key version; who they are comes from the server's member list.
+  return async (groupID: string) => {
+    if (state.encryption?.current() !== owner)
+      throw new ProductError('session.changedResend')
+    await owner.chat.admitMembers(groupID)
+  }
+}
+
+/** @deprecated name kept for Web-only callers. */
+export const getWebEncryptionSession = getEncryptionSession

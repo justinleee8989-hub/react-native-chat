@@ -14,6 +14,7 @@ import { ProductAvatar } from '../ui/primitives'
 import { ProductEmpty, ProductIconButton, ProductPage } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
 import { callAuthority } from './authority-api'
+import { CallConfirm } from './CallConfirm'
 import { startConversationCall } from './CallControls'
 import { isCallServiceUnavailable } from './errors'
 import type { ServerCall } from './server-controller'
@@ -65,6 +66,8 @@ function History ({
   const task = useTask()
   const { run } = task
   const [pulling, setPulling] = useState(false)
+  // A row calls back only once that is confirmed: a touch that meant to scroll or look rang the person.
+  const [asked, setAsked] = useState<{ name: string, call: () => void }>()
   const load = useCallback((quiet = false) => run(async current => {
     try {
       const result = await callAuthority(session, url, { action: 'list' })
@@ -141,21 +144,24 @@ function History ({
             accessibilityRole='button'
             accessibilityLabel={tr('callHistory.callAgain', { name })}
             disabled={task.busy}
-            onPress={() => {
-              void run(async current => {
-                const targetID = call.groupID || peer
-                if (!targetID)
-                  throw new ProductError('callHistory.contactUnavailable')
-                const id =
-                  conversation?.conversationID ||
-                  (await openConversation(targetID, call.groupID ? 3 : 1))
-                if (current())
-                  await startConversationCall(
-                    { groupID: call.groupID, userID: peer, showName: name },
-                    id
-                  )
-              })
-            }}
+            onPress={() => setAsked({
+              name,
+              call: () => {
+                void run(async current => {
+                  const targetID = call.groupID || peer
+                  if (!targetID)
+                    throw new ProductError('callHistory.contactUnavailable')
+                  const id =
+                    conversation?.conversationID ||
+                    (await openConversation(targetID, call.groupID ? 3 : 1))
+                  if (current())
+                    await startConversationCall(
+                      { groupID: call.groupID, userID: peer, showName: name },
+                      id
+                    )
+                })
+              },
+            })}
             style={{
               flexDirection: 'row',
               paddingHorizontal: 20,
@@ -210,6 +216,7 @@ function History ({
         )
       })}
       {!unavailable && records.length > 0 && <ProductHint>{tr('callHistory.window')}</ProductHint>}
+      {asked && <CallConfirm name={asked.name} onCall={asked.call} onClose={() => setAsked(undefined)} />}
     </ProductPage>
   )
 }

@@ -67,6 +67,11 @@ export interface InputToolbarProps<TMessage extends IMessage> {
    */
   onPressEmoji?: () => void
   /**
+   * With `onPressEmoji`: whether the app's own emoji panel is open, so the button shows the keyboard
+   * (and is read as 键盘) while it is, as it does for the built-in emoji keyboard.
+   */
+  isEmojiPanelOpen?: boolean
+  /**
    * The built-in emoji keyboard the emoji button opens in the system keyboard's place. On by
    * default; `false` hides the button (unless `onPressEmoji` is set).
    */

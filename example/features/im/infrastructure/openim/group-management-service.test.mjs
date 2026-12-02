@@ -38,3 +38,14 @@ test('malformed applications are rejected rather than shown as empty', async () 
   const service = createGroupManagementService(async () => ({ getGroupApplicationListAsRecipient: async () => [{ groupID: 'g', fromUserID: 'bad' }] }), value => value)
   await assert.rejects(service.requests(true), /响应格式/)
 })
+
+
+test('encryption admission follows only accepted requests', async () => {
+  const approved = []
+  const service = createGroupManagementService(async () => ({
+    acceptGroupApplication: async () => {}, refuseGroupApplication: async () => {},
+  }), value => value, () => async (group, users) => { approved.push([group, users]) })
+  await service.respond('g', 'alice', true)
+  await service.respond('g', 'bob', false)
+  assert.deepEqual(approved, [['g', ['alice']]])
+})

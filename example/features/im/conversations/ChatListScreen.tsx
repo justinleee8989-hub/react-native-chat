@@ -19,8 +19,10 @@ import { toChat } from '../domain/model'
 import { useT } from '../i18n'
 import { useDesktopNavigation, useMasterNavigation } from '../navigation/DesktopNavigation'
 import { traceChatEntry } from '../navigation/entry-performance'
-import { useStartupReadiness } from '../navigation/StartupReadiness'
+import { startupDiagnostics } from '../navigation/startup-diagnostics'
+import { sessionKey, useStartupReadiness } from '../navigation/StartupReadiness'
 import { useChatEntry } from '../navigation/useChatEntry'
+import { diagnosticsEnabled } from '../shared/diagnostics'
 import { errorMessage } from '../shared/error-message'
 import { ProductToast } from '../shared/ProductToast'
 import { Confirm } from '../shared/shared'
@@ -132,7 +134,11 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   // The page's own failures and its background ones (`syncError`) are both said here.
   const failure = state.error || state.syncError
   const initialLoading = !state.conversationsLoaded && !chats.length && !failure && !state.offline
+  const startupEligible = !archived && !query.trim() && !selected && !!state.conversationsLoaded
+    && shown.length > 0 && !failure && !state.offline
   const homeLaidOut = () => {
+    if (!archived)
+      startupDiagnostics.homeLayout(sessionKey(state.session), startupEligible)
     if (!archived && !initialLoading && state.session)
       markReady(state.session)
   }
@@ -184,6 +190,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.page }}>
       <View
+        testID={diagnosticsEnabled && startupEligible ? 'xim-startup-list' : undefined}
         style={{
           flex: 1,
           width: '100%',
@@ -276,9 +283,12 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
               )
             )
           }
-          renderChat={({ chat, onSwipe }) => (
+          renderChat={({ chat, onSwipe, isLast }) => (
             <ProductChatRow
-              last={shown.at(-1)?.id === chat.id}
+              testID={diagnosticsEnabled && startupEligible && shown[0]?.id === chat.id ? 'xim-startup-first-chat' : undefined}
+              // The list's own order (pinned first, then newest), not `shown`'s: a chat just added
+              // is at the end of `shown` and was drawn as the last row, without its line.
+              last={isLast}
               archived={archived}
               user={{ _id: state.session!.userID }}
               onSwipe={onSwipe ? () => onSwipe(chat) : undefined}
@@ -299,6 +309,8 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
                   toggle(String(chat.id))
                   return
                 }
+                if (!archived)
+                  startupDiagnostics.press(sessionKey(state.session), String(chat.id), startupEligible)
                 chatEntry.open(String(chat.id))
               }}
               onMenu={() => (selected ? toggle(String(chat.id)) : setMenu(chat))}
