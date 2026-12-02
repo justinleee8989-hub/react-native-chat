@@ -1,0 +1,12 @@
+{
+  "version": "3.8.3-xim.1",
+  "repository": "https://github.com/justinleee8989-hub/openim-sdk-core",
+  "branch": "xim/native-patch.12",
+  "commit": "d07c55410ba952423df04005cf2aa7531df08706",
+  "build": {
+    "ios": "gomobile bind -trimpath -ldflags \"-s -w\" -o build/OpenIMCore.xcframework -target=ios ./open_im_sdk/ ./open_im_sdk_callback/",
+    "android": "gomobile bind -androidapi 21 -trimpath -ldflags='-s -w -extldflags \"-Wl,--gc-sections,--as-needed,-z,max-page-size=16384\"' -o build/open_im_sdk.aar -target=android ./open_im_sdk/ ./open_im_sdk_callback/"
+  },
+  "xcframeworkSha256": "f696d5641bc8457d0d4d1aa8729bfce9bd1dada1555a202047adb49abfcfe27f",
+  "aarSha256": "339913a4bf8a72430f2ab31f67e3786a94d32369f8cea842d24e010900ae8a29"
+}
