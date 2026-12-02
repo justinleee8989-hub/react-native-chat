@@ -1,0 +1,33 @@
+{
+  "case": "share-warning-result-p5bVT7",
+  "passed": true,
+  "target": "desktop",
+  "initialVersion": 4,
+  "rejectedShare": {
+    "visibleWarning": true,
+    "failedCryptographicApplication": true,
+    "notAcknowledged": true,
+    "observedLocalVersion": 4
+  },
+  "laterValidShare": {
+    "mixedFaultResponse": true,
+    "version": 6,
+    "committed": true,
+    "acknowledged": true,
+    "olderCorruptShareNotAcknowledged": true
+  },
+  "reopen": {
+    "sameProfile": true,
+    "version": 6,
+    "warningCleared": true
+  },
+  "finalVersion": 7,
+  "harness": {
+    "driver": "3f31477f7943a5e15f015e0ff16f6bcd8b5c234c71afded8721f686e21ea2bf5",
+    "entry": "564f93162e778803a800be64bb42ea7626c78de3bbf4d2d1ec5a11194a1e9b9b",
+    "build": "756bb3cb468784494ada1680acf6da07f9256941dc8fe5160e4d1dac3b2f7344",
+    "worker": "74ec55e56dda3c7b0174c0a01214d52db36b936c000bd4c6e938a5885db9dd9e"
+  },
+  "releaseGateChanged": false,
+  "scope": "Actual settings and cryptographic application; owned transport signature/retained ciphertext fault. Acknowledgement instrumentation observes requests after fetch returns, not independent server-side deletion proof. No native or full security audit claim."
+}

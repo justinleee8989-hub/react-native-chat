@@ -1,0 +1,85 @@
+{
+  "success": false,
+  "phases": [
+    "browser-main-login-and-enrollment",
+    "desktop-main-login-and-explicit-pairing",
+    "explicit-device-revocation-and-key-rotation"
+  ],
+  "loginPlatforms": [
+    5,
+    4
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/macOS UI; not a Release activation or physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "8fb53b6ba5fefa9679e0444c723639cbed955f0c36b3f8703deec918540cda2b",
+    "browser": "8e77d5c1f3be6a86bcb4f3cb0492db0035683ee6abb6b20a1b80bde4cc0b3e97",
+    "desktopEntry": "36c223f0d2e7ef0bfa9552241014f618415d52c9210b07b93c397018e39e62c1",
+    "buildManifest": "53fd52d32c181b5c10823b66b657ccd921036576f9ca1a7fa728fcab8441958a"
+  },
+  "failure": {
+    "phase": "explicit-device-revocation-and-key-rotation",
+    "name": "Error",
+    "message": "UI condition timed out: revoked desktop logout finished and fresh login page loaded"
+  },
+  "navigation": {
+    "web": {
+      "navigation": [
+        {
+          "origin": "http://127.0.0.1:57366",
+          "path": "/"
+        },
+        {
+          "origin": "http://127.0.0.1:57366",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "http://127.0.0.1:57366",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": []
+    },
+    "desktop": {
+      "navigation": [
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [
+        {
+          "error": "net::ERR_ABORTED",
+          "canceled": true
+        }
+      ]
+    }
+  },
+  "pageStates": {
+    "web": {
+      "origin": "http://127.0.0.1:57366",
+      "path": "/chats/encryption",
+      "title": "XIM",
+      "inputLabels": [
+        "当前密码",
+        "新密码",
+        "确认新密码",
+        "当前恢复码",
+        "邮箱"
+      ]
+    },
+    "desktop": {
+      "targets": []
+    }
+  },
+  "uncaughtExceptions": {
+    "web": 0,
+    "desktop": 0
+  }
+}

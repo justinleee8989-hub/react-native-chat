@@ -1,0 +1,15 @@
+{
+  "source": "business-stack/browser-result-tcYqYV/report.json",
+  "passed": false,
+  "trafficCorrection": {
+    "roundTrips": 17,
+    "lastCompletionSinceScenarioStartMs": 148304.2115,
+    "lastActualRoundTripMs": 8563.468915999983,
+    "minimumRoundTripMs": 4143.486291000008,
+    "maximumRoundTripMs": 11753.890041000006,
+    "note": "148304ms is cumulative completion time, not a single roundtrip. Prior shorthand must not be interpreted as a 148s roundtrip."
+  },
+  "historyImportOperations": 447,
+  "historyImportAggregateElapsedMs": 153144.20500034094,
+  "scope": "Aggregate operation timings include queue waits; not exclusive CPU or full migration/P95. Existing full migration timeout remains failed."
+}

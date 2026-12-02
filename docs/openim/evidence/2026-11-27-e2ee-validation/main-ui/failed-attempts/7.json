@@ -1,0 +1,89 @@
+{
+  "success": false,
+  "phases": [
+    "browser-main-login-and-enrollment",
+    "desktop-main-login-and-explicit-pairing",
+    "explicit-device-revocation-and-key-rotation"
+  ],
+  "loginPlatforms": [
+    5,
+    4
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/macOS UI; not a Release activation or physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "ae628ec68e684da3712adb2b709e136047b5b4d7c7c66d1afe76c912dcce8594",
+    "browser": "82be1ffa8769ea1aea9211ca82aabce54aac205baf2fba67f206f2f34b6699af",
+    "desktopEntry": "3ff6c06484ab36abdbab27a7729537ece54185f0fa4bed43ebaad59b7d688840",
+    "buildManifest": "53fd52d32c181b5c10823b66b657ccd921036576f9ca1a7fa728fcab8441958a"
+  },
+  "failure": {
+    "phase": "explicit-device-revocation-and-key-rotation",
+    "name": "Error",
+    "message": "UI condition timed out: revoked desktop logout finished and fresh login page loaded"
+  },
+  "navigation": {
+    "web": {
+      "navigation": [
+        {
+          "origin": "http://127.0.0.1:57552",
+          "path": "/"
+        },
+        {
+          "origin": "http://127.0.0.1:57552",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "http://127.0.0.1:57552",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    },
+    "desktop": {
+      "navigation": [
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [
+        {
+          "error": "net::ERR_ABORTED",
+          "canceled": true
+        }
+      ],
+      "closeCalls": [
+        "Error\n    at window.close (<anonymous>:1:94)\n    at syscall/js.valueCall (app://xim/wasm_exec.js:370:31)\n    at syscall_js.valueCall (app://xim/openim.wasm:wasm-function[2716]:0x21ed85)\n    at syscall_js.Value.Call (app://xim/openim.wasm:wasm-function[2715]:0x21e793)\n    at github.com_openimsdk_openim_sdk_core_v3_wasm_exec.Exec (app://xim/openim.wasm:wasm-function[13255]:0xc182fa)\n    at github.com_openimsdk_openim_sdk_core_v3_pkg_db.__IndexDB_.Close (app://xim/openim.wasm:wasm-function[22978]:0x1289a71)\n    at github.com_openimsdk_openim_sdk_core_v3_open_im_sdk.__LoginMgr_.logout (app://xim/openim.wasm:wasm-function[23517]:0x12d9bc7)\n    at wasm_pc_f_loop (app://xim/openim.wasm:wasm-function[1713]:0x14d5f6)\n    at wasm_export_resume (app://xim/openim.wasm:wasm-function[1720]:0x14d6e9)\n    at globalThis.Go._resume (app://xim/wasm_exec.js:559:23)\n    at WebSocket.<anonymous> (app://xim/wasm_exec.js:570:8)"
+      ]
+    }
+  },
+  "pageStates": {
+    "web": {
+      "origin": "http://127.0.0.1:57552",
+      "path": "/chats/encryption",
+      "title": "XIM",
+      "inputLabels": [
+        "当前密码",
+        "新密码",
+        "确认新密码",
+        "当前恢复码",
+        "邮箱"
+      ]
+    },
+    "desktop": {
+      "targets": []
+    }
+  },
+  "uncaughtExceptions": {
+    "web": 0,
+    "desktop": 0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "originalFailedCase": "native-call-ui-xFQoPl",
+  "ownedSimulatorStopped": true,
+  "limits": [
+    "Retained file/header and wrapped-key entry presence; no pre-revocation wrapped-ciphertext hash was persisted, so byte-for-byte wrapped-key equality is not claimed",
+    "No repeated enrollment or revocation; no claim of a full successful call-revocation run"
+  ],
+  "retainedDatabaseFiles": 1,
+  "sameEncryptedDatabaseHeader": true,
+  "wrappedKeyEntryPresent": true,
+  "noApplicationResetOrLoginPerformed": true,
+  "sourceReportSha256": "48bc7ce02841b02e73d0aa8460a218d4a74774324d80291798736ce1f32f1907"
+}

@@ -1,0 +1,12 @@
+{
+  "encrypt": {
+    "count": 200,
+    "workP95Ms": 7.257865,
+    "commitP95Ms": 16.839375
+  },
+  "decrypt": {
+    "count": 200,
+    "workP95Ms": 8.31625,
+    "commitP95Ms": 21.604426999999998
+  }
+}

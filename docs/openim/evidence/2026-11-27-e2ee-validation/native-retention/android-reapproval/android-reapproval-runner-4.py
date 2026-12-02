@@ -1,0 +1,147 @@
+from pathlib import Path
+import hashlib,json,os,re,signal,socket,subprocess,sys,tempfile,time,urllib.request,xml.etree.ElementTree as ET
+os.umask(0o077)
+base=Path('/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127');owned=base/'android-main-ui-avd-ry9j265y';output=Path(os.environ['XIM_QA_NATIVE_OUTPUT']);output.mkdir()
+assert output.is_relative_to(base/'business-stack') and output.parent.name.startswith('android-ui-result-')
+sdk=Path('/Volumes/E/forge/tools/android-sdk');adb=str(sdk/'platform-tools/adb');serial='emulator-5564';bundle='com.anonymous.example'
+for port in [5564,5565]:
+ with socket.socket() as probe:probe.bind(('127.0.0.1',port))
+configs=list((owned/'avds').glob('*.ini'));assert len(configs)==1
+name=configs[0].stem;assert name.startswith('xim_e2ee_qa_')
+env=dict(os.environ,ANDROID_AVD_HOME=str(owned/'avds'))
+report={'passed':False,'physicalDevice':False,'ownedAVD':str(owned),'ownedSimulatorStopped':False,'reusesFailedPairingData':True};counter=0
+signal.signal(signal.SIGTERM,lambda *args:sys.exit(143))
+def run(args,timeout=40,check=True):return subprocess.run([adb,'-s',serial,*args],capture_output=True,check=check,timeout=timeout)
+def shell(*args,**kw):return run(['shell',*map(str,args)],**kw)
+def control(event,data={}):
+ req=urllib.request.Request(os.environ['XIM_QA_CONTROL_URL']+'/__native/'+event,data=json.dumps(data).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+os.environ['XIM_QA_CONTROL_TOKEN']})
+ with urllib.request.urlopen(req,timeout=20) as res:return json.load(res)
+def snapshot():
+ global counter
+ counter+=1;filename=f'flow-{output.parent.name}-{counter}.xml'
+ result=shell('am','instrument','-w','-e','package',bundle,'-e','output',filename,'ac.xim.qa.snapshot/ac.xim.qa.snapshot.Snapshot')
+ assert b'captured=true' in result.stdout,'Owned accessibility hierarchy unavailable'
+ data=run(['exec-out','run-as','ac.xim.qa.snapshot','cat','files/'+filename]).stdout
+ (output/f'ui-{counter}.private.xml').write_bytes(data)
+ return [n for n in ET.fromstring(data).iter('node') if n.get('package')==bundle and n.get('visible-to-user')=='true']
+def find(labels,timeout=90,prefix=False,text_only=False):
+ deadline=time.monotonic()+timeout
+ while time.monotonic()<deadline:
+  for n in snapshot():
+   values=[n.get('text','')] if text_only else [n.get('text',''),n.get('content-desc','')]
+   if any((v.startswith(label) if prefix else v==label) for v in values for label in labels):return n
+  time.sleep(1)
+ raise AssertionError('Expected product control is absent: '+str(labels))
+def tap(node):
+ bounds=list(map(int,re.findall(r'\d+',node.get('bounds',''))));assert len(bounds)==4
+ shell('input','tap',(bounds[0]+bounds[2])//2,(bounds[1]+bounds[3])//2)
+def button(labels,**kw):tap(find(labels,**kw))
+def inputs():return [n for n in snapshot() if n.get('class')=='android.widget.EditText']
+def clock_sample(stage):
+ start=time.time_ns()//1000000
+ value=shell('date','+%s%N').stdout.decode().strip()
+ end=time.time_ns()//1000000
+ assert value.isdigit() and len(value)>=16,'Device clock format unsupported'
+ device=int(value)//1000000
+ report.setdefault('clockSamples',[]).append({'stage':stage,'hostStartMs':start,'hostEndMs':end,'deviceMs':device,'deviceMinusHostRangeMs':[device-end,device-start]})
+ (output/'clock-observations.json').write_text(json.dumps(report['clockSamples'],indent=2)+'\n')
+def copy_headers(stage):
+ root=f'/data/user/0/{bundle}/files/xim-e2ee'
+ files=shell('ls','-1',root).stdout.decode().splitlines()
+ selected=[n for n in files if re.fullmatch(r'[a-f0-9]{64}\.db',n)]
+ container=output/('database-'+stage);folder=container/'Documents/xim-e2ee';folder.mkdir(parents=True)
+ for name in selected:
+  header=run(['exec-out','head','-c','16',root+'/'+name]).stdout
+  assert len(header)==16,'Encrypted header sample has unexpected length: '+str(len(header))
+  assert header!=b'SQLite format 3\x00','Database has a plaintext SQLite header'
+  (folder/name).write_bytes(header)
+ (output/'container.private.json').write_text(json.dumps({'path':str(container),'kind':'Observed on-device filenames and sampled 16-byte headers; not recoverable database copies'}))
+ report[stage+'DatabaseFiles']=len(selected)
+emulator=None
+with (output/'emulator.private.log').open('x') as stream:
+ try:
+  emulator=subprocess.Popen([str(sdk/'emulator/emulator'),'-avd',name,'-port','5564','-no-window','-no-audio','-no-snapshot','-memory','2048','-cores','2','-gpu','swiftshader'],env=env,stdout=stream,stderr=subprocess.STDOUT)
+  deadline=time.monotonic()+180
+  while time.monotonic()<deadline:
+   assert emulator.poll() is None,'Owned emulator exited during boot'
+   ready=shell('getprop','sys.boot_completed',check=False)
+   if ready.returncode==0 and ready.stdout.strip()==b'1':break
+   time.sleep(2)
+  else:raise TimeoutError('Owned emulator boot timed out')
+  run(['root']);run(['wait-for-device'],timeout=30);assert shell('id','-u').stdout.strip()==b'0','Owned emulator root required for read-only encrypted header checks'
+  shell('wm','dismiss-keyguard')
+  ports=json.loads((base/'business-stack/endpoints.json').read_text())['ports']
+  for key in ['chat','im_api','gateway']:run(['reverse',f'tcp:{ports[key]}',f'tcp:{ports[key]}'])
+  artifact=json.loads((base/'android-protected-main-ui-2/artifact.json').read_text());apk=Path(artifact['apk']);assert hashlib.sha256(apk.read_bytes()).hexdigest()==artifact['apkSha256']
+  run(['install','--no-incremental','-r',str(apk)],timeout=120)
+  run(['install','--no-incremental','-r',str(base/'android-hierarchy-apk-2/XIM-owned-hierarchy-QA.apk')],timeout=60)
+  shell('am','force-stop',bundle);shell('am','start','-W','-n',bundle+'/.MainActivity')
+  run(['logcat','-c'])
+  copy_headers('before-repair')
+  clock_sample('before-pairing')
+  report['stage']='reopen-retained-login'
+  # The same synthetic account and its pending device are preserved from the failed run.
+  # Startup warnings can appear after the first snapshot; wait for the actual destination.
+  for attempt in range(12):
+   nodes=snapshot()
+   if any(n.get('text') in ['Account security','账号安全'] for n in nodes):break
+   warnings=[n for n in nodes if n.get('content-desc','').startswith(('!, Cannot create devtools websocket','!, Failed to load Camera Devices!'))]
+   if warnings:
+    bounds=list(map(int,re.findall(r'\d+',warnings[-1].get('bounds',''))))
+    shell('input','tap',bounds[2]-58,(bounds[1]+bounds[3])//2)
+   else:
+    selected=[n for n in nodes if n.get('text') in ['Me','我的']]
+    if selected:tap(selected[-1])
+   time.sleep(1)
+  button(['Account security','账号安全']);button(['End-to-end encryption','端到端加密'])
+  report['stage']='inspect-retained-enrollment'
+  ready=['This device is registered for end-to-end encryption.','此设备已登记，可用于端到端加密。']
+  entry=find(ready+['Set up encryption on this device','设置此设备的加密身份','Authorize with another device','通过另一台设备授权'])
+  values=[entry.get(k,'') for k in ['text','content-desc']]
+  if not any(v in ready for v in values):
+   if any(v in ['Set up encryption on this device','设置此设备的加密身份'] for v in values):tap(entry)
+   button(['Authorize with another device','通过另一台设备授权'])
+   report['stage']='resume-pending-registration'
+   button(['New device pairing payload','新设备授权码'])
+   node=find(['xim-pair:v1:'],prefix=True);payload=node.get('text','') or node.get('content-desc','');assert payload.startswith('xim-pair:v1:') and len(payload)<4096
+   clock_sample('request-ready')
+   control('pairing',{'payload':payload})
+   deadline=time.monotonic()+120
+   while time.monotonic()<deadline:
+    nodes=snapshot()
+    if any(n.get(k) in ready for n in nodes for k in ['text','content-desc']):break
+    errors=[n.get('text','') for n in nodes if '[XIM QA pairing failure]' in n.get('text','')]
+    if errors:
+     report['pairingFailureMetadata']=[line.split('[XIM QA pairing failure]',1)[1].strip() for line in errors]
+     clock_sample('pairing-failed')
+     raise AssertionError('Native pairing rejected response; safe error metadata retained')
+    time.sleep(1)
+   else:raise TimeoutError('Native registration did not complete')
+   clock_sample('registered')
+  copy_headers('reopened')
+  before={p.name for p in (output/'database-before-repair/Documents/xim-e2ee').glob('*.db')}
+  after={p.name for p in (output/'database-reopened/Documents/xim-e2ee').glob('*.db')}
+  assert before.issubset(after),'Reauthorization removed a retained encrypted database'
+  report['allPriorDatabasesRetained']=True
+  control('paired')
+  report['stage']='registered-with-retained-database'
+  report['passed']=True
+ except Exception as error:
+  report['failure']={'type':type(error).__name__,'message':str(error)[:180] if not isinstance(error,subprocess.CalledProcessError) else 'Owned Android operation failed'}
+  raise
+ finally:
+  # Write results even if a device-side command or graceful shutdown times out.
+  try:
+   if emulator and emulator.poll() is None:
+    try:(output/'last-screen.private.png').write_bytes(run(['exec-out','screencap','-p'],timeout=10).stdout)
+    except Exception:pass
+    try:run(['emu','kill'],check=False,timeout=10)
+    except Exception as error:report['shutdownCommandError']=type(error).__name__
+    try:emulator.wait(timeout=40)
+    except subprocess.TimeoutExpired:
+     emulator.terminate()
+     try:emulator.wait(timeout=20)
+     except subprocess.TimeoutExpired:report['shutdownWaitExpired']=True
+  finally:
+   report['ownedSimulatorStopped']=emulator is None or emulator.poll() is not None
+   (output/'report.json').write_text(json.dumps(report,indent=2)+'\n')

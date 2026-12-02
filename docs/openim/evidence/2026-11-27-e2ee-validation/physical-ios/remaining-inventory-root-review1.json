@@ -1,0 +1,15 @@
+{
+  "reviewedInventory": "/private/tmp/xim-light-tests85/result.json",
+  "acceptRecommendationsAsExecutable": false,
+  "corrections": [
+    "Android physical voice and login-retention already have evidence in latest handoff sections; do not infer no physical Android testing from final simulator builds.",
+    "Listed older iOS video-membership harnesses are not confirmed current physical-device harnesses and must not be executed as-is.",
+    "No claims of missing test solely from reverse-chronological historical matrix."
+  ],
+  "remainingConfirmed": [
+    "Current iPhone nonzero microphone/audible speech awaits user availability.",
+    "Current final clean physical packages and physical group media/membership remain open.",
+    "Push/AppGroup and external audit require their actual external prerequisites."
+  ],
+  "scope": "Read-only reconciliation; no additional tests executed."
+}

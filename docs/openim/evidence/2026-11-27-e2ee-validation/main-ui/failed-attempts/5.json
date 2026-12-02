@@ -1,0 +1,83 @@
+{
+  "success": false,
+  "phases": [
+    "browser-main-login-and-enrollment",
+    "desktop-main-login-and-explicit-pairing",
+    "explicit-device-revocation-and-key-rotation"
+  ],
+  "loginPlatforms": [
+    5,
+    4
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/macOS UI; not a Release activation or physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "bb7613a52799af5b9372be69c0dd3840f15b5bf14273e27cf72dff81b2d2377a",
+    "browser": "83a95a5856c3037f470873d4107b5a5f69349e0686ad8f8918967e0bdf921250",
+    "desktopEntry": "d80a5204f684e5d3bcdd504078d9c2558a6eaf2bdd0feeb665126db36db5b00c",
+    "buildManifest": "53fd52d32c181b5c10823b66b657ccd921036576f9ca1a7fa728fcab8441958a"
+  },
+  "failure": {
+    "phase": "explicit-device-revocation-and-key-rotation",
+    "name": "Error",
+    "message": "UI condition timed out: revoked desktop logout finished and fresh login page loaded"
+  },
+  "navigation": {
+    "web": {
+      "navigation": [
+        {
+          "origin": "http://127.0.0.1:57106",
+          "path": "/"
+        },
+        {
+          "origin": "http://127.0.0.1:57106",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "http://127.0.0.1:57106",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": []
+    },
+    "desktop": {
+      "navigation": [
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [
+        {
+          "error": "net::ERR_ABORTED",
+          "canceled": true
+        }
+      ]
+    }
+  },
+  "pageStates": {
+    "web": {
+      "origin": "http://127.0.0.1:57106",
+      "path": "/chats/encryption",
+      "title": "XIM",
+      "inputLabels": [
+        "当前密码",
+        "新密码",
+        "确认新密码",
+        "当前恢复码",
+        "邮箱"
+      ]
+    },
+    "desktop": "unavailable"
+  },
+  "uncaughtExceptions": {
+    "web": 0,
+    "desktop": 0
+  }
+}

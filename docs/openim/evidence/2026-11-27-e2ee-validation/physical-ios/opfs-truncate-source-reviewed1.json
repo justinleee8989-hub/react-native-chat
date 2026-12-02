@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "sourceSha256": {
+    "example/features/im/infrastructure/e2ee/web/opfs-store.ts": "68200cbb148546f2b49f972dce5b73c04b8eb54e892d10d3b5d40fce47f42457",
+    "example/features/im/infrastructure/e2ee/web/opfs-store.test.mjs": "08319a5c277e506f484aa47fe06c593667d442cde3fbf407093bfc3836a97d39",
+    "example/features/im/infrastructure/e2ee/web/opfs-fixture.mjs": "35de418c81b8965be526154188607ac7a74928551b72ed03cc1cdaf541236821"
+  },
+  "steps": [
+    {
+      "label": "opfs-truncate-focused1",
+      "exitCode": 0
+    },
+    {
+      "label": "opfs-truncate-business1",
+      "exitCode": 0
+    },
+    {
+      "label": "opfs-truncate-types1",
+      "exitCode": 0
+    },
+    {
+      "label": "opfs-truncate-lint1",
+      "exitCode": 0
+    }
+  ],
+  "red": {
+    "passed": 10,
+    "failedAsExpected": 4
+  },
+  "actualStorageAcceptancePending": true
+}

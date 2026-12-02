@@ -1,0 +1,66 @@
+{
+  "o8cujG": {
+    "success": true,
+    "migrationElapsedMs": 155852.27629199997,
+    "concurrentRoundTrips": 52,
+    "receiptCalls": 751,
+    "receiptCumulativeMs": 87151.07999968529,
+    "performanceAccepted": false,
+    "originalHistoryChecks": [
+      {
+        "phase": "retained-10000-history",
+        "value": {
+          "count": 10000,
+          "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+        }
+      },
+      {
+        "phase": "history-after-migration",
+        "value": {
+          "count": 10000,
+          "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+        }
+      },
+      {
+        "phase": "10000-history-after-process-reopen",
+        "value": {
+          "count": 10000,
+          "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+        }
+      }
+    ],
+    "ownedBrowsersStopped": true
+  },
+  "avwUAs": {
+    "success": true,
+    "migrationElapsedMs": 74064.53604199999,
+    "concurrentRoundTrips": 26,
+    "receiptCalls": 98,
+    "receiptCumulativeMs": 10531.375000476837,
+    "performanceAccepted": false,
+    "originalHistoryChecks": [
+      {
+        "phase": "retained-10000-history",
+        "value": {
+          "count": 10000,
+          "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+        }
+      },
+      {
+        "phase": "history-after-migration",
+        "value": {
+          "count": 10000,
+          "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+        }
+      },
+      {
+        "phase": "10000-history-after-process-reopen",
+        "value": {
+          "count": 10000,
+          "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+        }
+      }
+    ],
+    "ownedBrowsersStopped": true
+  }
+}

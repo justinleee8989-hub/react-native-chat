@@ -1,0 +1,25 @@
+{
+  "case": "ANCcX6",
+  "passed": false,
+  "phases": [
+    "web-peer-enrolled",
+    "web-called-native",
+    "native-group-conversation-opened",
+    "native-call-answered"
+  ],
+  "failure": {
+    "phase": "native-call-answered",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "membershipChangesStarted": false,
+  "ownedBrowserStopped": true,
+  "ownedControllerStopped": true,
+  "ownedSimulatorStopped": true,
+  "ownedServicesStopped": true,
+  "currentDatabaseCountAfterRun": 4,
+  "preRunNameEqualityAccepted": false,
+  "inputZeroHzObserved": true,
+  "soleRootCauseProven": false,
+  "nextAudioMustContinueThisCase": true
+}

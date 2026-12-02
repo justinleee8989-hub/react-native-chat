@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "file": "ios/page.png",
+    "observed": "Chinese login welcome; email/password fields, sign-in and register actions visible",
+    "method": "Assistant image inspection, separate from automated process check"
+  },
+  "scope": "Guest startup only; Release encryption gate remains disabled"
+}

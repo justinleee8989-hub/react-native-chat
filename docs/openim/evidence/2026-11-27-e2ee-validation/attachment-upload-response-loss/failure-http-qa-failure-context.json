@@ -1,0 +1,29 @@
+{
+  "method": "retryAttachment",
+  "requests": [
+    {
+      "path": "/e2ee/device/find",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 384
+    },
+    {
+      "path": "/e2ee/account/state/get",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 37
+    },
+    {
+      "path": "/e2ee/key_package/status",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 26
+    }
+  ],
+  "stack": [
+    "    at encodeAttachmentRequest (http://127.0.0.1:54161/qa-modules/features/im/infrastructure/e2ee/web/attachment-command.js:42:23)",
+    "    at Object.attachmentUpload (http://127.0.0.1:54161/qa-modules/features/im/infrastructure/e2ee/web/worker-client.js:339:33)",
+    "    at http://127.0.0.1:54161/qa-modules/features/im/infrastructure/e2ee/web/attachment-upload.js:38:32",
+    "    at http://127.0.0.1:54161/qa-modules/features/im/infrastructure/e2ee/web/attachment-upload.js:173:43"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "success": false,
+  "phases": [
+    {
+      "platform": "android",
+      "name": "android-main-launched"
+    },
+    {
+      "platform": "ios",
+      "name": "native-registered"
+    }
+  ],
+  "physicalDevices": false,
+  "releaseGateChanged": false,
+  "limits": [
+    "Two owned native simulators, one integrated verification lease; iOS UI target built before either simulator starts",
+    "Normal initial sending and process reopen, not a controlled simultaneous-commit race or physical-device acceptance",
+    "Four synthetic messages and bounded server ciphertext checks, not full leakage audit"
+  ],
+  "harness": {
+    "driver": "b0bc9e74bdc7cb98e39ff426909ae12b8de5bbf3a734bc532d49560339403c2a",
+    "androidArtifact": "56e5a69aa31bea4dc1a17808c99b5b1983dab37799d623e6b1965a3245265168",
+    "iosArtifact": "a49ca8cb9e2fe8d62ed2022143551f3a6f70b286ebc2251a0f16520d9dd454bb"
+  },
+  "observedMetadataEvents": 1,
+  "failure": {
+    "type": "AssertionError",
+    "message": "Native pair assertion failed"
+  },
+  "ios": {
+    "passed": false,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "ownedSimulatorStopped": true
+  },
+  "android": {
+    "passed": false,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "hierarchyTimeoutRetries": 1,
+    "failure": {
+      "type": "AssertionError",
+      "message": "Owned accessibility hierarchy unavailable"
+    }
+  },
+  "ownedDevicesStopped": true
+}

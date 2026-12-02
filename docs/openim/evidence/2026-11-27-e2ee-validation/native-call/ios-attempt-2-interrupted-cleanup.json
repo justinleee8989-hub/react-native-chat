@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "ownedServicesStopped": null,
+  "cleanupConfirmed": false,
+  "reason": "Docker Desktop stopped; host log reports no space left on device writing vm/init.log at 2026-11-28T09:59:17Z",
+  "browserReport": "native-call-ui-sJBWSX/report.json",
+  "serialResult": "business-ios-native-call-ui-2.result.json",
+  "requires": "Restore Docker after shared-task coordination, verify ownership labels, stop only this project, preserve bind data, then record confirmed cleanup",
+  "recordedUnix": 1795860319.520214
+}

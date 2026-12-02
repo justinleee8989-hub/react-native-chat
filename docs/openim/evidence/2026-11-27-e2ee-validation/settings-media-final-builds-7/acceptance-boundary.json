@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "scope": "Current-source Web export, desktop staging, arm64 Android Release and arm64 iOS simulator Release, each with startup check",
+  "manifestEntries": 1159,
+  "sourceUnchangedAcrossBuilds": true,
+  "physicalDevice": false,
+  "e2eeReleaseGateEnabled": false,
+  "distributionSignedOrPublished": false,
+  "limits": [
+    "Desktop launch uses existing local QA Electron runtime, not a notarized DMG",
+    "iOS artifact is a simulator app, not a device IPA",
+    "Startup acceptance is not cold-start performance or full E2EE acceptance"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "baseline": {
+    "tests": 3,
+    "passed": 0,
+    "failed": 3,
+    "source": "/private/tmp/xim-e2ee-validation-20261127/durable-send-baseline1.log",
+    "lowModelFirstPassedSummaryWasIncorrect": true
+  },
+  "fixVerification": {
+    "model": "gpt-6-luna",
+    "passed": true,
+    "items": [
+      {
+        "name": "messaging.test.mjs",
+        "tests": 63,
+        "exitCode": 0
+      },
+      {
+        "name": "Node business regression",
+        "tests": 1352,
+        "exitCode": 0
+      },
+      {
+        "name": "example type check",
+        "tests": null,
+        "exitCode": 0
+      },
+      {
+        "name": "root lint",
+        "tests": null,
+        "exitCode": 0
+      }
+    ],
+    "failureSafeSummary": "No failed validation items. Type check and lint do not report test counts; Node emitted MODULE_TYPELESS_PACKAGE_JSON warnings in business/lint logs, but each command exited 0.",
+    "evidencePaths": [
+      "/private/tmp/xim-light-tests12/result.json",
+      "/private/tmp/xim-light-tests12/process4.json",
+      "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/durable-send-fix1/report.json",
+      "/private/tmp/xim-e2ee-validation-20261127/durable-send-messaging1.log",
+      "/private/tmp/xim-e2ee-validation-20261127/durable-send-business1.log",
+      "/private/tmp/xim-e2ee-validation-20261127/durable-send-types1.log",
+      "/private/tmp/xim-e2ee-validation-20261127/durable-send-lint1.log"
+    ]
+  },
+  "sourceChange": "Protected staging now completes before runtime message display and onShown draft clearing, with generation and protection rechecks; absent staging rejected",
+  "physicalVerificationPending": true,
+  "pendingFixture": "ios-physical-chat20-kcglur",
+  "immediateRestartFailureNotClosed": true
+}

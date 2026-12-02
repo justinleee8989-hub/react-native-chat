@@ -1,0 +1,115 @@
+{
+  "success": true,
+  "phases": [
+    "browser-main-login-and-enrollment",
+    "desktop-main-login-and-explicit-pairing",
+    "explicit-device-revocation-and-key-rotation",
+    "fresh-browser-recovery-through-product-ui"
+  ],
+  "loginPlatforms": [
+    5,
+    4,
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/macOS UI; not a Release activation or physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "55a15f714ca735965db22ad0a3a115b902c00473ddabd8ad28fe1d780d1d60ca",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "4c933e257052cef601f094f3797d624c80225ae50e1dfadf9ea1cef443e48ebb"
+  },
+  "revokedDesktopArchiveRetained": {
+    "files": 6,
+    "sameWrappedKey": true,
+    "limit": "File presence and wrapped-key identity; not a post-revocation decryption attempt"
+  },
+  "wrongRecoveryCodeRejectedWithoutAccountMutation": true,
+  "navigation": {
+    "web": {
+      "navigation": [
+        {
+          "origin": "http://127.0.0.1:57861",
+          "path": "/"
+        },
+        {
+          "origin": "http://127.0.0.1:57861",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "http://127.0.0.1:57861",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    },
+    "desktop": {
+      "navigation": [
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/encryption"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    },
+    "restored": {
+      "navigation": [
+        {
+          "origin": "http://127.0.0.1:57861",
+          "path": "/"
+        },
+        {
+          "origin": "http://127.0.0.1:57861",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    }
+  },
+  "pageStates": {
+    "web": {
+      "exit": {
+        "code": 0,
+        "signal": null
+      },
+      "unavailable": true
+    },
+    "desktop": {
+      "exit": {
+        "code": 0,
+        "signal": null
+      },
+      "unavailable": true
+    },
+    "restored": {
+      "origin": "http://127.0.0.1:57861",
+      "path": "/chats/encryption",
+      "title": "XIM",
+      "inputLabels": [
+        "当前密码",
+        "新密码",
+        "确认新密码",
+        "当前恢复码",
+        "邮箱"
+      ]
+    }
+  },
+  "uncaughtExceptions": {
+    "web": 0,
+    "desktop": 0,
+    "restored": 0
+  }
+}

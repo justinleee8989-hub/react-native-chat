@@ -1,0 +1,12 @@
+{
+  "case": "2NOUBm",
+  "passed": false,
+  "beforeNativeLaunch": true,
+  "failure": "Original paired controller requires account signing/backup key update after device revocation",
+  "initialHarnessRetainedRecoveryCodeOnlyInMemory": true,
+  "originalRecoveryCodeUnavailable": true,
+  "originalAccountAndDatabasesRetained": true,
+  "noResetOrBypass": true,
+  "independentFollowup": "One isolated synthetic media owner with recovery code saved privately before acknowledgement; same original iOS device/account, new group; does not resolve this case",
+  "sourceReportSha256": "1e1233e9ac8d996be52c706535e29329fd6f3f3262d131d90159c5918ccf9a9c"
+}

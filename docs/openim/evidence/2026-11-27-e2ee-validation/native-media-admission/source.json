@@ -1,0 +1,11 @@
+{
+  "native-media-work.ts": "f4ca6cce8edc9b29b2137d836bc7550adb20612cf7cf9d6eeae89168fa819626",
+  "native-media-work.test.mjs": "4d009ee4adcb74ad588e3b2f46cac0175a669156fe84f97ca4ecf5b147a51003",
+  "worker-admission.ts": "5053d7b514703fc613a1b9e5d0d5ccb2aac2516dbe64aeefb15e38deebaf0bed",
+  "web/worker-admission.ts": "5074a2be4593f1fe17fa8e92d867230427a4672c0bdefbd6849aefd8e3ef83cd",
+  "media-range.native.ts": "19636785c3c5fecca440f91373b3d6ad2c9c9b832bb098ec7ce783af4b3ada45",
+  "media-range-reader.ts": "5d9035196427f7908472a122c58c21c8f0fd1654127c216529f7f7392e49c329",
+  "media-range.ui.test.ts": "795c29d788a2268a519a577586388d74cc51b14c999c5cb74d289a4e03106c48",
+  "attachment.native.ts": "2317246caf92452bdbf42c08638e9f67d788066817977ca867f907cfd8f7bb15",
+  "attachment-outbox.native.ts": "4191ad399882aa990442db5780271598c7ceec7b731fa309c9040fcf2c27bed6"
+}

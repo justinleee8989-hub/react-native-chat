@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "ownedContainerStopped": true,
+  "priorEvidence": "cleanup-latency-regression/report.json",
+  "priorDriverFailure": "Incorrect expected test count; selected 14 real Mongo cases passed, one concurrent cleanup case was omitted by filter",
+  "additionalMongoCasePassed": true,
+  "vetPassed": true,
+  "diffCheckPassed": true
+}

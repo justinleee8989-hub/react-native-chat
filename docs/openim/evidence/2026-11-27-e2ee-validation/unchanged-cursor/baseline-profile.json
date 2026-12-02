@@ -1,0 +1,63 @@
+{
+  "passed": true,
+  "case": "browser-result-4c86By",
+  "reportSha256": "04fbf35113a6d7a2addde4531571ca652236d1908e95986db333f6d1268171a0",
+  "acceptedUpdates": 100,
+  "profile": {
+    "elapsedMs": 9384.534999966621,
+    "pulls": 2,
+    "commits": 100,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 407.8399999141693,
+          "maxMs": 52.139999985694885
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 84.52500003576279,
+          "maxMs": 29.100000023841858
+        },
+        "historyCursor": {
+          "count": 100,
+          "totalMs": 2735.109999895096,
+          "maxMs": 53.80500000715256
+        },
+        "saveHistoryCursor": {
+          "count": 100,
+          "totalMs": 2811.860000193119,
+          "maxMs": 48.37000000476837
+        },
+        "applyUpdate": {
+          "count": 100,
+          "totalMs": 2272.3099998235703,
+          "maxMs": 48.22499996423721
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 39.110000014305115,
+          "maxMs": 19.040000021457672
+        },
+        "commit/pull": {
+          "count": 2,
+          "totalMs": 25.605000019073486,
+          "maxMs": 17.97000002861023
+        },
+        "message/pull": {
+          "count": 100,
+          "totalMs": 1037.0250003933907,
+          "maxMs": 19.149999976158142
+        }
+      }
+    }
+  },
+  "performanceAccepted": false,
+  "limits": [
+    "100 actual updates for timing diagnosis, not the full 1000-commit or P95 acceptance; no mock crypto or storage",
+    "Continued original failed assertion case; 78-second initial catchup is retained, no claim of fresh-run or formal P95 success"
+  ]
+}

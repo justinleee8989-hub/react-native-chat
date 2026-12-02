@@ -1,0 +1,52 @@
+{
+  "success": false,
+  "phases": [
+    "web-primary-enrolled"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Independent positive recovery fixture only after original failed account login/negative test is rechecked; original fixture is retained",
+    "Actual Web/iOS main UI using fresh synthetic recovery fixture and separate simulator; earlier actors and devices are untouched",
+    "Public identity and directory equality, native encrypted database filenames and process reopen; not complete forensic memory analysis or physical device validation"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "464efa8557ec342638a686a3b8efe1bc18373d411f236bf82224486261ac48eb",
+    "nativeArtifact": "a49ca8cb9e2fe8d62ed2022143551f3a6f70b286ebc2251a0f16520d9dd454bb",
+    "webBuild": "4db15a344635da9f2846f5855e62527c9011805637ebd5656213e3c250faa978"
+  },
+  "failure": {
+    "phase": "web-primary-enrolled",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "callResponses": [
+    {
+      "action": "other",
+      "httpStatus": 200,
+      "bodyUnavailable": true
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [],
+      "truncated": false
+    }
+  ],
+  "native": {
+    "passed": false,
+    "device": "5B75E7DB-ED26-467E-8321-2FBCF9644C62",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "sameDatabaseAndWrappedKeyRetained": false,
+    "freshDeviceHasOneEncryptedDatabase": true,
+    "ownedSimulatorStopped": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true,
+  "evidenceCase": "native-recovery-ui-Ht2ZLg",
+  "observedFailure": "Delayed iOS Save Password prompt interrupted unsubmitted recovery input; secure length check failed; no restore action submitted"
+}

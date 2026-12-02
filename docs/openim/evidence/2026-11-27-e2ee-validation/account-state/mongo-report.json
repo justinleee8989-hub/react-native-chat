@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "ownedContainerStopped": true,
+  "testsSkipped": [],
+  "exitCode": 0,
+  "passed": [
+    "TestE2EEAccountFirstDeviceRaceAndPublicProjection",
+    "TestE2EEBackupFenceSurvivesStoreReopenAndRejectsStaleSigningKey",
+    "TestE2EEAccountStateRecoversInterruptedRekey"
+  ]
+}

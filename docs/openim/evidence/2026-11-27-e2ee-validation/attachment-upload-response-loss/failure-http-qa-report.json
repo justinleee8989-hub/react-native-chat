@@ -1,0 +1,68 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_d92f361e8c55b111b9dcb2c3ea42810e"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_51b0479b15c6862f047d3c7affbae256"
+      }
+    },
+    {
+      "phase": "actual-object-upload-accepted-response-lost",
+      "value": {
+        "messageID": "58d58b23cceb4c17982d091b7a285e6c",
+        "size": 366000,
+        "sha256": "1f37f6ac47f0b9991c650ea4137d2e0887df49bdfee06a431b6257fb040e35c2",
+        "firstUpload": {
+          "name": "2791c78840d9af5a44e4e0ae797dff99.bin",
+          "uuid": "2791c78840d9af5a44e4e0ae797dff99",
+          "size": 366096,
+          "sha256": "5671c39c5abb181f2d6bf6943a4ae50fab5fccaf192dc080bb799b1982347656",
+          "accepted": true,
+          "responseDropped": true
+        },
+        "pending": true,
+        "sourceRevoked": true
+      }
+    }
+  ],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "a304d8f6d01f6a5be8ff992c344281256e74e1f4fe639e0aa9b139a82f47e59b",
+    "chatBuildProvenanceSha256": "09372295656520be41d2ae848b8d59c8b669873156a054dc8fe7ebff933ca8a8",
+    "pageSha256": "6f199122c5cd9e2473f079073d596097793c636ad7fa4b4d6cb7975005cb309e",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "process-reopen-retries-exact-ciphertext-without-source",
+  "failure": "QA operation rejected: retryAttachment (Error, code=none, tag=none)",
+  "failureLocations": [],
+  "ownedBrowsersStopped": true
+}

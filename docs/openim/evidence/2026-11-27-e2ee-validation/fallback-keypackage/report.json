@@ -1,0 +1,153 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_d7358c7d48dac9671274c46f6c6ab59c"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_ce73e3ae0ae3c05f034412080c6d8a8a"
+      }
+    },
+    {
+      "phase": "bob-initial-package-inventory",
+      "value": {
+        "deviceID": "xd_ce73e3ae0ae3c05f034412080c6d8a8a",
+        "remaining": 100,
+        "fallbackAvailable": true
+      }
+    },
+    {
+      "phase": "consume-bob-one-time-packages",
+      "value": {
+        "consumed": 100,
+        "oneTimePackagesUnique": true
+      }
+    },
+    {
+      "phase": "bob-exhausted-one-time-inventory",
+      "value": {
+        "deviceID": "xd_ce73e3ae0ae3c05f034412080c6d8a8a",
+        "remaining": 0,
+        "fallbackAvailable": true
+      }
+    },
+    {
+      "phase": "alice-sends-using-bob-fallback",
+      "value": {
+        "messageID": "ed44198dbfdc43549835e0833c771801",
+        "conversationID": "si_qaalicec2184b840e4c_qabob57a89a876d40",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "actual-fallback-claim-observed",
+      "value": {
+        "claims": [
+          {
+            "code": 0,
+            "lastResort": [
+              true
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "phase": "bob-decrypts-fallback-welcome-message",
+      "value": {
+        "received": true,
+        "messageID": "ed44198dbfdc43549835e0833c771801"
+      }
+    },
+    {
+      "phase": "bob-group-before-first-reply",
+      "value": {
+        "epoch": 1,
+        "ready": true
+      }
+    },
+    {
+      "phase": "bob-sends-after-fallback-join",
+      "value": {
+        "messageID": "16edc4de9e194dd1888fca2b3afafb7f",
+        "conversationID": "si_qaalicec2184b840e4c_qabob57a89a876d40",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "alice-decrypts-bob-reply",
+      "value": {
+        "received": true,
+        "messageID": "16edc4de9e194dd1888fca2b3afafb7f"
+      }
+    },
+    {
+      "phase": "bob-group-after-first-reply",
+      "value": {
+        "epoch": 2,
+        "ready": true
+      }
+    },
+    {
+      "phase": "bob-replenishes-exhausted-inventory",
+      "value": {
+        "deviceID": "xd_ce73e3ae0ae3c05f034412080c6d8a8a",
+        "remaining": 100,
+        "fallbackAvailable": true
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1236,
+        "bytes": 364727172,
+        "skippedSpecialEntries": 8,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "469843195fcff31c1543b40f9c747cd8b3fffabff080833c59aeee78678ebdc9",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "4263a64cea044973071d3c5e9036c51555635761afa6c486f287e47190d41cdc",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "beforeReply": {
+    "epoch": 1,
+    "ready": true
+  },
+  "afterReply": {
+    "epoch": 2,
+    "ready": true
+  },
+  "ownedBrowsersStopped": true
+}

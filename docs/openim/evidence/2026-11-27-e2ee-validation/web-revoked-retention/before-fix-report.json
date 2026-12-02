@@ -1,0 +1,107 @@
+{
+  "success": false,
+  "phases": [
+    "browser-main-login-and-enrollment",
+    "desktop-main-login-and-explicit-pairing",
+    "explicit-device-revocation-and-key-rotation",
+    "desktop-recovery-retains-old-archive"
+  ],
+  "loginPlatforms": [
+    5,
+    4,
+    4
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/macOS UI; not a Release activation or physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "0d03c7a05e3a8c6551740901bb04cc3657b08dcebee398369334c8a0dd04882d",
+    "browser": "a9a94a9c7cdd2382eb74fcec191391e68e5213848473110b678fb672b7b91364",
+    "desktopEntry": "d290ce6c04f370e92d4fca93f639ef7d5db752385db3edd548fec475e88f77cd",
+    "buildManifest": "122b46ad77e8060e82851225328cd8be26b3e4e9128d1910599982c4d44ef20e"
+  },
+  "revokedDesktopArchiveRetained": {
+    "files": 6,
+    "sameWrappedKey": true,
+    "limit": "File presence and wrapped-key identity; not a post-revocation decryption attempt"
+  },
+  "failure": {
+    "phase": "desktop-recovery-retains-old-archive",
+    "name": "Error",
+    "message": "UI condition timed out: set up replacement identity"
+  },
+  "navigation": {
+    "web": {
+      "navigation": [
+        {
+          "origin": "http://127.0.0.1:65256",
+          "path": "/"
+        },
+        {
+          "origin": "http://127.0.0.1:65256",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "http://127.0.0.1:65256",
+          "path": "/chats/settings"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    },
+    "desktop": {
+      "navigation": [
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/encryption"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/settings"
+        },
+        {
+          "origin": "null",
+          "path": "/chats/encryption"
+        }
+      ],
+      "failures": [],
+      "closeCalls": []
+    }
+  },
+  "pageStates": {
+    "web": {
+      "origin": "http://127.0.0.1:65256",
+      "path": "/chats/encryption",
+      "title": "XIM",
+      "inputLabels": [
+        "当前密码",
+        "新密码",
+        "确认新密码",
+        "当前恢复码",
+        "邮箱"
+      ]
+    },
+    "desktop": {
+      "origin": "app://xim",
+      "path": "/auth/login",
+      "title": "XIM",
+      "inputLabels": [
+        "Email",
+        "Password"
+      ]
+    }
+  },
+  "uncaughtExceptions": {
+    "web": 0,
+    "desktop": 0
+  }
+}

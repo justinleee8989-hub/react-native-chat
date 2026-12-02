@@ -1,0 +1,850 @@
+{
+  "schema": 1,
+  "scenario": "opfs-and-mls-worker-commit-interruption",
+  "complete": true,
+  "expectedCases": 140,
+  "cases": [
+    {
+      "operation": "store-transaction",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "store-transaction",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "prepare-account",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "prepare-account",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "acknowledge-recovery-code",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "acknowledge-recovery-code",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "confirm-enrollment",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "confirm-enrollment",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "sign-revocation",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "sign-revocation",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "acknowledge-revocation",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "acknowledge-revocation",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "prepare-packages-ordinary",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "prepare-packages-ordinary",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "prepare-packages-fallback",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "prepare-packages-fallback",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "acknowledge-packages-ordinary",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "acknowledge-packages-ordinary",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "acknowledge-packages-fallback",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "acknowledge-packages-fallback",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-stage-initial",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-stage-initial",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-accept-initial",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-accept-initial",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-discard-initial",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-discard-initial",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-join-welcome",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-join-welcome",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-verify-members",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-verify-members",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-stage-addition",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-stage-addition",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-stage-removal",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-stage-removal",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-stage-self-update",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-stage-self-update",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-apply-update",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-apply-update",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-discard-update",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-discard-update",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "message-enqueue",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "message-enqueue",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "message-acknowledge",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "message-acknowledge",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "message-receive",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "message-receive",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-reject-frame",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-reject-frame",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-save-cursor",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-save-cursor",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "outgoing-retarget",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "outgoing-retarget",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "message-encrypt",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "message-encrypt",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "preview-image-seal",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "preview-image-seal",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "preview-video-seal",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "preview-video-seal",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "preview-image-finish",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "preview-image-finish",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "preview-video-finish",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "preview-video-finish",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-collect-garbage",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-collect-garbage",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-begin",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-begin",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-seal",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-seal",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-finish",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-finish",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-enqueue",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "attachment-enqueue",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-quarantine",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-quarantine",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-quarantine-unrecoverable",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-quarantine-unrecoverable",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-activate-generation",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-activate-generation",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-prepare-rejoin",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-prepare-rejoin",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-dismiss",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "group-dismiss",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-verify-devices",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-verify-devices",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-replace-contact",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-replace-contact",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-pin-contact",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-pin-contact",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-confirm-contact",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-confirm-contact",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-authorize-accounts",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-authorize-accounts",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-consume-admissions",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "trust-consume-admissions",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "backup-prepare",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "backup-prepare",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "backup-acknowledge",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "backup-acknowledge",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "migration-prepare",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "migration-prepare",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "migration-complete",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "migration-complete",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-import-begin",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-import-begin",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-import-page",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-import-page",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-import-final",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-import-final",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-disable-policy",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-disable-policy",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-complete-backup",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "history-complete-backup",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "logout-acknowledge",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "logout-acknowledge",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "logout-prepare",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "logout-prepare",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "pairing-finish",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "pairing-finish",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "account-restore",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "account-restore",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "recovery-change-stage",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "recovery-change-stage",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "recovery-change-complete",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "recovery-change-complete",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-prepare",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-prepare",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-save-code",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-save-code",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-submit",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-submit",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-complete",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-complete",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-refresh-keys",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "reset-refresh-keys",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "account-prepare-rotation",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "account-prepare-rotation",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "account-confirm-rotation",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "account-confirm-rotation",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "account-apply-share",
+      "phase": "before-commit",
+      "stage": "complete",
+      "ok": true
+    },
+    {
+      "operation": "account-apply-share",
+      "phase": "after-commit",
+      "stage": "complete",
+      "ok": true
+    }
+  ],
+  "assetsSHA256": "7d922e1a53cca11cdf3191db7bcddb0ff8045c3694952e0d4cd2095140d1d686",
+  "harnessSHA256": "c3aad7a3835d29fc911920318352ae8218c948a1fa19fc728df88c0656973899"
+}

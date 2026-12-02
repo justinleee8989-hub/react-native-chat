@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "phases": [
+    "registered-native-device",
+    "new-recovery-code-observed",
+    "wrong-code-rejected-old-database-retained",
+    "valid-code-registered-replacement-device",
+    "client-reset-complete-before-relaunch",
+    "reopened-active-with-old-database-retained"
+  ],
+  "physicalDevice": false,
+  "externalEmailDelivery": false,
+  "releaseGateChanged": false,
+  "inputObservations": [
+    {
+      "length": 5,
+      "placeholder": true,
+      "matches": false,
+      "stage": "before"
+    },
+    {
+      "length": 36,
+      "placeholder": false,
+      "matches": true,
+      "stage": "after"
+    }
+  ],
+  "actualSMTPReceived": true,
+  "wrongCode": {
+    "remoteDirectoryUnchanged": true,
+    "oldDatabaseRetained": true
+  },
+  "reset": {
+    "accountRootChanged": true,
+    "amkVersionIncrement": 1,
+    "oldDeviceInactive": true,
+    "newDeviceActive": true,
+    "oldDatabaseRetained": true,
+    "databaseCount": 4
+  },
+  "activeAfterRelaunch": true,
+  "runnerExitCode": 0,
+  "native": {
+    "passed": true,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 0,
+    "ownedSimulatorStopped": true
+  }
+}

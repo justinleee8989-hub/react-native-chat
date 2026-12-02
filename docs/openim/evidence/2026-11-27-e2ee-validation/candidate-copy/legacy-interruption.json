@@ -1,0 +1,95 @@
+{
+  "browser": {
+    "case": "xim-e2ee-opfs-browser-sOjFpj",
+    "report": {
+      "schema": 1,
+      "scenario": "opfs-and-mls-worker-commit-interruption",
+      "complete": true,
+      "expectedCases": 2,
+      "cases": [
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "before-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56355,
+            "compactSnapshotBytes": 36481,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        },
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "after-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56480,
+            "compactSnapshotBytes": 36545,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        }
+      ],
+      "assetsSHA256": "ac194e04b4a711517fda4f6d71346b101cb05ebea2c426d17cdd7a4f140e9ff0",
+      "harnessSHA256": "f8ddcd84ceaa626f7619b28be34c4940d898ae385676bc5ae107ce346a0c26cd"
+    },
+    "reportSHA256": "7e857487b3986a39b20c6565b11398547df4456625f520b675fee4d4b1a0a365"
+  },
+  "desktop": {
+    "case": "xim-e2ee-desktop-opfs-2_006v1q",
+    "report": {
+      "schema": 1,
+      "scenario": "opfs-and-mls-worker-commit-interruption",
+      "complete": true,
+      "expectedCases": 2,
+      "cases": [
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "before-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56396,
+            "compactSnapshotBytes": 36482,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        },
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "after-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56355,
+            "compactSnapshotBytes": 36453,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        }
+      ],
+      "assetsSHA256": "ac194e04b4a711517fda4f6d71346b101cb05ebea2c426d17cdd7a4f140e9ff0",
+      "harnessSHA256": "f8ddcd84ceaa626f7619b28be34c4940d898ae385676bc5ae107ce346a0c26cd"
+    },
+    "reportSHA256": "ac481a6ec39c541b0c24a396ee47021ce0139a80f8f9f1cab188b70496d2e34e",
+    "keychainReopened": true
+  },
+  "limits": [
+    "Real old-WASM to current-WASM migration with Worker termination before/after SQLite COMMIT; not physical power loss",
+    "Full 140-case OPFS suites and million-step membership model still pending"
+  ]
+}

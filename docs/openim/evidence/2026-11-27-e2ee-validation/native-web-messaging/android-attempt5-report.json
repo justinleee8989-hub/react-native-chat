@@ -1,0 +1,49 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "android-main-launched",
+    "native-registered",
+    "web-sent-first",
+    "native-received-web-message",
+    "web-received-native-reply",
+    "native-sent-reply",
+    "native-history-after-process-reopen",
+    "web-received-native-after-reopen",
+    "native-sent-after-reopen",
+    "web-history-after-process-reopen",
+    "native-received-after-web-reopen"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual Android simulator and Web main UI over isolated real SDK services; synthetic messages only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "f6164944c7543bf97a43140f13074a2c02fdd83a47a10d1ce2161cdb0f941f99",
+    "nativeArtifact": "e2036ec99b1c00e7453520f7ecadedbac4ba76f778349120fdced317fa21b8e2",
+    "webBuild": "c8ab2b69979ee4880fe73d7d4e4243f22be5016a7410b33febf2ca7b9ba7a6c9"
+  },
+  "initialPeerSignInRequired": true,
+  "baselineEncryptedMessageCount": 0,
+  "peerSignInRequiredAfterProcessRestart": true,
+  "native": {
+    "passed": true,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "knownDevelopmentWarningsDismissed": 5,
+    "baselineDatabaseFiles": 4,
+    "reopenedDatabaseFiles": 4,
+    "originalDatabasesAndWrappedKeysRetained": true
+  },
+  "failure": {
+    "phase": "native-received-after-web-reopen",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "ownedBrowserStopped": true
+}

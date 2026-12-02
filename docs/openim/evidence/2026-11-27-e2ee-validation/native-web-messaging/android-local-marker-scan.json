@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "physicalDevice": false,
+  "rawFilesCopied": false,
+  "scope": "Device-side fixed-string search of owned XIM files, databases and shared preferences; only matching filenames returned",
+  "limit": "UTF8 literal synthetic markers only; no coverage of compression, image pixels, deleted blocks, swap, keychain or all secrets",
+  "ownedSimulatorStopped": true,
+  "filesInSelectedDirectories": 24,
+  "matchingFiles": [],
+  "databaseCount": 4
+}

@@ -1,0 +1,63 @@
+{
+  "sourceChecks": {
+    "passed": true,
+    "scope": "Synchronous native sender encryption before negotiation, exact readiness acknowledgement, early publication reuse and cleanup, no late fallback; requires rebuilt native binaries and actual media revalidation",
+    "releaseGateChanged": false
+  },
+  "runs": {
+    "native-sender-checks-artifact-1": {
+      "label": "native-sender-checks-artifact-1",
+      "exitCode": 0,
+      "elapsedSeconds": 61.8,
+      "startedUnix": 1795899854.9507709
+    },
+    "native-sender-android-qa-artifact-1": {
+      "label": "native-sender-android-qa-artifact-1",
+      "exitCode": 1,
+      "elapsedSeconds": 54.7,
+      "startedUnix": 1795899938.633856
+    },
+    "native-sender-dependencies-artifact-5": {
+      "label": "native-sender-dependencies-artifact-5",
+      "exitCode": 0,
+      "elapsedSeconds": 1.4,
+      "startedUnix": 1795900163.864914
+    },
+    "native-sender-android-qa-artifact-2": {
+      "label": "native-sender-android-qa-artifact-2",
+      "exitCode": 0,
+      "elapsedSeconds": 187.1,
+      "startedUnix": 1795900186.5322099
+    },
+    "native-sender-android-js-artifact-1": {
+      "label": "native-sender-android-js-artifact-1",
+      "exitCode": 0,
+      "elapsedSeconds": 47.5,
+      "startedUnix": 1795900390.056847
+    },
+    "native-sender-ios-qa-artifact-1": {
+      "label": "native-sender-ios-qa-artifact-1",
+      "exitCode": 0,
+      "elapsedSeconds": 358.0,
+      "startedUnix": 1795900751.7953331
+    }
+  },
+  "knownFailedBuild": "First Android native build exposed initialization in receiver branch; moved to sender, dependency lock regenerated; second native build passed",
+  "sourceSha256": {
+    "example/package.json": "8037b98757131b0359e64f31ffd096b6c3eb7864bfcf9834910b2b2cab0528e6",
+    "example/yarn.lock": "211faaff15a88014a677e6e9ecf92b3091c632a1c87fb1266132a3075a3a9aae",
+    "example/features/im/e2ee/livekit-native-patch.test.mjs": "2a75f414dcd3a98d5a170bb11c7c4281fed3bd942039cfe68713fd4cd3046786",
+    "example/.yarn/patches/@livekit-react-native-npm-3.1.0-d58b7ddac3.patch": "19f58295c7ce91389dce4b932309f8b847d03a8c6b8a75967265aa754d9f1d69",
+    "example/.yarn/patches/@livekit-react-native-webrtc-npm-150.1.1-xim-sender-init.patch": "8e1a87667017ba7f5a1bf9d4982e28f3a63c5e0b94162a5ff0f6a93c8310d30a"
+  },
+  "actualCallAcceptance": "pending",
+  "releaseGateChanged": false,
+  "firstActualCallAttempt": {
+    "case": "AOhqGt",
+    "passed": false,
+    "failure": "Owned Android System UI ANR before native call",
+    "nativeCallStarted": false,
+    "ownedResourcesStopped": true,
+    "originalDataRetained": true
+  }
+}

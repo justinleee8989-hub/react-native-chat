@@ -1,0 +1,30 @@
+{
+  "case": "cZMEej",
+  "passed": true,
+  "version": 10,
+  "migrationElapsedMs": 110362.04566700001,
+  "concurrentRoundTrips": 51,
+  "automaticCompletion": {
+    "noticeReceived": true,
+    "automaticWorkObserved": true,
+    "localKeysRetired": true,
+    "noticeCount": 1,
+    "backupChanges": 45
+  },
+  "originalHistoryCount": 10000,
+  "postMigrationAndProcessReopenDigestMatched": true,
+  "closedProfileLiteralMarkersAbsent": true,
+  "ownedServicesStopped": true,
+  "manualMigrationCalls": false,
+  "performanceAccepted": false,
+  "scope": "One complete automatic lifecycle on loopback; over 60s target, not Wi-Fi P95 or native migration",
+  "harness": {
+    "driverSha256": "693bba6fb2da7a931714a4a5620cc7d6317bc557d75f94099927d94d201025cc",
+    "chatBuildProvenanceSha256": "a66744399f77192629ac32810911748034a9ed0165cdb0784a6928b49f5daeac",
+    "pageSha256": "c74bcaf883327f82944f29aa2f553519633fed0979d55f57c465f840b23ab12c",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "b9576639689e2e639253eef975f1a02f914eb56efe81d0b762b2108edf5a3d4a",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac",
+    "workerManifestSha256": "954a725ebf26e20ce0754f386965137e43708df5664e175d02492be8dde750d1"
+  }
+}

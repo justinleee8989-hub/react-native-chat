@@ -1,0 +1,16 @@
+{
+  "phases": [],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "0b30da9b3e9150b43b229aac5cb77fb207c0765abcef36326adb5ce93c002a75",
+    "pageSha256": "a05c4cc98046f7eb63fa5d7f574720611d35e5b0051a722ad1abac2bca084cc3",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "failure": "TypeError: Invalid URL",
+  "ownedBrowsersStopped": true
+}

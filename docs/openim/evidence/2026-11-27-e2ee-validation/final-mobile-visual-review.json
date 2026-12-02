@@ -1,0 +1,13 @@
+{
+  "android": {
+    "screenshot": "android-final-page-final.png",
+    "review": "Login page visibly shows Welcome back, email/password fields, sign-in and account creation. Automatic hierarchy export failed waiting for idle; original exit 1 retained.",
+    "loginVisuallyConfirmed": true,
+    "hierarchyPassed": false
+  },
+  "ios": {
+    "screenshot": "ios-final-page.png",
+    "review": "Login page visibly shows welcome, email/password fields, sign-in and account creation. Process check exit 0.",
+    "loginVisuallyConfirmed": true
+  }
+}

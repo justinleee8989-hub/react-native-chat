@@ -1,0 +1,8 @@
+{
+  "success": false,
+  "aborted": true,
+  "reason": "Cancelling the obsolete parent queue interrupted its child acceptance; owned services were subsequently verified and stopped explicitly; no test pass claimed",
+  "ownedServicesStopped": true,
+  "dataVolumesPreserved": true,
+  "finishedUnix": 1795853669.365334
+}

@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "phases": [
+    "web-main-login-and-enrollment",
+    "native-main-login-and-pairing",
+    "native-revocation-and-web-rekey"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/iOS Simulator UI; not a Release activation or physical-device acceptance",
+    "Network origin assertions observe Web requests only; native uses compiled loopback endpoints, without packet capture"
+  ],
+  "harness": {
+    "driver": "b2b523535e41fe6f55980e9d112fc944958e0fe7e0b374f02f6cc5bffd491e8e",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "c11c944b8a79716d57a2267d34f28f3a727c9719d3e632fb1450a091bf004cd4"
+  },
+  "nativeArchiveRetained": {
+    "databaseFiles": 1,
+    "pairedDeviceDatabasePresent": true,
+    "plainSQLiteHeaderAbsent": true,
+    "limit": "Database file presence only; not post-revocation decryption"
+  },
+  "nativeRunner": {
+    "passed": true,
+    "device": "6858735F-3496-4D61-86EE-1357DBAC01FE",
+    "physicalDevice": false,
+    "testExitCode": 0,
+    "ownedSimulatorStopped": true
+  },
+  "nativeInput": {
+    "emailMatches": true,
+    "emailLength": 36,
+    "passwordValueLength": 48
+  },
+  "nativePhases": [
+    "native-launched",
+    "native-login-submitted",
+    "native-password-prompt-handled",
+    "native-encryption-settings"
+  ],
+  "nativePaired": true,
+  "nativeRevoked": true
+}

@@ -1,0 +1,231 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_bf3a139ef8f1d492bd351040892d2495"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_524d47a26b1b9b840c23898d30f3cbed"
+      }
+    },
+    {
+      "phase": "same-account-second-platform-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "primary-approves-second-device",
+      "value": {
+        "approved": true
+      }
+    },
+    {
+      "phase": "second-device-finishes-real-business-notice",
+      "value": {
+        "deviceID": "xd_5191a478c17ab164e1eb432e956225c7",
+        "enrollment": "active"
+      }
+    },
+    {
+      "phase": "primary-sends-to-peer",
+      "value": {
+        "messageID": "d1b89f425f06436dbadbad207727f567",
+        "conversationID": "si_qaaliced091c9c9568b_qabob74dbf3438811",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "peer-decrypts-primary",
+      "value": {
+        "received": true,
+        "messageID": "d1b89f425f06436dbadbad207727f567"
+      }
+    },
+    {
+      "phase": "sibling-decrypts-self-echo",
+      "value": {
+        "received": true,
+        "messageID": "d1b89f425f06436dbadbad207727f567"
+      }
+    },
+    {
+      "phase": "primary-one-history-copy",
+      "value": {
+        "messageID": "d1b89f425f06436dbadbad207727f567",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "peer-sends-to-account",
+      "value": {
+        "messageID": "36aa088607224d828552fa04eca74c07",
+        "conversationID": "si_qaaliced091c9c9568b_qabob74dbf3438811",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "primary-decrypts-peer",
+      "value": {
+        "received": true,
+        "messageID": "36aa088607224d828552fa04eca74c07"
+      }
+    },
+    {
+      "phase": "sibling-decrypts-peer",
+      "value": {
+        "received": true,
+        "messageID": "36aa088607224d828552fa04eca74c07"
+      }
+    },
+    {
+      "phase": "sibling-sends-to-peer",
+      "value": {
+        "messageID": "a1374fbc9ef34199b30f9592643e10d1",
+        "conversationID": "si_qaaliced091c9c9568b_qabob74dbf3438811",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "peer-decrypts-sibling",
+      "value": {
+        "received": true,
+        "messageID": "a1374fbc9ef34199b30f9592643e10d1"
+      }
+    },
+    {
+      "phase": "primary-decrypts-sibling-self-echo",
+      "value": {
+        "received": true,
+        "messageID": "a1374fbc9ef34199b30f9592643e10d1"
+      }
+    },
+    {
+      "phase": "primary-unique-d1b89f425f06436dbadbad207727f567",
+      "value": {
+        "messageID": "d1b89f425f06436dbadbad207727f567",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "primary-unique-36aa088607224d828552fa04eca74c07",
+      "value": {
+        "messageID": "36aa088607224d828552fa04eca74c07",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "primary-unique-a1374fbc9ef34199b30f9592643e10d1",
+      "value": {
+        "messageID": "a1374fbc9ef34199b30f9592643e10d1",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "sibling-unique-d1b89f425f06436dbadbad207727f567",
+      "value": {
+        "messageID": "d1b89f425f06436dbadbad207727f567",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "sibling-unique-36aa088607224d828552fa04eca74c07",
+      "value": {
+        "messageID": "36aa088607224d828552fa04eca74c07",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "sibling-unique-a1374fbc9ef34199b30f9592643e10d1",
+      "value": {
+        "messageID": "a1374fbc9ef34199b30f9592643e10d1",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "sibling-reopens-same-encrypted-database",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "reopened-sibling-unique-d1b89f425f06436dbadbad207727f567",
+      "value": {
+        "messageID": "d1b89f425f06436dbadbad207727f567",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "reopened-sibling-unique-36aa088607224d828552fa04eca74c07",
+      "value": {
+        "messageID": "36aa088607224d828552fa04eca74c07",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "reopened-sibling-unique-a1374fbc9ef34199b30f9592643e10d1",
+      "value": {
+        "messageID": "a1374fbc9ef34199b30f9592643e10d1",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1607,
+        "bytes": 264777167,
+        "skippedSpecialEntries": 12,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance",
+    "Three Chrome product-session clients; second platform token tests real OpenIM fanout, not physical Android UI"
+  ],
+  "harness": {
+    "driverSha256": "eb6add8685237cff8534a22732d53accab0140dd7d774b3afb3d91b6f7647225",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "9a59548a417b436ca89974f4c9112477e2bf8130eb64aeb996a07493d1a56976",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "ownedBrowsersStopped": true
+}

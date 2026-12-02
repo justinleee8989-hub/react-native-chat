@@ -1,0 +1,229 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_7fa371305da01f21e6aee28f3779c32e"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_e66bf657918b5cdffbd5b22201c6f2b0"
+      }
+    },
+    {
+      "phase": "simultaneous-initial-direct-sends",
+      "value": [
+        {
+          "messageID": "98848b683c8f472a85932bee474a3138",
+          "conversationID": "si_qaalicebb8e58b7c15c_qabobc50160426ad5",
+          "sdkCiphertextOnly": true
+        },
+        {
+          "messageID": "d55367c1ef2f4f1ab57fdb1ff1f2c2a0",
+          "conversationID": "si_qaalicebb8e58b7c15c_qabobc50160426ad5",
+          "sdkCiphertextOnly": true
+        }
+      ]
+    },
+    {
+      "phase": "bob-receive",
+      "value": {
+        "received": true,
+        "messageID": "98848b683c8f472a85932bee474a3138"
+      }
+    },
+    {
+      "phase": "alice-receive",
+      "value": {
+        "received": true,
+        "messageID": "d55367c1ef2f4f1ab57fdb1ff1f2c2a0"
+      }
+    },
+    {
+      "phase": "bob-repeated-wire-history",
+      "value": {
+        "injectedProductReceives": 2,
+        "persistedCopies": 1
+      }
+    },
+    {
+      "phase": "create-group-before-dissolution",
+      "value": {
+        "groupID": "2486443627"
+      }
+    },
+    {
+      "phase": "send-before-dissolution",
+      "value": {
+        "messageID": "721c9c0dba1b4dfdac69f07f35de4756",
+        "conversationID": "sg_2486443627",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "bob-receives-before-dissolution",
+      "value": {
+        "received": true,
+        "messageID": "721c9c0dba1b4dfdac69f07f35de4756"
+      }
+    },
+    {
+      "phase": "bob-offline-before-dissolution",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "owner-dissolves-actual-openim-group",
+      "value": {
+        "dismissed": true
+      }
+    },
+    {
+      "phase": "owner-discovers-dissolution-and-retires-mls",
+      "value": {
+        "serverCode": 20214,
+        "localKeyRejected": "GroupRetired",
+        "pendingRetained": true
+      }
+    },
+    {
+      "phase": "owner-history-survives-dissolution",
+      "value": {
+        "restored": true,
+        "messageID": "721c9c0dba1b4dfdac69f07f35de4756"
+      }
+    },
+    {
+      "phase": "offline-member-reopens-after-dissolution",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "offline-member-retires-mls-on-first-use",
+      "value": {
+        "serverCode": 20214,
+        "localKeyRejected": "GroupRetired",
+        "pendingRetained": true
+      }
+    },
+    {
+      "phase": "offline-member-retains-history",
+      "value": {
+        "restored": true,
+        "messageID": "721c9c0dba1b4dfdac69f07f35de4756"
+      }
+    },
+    {
+      "phase": "unrelated-direct-chat-still-sends",
+      "value": {
+        "messageID": "fc0384641cda4ff4a256a6ab05a5b588",
+        "conversationID": "si_qaalicebb8e58b7c15c_qabobc50160426ad5",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "unrelated-direct-chat-still-decrypts",
+      "value": {
+        "received": true,
+        "messageID": "fc0384641cda4ff4a256a6ab05a5b588"
+      }
+    },
+    {
+      "phase": "alice-chat-owned-backup",
+      "value": {
+        "uploaded": 2,
+        "manifestChunks": 2,
+        "verifiedBytes": 2164,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    },
+    {
+      "phase": "alice-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "alice-reopen",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-history-after-reopen",
+      "value": {
+        "restored": true,
+        "messageID": "d55367c1ef2f4f1ab57fdb1ff1f2c2a0"
+      }
+    },
+    {
+      "phase": "alice-final-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "bob-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1102,
+        "bytes": 192052992,
+        "skippedSpecialEntries": 8,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance",
+    "Profile scan checks literal UTF-8 synthetic markers only; it is not a complete storage or cryptographic audit"
+  ],
+  "harness": {
+    "driverSha256": "8f09401cb0dc25bb9cd9203ef3ae7823901beb55df2d803d6e90315c8561dc90",
+    "pageSha256": "8b07bd191b9c526d12ac009b53091c2fa765bff427e2f69230dfc9175a3193e5",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "initialCommitContention": {
+    "independentPendingRequests": 2,
+    "requestBodiesUnmodified": true,
+    "serverResponsesUnmodified": true
+  },
+  "ownedBrowsersStopped": true
+}

@@ -1,0 +1,22 @@
+{
+  "passed": false,
+  "case": "nSVDRM",
+  "version": 13,
+  "roundTrips": 132,
+  "operationDelta": {
+    "prepareHistoryBackup": 510,
+    "acknowledgeHistoryUpload": 507,
+    "historyReceipts": 218,
+    "worker-completeHistoryBackup": 3,
+    "worker-prepareHistoryMigration": 2,
+    "worker-completeHistoryMigration": 1,
+    "/e2ee/history/retire": 2
+  },
+  "failures": {
+    "worker-prepareHistoryMigration": 1,
+    "worker-completeHistoryMigration": 1
+  },
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "scope": "300-second automatic completion observation failed; preserve the original version13 and all history"
+}

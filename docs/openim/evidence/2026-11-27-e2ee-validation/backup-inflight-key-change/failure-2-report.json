@@ -1,0 +1,148 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_ea984e6290b74321e56abc0bff933d57"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_f34a77c1767f7f1872cf1f79de87c26e"
+      }
+    },
+    {
+      "phase": "same-account-second-platform-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "primary-approves-second-device",
+      "value": {
+        "approved": true
+      }
+    },
+    {
+      "phase": "second-device-finishes-real-business-notice",
+      "value": {
+        "deviceID": "xd_2254e8f3685f4e37687a2e7102e140f1",
+        "enrollment": "active"
+      }
+    },
+    {
+      "phase": "primary-sends-history-to-backup",
+      "value": {
+        "messageID": "e7678e39ba6c4ebe9a6bb3ffc09fed1c",
+        "conversationID": "si_qaalice080ba4534d88_qabobdc269c6c0881",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "sibling-holds-old-key-upload",
+      "value": {
+        "installed": true
+      }
+    },
+    {
+      "phase": "old-key-upload-in-flight",
+      "value": {
+        "arrived": true,
+        "version": 1
+      }
+    },
+    {
+      "phase": "primary-rotates-while-sibling-upload-held",
+      "value": {
+        "version": 2,
+        "retainedVersions": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "phase": "server-rejects-old-key-upload",
+      "value": {
+        "result": {
+          "ok": false,
+          "code": 20210,
+          "name": "Error"
+        },
+        "serverCode": 20210,
+        "version": 1,
+        "heldMs": 583
+      }
+    },
+    {
+      "phase": "sibling-history-retained-after-upload-rejection",
+      "value": {
+        "messageID": "e7678e39ba6c4ebe9a6bb3ffc09fed1c",
+        "copies": 1,
+        "plaintextMatches": true
+      }
+    },
+    {
+      "phase": "actual-share-public-metadata",
+      "value": {
+        "shares": [
+          {
+            "version": 2,
+            "senderPresent": true,
+            "amkVersion": 0,
+            "amkVersionType": "number",
+            "deviceStatuses": [
+              1
+            ],
+            "senderFields": [
+              "userID",
+              "amkPub",
+              "amkVersion",
+              "sskPub",
+              "sskSig",
+              "devices",
+              "revocations"
+            ],
+            "envelopeBytes": 177
+          }
+        ]
+      }
+    }
+  ],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "d23809792aa688b62e154f930355ac8d142b536347e4ffe105e113c59b0de81b",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "65ce388931073444c151c9b17fc54820bb855c860c6e3aa1cc18f451566bd0be",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "sibling-refresh-pulls-new-account-share",
+  "failure": "QA operation rejected: status (Error, code=none, tag=none)",
+  "failureLocations": [],
+  "ownedBrowsersStopped": true
+}

@@ -1,0 +1,22 @@
+{
+  "success": false,
+  "phases": [
+    "android-main-launched",
+    "registered-native-device"
+  ],
+  "physicalDevice": false,
+  "externalEmailDelivery": false,
+  "releaseGateChanged": false,
+  "runnerExitCode": 1,
+  "native": {
+    "passed": false,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "baselineDatabaseFiles": 1,
+    "failure": {
+      "type": "AssertionError",
+      "message": "Synthetic input label is ambiguous"
+    }
+  }
+}

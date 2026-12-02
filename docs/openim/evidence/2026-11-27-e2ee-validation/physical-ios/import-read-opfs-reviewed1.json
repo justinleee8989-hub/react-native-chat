@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "cases": {
+    "browser": {
+      "caseDirectory": "/private/tmp/xim-e2ee-opfs-browser-A1Z78S",
+      "passed": 140,
+      "expected": 140,
+      "assetsSHA256": "a2658716f60c1df2f4d96fb6cc4b62630c14f6712848e0b4011e95492b0e3d9f",
+      "harnessSHA256": "3938a0dc7ace6691a2db4ba5bf9f78ea469469eba42c41f36ccb7e3c3ba95e53"
+    },
+    "desktop": {
+      "caseDirectory": "/private/tmp/xim-e2ee-desktop-opfs-1orh0_n4",
+      "passed": 140,
+      "expected": 140,
+      "assetsSHA256": "a2658716f60c1df2f4d96fb6cc4b62630c14f6712848e0b4011e95492b0e3d9f",
+      "harnessSHA256": "3938a0dc7ace6691a2db4ba5bf9f78ea469469eba42c41f36ccb7e3c3ba95e53"
+    }
+  },
+  "actualKeychainProcessReopenPassed": true,
+  "previousAssetsPreserved": true,
+  "limits": [
+    "Real local browser/desktop process termination around selected transaction boundaries; not physical power loss or all platform acceptance",
+    "No full performance acceptance from these storage tests"
+  ]
+}

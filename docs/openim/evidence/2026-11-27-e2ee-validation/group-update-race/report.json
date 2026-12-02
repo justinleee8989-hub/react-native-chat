@@ -1,0 +1,364 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_98ed854c9b540ac4b9b416178acd8993"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_4f904ec37d24671edc13ccce66b02429"
+      }
+    },
+    {
+      "phase": "simultaneous-initial-direct-sends",
+      "value": [
+        {
+          "messageID": "f7c2c304601a4b0baa397108cf74cb46",
+          "conversationID": "si_qaaliceb1b7c46b692d_qabob8a771b32b4dc",
+          "sdkCiphertextOnly": true
+        },
+        {
+          "messageID": "7c1cd54659954c4e8e206bd54bb94db6",
+          "conversationID": "si_qaaliceb1b7c46b692d_qabob8a771b32b4dc",
+          "sdkCiphertextOnly": true
+        }
+      ]
+    },
+    {
+      "phase": "bob-receive",
+      "value": {
+        "received": true,
+        "messageID": "f7c2c304601a4b0baa397108cf74cb46"
+      }
+    },
+    {
+      "phase": "alice-receive",
+      "value": {
+        "received": true,
+        "messageID": "7c1cd54659954c4e8e206bd54bb94db6"
+      }
+    },
+    {
+      "phase": "bob-repeated-wire-history",
+      "value": {
+        "injectedProductReceives": 2,
+        "persistedCopies": 1
+      }
+    },
+    {
+      "phase": "group-create-and-authorize",
+      "value": {
+        "groupID": "1234540603"
+      }
+    },
+    {
+      "phase": "group-send",
+      "value": {
+        "messageID": "eb8e1ef224954c7789cdbe6f356857f0",
+        "conversationID": "sg_1234540603",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "group-receive",
+      "value": {
+        "received": true,
+        "messageID": "eb8e1ef224954c7789cdbe6f356857f0"
+      }
+    },
+    {
+      "phase": "concurrent-group-rotations",
+      "value": [
+        {
+          "rotated": true
+        },
+        {
+          "rotated": true
+        }
+      ]
+    },
+    {
+      "phase": "group-message-after-epoch-contention",
+      "value": {
+        "messageID": "1bf8731fbf064e769a3ee9c1b23aef6e",
+        "conversationID": "sg_1234540603",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "group-receive-after-epoch-contention",
+      "value": {
+        "received": true,
+        "messageID": "1bf8731fbf064e769a3ee9c1b23aef6e"
+      }
+    },
+    {
+      "phase": "group-members-before-removal",
+      "value": {
+        "epoch": 3,
+        "members": [
+          "qaaliceb1b7c46b692d:xd_98ed854c9b540ac4b9b416178acd8993",
+          "qabob8a771b32b4dc:xd_4f904ec37d24671edc13ccce66b02429"
+        ]
+      }
+    },
+    {
+      "phase": "group-remove-bob",
+      "value": {
+        "removed": true
+      }
+    },
+    {
+      "phase": "group-send-after-removal",
+      "value": {
+        "messageID": "292db650fb9b4b56b9139e853087ec46",
+        "conversationID": "sg_1234540603",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "group-members-after-removal",
+      "value": {
+        "epoch": 4,
+        "members": [
+          "qaaliceb1b7c46b692d:xd_98ed854c9b540ac4b9b416178acd8993"
+        ]
+      }
+    },
+    {
+      "phase": "removed-bob-rejects-later-wire",
+      "value": {
+        "rejected": true,
+        "workerRejected": true,
+        "workerTag": "Message"
+      }
+    },
+    {
+      "phase": "bob-direct-message-after-group-removal",
+      "value": {
+        "messageID": "82ffa5b0b95a4c30a0b103168d011f7c",
+        "conversationID": "si_qaaliceb1b7c46b692d_qabob8a771b32b4dc",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "alice-receives-after-group-removal",
+      "value": {
+        "received": true,
+        "messageID": "82ffa5b0b95a4c30a0b103168d011f7c"
+      }
+    },
+    {
+      "phase": "arm-accepted-commit-response-loss",
+      "value": {
+        "armed": true
+      }
+    },
+    {
+      "phase": "reinvite-removed-member",
+      "value": {
+        "admitted": true
+      }
+    },
+    {
+      "phase": "resume-exact-pending-admission",
+      "value": {
+        "resumed": true
+      }
+    },
+    {
+      "phase": "group-send-after-rejoin",
+      "value": {
+        "messageID": "a3d4cd076cd94cb681abb5687862d2f9",
+        "conversationID": "sg_1234540603",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "inspect-rejoin-projection",
+      "value": {
+        "targetUnavailable": false,
+        "priorUnavailable": 1
+      }
+    },
+    {
+      "phase": "rejoined-bob-receives-current-message",
+      "value": {
+        "received": true,
+        "messageID": "a3d4cd076cd94cb681abb5687862d2f9"
+      }
+    },
+    {
+      "phase": "verify-exact-commit-retry",
+      "value": {
+        "acceptedResponseLost": true,
+        "identicalBodyRetries": 0,
+        "sameDraftRetried": true,
+        "pulledExactCommit": true,
+        "conflictingAttempts": 0
+      }
+    },
+    {
+      "phase": "rejoined-bob-cannot-decrypt-absence",
+      "value": {
+        "rejected": true,
+        "workerRejected": true,
+        "workerTag": "Message"
+      }
+    },
+    {
+      "phase": "rejoined-bob-retains-old-local-history",
+      "value": {
+        "restored": true,
+        "messageID": "eb8e1ef224954c7789cdbe6f356857f0"
+      }
+    },
+    {
+      "phase": "group-members-after-rejoin",
+      "value": {
+        "epoch": 5,
+        "members": [
+          "qaaliceb1b7c46b692d:xd_98ed854c9b540ac4b9b416178acd8993",
+          "qabob8a771b32b4dc:xd_4f904ec37d24671edc13ccce66b02429"
+        ]
+      }
+    },
+    {
+      "phase": "alice-chat-owned-backup",
+      "value": {
+        "uploaded": 2,
+        "manifestChunks": 4,
+        "verifiedBytes": 4084,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    },
+    {
+      "phase": "alice-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "alice-reopen",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-history-after-reopen",
+      "value": {
+        "restored": true,
+        "messageID": "7c1cd54659954c4e8e206bd54bb94db6"
+      }
+    },
+    {
+      "phase": "alice-final-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "bob-close",
+      "value": {
+        "closed": true,
+        "errors": [
+          {
+            "phase": "receive",
+            "type": "UnavailableProjection",
+            "messageID": "292db650fb9b4b56b9139e853087ec46"
+          }
+        ]
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1085,
+        "bytes": 202737701,
+        "skippedSpecialEntries": 8,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance",
+    "Profile scan checks literal UTF-8 synthetic markers only; it is not a complete storage or cryptographic audit"
+  ],
+  "harness": {
+    "driverSha256": "bb712cc676084de3e79aa533ced5a043dda2bb3f65cea054e3e56992ed6941bf",
+    "pageSha256": "29ea18789467105d0c7c16fafd9ee9e9284d5207c032ec373ab949f144475e79",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "initialCommitContention": {
+    "independentPendingRequests": 2,
+    "requestBodiesUnmodified": true,
+    "serverResponsesUnmodified": true
+  },
+  "noninitialCommitContention": {
+    "clients": [
+      {
+        "epoch": 1,
+        "replies": [
+          {
+            "epoch": 1,
+            "code": 20207
+          },
+          {
+            "epoch": 2,
+            "code": 0,
+            "seq": 2
+          }
+        ]
+      },
+      {
+        "epoch": 1,
+        "replies": [
+          {
+            "epoch": 1,
+            "code": 0,
+            "seq": 1
+          }
+        ]
+      }
+    ],
+    "requestBodiesUnmodified": true,
+    "serverResponsesUnmodified": true
+  },
+  "acceptedCommitLoss": {
+    "acceptedResponseLost": true,
+    "identicalBodyRetries": 0,
+    "sameDraftRetried": true,
+    "pulledExactCommit": true,
+    "conflictingAttempts": 0
+  },
+  "ownedBrowsersStopped": true
+}

@@ -1,0 +1,58 @@
+{
+  "physicalDevice": false,
+  "device": "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+  "bundle": "com.anonymous.example",
+  "nativeBinarySha256": "7056c6064d149d6ceed53c3f0abac37923b3d6321c5417e69e14918f7e4d78eb",
+  "qaBundleSha256": "4502a300e70c284b214219430c93b8f958572e24c25094e1b759249ee2250ca6",
+  "uiTestExitCode": 0,
+  "fixtures": [
+    {
+      "run": "6faee83c-faa5-4ecd-880f-b86445d4603b",
+      "boundedReads": true,
+      "authenticatedReads": 83,
+      "failures": 0,
+      "explicitClose": false,
+      "backgroundClose": false,
+      "initialCorruption": false,
+      "syntheticSourceRemoved": true,
+      "encryptedFixturePresent": true
+    },
+    {
+      "run": "084455d4-e122-4a17-b5e8-52bb4cb8525b",
+      "boundedReads": true,
+      "authenticatedReads": 83,
+      "failures": 0,
+      "explicitClose": true,
+      "backgroundClose": false,
+      "initialCorruption": false,
+      "syntheticSourceRemoved": true,
+      "encryptedFixturePresent": true
+    },
+    {
+      "run": "13d5d0d6-8639-459a-9bdb-1b9fd4099581",
+      "boundedReads": true,
+      "authenticatedReads": 0,
+      "failures": 1,
+      "explicitClose": false,
+      "backgroundClose": false,
+      "initialCorruption": true,
+      "syntheticSourceRemoved": true,
+      "encryptedFixturePresent": true
+    },
+    {
+      "run": "6642dabf-bc01-4928-9b93-54bbddcbff6d",
+      "boundedReads": true,
+      "authenticatedReads": 83,
+      "failures": 0,
+      "explicitClose": false,
+      "backgroundClose": true,
+      "initialCorruption": false,
+      "syntheticSourceRemoved": true,
+      "encryptedFixturePresent": true
+    }
+  ],
+  "playAndClose": true,
+  "backgroundClose": true,
+  "corruptionRejected": true,
+  "passed": true
+}

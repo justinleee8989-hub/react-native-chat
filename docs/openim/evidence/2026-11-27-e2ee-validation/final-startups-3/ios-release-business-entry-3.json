@@ -1,0 +1,8 @@
+{
+  "artifact": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/ios-release-business-entry-3/XIM.app",
+  "bundle": "com.anonymous.example",
+  "executableSha256": "22ababe08d40b4ab47b4e6a6d7222e4ff73fcfc56b066ff06dc046e0b622f423",
+  "bundleSha256": "ac472d0bf2b06652d8cd081eba7404ea1cf1e1ad4b121e8687d9db62fd920fd1",
+  "e2eeReleaseGateEnabled": false,
+  "purpose": "arm64 Simulator QA only, not IPA or distribution"
+}

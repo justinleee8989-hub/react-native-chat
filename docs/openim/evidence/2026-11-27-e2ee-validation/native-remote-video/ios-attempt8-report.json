@@ -1,0 +1,80 @@
+{
+  "success": true,
+  "phases": [
+    "web-peer-enrolled",
+    "native-registered",
+    "remote-file-ciphertext-message-confirmed",
+    "native-remote-video-playing",
+    "native-remote-video-seek",
+    "native-remote-video-paused",
+    "native-remote-video-closed",
+    "native-remote-video-corruption-rejected"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual iOS simulator and Web main UI video send, remote range playback, seek, close and corrupted-response rejection over isolated SDK/MinIO; synthetic file only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "558ca963d727aac6de0b0465269ef475410c121e8371a311ba422c330b7179af",
+    "nativeArtifact": "57864226b86af98eba9cc28d51a1e579962ce43def848f96b353bef613e559ca",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "initialPeerSignInRequired": true,
+  "originalMessageReused": true,
+  "statusMetadata": [
+    {
+      "syntheticMessage": false,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    },
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": false
+    }
+  ],
+  "playback": [
+    {
+      "phase": "playing",
+      "seconds": 2
+    },
+    {
+      "phase": "seek",
+      "seconds": 45
+    },
+    {
+      "phase": "paused",
+      "seconds": 45
+    }
+  ],
+  "temporaryMediaRemoved": true,
+  "native": {
+    "passed": true,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 0,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  },
+  "ranges": {
+    "requests": 94,
+    "maxBytes": 65552,
+    "distinctOffsets": 93,
+    "credentialHeaderAbsent": true,
+    "corruptedResponses": 1
+  },
+  "wire": {
+    "oneEncryptedMessage": true,
+    "plaintextMarkerAbsent": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

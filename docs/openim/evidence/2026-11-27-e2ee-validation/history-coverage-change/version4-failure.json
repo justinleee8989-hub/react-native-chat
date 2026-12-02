@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "continuedCase": "browser-result-Y0w8O8",
+  "currentPhase": "migrate-v4-batch-21",
+  "failure": "QA operation rejected: migrateStep (WebEngineError, code=none, tag=Message)",
+  "ownedBrowsersStopped": true
+}

@@ -1,0 +1,23 @@
+{
+  "fullRunPassed": false,
+  "case": "native-call-ui-KHIL5n",
+  "reportSha256": "e5103a2cf4933a44e34c372d0daa76b0c555354b1c3a92bccfb9d6828b18ff31",
+  "deviceEpochs": [
+    {
+      "action": "pair-additional-owner-device",
+      "keyBefore": 15,
+      "keyAfter": 0,
+      "baselineDecodedFrames": 92,
+      "subsequentDecodedFrames": 123,
+      "sameWebDocument": true,
+      "sameNativeCall": true
+    }
+  ],
+  "failure": {
+    "phase": "secondary-device-paired",
+    "type": "Error",
+    "message": "UI condition timed out: confirm exact secondary device"
+  },
+  "ownedResourcesStopped": true,
+  "next": "Continue revocation of the same already-paired device; do not register another identity"
+}

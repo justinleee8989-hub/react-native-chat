@@ -1,0 +1,104 @@
+{
+  "success": true,
+  "case": "browser-result-ORORhj",
+  "continuedCase": "browser-result-pCPMZF",
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {}
+    },
+    {
+      "phase": "bob-login",
+      "value": {}
+    },
+    {
+      "phase": "alice-retained-enrollment",
+      "value": {}
+    },
+    {
+      "phase": "bob-retained-enrollment",
+      "value": {}
+    },
+    {
+      "phase": "retained-migration-state",
+      "value": {
+        "version": 2,
+        "historyFloor": 2,
+        "cleanupPending": false,
+        "retainedVersions": [
+          2
+        ]
+      }
+    },
+    {
+      "phase": "retained-10000-history",
+      "value": {
+        "count": 10000,
+        "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+      }
+    },
+    {
+      "phase": "original-reverse-pending",
+      "value": {
+        "count": 0
+      }
+    },
+    {
+      "phase": "cached-history-catchup",
+      "value": {
+        "completed": true,
+        "elapsedMs": 38427.05000001192
+      }
+    },
+    {
+      "phase": "migration-and-key-retirement",
+      "value": {
+        "version": 2,
+        "historyFloor": 2,
+        "cleanupPending": false,
+        "retainedVersions": [
+          2
+        ]
+      }
+    },
+    {
+      "phase": "history-after-migration",
+      "value": {
+        "count": 10000,
+        "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+      }
+    },
+    {
+      "phase": "alice-process-reopen",
+      "value": {}
+    },
+    {
+      "phase": "10000-history-after-process-reopen",
+      "value": {
+        "count": 10000,
+        "digest": "f58cf7e4d1801c8e5db1c2e920537abd841917f7592e3edecca29832f38a6de1"
+      }
+    },
+    {
+      "phase": "closed-profile-literal-marker-scan",
+      "value": {
+        "files": 2384,
+        "bytes": 1350910900,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "harness": {
+    "driverSha256": "13f1124dce16e2264f1c9b48572c1d8a47e6a47866804d3087996494664b4676",
+    "chatBuildProvenanceSha256": "692af48cf0565484397a123aa3f82f34039bfb1a0d38193fe1abad90ba481296",
+    "pageSha256": "0ddd40e66c31c88bf31782b8bfe23e2fbe945e93d3aa46c5e0c2564daaafae2b",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "44dc799a3d4f4280ac9a1fa33067213f0c661a468644a553f214325664db4244",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac",
+    "workerManifestSha256": "52e1e063e474264dea5afbb35025b9603d81657225a3cab37906ed3b629258c7"
+  },
+  "originalReversePreserved": true,
+  "performanceAccepted": false,
+  "scope": "Single loopback continuation; not concurrent migration acceptance or formal P95",
+  "ownedBrowsersStopped": true
+}

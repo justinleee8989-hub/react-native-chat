@@ -1,0 +1,11 @@
+{
+  "physicalDevice": false,
+  "purpose": "isolated emulator functional checks only",
+  "serial": "emulator-5564",
+  "vectorsSha256": "3d5c1b150455084955a224ae554e3b64f730f997c81683080cfccec367bd86f9",
+  "coreSha256": "630f83f3e168cb7704718a799dc89e6dcca79d18c9e078dcf0f1e346b1071e83",
+  "apkSha256": "40393c96981f9126c1bb3a3d65f7ef18f66ebffb5b31572c0e14d45124f08b92",
+  "os": "16",
+  "vectorsPassed": true,
+  "coreExit": 0
+}

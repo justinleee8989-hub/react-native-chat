@@ -1,0 +1,36 @@
+{
+  "originalCase": "browser-result-jqcI1z",
+  "continuationCase": "browser-result-tLpGc9",
+  "sourceReportsSha256": [
+    "82a397a6595bd3266eef0d479c15235338af897c5bf55311beba624cf2366c12",
+    "98b55824e0632a386c69089297eca7bb97a69c96c86d789cd919c7efebc6cdbd"
+  ],
+  "functionalContinuationPassed": true,
+  "freshFullRunPassed": false,
+  "acceptedRealMLSUpdates": 1000,
+  "catchup": {
+    "elapsedMs": 77969.4850000143,
+    "pulls": 11,
+    "commits": 1000
+  },
+  "convergedEpoch": 1002,
+  "originalFailure": "Assertion expected no automatic local self-update after prepareSend; original report retained",
+  "verified": [
+    "both peers converge after receiver self-update",
+    "bidirectional encrypted messages",
+    "receiver process reopen preserves original and new history",
+    "closed-profile synthetic plaintext marker scan"
+  ],
+  "closedProfileScan": {
+    "files": 1458,
+    "bytes": 619940895,
+    "skippedSpecialEntries": 8,
+    "literalPlaintextMatches": 0
+  },
+  "performanceAccepted": false,
+  "targetMs": 30000,
+  "limits": [
+    "One loopback run, not Wi-Fi or physical-device P95",
+    "Original failed assertion is not rewritten as a passed full run"
+  ]
+}

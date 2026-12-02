@@ -1,0 +1,12 @@
+{
+  "case": "HvHS7w",
+  "warning": "could not createOffer with closed peer connection",
+  "sourceSHA256": "f98e94fe3c9dcd134cb0817a8b39e0501c16be1c3ce741596d03d22c7f5561eb",
+  "sourceFile": "livekit-client/src/room/PCTransport.ts",
+  "guardReturnsBeforeCreateOffer": true,
+  "applicationChangeMade": false,
+  "underlyingDebouncedNegotiationSchedulingEliminated": false,
+  "testPassedWithBothTransportsClosed": true,
+  "independentIOSAudioFailureResolved": false,
+  "sourceReportSHA256": "9234ac62d14e3578edc0b0efbc4d356b80c2aca26bcd7c1cadb8267628bab8c6"
+}

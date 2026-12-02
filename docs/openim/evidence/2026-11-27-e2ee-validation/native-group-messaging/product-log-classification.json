@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "platform": "Android",
+      "unexplainedMarkerHits": [],
+      "excludedXCTestInstrumentationMatchingLines": 0,
+      "filesScanned": 2
+    },
+    {
+      "platform": "iOS",
+      "unexplainedMarkerHits": [],
+      "excludedXCTestInstrumentationMatchingLines": 10225,
+      "filesScanned": 2
+    }
+  ],
+  "originalBroadScanRetained": true,
+  "classification": "Only explicit com.apple.dt.xctest:Default unified-log records and their continuation lines are excluded. These record test predicates, typing and accessibility snapshots, even inside the XIM process. Unknown and product records are retained.",
+  "limit": "Synthetic fixed-string scan of collected logs, not full release logging, memory or network audit",
+  "checkedUnix": 1795851057.9286458
+}

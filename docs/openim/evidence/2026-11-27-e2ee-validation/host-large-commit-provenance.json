@@ -1,0 +1,25 @@
+{
+  "architecture": "aarch64",
+  "boundary": "receiver apply_self_update enter to return, including SQLCipher commit",
+  "deviceAndOS": "macOS 27.2.1 arm64 host only; not Android phone",
+  "ffiMeasured": false,
+  "fixture": {
+    "accounts": 100,
+    "commitType": "self-update",
+    "devices": 1000,
+    "devicesPerAccount": 10,
+    "otherLeavesOnline": false,
+    "receiversMeasured": 1,
+    "synthetic": true
+  },
+  "networkMeasured": false,
+  "notes": "Core processing only. Does not measure online convergence, app scheduling or other commit types",
+  "packageVersion": "0.1.0",
+  "platform": "macos",
+  "profile": "release",
+  "schema": 1,
+  "sourceManifestSha256": "28e5a5b8491ece0ffb6c4b3e205fa099392374a7a3cde8508bc0bb32beef0362",
+  "timer": "std::time::Instant",
+  "verification": "epoch, 1000-member count and matching exporter on sender and receiver, outside timer",
+  "warmupSamples": 0
+}

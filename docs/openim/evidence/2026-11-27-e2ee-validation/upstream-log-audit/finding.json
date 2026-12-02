@@ -1,0 +1,17 @@
+{
+  "status": "open",
+  "severity": "high",
+  "scope": "Owned local integration stack only; no claim about deployed test or production logs",
+  "source": "github.com/openimsdk/tools@v0.0.50-alpha.126/mw/grpc/client/logger.go:19",
+  "request": "msggateway.MultiTerminalLoginCheckReq",
+  "trigger": "Gateway cross-node login RPC error logger records req containing Token",
+  "observed": "Both synthetic current scenario IM tokens matched in two OpenIM log files; chat token/password/hash and synthetic message prefix did not match selected current logs",
+  "configuration": {
+    "IMENV_LOG_REMAINLOGLEVEL": "3",
+    "IMENV_LOG_ISSTDOUT": "true"
+  },
+  "configurationReview": "Production warning threshold still includes this error log; isSimplify only invokes LogFormatter, and this request has no Format method in protocol v0.0.73-alpha.20. No reviewed per-method payload suppression option. Suppressing all error logs is not accepted as a fix.",
+  "constraints": "User explicitly requires backend changes only in chat and keeps OpenIM upstream unmodified. Source fix or verified upstream dependency update is outside current backend modification scope.",
+  "action": "Keep Release E2EE gate off, preserve private evidence, continue other acceptance; do not edit OpenIM or pretend chat redaction protects separate gateway processes. External upstream/deployment remediation and regression verification required.",
+  "credentialsIncluded": false
+}

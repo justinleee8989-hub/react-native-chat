@@ -1,0 +1,8 @@
+{
+  "acceptedUIAndWireChecks": true,
+  "originalRunnerExitCode": 1,
+  "originalRunnerFailureRetained": true,
+  "followupReadOnlyWireAudit": "wire-audit.json",
+  "testDriverCorrection": "OpenIM response field is Msgs, not msgs",
+  "nativeDatabasesAndWrappedKeysRetained": true
+}

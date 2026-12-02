@@ -1,0 +1,45 @@
+{
+  "physicalDevice": false,
+  "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-simulator-8gn3f3bh",
+  "apkSha256": "dbf3bffdbb99fad897a82fb1ed46111fb457e5a1500768616ca9a6b1a10e996e",
+  "phases": [
+    {
+      "schema": 1,
+      "platform": "native",
+      "phase": "initial",
+      "stage": "complete",
+      "passed": true,
+      "finished": true,
+      "hermes": true,
+      "checks": [
+        "bootstrap-restore-and-certificates",
+        "device-pairing",
+        "certified-group",
+        "outbox-and-exact-retry",
+        "self-update-and-bidirectional-message",
+        "reject-tampered-message-without-consuming-state",
+        "close"
+      ]
+    },
+    {
+      "schema": 1,
+      "platform": "native",
+      "phase": "reopen",
+      "stage": "complete",
+      "passed": true,
+      "finished": true,
+      "hermes": true,
+      "checks": [
+        "reopen-device-certificates",
+        "reopen-epoch-and-exporter",
+        "reopen-message-projection",
+        "reopened-bidirectional-message",
+        "close"
+      ]
+    }
+  ],
+  "rootedEmulatorForReportRead": true,
+  "encryptedDatabaseHeaders": true,
+  "syntheticPlaintextAbsentFromDatabaseFiles": true,
+  "passed": true
+}

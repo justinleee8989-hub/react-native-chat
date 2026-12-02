@@ -1,0 +1,19 @@
+{
+  "passed": false,
+  "case": "native-call-ui-cmGwqa",
+  "webGroupAdmissionFixObserved": true,
+  "webKeyInstalled": true,
+  "webEncryptionEnabled": true,
+  "webSenderTransformReady": true,
+  "outboundAudioBytes": 653102,
+  "nativeFailure": {
+    "type": "AssertionError",
+    "message": "Expected product control is absent: ['Message', '\u53d1\u6d88\u606f']"
+  },
+  "nativeDBActorMatched": true,
+  "originalMemberVerifiedOnServer": true,
+  "nativeGroupAccepted": false,
+  "limits": [
+    "Web key publication and sender encryption observed; no native join, group membership rekey or physical audio acceptance"
+  ]
+}

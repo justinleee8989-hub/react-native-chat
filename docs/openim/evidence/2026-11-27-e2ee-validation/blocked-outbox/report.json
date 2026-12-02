@@ -1,0 +1,203 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_dc7e63bb82799667b89050f799a380a2"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_3b7ce0790b04ec5c986c686499ec6790"
+      }
+    },
+    {
+      "phase": "simultaneous-initial-direct-sends",
+      "value": [
+        {
+          "messageID": "3cd6865d9f5848dfb2a92bb24651aca6",
+          "conversationID": "si_qaalice21cf6cd4b77a_qabob99bd3f9ab718",
+          "sdkCiphertextOnly": true
+        },
+        {
+          "messageID": "16fa57bb456a4f689a97a4d058fd4272",
+          "conversationID": "si_qaalice21cf6cd4b77a_qabob99bd3f9ab718",
+          "sdkCiphertextOnly": true
+        }
+      ]
+    },
+    {
+      "phase": "bob-receive",
+      "value": {
+        "received": true,
+        "messageID": "3cd6865d9f5848dfb2a92bb24651aca6"
+      }
+    },
+    {
+      "phase": "alice-receive",
+      "value": {
+        "received": true,
+        "messageID": "16fa57bb456a4f689a97a4d058fd4272"
+      }
+    },
+    {
+      "phase": "bob-repeated-wire-history",
+      "value": {
+        "injectedProductReceives": 2,
+        "persistedCopies": 1
+      }
+    },
+    {
+      "phase": "bob-blocks-alice",
+      "value": {
+        "blocked": true
+      }
+    },
+    {
+      "phase": "blocked-send-keeps-protected-outbox",
+      "value": {
+        "messageID": "f406ed05fcba442bab013bb9867f167b",
+        "code": 1302,
+        "pendingRetained": true
+      }
+    },
+    {
+      "phase": "close-sender-with-rejected-outbox",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "reopen-sender-with-rejected-outbox",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "rejected-outbox-survives-reopen",
+      "value": {
+        "retained": true
+      }
+    },
+    {
+      "phase": "bob-unblocks-alice",
+      "value": {
+        "blocked": false
+      }
+    },
+    {
+      "phase": "retry-same-protected-message-after-unblock",
+      "value": {
+        "sameMessageID": true,
+        "acknowledged": true,
+        "pendingCleared": true
+      }
+    },
+    {
+      "phase": "peer-decrypts-retried-message",
+      "value": {
+        "received": true,
+        "messageID": "f406ed05fcba442bab013bb9867f167b"
+      }
+    },
+    {
+      "phase": "alice-chat-owned-backup",
+      "value": {
+        "uploaded": 1,
+        "manifestChunks": 2,
+        "verifiedBytes": 1925,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    },
+    {
+      "phase": "alice-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "alice-reopen",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-history-after-reopen",
+      "value": {
+        "restored": true,
+        "messageID": "16fa57bb456a4f689a97a4d058fd4272"
+      }
+    },
+    {
+      "phase": "alice-final-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "bob-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1030,
+        "bytes": 106238185,
+        "skippedSpecialEntries": 8,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance",
+    "Profile scan checks literal UTF-8 synthetic markers only; it is not a complete storage or cryptographic audit"
+  ],
+  "harness": {
+    "driverSha256": "40b8e291b76925cc2befa44f89d534751ccee0660892d77c5268ae231c8ff7f5",
+    "pageSha256": "762adf3387eb59ee82feeb0ebd7df343f1d3964c059f25491a77a08c30d96ce8",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "initialCommitContention": {
+    "independentPendingRequests": 2,
+    "requestBodiesUnmodified": true,
+    "serverResponsesUnmodified": true
+  },
+  "blockedOutboxRetry": {
+    "sameMessageID": true,
+    "acknowledged": true,
+    "pendingCleared": true
+  },
+  "ownedBrowsersStopped": true
+}

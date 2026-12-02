@@ -1,0 +1,13 @@
+{
+  "passed": false,
+  "physicalDevice": false,
+  "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-atsahzhk",
+  "ownedSimulatorStopped": true,
+  "pairedDatabaseFiles": 1,
+  "revokedDatabaseFiles": 1,
+  "stage": "revoked-archive-retained",
+  "failure": {
+    "type": "TimeoutExpired",
+    "message": "Command '['/Volumes/E/forge/tools/android-sdk/platform-tools/adb', '-s', 'emulator-5564', 'shell', 'am', 'instrument', '-w', '-e', 'package', 'com.anonymous.example', '-e', 'output"
+  }
+}

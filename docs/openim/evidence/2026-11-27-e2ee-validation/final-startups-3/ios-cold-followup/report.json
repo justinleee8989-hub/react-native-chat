@@ -1,0 +1,20 @@
+{
+  "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+  "freshSimulator": true,
+  "physicalDevice": false,
+  "firstAppLaunch": true,
+  "bundleSha256": "ac472d0bf2b06652d8cd081eba7404ea1cf1e1ad4b121e8687d9db62fd920fd1",
+  "loginVisible": false,
+  "frames": [
+    {
+      "requestedSeconds": 5,
+      "elapsedSeconds": 105.9,
+      "file": "page-5.png",
+      "loginVisibleByOCR": false,
+      "ocrText": [
+        "8:25"
+      ]
+    }
+  ],
+  "ownedSimulatorStopped": true
+}

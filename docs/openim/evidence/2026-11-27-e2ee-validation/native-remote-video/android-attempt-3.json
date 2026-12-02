@@ -1,0 +1,40 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "android-main-launched"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual Android emulator and Web main UI video send, remote range playback, seek, close and corrupted-response rejection over isolated SDK/MinIO; synthetic file only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "6eebd24fea0d431b27a6d078b62382bd185fbcf7fc9f15803f668a20a63a66a5",
+    "nativeArtifact": "a933933bf2ab9ecc392bea28a66807bbbc0de90028ca0addec7df384fc673b87",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "initialPeerSignInRequired": true,
+  "originalMessageReused": true,
+  "failure": {
+    "phase": "android-main-launched",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "native": {
+    "passed": false,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "knownDevelopmentWarningsDismissed": 2,
+    "failure": {
+      "type": "AssertionError",
+      "message": "Expected product control is absent: ['This device is registered for end-to-end encryption.', '此设备已登记，可用于端到端加密。']"
+    }
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

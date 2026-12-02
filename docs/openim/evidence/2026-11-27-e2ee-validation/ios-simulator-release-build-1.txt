@@ -1,0 +1,2 @@
+Sanitized compiler/status evidence. Raw build environment exports excluded.
+** BUILD INTERRUPTED **

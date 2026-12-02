@@ -1,0 +1,57 @@
+{
+  "matchingLines": 2,
+  "metadataOnly": [
+    {
+      "sourceLocations": [
+        "client/logger.go:19",
+        "/go/pkg/mod/github.com/openimsdk/tools@v0.0.50-alpha.126/mw/grpc/client/error.go:43",
+        "/go/pkg/mod/google.golang.org/grpc@v1.79.3/clientconn.go:544",
+        "/go/pkg/mod/github.com/openimsdk/tools@v0.0.50-alpha.126/mw/grpc/client/context.go:47",
+        "/go/pkg/mod/google.golang.org/grpc@v1.79.3/clientconn.go:544",
+        "/go/pkg/mod/github.com/openimsdk/tools@v0.0.50-alpha.126/mw/grpc/client/logger.go:15",
+        "/go/pkg/mod/google.golang.org/grpc@v1.79.3/clientconn.go:532",
+        "/go/pkg/mod/google.golang.org/grpc@v1.79.3/call.go:35",
+        "/go/pkg/mod/github.com/openimsdk/protocol@v0.0.73-alpha.20/msggateway/msggateway_grpc.pb.go:104",
+        "/openim-server/internal/msggateway/ws_server.go:248",
+        "/go/pkg/mod/golang.org/x/sync@v0.24.0/errgroup/errgroup.go:93"
+      ],
+      "levels": [],
+      "fieldNames": [
+        "connID",
+        "cost",
+        "error",
+        "method",
+        "opUserID",
+        "operationID",
+        "remoteAddr",
+        "req"
+      ]
+    },
+    {
+      "sourceLocations": [
+        "client/logger.go:19",
+        "/go/pkg/mod/github.com/openimsdk/tools@v0.0.50-alpha.126/mw/grpc/client/error.go:43",
+        "/go/pkg/mod/google.golang.org/grpc@v1.79.3/clientconn.go:544",
+        "/go/pkg/mod/github.com/openimsdk/tools@v0.0.50-alpha.126/mw/grpc/client/context.go:47",
+        "/go/pkg/mod/google.golang.org/grpc@v1.79.3/clientconn.go:544",
+        "/go/pkg/mod/github.com/openimsdk/tools@v0.0.50-alpha.126/mw/grpc/client/logger.go:15",
+        "/go/pkg/mod/google.golang.org/grpc@v1.79.3/clientconn.go:532",
+        "/go/pkg/mod/google.golang.org/grpc@v1.79.3/call.go:35",
+        "/go/pkg/mod/github.com/openimsdk/protocol@v0.0.73-alpha.20/msggateway/msggateway_grpc.pb.go:104",
+        "/openim-server/internal/msggateway/ws_server.go:248",
+        "/go/pkg/mod/golang.org/x/sync@v0.24.0/errgroup/errgroup.go:93"
+      ],
+      "levels": [],
+      "fieldNames": [
+        "connID",
+        "cost",
+        "error",
+        "method",
+        "opUserID",
+        "operationID",
+        "remoteAddr",
+        "req"
+      ]
+    }
+  ]
+}

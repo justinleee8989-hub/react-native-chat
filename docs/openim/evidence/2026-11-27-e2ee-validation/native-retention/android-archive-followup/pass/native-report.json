@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "physicalDevice": false,
+  "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+  "ownedSimulatorStopped": true,
+  "hierarchyTimeoutRetries": 1,
+  "pairedDatabaseFiles": 1,
+  "revokedDatabaseFiles": 1,
+  "stage": "explicit-archive-deletion-complete",
+  "cancelPreservedFilesAndWrappedKeys": true,
+  "selectedOldFilesAndWrappedKeyRemoved": true,
+  "currentFilesAndWrappedKeyUnchanged": true,
+  "currentDatabaseReopenedAfterExplicitDeletion": true
+}

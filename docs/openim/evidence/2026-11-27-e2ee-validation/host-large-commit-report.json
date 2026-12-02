@@ -1,0 +1,25 @@
+{
+  "missing": [
+    "text-encrypt",
+    "text-decrypt",
+    "cold-list",
+    "group-add",
+    "offline-catchup",
+    "backup-rekey"
+  ],
+  "results": [
+    {
+      "scenario": "large-commit",
+      "samples": 100,
+      "failed": 0,
+      "correctnessFailures": 0,
+      "p50Ms": 47.830958,
+      "p95Ms": 50.180457999999994,
+      "maxMs": 54.815667,
+      "limitMs": 1000,
+      "maxCommitBytes": 82877,
+      "timingPassed": true
+    }
+  ],
+  "timingPassed": false
+}

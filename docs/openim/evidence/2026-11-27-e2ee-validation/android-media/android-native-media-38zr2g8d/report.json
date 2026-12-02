@@ -1,0 +1,9 @@
+{
+  "physicalDevice": false,
+  "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-simulator-8gn3f3bh",
+  "apkSha256": "c8ff7f2e86e6179a779efe55fe9b310cf591363d924651d030e67898a966e50d",
+  "rootedEmulatorForReportRead": true,
+  "passed": false,
+  "positionBeforeSeek": 4,
+  "positionAfterSeek": 9
+}

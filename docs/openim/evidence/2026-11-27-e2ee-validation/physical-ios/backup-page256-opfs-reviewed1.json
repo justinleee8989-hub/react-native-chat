@@ -1,0 +1,19 @@
+{
+  "browserReport": "/private/tmp/xim-e2ee-opfs-page256-browser-DMZfFv/report.json",
+  "desktopReport": "/private/tmp/xim-e2ee-opfs-page256-desktop-sgto0mhp/report.json",
+  "browserCases": 4,
+  "desktopCases": 4,
+  "actualMessagesPerSeed": 256,
+  "actualSealingRecordCountAsserted": 256,
+  "allCasesPassed": true,
+  "keyringReopenUnchanged": true,
+  "workerManifestSha256": "7c58a63636f1cde0e286793c38909617fc6bc712b99d57196c5b98a6b43569d6",
+  "harnessSha256": "91d750428fcc853f63008720e40c0e111fc6c6199ea35ce4867622dcbbfc3354",
+  "scope": "backup prepare/acknowledge before/after commit with original retry/cursor/history assertions",
+  "limits": [
+    "Focused8 cases, not full280 rerun",
+    "Not physical power loss or each Keychain write interruption",
+    "Full migration performance still pending"
+  ],
+  "overallComplete": false
+}

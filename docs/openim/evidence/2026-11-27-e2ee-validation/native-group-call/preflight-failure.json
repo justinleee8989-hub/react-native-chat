@@ -1,0 +1,8 @@
+{
+  "success": false,
+  "ownedServicesStopped": true,
+  "phase": "preflight-before-any-container-or-client",
+  "failure": "Address already in use during port probe; later recheck finds all configured ports free",
+  "driverStarted": false,
+  "cleanupObservedUnix": 1795879265.022738
+}

@@ -1,0 +1,209 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_5dfbe54d2f0db32557ad38d8e54562ce"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_773c1ef2bf79e9f268865f7992273265"
+      }
+    },
+    {
+      "phase": "simultaneous-initial-direct-sends",
+      "value": [
+        {
+          "messageID": "b9f63205206446e8be0ebb47fd9e9654",
+          "conversationID": "si_qaalice6cfa9a8c682b_qabob2048766a7976",
+          "sdkCiphertextOnly": true
+        },
+        {
+          "messageID": "a09f9776567546fab392bd79e2612228",
+          "conversationID": "si_qaalice6cfa9a8c682b_qabob2048766a7976",
+          "sdkCiphertextOnly": true
+        }
+      ]
+    },
+    {
+      "phase": "bob-receive",
+      "value": {
+        "received": true,
+        "messageID": "b9f63205206446e8be0ebb47fd9e9654"
+      }
+    },
+    {
+      "phase": "alice-receive",
+      "value": {
+        "received": true,
+        "messageID": "a09f9776567546fab392bd79e2612228"
+      }
+    },
+    {
+      "phase": "bob-repeated-wire-history",
+      "value": {
+        "injectedProductReceives": 2,
+        "persistedCopies": 1
+      }
+    },
+    {
+      "phase": "bob-removes-alice-as-friend",
+      "value": {
+        "removed": true
+      }
+    },
+    {
+      "phase": "nonfriend-send-keeps-protected-outbox",
+      "value": {
+        "messageID": "34a1bc6e3f7f4b04b7d2b1b636871ac6",
+        "code": 1303,
+        "pendingRetained": true
+      }
+    },
+    {
+      "phase": "close-sender-with-rejected-outbox",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "reopen-sender-with-rejected-outbox",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "rejected-outbox-survives-reopen",
+      "value": {
+        "retained": true
+      }
+    },
+    {
+      "phase": "alice-requests-friendship",
+      "value": {
+        "requested": true
+      }
+    },
+    {
+      "phase": "bob-accepts-friendship",
+      "value": {
+        "accepted": true
+      }
+    },
+    {
+      "phase": "retry-same-protected-message-after-friendship-restored",
+      "value": {
+        "sameMessageID": true,
+        "acknowledged": true,
+        "pendingCleared": true
+      }
+    },
+    {
+      "phase": "peer-decrypts-retried-message",
+      "value": {
+        "received": true,
+        "messageID": "34a1bc6e3f7f4b04b7d2b1b636871ac6"
+      }
+    },
+    {
+      "phase": "alice-chat-owned-backup",
+      "value": {
+        "uploaded": 1,
+        "manifestChunks": 1,
+        "verifiedBytes": 1814,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    },
+    {
+      "phase": "alice-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "alice-reopen",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-history-after-reopen",
+      "value": {
+        "restored": true,
+        "messageID": "a09f9776567546fab392bd79e2612228"
+      }
+    },
+    {
+      "phase": "alice-final-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "bob-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "closed-profile-marker-scan",
+      "value": {
+        "files": 1058,
+        "bytes": 151101178,
+        "skippedSpecialEntries": 8,
+        "literalPlaintextMatches": 0
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance",
+    "Profile scan checks literal UTF-8 synthetic markers only; it is not a complete storage or cryptographic audit"
+  ],
+  "harness": {
+    "driverSha256": "5a85264cc64193a4dcb859e7bca36e7a0b5a8e26fa337bd213a9bdca0b40090b",
+    "pageSha256": "68545c6bfc40b066f48ca997bfea23f327ece475d1c5f6c9493f977e0f9ee3e2",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "closed-profile-marker-scan",
+  "initialCommitContention": {
+    "independentPendingRequests": 2,
+    "requestBodiesUnmodified": true,
+    "serverResponsesUnmodified": true
+  },
+  "nonfriendOutboxRetry": {
+    "sameMessageID": true,
+    "acknowledged": true,
+    "pendingCleared": true
+  },
+  "ownedBrowsersStopped": true
+}

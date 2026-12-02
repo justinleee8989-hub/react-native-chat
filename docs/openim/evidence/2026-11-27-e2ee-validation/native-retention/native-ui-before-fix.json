@@ -1,0 +1,40 @@
+{
+  "success": false,
+  "phases": [
+    "web-main-login-and-enrollment",
+    "native-main-login-and-pairing",
+    "native-revocation-and-web-rekey"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/iOS Simulator UI; not a Release activation or physical-device acceptance",
+    "Network origin assertions observe Web requests only; native uses compiled loopback endpoints, without packet capture"
+  ],
+  "harness": {
+    "driver": "cd702244622b9deb34c7af18651b894184c4fa2757884ce6f2ea2dfed582d6df",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "4c933e257052cef601f094f3797d624c80225ae50e1dfadf9ea1cef443e48ebb"
+  },
+  "failure": {
+    "phase": "native-revocation-and-web-rekey",
+    "name": "AssertionError",
+    "message": "Native UI acceptance assertion failed"
+  },
+  "nativeInput": {
+    "emailMatches": true,
+    "emailLength": 36,
+    "passwordValueLength": 48
+  },
+  "nativePhases": [
+    "native-launched",
+    "native-login-submitted",
+    "native-password-prompt-handled",
+    "native-encryption-settings"
+  ],
+  "nativePaired": true,
+  "nativeRevoked": true
+}

@@ -1,0 +1,19 @@
+{
+  "passed": false,
+  "case": "OscuTR",
+  "version": 14,
+  "failure": "QA operation rejected: waitHistoryCompletion (Error, code=none, tag=none)",
+  "operationDelta": {
+    "prepareHistoryBackup": 590,
+    "acknowledgeHistoryUpload": 472,
+    "worker-completeHistoryBackup": 0,
+    "worker-prepareHistoryMigration": 0,
+    "worker-completeHistoryMigration": 0,
+    "/e2ee/history/retire": 0
+  },
+  "failures": {},
+  "roundTrips": 117,
+  "ownedServicesStopped": true,
+  "ownedBrowsersStopped": true,
+  "dataRetained": true
+}

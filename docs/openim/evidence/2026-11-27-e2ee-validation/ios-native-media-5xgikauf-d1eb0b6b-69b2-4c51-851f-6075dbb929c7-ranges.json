@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "run": "d1eb0b6b-69b2-4c51-851f-6075dbb929c7",
+  "events": [
+    {
+      "event": "corrupt-initial-range"
+    },
+    {
+      "event": "ready"
+    },
+    {
+      "event": "read",
+      "start": 0,
+      "length": 2
+    },
+    {
+      "event": "rejected-range"
+    },
+    {
+      "event": "failed"
+    }
+  ]
+}

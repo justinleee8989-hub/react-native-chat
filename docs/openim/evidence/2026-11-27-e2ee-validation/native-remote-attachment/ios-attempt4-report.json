@@ -1,0 +1,52 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "native-registered",
+    "remote-file-ciphertext-message-confirmed",
+    "native-authenticated-file-hash-confirmed"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual iOS simulator and Web main UI file send/download/share/cancel over isolated SDK/MinIO and owned TLS certificate; synthetic file only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "37b01a3f36075912915ee8119df2e0d614ade008dcc638bc5bb4b36fd2a9b198",
+    "nativeArtifact": "791c5aa263a9b3ab0c8f50f7e8c8a957c54f8383a1126a02fc132518310cb60b",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "initialPeerSignInRequired": true,
+  "statusMetadata": [
+    {
+      "syntheticMessage": false,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    }
+  ],
+  "nativePlaintextFile": {
+    "sha256": "6d2d8bc8b706d6fda0a93840bf178035a2dc8deaf43c79a5e87e813779af4cb6",
+    "bytes": 122880,
+    "authenticatedRemoteFileMatches": true
+  },
+  "failure": {
+    "phase": "native-authenticated-file-hash-confirmed",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "native": {
+    "passed": false,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

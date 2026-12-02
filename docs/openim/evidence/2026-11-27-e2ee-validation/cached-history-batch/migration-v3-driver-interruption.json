@@ -1,0 +1,35 @@
+{
+  "reason": "Both original orchestrator WebSockets observed CLOSED; no close/error rejection; native process sample idle, not a demonstrated product deadlock",
+  "profilesPreserved": true,
+  "success": false,
+  "browsers": [
+    {
+      "name": "alice",
+      "productClosed": true,
+      "browserCloseRequested": true,
+      "migration": {
+        "version": 3,
+        "historyFloor": 3,
+        "cleanupPending": false,
+        "retainedVersions": [
+          3
+        ]
+      }
+    },
+    {
+      "name": "bob",
+      "productClosed": true,
+      "browserCloseRequested": true,
+      "migration": {
+        "version": 1,
+        "historyFloor": 1,
+        "cleanupPending": false,
+        "retainedVersions": [
+          1
+        ]
+      }
+    }
+  ],
+  "ownedBrowsersStopped": true,
+  "ownedOrchestratorTerminated": true
+}

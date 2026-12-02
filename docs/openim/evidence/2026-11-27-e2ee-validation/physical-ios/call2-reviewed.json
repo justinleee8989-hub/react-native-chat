@@ -1,0 +1,23 @@
+{
+  "passed": false,
+  "case": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/ios-physical-call2-1gPItc",
+  "failure": "Timed out waiting for numeric native encrypted two-way media observation",
+  "callAccepted": false,
+  "phoneAnswered": true,
+  "phoneHangupObserved": false,
+  "nativeObserverEvents": 0,
+  "originalDeviceSetRetained": true,
+  "newActiveDeviceCount": 0,
+  "udpStats": {
+    "acceptedPackets": 585,
+    "rejectedPackets": 0,
+    "peakClients": 2,
+    "failures": 0
+  },
+  "ownedServicesStopped": true,
+  "ownedProxiesStopped": true,
+  "ownedUDPRelayStopped": true,
+  "diagnosticFinding": "RCTDefaultLogFunction uses os_log; current devicectl console captures process output. Missing JS stats may be capture mismatch; not proof of working or broken native encrypted media. New restricted numeric collector prepared for repeat.",
+  "macAudioExcluded": true,
+  "userAudibilityQuestionPending": true
+}

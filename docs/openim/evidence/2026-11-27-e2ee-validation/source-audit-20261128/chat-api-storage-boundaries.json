@@ -1,0 +1,25 @@
+{
+  "kind": "Read-only targeted source review",
+  "fullSecurityAcceptancePassed": false,
+  "changesRequiredFound": false,
+  "claims": [
+    "E2EE API panic handler emits a fixed error without panic values or request headers",
+    "Route-bounded body reader handles streaming uploads and rejects oversized input before downstream handler",
+    "RPC/API E2EE error boundaries redact upstream detail",
+    "S3 backup uses private server environment credentials, strict owned object keys, short-lived signed reads and retains cleanup ledger on deletion errors"
+  ],
+  "limits": [
+    "Not an independent penetration test or complete logger/memory audit",
+    "Previously observed upstream OpenIM gateway token logging remains unresolved",
+    "Existing tests and earlier object-store integration evidence not rerun during active frontend validation"
+  ],
+  "sourceSha256": {
+    "internal/api/chat/e2ee_recovery.go": "2e500be5a9968688ef686cc38726c85e648f2ae58e0744b262dbce77c243b553",
+    "internal/api/chat/e2ee_body.go": "f3d2d2ad7fe3b1116cb54cf5668fcf92743f78034c209b93c7dd6f4ec324cc25",
+    "internal/api/chat/e2ee_call.go": "6fefecc102c537dcdffc525dccd670108843dd71ad80849d8e085cc9acafbfa6",
+    "internal/rpc/chat/e2ee_recovery.go": "7eed1986aca81215cdf4d7a0a03e579a2c75317d8c251830ee4736fc92b72000",
+    "pkg/eerrs/e2ee.go": "ed1c9754d876f875b3cec6351a46439351bc64f80a7a788ac1159417d6c32d1b",
+    "pkg/e2eebackup/s3.go": "f7beffb1963fafa4d7895b5b9ec39d3e74b4f04024a521900d177a2143aab8cc",
+    "pkg/e2eebackup/service.go": "8a4ddf6f302b80529d99d20bba6159869b5b3652c93c5d28d63032a7cbf58e91"
+  }
+}

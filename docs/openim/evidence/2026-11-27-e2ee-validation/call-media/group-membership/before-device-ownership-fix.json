@@ -1,0 +1,140 @@
+{
+  "success": false,
+  "phases": [
+    "alice-main-ui-enrollment",
+    "bob-main-ui-enrollment",
+    "charlie-main-ui-enrollment",
+    "pair-desktop-controller-with-caller",
+    "create-protected-group-through-desktop-ui",
+    "actual-group-call-invitation-and-join"
+  ],
+  "loginPlatforms": [
+    5,
+    5,
+    5,
+    4
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web main UI and owned LiveKit; synthetic camera/microphone sources; group membership admission during an ongoing call; not physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "0e358b1b3a453c3070bc34fe40c9fa5939b46b78733de684472259ab1eb01dae",
+    "browser": "f1ea1a932dfec03bec0de693c75915a64a27eaa2489b523fb7eb7f74a8d122f4",
+    "desktopEntry": "e1f672d8010685e93f08f4d77f2dc4607024a9d0e1fe99e878389b409bbca7a0",
+    "buildManifest": "6af20fbd764094438ba7273998de30179672de84253fb120053113c861843867"
+  },
+  "syntheticAudio": {
+    "sha256": "c479a33b6b51831c48e8c98b263a71eaa580c014b278ff19d2bad6710fb39782",
+    "purpose": "Locally synthesized spoken QA phrase; no real microphone or user speech"
+  },
+  "failure": {
+    "phase": "actual-group-call-invitation-and-join",
+    "name": "Error",
+    "message": "UI condition timed out: join encrypted group call"
+  },
+  "navigation": {
+    "alice": [
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/"
+      },
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/"
+      },
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/chats/settings"
+      },
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/chats/groups/4013717353"
+      }
+    ],
+    "bob": [
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/"
+      },
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/"
+      },
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/chats/settings"
+      },
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/chats/sg_4013717353"
+      }
+    ],
+    "charlie": [
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/"
+      },
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/"
+      },
+      {
+        "origin": "http://127.0.0.1:61028",
+        "path": "/chats/settings"
+      }
+    ],
+    "desktop": [
+      {
+        "origin": "null",
+        "path": "/chats/settings"
+      },
+      {
+        "origin": "null",
+        "path": "/chats/settings"
+      },
+      {
+        "origin": "null",
+        "path": "/chats/groups/create"
+      },
+      {
+        "origin": "null",
+        "path": "/chats/sg_4013717353"
+      }
+    ]
+  },
+  "aliceMedia": {
+    "notices": [
+      "正在准备消息…"
+    ],
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  },
+  "bobMedia": {
+    "notices": [
+      "正在准备消息…",
+      "消息"
+    ],
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  },
+  "charlieMedia": {
+    "notices": [
+      "正在准备消息…"
+    ],
+    "workerEvents": [],
+    "media": [],
+    "audioElements": [],
+    "audioSources": [],
+    "audioContexts": [],
+    "receivers": []
+  }
+}

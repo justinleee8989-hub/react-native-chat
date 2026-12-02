@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "scope": "Closed profiles, exact three message markers from each own run; does not cover encoded/compressed leaks or all storage",
+  "cases": [
+    {
+      "case": "4c86By",
+      "currentRunMarkers": 3,
+      "files": 1476,
+      "bytes": 629206018,
+      "literalMatches": 0,
+      "sourceReportSha256": "04fbf35113a6d7a2addde4531571ca652236d1908e95986db333f6d1268171a0"
+    },
+    {
+      "case": "8ayHFd",
+      "currentRunMarkers": 3,
+      "files": 1492,
+      "bytes": 639571005,
+      "literalMatches": 0,
+      "sourceReportSha256": "026e0c0f128d318920195397fd8a3f4258b5618bed05b963d6a9d8f596216fd8"
+    },
+    {
+      "case": "hnhhth",
+      "currentRunMarkers": 3,
+      "files": 1680,
+      "bytes": 834042210,
+      "literalMatches": 0,
+      "sourceReportSha256": "98071dadacf3412bc7f586fa0fa5d5cf08b07e79bd634cb9f357518c549389fb"
+    }
+  ]
+}

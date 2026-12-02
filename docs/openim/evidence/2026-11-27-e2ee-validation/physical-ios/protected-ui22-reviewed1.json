@@ -1,0 +1,10 @@
+{
+  "developmentOnly": true,
+  "releaseGateChanged": false,
+  "web": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/web-protected-business-ui-22",
+  "desktop": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/desktop-protected-business-ui-22",
+  "workerManifestSha256": "0d4f0516dcc2461d33e2e635980614100935b8629ffc6e438baa3b3e055eb3c3",
+  "sourceFileCount": 1679,
+  "sourceStableDuringBuild": true,
+  "requiresActualUIAcceptance": true
+}

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "artifactRoot": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/desktop-release-business-final-12",
+  "case": "xim-e2ee-desktop-app-ouugwfko",
+  "reportSHA256": "ad9e617d020d1656c701d71ef6e8eb9abb9e0ced785d770cc547374e0f828373",
+  "result": {
+    "label": "history-notice-desktop-startup-12-corrected",
+    "exitCode": 0,
+    "elapsedSeconds": 1.8,
+    "startedUnix": 1795922517.67277
+  },
+  "scope": "Correct artifact target; login startup only"
+}

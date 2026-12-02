@@ -1,0 +1,29 @@
+{
+  "success": false,
+  "phases": [
+    "web-main-login-and-enrollment",
+    "native-main-login-and-pairing"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/iOS simulator UI; not a Release activation or physical-device acceptance",
+    "Network origin assertions observe Web requests only; iOS uses compiled loopback endpoints; no packet capture"
+  ],
+  "harness": {
+    "driver": "a8c5ef1215fc56a4ed9042f33d4db5860222d652f504081d0a38ba481f33a94a",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "651c7ea8c1c1924b65ea03831f4f027106445d43a6ac09613f0c149293b19d3f"
+  },
+  "failure": {
+    "phase": "native-main-login-and-pairing",
+    "name": "AssertionError",
+    "message": "Timed out waiting for native pairing payload"
+  },
+  "nativePhases": [],
+  "nativePaired": false,
+  "nativeRevoked": false
+}

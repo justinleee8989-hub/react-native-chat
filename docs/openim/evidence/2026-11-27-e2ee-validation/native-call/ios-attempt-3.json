@@ -1,0 +1,160 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "web-called-native"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual owned iOS simulator and Web main UI call over isolated LiveKit; passive native stats observer and synthetic browser media",
+    "Receive video decode is asserted; no claim of physical microphone capture or audible bidirectional speech"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "2ac2fa3f20d999368a5e9be158b62d441bef212119479763af7cbee31437f162",
+    "nativeArtifact": "bf36e081564ba7634861b6da10915c2cb4d138097654b578577d4995a7290dfc",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "statusMetadata": [
+    {
+      "syntheticMessage": false,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    }
+  ],
+  "failure": {
+    "phase": "web-called-native",
+    "type": "Error",
+    "message": "UI condition timed out: browser encrypted media ready"
+  },
+  "callResponses": [
+    {
+      "action": "other",
+      "httpStatus": 200,
+      "bodyUnavailable": true
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "disconnected",
+          "participants": 2
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "create",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ringing",
+          "participants": 0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "get",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ringing",
+          "participants": 0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "get",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ringing",
+          "participants": 0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "get",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ringing",
+          "participants": 0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "get",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ringing",
+          "participants": 0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "cancel",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "missed",
+          "participants": 0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "disconnected",
+          "participants": 2
+        }
+      ],
+      "truncated": false
+    }
+  ],
+  "native": {
+    "passed": false,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  },
+  "nativeEvents": [],
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

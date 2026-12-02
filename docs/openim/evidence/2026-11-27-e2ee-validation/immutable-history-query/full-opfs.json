@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "runs": [
+    {
+      "case": "xim-e2ee-opfs-browser-E2pV7F",
+      "passedCases": 140,
+      "assetsSHA256": "982907b148645732958072ff8b00e8eb8e0e429b4de126b869c3d62a524a7ef6",
+      "reportSHA256": "a108614191d47a71efceaa2cc625c0950610d65030657eff904a1a344b949389"
+    },
+    {
+      "case": "xim-e2ee-desktop-opfs-80948ks8",
+      "passedCases": 140,
+      "assetsSHA256": "982907b148645732958072ff8b00e8eb8e0e429b4de126b869c3d62a524a7ef6",
+      "reportSHA256": "a108614191d47a71efceaa2cc625c0950610d65030657eff904a1a344b949389"
+    }
+  ],
+  "scope": "Real browser and desktop OPFS/Worker boundaries; not physical power loss or every native platform boundary"
+}

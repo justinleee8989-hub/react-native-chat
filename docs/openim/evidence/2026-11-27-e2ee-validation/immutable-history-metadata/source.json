@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "wasmAndActualStoragePending": true,
+  "fullMembershipModelPending": true,
+  "sourceSHA256": {
+    "example/modules/xim-e2ee/src/portable/command_queries.rs": "16e622ad9dd264f26e184b3592399151492f8ff218de87f1ec0fae6fb014cd2a",
+    "example/modules/xim-e2ee/src/portable/command_queries_tests.rs": "743d79fc4b2ff371808fda8a41bf7236c1b900782a8206ddf2d8d7191beab9f2",
+    "example/modules/xim-e2ee/src/web_state.rs": "a503e7506e4e23b0fbfa9e89f5a70afcdf42e918ec4b7f8ffac33f4b119adb7d",
+    "example/features/im/infrastructure/e2ee/web/wasm-state.ts": "04964664e5ddaf7151d209429ca753fa9ff868d70049a612e5783fd599f62062",
+    "example/features/im/infrastructure/e2ee/web/wasm-history-query.test.mjs": "1439a763c34ed429d76640dfb514d11e772169875c7dfcef6d543ace1e9b4a87"
+  },
+  "oldImplementationRegressionConfirmed": true,
+  "nodeTestsPassed": 1339,
+  "rustUnitTestsPassed": 253,
+  "rustIntegrationTestsPassed": 4,
+  "typesLintClippyPassed": true,
+  "scope": "Four immutable backup metadata queries preserve existing enrollment/logout/rekey guards and Worker revision fence; old cores retain durable fallback. No storage format or wire protocol change."
+}

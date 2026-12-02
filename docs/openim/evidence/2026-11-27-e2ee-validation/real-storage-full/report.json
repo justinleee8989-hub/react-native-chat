@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "limits": [
+    "Owned Chrome origin quota override, not a full host disk or physical power loss"
+  ],
+  "seed": {
+    "snapshot": "ce0f1b1349b7debdb6a31868a905afd8fbce4d3642bfc166c1e982098660d080"
+  },
+  "initialUsage": 7224160,
+  "quota": {
+    "usage": 7224160,
+    "quota": 7289696,
+    "overrideActive": true,
+    "usageBreakdown": [
+      {
+        "storageType": "file_systems",
+        "usage": 7224160
+      },
+      {
+        "storageType": "indexeddb",
+        "usage": 0
+      },
+      {
+        "storageType": "cache_storage",
+        "usage": 0
+      },
+      {
+        "storageType": "service_workers",
+        "usage": 0
+      }
+    ]
+  },
+  "probe": {
+    "ok": true,
+    "result": {
+      "errorName": "QuotaExceededError"
+    }
+  },
+  "failedReceive": {
+    "ok": true,
+    "result": {
+      "rejected": true,
+      "errorName": "Error",
+      "sameSessionReadable": false,
+      "durableStateVerifiedAfterRestart": false
+    }
+  },
+  "retry": {
+    "ok": true,
+    "result": {
+      "sameCiphertextRecovered": true,
+      "duplicateStable": true,
+      "workerRestarted": true,
+      "preRetrySnapshotUnchanged": true,
+      "preRetryMessageAbsent": true
+    }
+  },
+  "ownedBrowserStopped": true
+}

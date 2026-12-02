@@ -1,0 +1,13 @@
+{
+  "case": "native-recovery-ui-107Z0k",
+  "passed": false,
+  "stage": "login before recovery acceptance",
+  "observed": "Account not found; OCR showed submitted email did not match fixture (36 expected characters, 33 visible)",
+  "testDriverCorrection": "Wait for keyboard, enter characters, assert unsubmitted plain field equality and secure field length",
+  "originalActorAndGuestPreserved": true,
+  "nextAttempt": "Same actor and guest, login plus wrong-code rejection and reopen only",
+  "positiveRetryAccepted": false,
+  "originalGeneratedRecoveryCode": "Cleared from memory on failed controller exit; no saved copy, so do not pretend original positive recovery can resume",
+  "ownedSimulatorStopped": true,
+  "ownedServicesStopped": true
+}

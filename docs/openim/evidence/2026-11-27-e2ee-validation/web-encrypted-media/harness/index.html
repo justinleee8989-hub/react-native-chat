@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><title>XIM isolated encrypted media QA</title><main id="content"></main>
+<script type="module">
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+const check = (condition, message) => { if (!condition) throw new Error(message) }
+const until = async (predicate, message) => {
+  const end = Date.now() + 25000
+  while (Date.now() < end) { if (predicate()) return; await delay(100) }
+  throw new Error(message)
+}
+async function scenario(corrupt) {
+  const worker = new Worker('/fixture.mjs', { type: 'module' })
+  let ready, closed, error = false, playerFailed = false
+  const observations = []
+  worker.onmessage = event => {
+    observations.push(event.data)
+    if (event.data.type === 'ready') ready = event.data
+    if (event.data.type === 'closed') closed = event.data
+    if (event.data.type === 'failed') error = true
+  }
+  worker.onerror = () => { error = true }
+  const frame = document.createElement('iframe'); frame.style.cssText = 'width:800px;height:300px'
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin')
+  frame.referrerPolicy = 'no-referrer'
+  const token = crypto.randomUUID().replaceAll('-', '')
+  const receive = event => {
+    if (event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.token !== token) return
+    if (event.data.type === 'xim:media:failed') playerFailed = true
+    if (event.data.type === 'xim:media:ready') {
+      const channel = new MessageChannel()
+      worker.postMessage({ type: 'connect' }, [channel.port1])
+      frame.contentWindow.postMessage({ type: 'xim:media:connect', token, size: ready.size, mime: ready.mime }, location.origin, [channel.port2])
+    }
+  }
+  window.addEventListener('message', receive)
+  try {
+    worker.postMessage({ type: 'prepare', corrupt })
+    await until(() => ready || error, 'Fixture preparation timed out'); check(!error, 'Fixture preparation failed')
+    document.getElementById('content').append(frame)
+    frame.src = '/xim-e2ee/v9/media/player.html#' + token
+    if (corrupt) {
+      await until(() => playerFailed || error, 'Corrupted ciphertext did not close the player')
+      check(playerFailed && !error, 'Fixture failed before authenticated playback')
+    } else {
+      await until(() => frame.contentDocument?.querySelector('audio')?.readyState >= 1 || playerFailed, 'Player metadata timed out')
+      check(!playerFailed, 'Valid fixture failed: '+JSON.stringify(observations))
+      const audio = frame.contentDocument.querySelector('audio')
+      check(Math.abs(audio.duration - 60) < .1, 'Duration differs')
+      audio.muted = true; await audio.play()
+      await until(() => audio.currentTime > .3 || playerFailed, 'Playback clock did not advance')
+      check(!playerFailed, 'Playback failed')
+      audio.pause(); audio.currentTime = 42
+      await until(() => !audio.seeking && Math.abs(audio.currentTime - 42) < .2 || playerFailed, 'Seek did not reach 42 seconds')
+      check(!playerFailed, 'Seek failed')
+    }
+    worker.postMessage({ type: 'close' })
+    await until(() => closed, 'Media reader did not close')
+    frame.src = 'about:blank'
+    check(closed.maxRead > 0 && closed.maxRead <= 65536, 'Read bounds differ')
+    if (corrupt) check(closed.rejected > 0 && closed.authenticated === 0, 'Corrupt media was not rejected before plaintext delivery')
+    else check(closed.authenticated > 0 && closed.rejected === 0, 'Authenticated reads failed: '+JSON.stringify(closed))
+    return { corrupt, ...closed, playback: !corrupt, seek: !corrupt, closed: true }
+  } finally { window.removeEventListener('message', receive); worker.terminate(); frame.remove() }
+}
+globalThis.runMediaQA = async () => ({ isolated: crossOriginIsolated, phases: [await scenario(false), await scenario(true)] })
+</script>

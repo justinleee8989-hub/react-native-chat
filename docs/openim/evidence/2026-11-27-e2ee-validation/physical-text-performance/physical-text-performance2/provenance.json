@@ -1,0 +1,22 @@
+{
+  "architecture": "aarch64",
+  "decryptBoundary": "decrypt_for_account enter to return including evidence and indexing",
+  "deviceAndOS": "24053PY09C Android 14 arm64-v8a",
+  "encryptBoundary": "encrypt_outgoing enter to return; enqueue and verification excluded",
+  "ffiMeasured": false,
+  "fixture": "new certified two-device group per series",
+  "notes": "Standalone core sampler; does not establish app UX, FFI overhead or device class",
+  "packageVersion": "0.1.0",
+  "payload": {
+    "id": "qa-001 through qa-100",
+    "synthetic": true,
+    "textUtf8Bytes": 64
+  },
+  "platform": "android",
+  "profile": "release",
+  "schema": 1,
+  "sourceManifestSha256": "71738d716204c3e385cb772db3dfdf646e5797d5df9403d471a2bf6148edf6c9",
+  "storage": "SQLCipher, synchronous engine transaction",
+  "timer": "std::time::Instant",
+  "warmupSamples": 0
+}

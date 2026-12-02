@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "sourceStable": true,
+  "rootTests": {
+    "suites": 94,
+    "tests": 512,
+    "snapshots": 34
+  },
+  "rootLintTypecheckBuildPassed": true,
+  "webExportStartupPassed": true,
+  "desktopStageStartupPassed": true,
+  "desktopStartupOutput": "/private/tmp/xim-e2ee-desktop-app-jfuw05dg",
+  "desktopIsolated": true,
+  "desktopConsoleErrors": 0,
+  "firstDesktopAttempt": "missing QA entry; failure retained",
+  "initialQueueAttempt": "nested serial lock; failure retained",
+  "webDesktopVersion": 17,
+  "releaseGateChanged": false,
+  "scope": "Build/startup checks only; full E2EE acceptance still incomplete"
+}

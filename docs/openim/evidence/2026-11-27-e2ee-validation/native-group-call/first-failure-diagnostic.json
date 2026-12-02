@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "originalCase": "native-call-ui-1n04jN",
+  "diagnosticCase": "native-call-ui-fT6RXh",
+  "originalGroupRetained": true,
+  "nativeRunnerStarted": false,
+  "memberPage": "Network error; zero members loaded",
+  "desktopNetworkError": -202,
+  "testHarnessChange": "Pin only the owned self-signed certificate SPKI, matching the existing Web QA client; no production trust changes",
+  "retry": "android-group-call-ui-2",
+  "retryAccepted": false
+}

@@ -1,0 +1,7 @@
+{
+  "feature": "qa-vectors",
+  "sha256": {
+    "xim_e2ee.js": "c89c2283c0daca9de28f4873276d8ba3fdeb6a187bc80baaa605e9f9f8d51536",
+    "xim_e2ee_bg.wasm": "28fa99c050edb02ab29ee37368c8d9f28f608040d222eaa3e81f0d0363acaa7c"
+  }
+}

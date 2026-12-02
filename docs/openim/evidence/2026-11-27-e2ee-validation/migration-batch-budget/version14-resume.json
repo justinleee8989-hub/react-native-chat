@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "case": "browser-result-RSxxAK",
+  "resumeElapsedMs": 39176.106417,
+  "previousFailedCase": "OscuTR",
+  "resumedVersion": 14,
+  "fullRotationTiming": false,
+  "automaticWorkObserved": true,
+  "concurrentRoundTrips": 13
+}

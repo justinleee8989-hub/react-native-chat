@@ -1,0 +1,81 @@
+{
+  "passed": true,
+  "platforms": {
+    "browser": {
+      "reportSHA256": "5e7e66e2321b927511025a9ab89f6771cf912417327c53615e7345b535ee8eff",
+      "cases": [
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "before-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56320,
+            "compactSnapshotBytes": 36495,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        },
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "after-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56186,
+            "compactSnapshotBytes": 36394,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        }
+      ],
+      "assetsSHA256": "37f512f841deff69f0445c03b24887dfc85a603970ab447a3d530dfd040f4044",
+      "harnessSHA256": "f8ddcd84ceaa626f7619b28be34c4940d898ae385676bc5ae107ce346a0c26cd"
+    },
+    "desktop": {
+      "reportSHA256": "718d3fe36b4f50327245b9dd3559442496786efa3bbcf6127aeb4c220c4895eb",
+      "cases": [
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "before-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56241,
+            "compactSnapshotBytes": 36389,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        },
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "after-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56454,
+            "compactSnapshotBytes": 36567,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        }
+      ],
+      "assetsSHA256": "37f512f841deff69f0445c03b24887dfc85a603970ab447a3d530dfd040f4044",
+      "harnessSHA256": "f8ddcd84ceaa626f7619b28be34c4940d898ae385676bc5ae107ce346a0c26cd"
+    }
+  },
+  "scope": "Old real WASM creates full receipts and pending update; new WASM terminated before/after SQLite COMMIT, reopens and verifies exact replay, altered replay rejection, original message record and pending bytes, and matching epoch exporter",
+  "physicalPowerLossAccepted": false
+}

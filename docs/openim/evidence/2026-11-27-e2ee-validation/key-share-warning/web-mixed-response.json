@@ -1,0 +1,49 @@
+{
+  "case": "web-share-warning-result-Z22YWM",
+  "passed": true,
+  "target": "web",
+  "initialVersion": 11,
+  "rejectedShare": {
+    "visibleWarning": true,
+    "failedCryptographicApplication": true,
+    "notAcknowledged": true,
+    "observedLocalVersion": 11
+  },
+  "laterValidShare": {
+    "mixedFaultResponse": true,
+    "mixedVersionPages": [
+      {
+        "versions": [
+          12,
+          13
+        ],
+        "afterVersion": 0
+      },
+      {
+        "versions": [
+          12,
+          13
+        ],
+        "afterVersion": 0
+      }
+    ],
+    "version": 13,
+    "committed": true,
+    "acknowledged": true,
+    "olderCorruptShareNotAcknowledged": true
+  },
+  "reopen": {
+    "sameProfile": true,
+    "version": 13,
+    "warningCleared": true
+  },
+  "finalVersion": 14,
+  "harness": {
+    "driver": "d7112a48ef6c9323e6f689cb423415d3caafc1fbebb978d579b2cb5781ce2976",
+    "entry": "aaade8d9ad3d5de3841be0ea932f5caa12bd713d049a4d4fa95f91bef8c7b703",
+    "build": "756bb3cb468784494ada1680acf6da07f9256941dc8fe5160e4d1dac3b2f7344",
+    "worker": "74ec55e56dda3c7b0174c0a01214d52db36b936c000bd4c6e938a5885db9dd9e"
+  },
+  "releaseGateChanged": false,
+  "scope": "Actual settings and cryptographic application; owned transport signature/retained ciphertext fault. Acknowledgement instrumentation observes requests after fetch returns, not independent server-side deletion proof. No native or full security audit claim."
+}

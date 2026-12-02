@@ -1,0 +1,195 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_a7712ea51c06dc2a7f9785a0358339f7"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_05f4885b1c20fe7a0548710b70ce4776"
+      }
+    },
+    {
+      "phase": "send-message-before-backup",
+      "value": {
+        "messageID": "2702291673da4c1eb2c50a56cddbb7bc",
+        "conversationID": "si_qaalice662c10903831_qabob765ec4bed499",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "peer-receives-backed-message",
+      "value": {
+        "received": true,
+        "messageID": "2702291673da4c1eb2c50a56cddbb7bc"
+      }
+    },
+    {
+      "phase": "upload-chat-owned-encrypted-backup",
+      "value": {
+        "uploaded": 1,
+        "manifestChunks": 1,
+        "verifiedBytes": 378,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    },
+    {
+      "phase": "send-message-after-last-backup",
+      "value": {
+        "messageID": "8a915d4ee4574b168785948e8ecad0e6",
+        "conversationID": "si_qaalice662c10903831_qabob765ec4bed499",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "peer-receives-unbacked-message",
+      "value": {
+        "received": true,
+        "messageID": "8a915d4ee4574b168785948e8ecad0e6"
+      }
+    },
+    {
+      "phase": "close-original-alice-before-expiry",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "close-original-bob-before-expiry",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "expire-exact-two-owned-server-messages",
+      "value": {
+        "messages": 2,
+        "exactSequenceScope": true
+      }
+    },
+    {
+      "phase": "fresh-profile-same-account-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "fresh-profile-restore-account-identity",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_3a4f316365928ec6b8c44c95eec6fa6b"
+      }
+    },
+    {
+      "phase": "absent-before-cloud-import-270229",
+      "value": {
+        "expected": false,
+        "present": false
+      }
+    },
+    {
+      "phase": "absent-before-cloud-import-8a915d",
+      "value": {
+        "expected": false,
+        "present": false
+      }
+    },
+    {
+      "phase": "restore-real-chat-minio-history",
+      "value": {
+        "imported": 1,
+        "chunks": 1,
+        "scanFinished": true
+      }
+    },
+    {
+      "phase": "backed-history-restored-with-original-id",
+      "value": {
+        "expected": true,
+        "present": true
+      }
+    },
+    {
+      "phase": "unbacked-expired-message-not-fabricated",
+      "value": {
+        "expected": false,
+        "present": false
+      }
+    },
+    {
+      "phase": "close-restored-profile",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    },
+    {
+      "phase": "reopen-restored-profile",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "restored-history-survives-reopen",
+      "value": {
+        "expected": true,
+        "present": true
+      }
+    },
+    {
+      "phase": "unbacked-expired-message-still-absent",
+      "value": {
+        "expected": false,
+        "present": false
+      }
+    },
+    {
+      "phase": "final-close",
+      "value": {
+        "closed": true,
+        "errors": []
+      }
+    }
+  ],
+  "success": true,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "82f51aac90281f1bb934e314190da6c5edee9a572f9c006276e7fe11b2b82c58",
+    "pageSha256": "f3ef7556a0f28a1a8ef805559f37c2a32431b51e4c92b120779a010d18215ecc",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "a1f2b1f1fab38d0cb2ab8bb1f396dc0facafa27646df77cde4ee977b13ab5b2f",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "final-close",
+  "serverPayloadsNoLongerAvailable": true,
+  "ownedBrowsersStopped": true
+}

@@ -1,0 +1,91 @@
+{
+  "browser": {
+    "case": "xim-e2ee-opfs-browser-Oh9E2x",
+    "report": {
+      "schema": 1,
+      "scenario": "opfs-and-mls-worker-commit-interruption",
+      "complete": true,
+      "expectedCases": 2,
+      "cases": [
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "before-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56398,
+            "compactSnapshotBytes": 36498,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        },
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "after-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56501,
+            "compactSnapshotBytes": 36582,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        }
+      ],
+      "assetsSHA256": "2f9b17da1f498a5ad1b9f463f1b6658af4452becd26cf501225d026e388d0647",
+      "harnessSHA256": "f8ddcd84ceaa626f7619b28be34c4940d898ae385676bc5ae107ce346a0c26cd"
+    },
+    "reportSHA256": "a942f01fa94e1e4c0122e038a514087e0725556385955901df5481af417241a6"
+  },
+  "desktop": {
+    "case": "xim-e2ee-desktop-opfs-x0ajbsuo",
+    "report": {
+      "schema": 1,
+      "scenario": "opfs-and-mls-worker-commit-interruption",
+      "complete": true,
+      "expectedCases": 2,
+      "cases": [
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "before-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56330,
+            "compactSnapshotBytes": 36437,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        },
+        {
+          "operation": "legacy-receipt-upgrade",
+          "phase": "after-commit",
+          "stage": "complete",
+          "ok": true,
+          "metrics": {
+            "oldSnapshotBytes": 56360,
+            "compactSnapshotBytes": 36604,
+            "exactReplays": 9,
+            "alteredReplayRejected": true,
+            "historyPreserved": true,
+            "oldPendingBytesPreserved": true,
+            "epochKeysConverged": true
+          }
+        }
+      ],
+      "assetsSHA256": "2f9b17da1f498a5ad1b9f463f1b6658af4452becd26cf501225d026e388d0647",
+      "harnessSHA256": "f8ddcd84ceaa626f7619b28be34c4940d898ae385676bc5ae107ce346a0c26cd"
+    },
+    "reportSHA256": "1a0c6c7e1c86918a0fb4eee52ef920adc492946b2f79254ab7f53ee8b63a837c",
+    "keychainReopened": true
+  }
+}

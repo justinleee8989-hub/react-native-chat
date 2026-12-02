@@ -1,0 +1,5 @@
+{
+  "example/features/im/ui/ProductPage.tsx": "f9f1cca87f8ad52f0d8e57cb69414accac83a3b968a58e905fed9e841bbdbb7d",
+  "example/features/im/profile/EncryptionSettingsScreen.tsx": "e2bb333e64ff03fa42ba32f11c3c0a43dc1da7c1e461ae34aad77d6b84f1f6d2",
+  "example/jest.setup.ts": "d85ef0b0e2a3955f26f3acda6cada4ed6ba009c0d07af9f34f59a509579855ac"
+}

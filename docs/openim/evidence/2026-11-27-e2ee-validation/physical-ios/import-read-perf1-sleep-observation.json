@@ -1,0 +1,33 @@
+{
+  "case": "browser-result-qa4MKa",
+  "stackElapsedSeconds": 977.7,
+  "observedEvents": [
+    {
+      "secondsSinceRunStart": 44,
+      "event": "Sleep",
+      "mentionsLid": false,
+      "mentionsIdle": false
+    },
+    {
+      "secondsSinceRunStart": 46,
+      "event": "Wake Requests",
+      "mentionsLid": false,
+      "mentionsIdle": true
+    },
+    {
+      "secondsSinceRunStart": 933,
+      "event": "DarkWake",
+      "mentionsLid": false,
+      "mentionsIdle": true
+    },
+    {
+      "secondsSinceRunStart": 933,
+      "event": "WakeTime",
+      "mentionsLid": false,
+      "mentionsIdle": false
+    }
+  ],
+  "historyCompletedOperations": 233,
+  "historyAggregateElapsedMs": 29927.040000140667,
+  "conclusion": "Sleep occurred during the incomplete history scan; this run is not a valid continuous performance sample. No account rotation18 was issued."
+}

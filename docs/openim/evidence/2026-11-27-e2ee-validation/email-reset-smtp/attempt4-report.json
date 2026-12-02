@@ -1,0 +1,38 @@
+{
+  "success": false,
+  "phases": [
+    "actual-login-and-enrollment",
+    "explicit-setup",
+    "generate-initial-recovery-code",
+    "publish-initial-enrollment",
+    "read-original-catalog-and-directory",
+    "prepare-reset-and-send-real-smtp-code"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web main UI and local SMTP sink; not external email delivery or Release activation",
+    "Real chat email generation and SMTP transport; synthetic recipient only, no external relay"
+  ],
+  "harness": {
+    "chatBuild": "09372295656520be41d2ae848b8d59c8b669873156a054dc8fe7ebff933ca8a8",
+    "driver": "3de65e22253d58cd8d61254f1e7adbb8c923e1a103e519e8fd4b415f94fd0175",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "86ddc1010fff68309ad8bd314e1574ad037b5ea996e58f40a22de95ea22fa353"
+  },
+  "origin": "http://127.0.0.1:60202",
+  "failure": {
+    "phase": "prepare-reset-and-send-real-smtp-code",
+    "name": "Error",
+    "stackFrames": [
+      "    at wait (file:///private/tmp/xim-e2ee-ui-browser.mjs:118:13)",
+      "    at async Object.field (file:///private/tmp/xim-e2ee-ui-browser.mjs:131:7)",
+      "    at async file:///private/tmp/xim-e2ee-smtp-reset-ui4.mjs:175:3"
+    ],
+    "location": "at async file:///private/tmp/xim-e2ee-smtp-reset-ui4.mjs:175:3",
+    "message": "UI condition timed out: editable field"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "project": "xim-e2ee-qa-20261127",
+  "startedUnix": 1795837175.920096,
+  "success": false,
+  "ownedServicesStopped": true,
+  "serviceStates": {
+    "openim-chat": "running",
+    "openim-server": "running",
+    "kafka": "running",
+    "mongo": "running",
+    "redis": "running",
+    "livekit": "running",
+    "minio": "running",
+    "etcd": "running",
+    "zookeeper": "running"
+  },
+  "failure": "Owned QA command failed: browser-business exit=1",
+  "finishedUnix": 1795837360.810943
+}

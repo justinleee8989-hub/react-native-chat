@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "exitCode": 0,
+  "testsPassed": 257,
+  "testsFailed": 0,
+  "testsIgnored": 0,
+  "excludedTests": [
+    "previously validated portable million-step membership model; unchanged by native WAL"
+  ],
+  "durationSeconds": 102.422301791,
+  "physicalDevice": true,
+  "scope": "Real Android release Rust/SQLCipher unit and subprocess interruption tests with synthetic local databases; no app/Keystore/JSI/physical-power-loss proof"
+}

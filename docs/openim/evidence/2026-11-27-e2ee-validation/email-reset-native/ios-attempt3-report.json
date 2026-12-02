@@ -1,0 +1,33 @@
+{
+  "success": false,
+  "phases": [
+    "registered-native-device",
+    "new-recovery-code-observed"
+  ],
+  "physicalDevice": false,
+  "externalEmailDelivery": false,
+  "releaseGateChanged": false,
+  "inputObservations": [
+    {
+      "placeholder": true,
+      "length": 5,
+      "stage": "before",
+      "matches": false
+    },
+    {
+      "matches": true,
+      "length": 36,
+      "stage": "after",
+      "placeholder": false
+    }
+  ],
+  "actualSMTPReceived": true,
+  "runnerExitCode": 1,
+  "native": {
+    "passed": false,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 65,
+    "ownedSimulatorStopped": true
+  }
+}

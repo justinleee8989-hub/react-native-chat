@@ -1,0 +1,95 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_4e81a107ff4301c9ecce81e10636c2c2"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_404b474fade350630c6e3bc8538c28e1"
+      }
+    },
+    {
+      "phase": "simultaneous-initial-direct-sends",
+      "value": [
+        {
+          "messageID": "25209ac1a98743b9be878e78a37f3529",
+          "conversationID": "si_qaalice0bccb6e320d4_qaboba135b98fc71a",
+          "sdkCiphertextOnly": true
+        },
+        {
+          "messageID": "0b239543f2fc4ae6a658ef318a83b31d",
+          "conversationID": "si_qaalice0bccb6e320d4_qaboba135b98fc71a",
+          "sdkCiphertextOnly": true
+        }
+      ]
+    },
+    {
+      "phase": "bob-receive",
+      "value": {
+        "received": true,
+        "messageID": "25209ac1a98743b9be878e78a37f3529"
+      }
+    },
+    {
+      "phase": "alice-receive",
+      "value": {
+        "received": true,
+        "messageID": "0b239543f2fc4ae6a658ef318a83b31d"
+      }
+    },
+    {
+      "phase": "bob-repeated-wire-history",
+      "value": {
+        "injectedProductReceives": 2,
+        "persistedCopies": 1
+      }
+    },
+    {
+      "phase": "create-group-before-dissolution",
+      "value": {
+        "groupID": "523457996"
+      }
+    }
+  ],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "35c9ea54bdb950896ae292394476c71ade55b35db331ac9824801dc2ab110458",
+    "pageSha256": "8b07bd191b9c526d12ac009b53091c2fa765bff427e2f69230dfc9175a3193e5",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "send-before-dissolution",
+  "initialCommitContention": {
+    "independentPendingRequests": 2,
+    "requestBodiesUnmodified": true,
+    "serverResponsesUnmodified": true
+  },
+  "failure": "markerGroup is not defined",
+  "ownedBrowsersStopped": true
+}

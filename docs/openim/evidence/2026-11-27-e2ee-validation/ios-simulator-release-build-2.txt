@@ -1,0 +1,4 @@
+Sanitized compiler/status evidence. Raw build environment exports excluded.
+/Users/benjiamin/Documents/Codex/2026-11-24/xim-e2ee/work/react-native-chat/example/modules/xim-protected-media/ios/ProtectedMediaView.swift:36:24: error: cannot find 'reactViewController' in scope
+** BUILD FAILED **
+The following build commands failed:

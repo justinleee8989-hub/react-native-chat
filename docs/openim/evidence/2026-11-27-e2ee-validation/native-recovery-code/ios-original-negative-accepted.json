@@ -1,0 +1,71 @@
+{
+  "success": true,
+  "phases": [
+    "web-primary-enrolled",
+    "background-cleared-recovery-input",
+    "wrong-code-rejected",
+    "wrong-code-reopened"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Negative-only continuation of original failed fixture; original recovery code was ephemeral and cleared on first controller exit, so correct-code branch remains unaccepted",
+    "Public identity and directory equality, native encrypted database filenames and process reopen; not complete forensic memory analysis or physical device validation",
+    "Original login fixture, original simulator and same one retained encrypted database; no new identity or reset"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "49bf939b72f3be89af360ce06daaf4fd35b47688a5f440fa7cc5f2ec8452c471",
+    "nativeArtifact": "a49ca8cb9e2fe8d62ed2022143551f3a6f70b286ebc2251a0f16520d9dd454bb",
+    "webBuild": "4db15a344635da9f2846f5855e62527c9011805637ebd5656213e3c250faa978"
+  },
+  "correctCodeRetryAccepted": false,
+  "originalFixtureAndGuestRetained": true,
+  "native": {
+    "passed": true,
+    "device": "26A6D03F-1C42-49C3-BD73-9EE6318D9581",
+    "physicalDevice": false,
+    "testExitCode": 0,
+    "sameDatabaseFilesRetained": true,
+    "sameDatabaseAndWrappedKeyRetained": false,
+    "freshDeviceHasOneEncryptedDatabase": true,
+    "ownedSimulatorStopped": true
+  },
+  "callResponses": [
+    {
+      "action": "other",
+      "httpStatus": 200,
+      "bodyUnavailable": true
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [],
+      "truncated": false
+    }
+  ],
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true,
+  "evidenceCase": "native-recovery-ui-FUtYUX",
+  "stackCleanup": {
+    "project": "xim-e2ee-qa-20261127",
+    "startedUnix": 1795873964.0997179,
+    "success": true,
+    "ownedServicesStopped": true,
+    "serviceStates": {
+      "openim-chat": "running",
+      "openim-server": "running",
+      "kafka": "running",
+      "smtp": "running",
+      "mongo": "running",
+      "redis": "running",
+      "livekit": "running",
+      "minio": "running",
+      "etcd": "running",
+      "zookeeper": "running"
+    },
+    "finishedUnix": 1795874155.548523
+  }
+}

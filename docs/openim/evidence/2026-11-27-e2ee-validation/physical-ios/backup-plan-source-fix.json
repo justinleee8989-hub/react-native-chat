@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "steps": [
+    {
+      "label": "backup-plan-focused1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-plan-business1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-plan-types1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-plan-lint1",
+      "exitCode": 0
+    }
+  ],
+  "sourceSha256": {
+    "example/features/im/infrastructure/e2ee/web/worker-backup.ts": "0bc1e6ed802b920148b7024514a5bcb65f29fc8d07f0f80b2052e868e8735673",
+    "example/features/im/infrastructure/e2ee/web/worker-backup-persistence.test.mjs": "e272b667298cf454aba0a598e644e326c072243305c03d7b45acddfb6fea61e5"
+  }
+}

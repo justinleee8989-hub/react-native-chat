@@ -1,0 +1,19 @@
+{
+  "physicalDevice": false,
+  "device": "89F61198-9D0F-4BB7-B622-D2B52A225743",
+  "bundle": "com.anonymous.example",
+  "nativeBinarySha256": "57df22099e0fe90b08a4b8b7bca4b7d041d37f116e1e9305f9c3bb5d4f2dd790",
+  "qaBundleSha256": "a08d8fbc5107a681d5db68741929804cc10c8942de1849f83555251ede365e15",
+  "phases": [
+    {
+      "schema": 1,
+      "platform": "native",
+      "phase": "initial",
+      "stage": "open",
+      "passed": false,
+      "finished": true,
+      "hermes": true,
+      "checks": []
+    }
+  ]
+}

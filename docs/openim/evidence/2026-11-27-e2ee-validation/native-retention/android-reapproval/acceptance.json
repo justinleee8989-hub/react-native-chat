@@ -1,0 +1,15 @@
+{
+  "sameAVDAndDatabase": true,
+  "reapprovalSucceeded": true,
+  "productPairingSourceChanged": false,
+  "priorIdentityFailureRootCauseResolved": false,
+  "clockObservation": "Android was approximately 141-175 ms behind host near successful pairing; this does not establish the previous failure cause",
+  "privateArtifactsExcluded": [
+    "actor credentials",
+    "QR payloads",
+    "raw UI trees",
+    "browser profiles",
+    "database bytes",
+    "wrapped key material"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "device": "33264F44-5225-4824-A34A-BE4E6C3D479C",
+  "samePreviouslyBlankDevice": true,
+  "requiresVisualReview": true,
+  "frames": [
+    {
+      "elapsedSeconds": 16.0,
+      "file": "page-15.png"
+    },
+    {
+      "elapsedSeconds": 45.9,
+      "file": "page-45.png"
+    },
+    {
+      "elapsedSeconds": 91.8,
+      "file": "page-90.png"
+    }
+  ],
+  "ownedSimulatorStopped": true,
+  "appProcessAlive": true,
+  "fatalAppLog": false
+}

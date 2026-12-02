@@ -1,0 +1,30 @@
+{
+  "isolated": true,
+  "phases": [
+    {
+      "corrupt": false,
+      "type": "closed",
+      "reads": 62,
+      "authenticated": 60,
+      "rejected": 0,
+      "cancelled": 2,
+      "maxRead": 65536,
+      "playback": true,
+      "seek": true,
+      "closed": true
+    },
+    {
+      "corrupt": true,
+      "type": "closed",
+      "reads": 1,
+      "authenticated": 0,
+      "rejected": 1,
+      "cancelled": 0,
+      "maxRead": 65536,
+      "playback": false,
+      "seek": false,
+      "closed": true
+    }
+  ],
+  "events": []
+}

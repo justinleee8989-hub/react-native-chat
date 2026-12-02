@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "ownedServicesStopped": true,
+  "reconstructedAfterControllerFailure": true,
+  "failure": "Original call UI did not receive invitation; Docker disk-full failure prevented original cleanup/report. All original evidence retained.",
+  "originalInterruption": "ios-call-ui2-interrupted-cleanup.json",
+  "browserReport": "native-call-ui-sJBWSX/report.json",
+  "ownedBindDataPreserved": true,
+  "cleanupVerifiedUnix": 1795864286.716437
+}

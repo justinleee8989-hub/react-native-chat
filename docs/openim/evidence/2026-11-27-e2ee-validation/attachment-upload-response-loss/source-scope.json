@@ -1,0 +1,13 @@
+{
+  "sourceSha256": {
+    "example/features/im/infrastructure/e2ee/media-object-access.ts": "5e7d6d9daa950993c206e5bbfd8b995e747fcec5e56b3d4ae9839023a9feafd6",
+    "example/features/im/infrastructure/e2ee/media-range.native.ts": "2cde77dfedabda5e3b1355418c842862123f3cb020e574fe22c668aa64feea69",
+    "example/features/im/infrastructure/e2ee/web/product-session.ts": "35b46b28a0f110768f90429cb420f0a6242dfd4018e23ae9d17a5908078c4cea",
+    "example/features/im/infrastructure/openim/client.web.ts": "60db5977a981db967ce3bc699049e17109d26e3de5d37c503a164a3a1012a96d",
+    "example/features/im/messages/ProtectedMediaPlayer.tsx": "246cc354ff735b1778ba251d13ab517f55ed246590e18df7c931cabcf894423c"
+  },
+  "backendChangedForMediaFix": false,
+  "openIMChanged": false,
+  "releaseGateChanged": false,
+  "limit": "Actual Web product-session with SDK and MinIO; not all media formats or native main-UI playback"
+}

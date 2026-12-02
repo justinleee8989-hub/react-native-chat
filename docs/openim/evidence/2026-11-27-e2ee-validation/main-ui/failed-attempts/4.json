@@ -1,0 +1,31 @@
+{
+  "success": false,
+  "phases": [
+    "browser-main-login-and-enrollment",
+    "desktop-main-login-and-explicit-pairing",
+    "explicit-device-revocation-and-key-rotation"
+  ],
+  "loginPlatforms": [
+    5,
+    4
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/macOS UI; not a Release activation or physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "de6fddbda472dd90b1565b5f745d284cc56d266063fadd23ae36377801219892",
+    "browser": "0deb957f94b43055110ba8eb97f0662f2bde71b9f4d6d0bb9581ab70a31f3043",
+    "desktopEntry": "d80a5204f684e5d3bcdd504078d9c2558a6eaf2bdd0feeb665126db36db5b00c",
+    "buildManifest": "53fd52d32c181b5c10823b66b657ccd921036576f9ca1a7fa728fcab8441958a"
+  },
+  "failure": {
+    "phase": "explicit-device-revocation-and-key-rotation",
+    "name": "Error",
+    "message": "UI condition timed out: revoked desktop logout finished and fresh login page loaded"
+  },
+  "uncaughtExceptions": {
+    "web": 0,
+    "desktop": 0
+  }
+}

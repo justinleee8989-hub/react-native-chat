@@ -1,0 +1,24 @@
+{
+  "observedUnix": 1795871136.2447948,
+  "minimumMessagesSentAndDecrypted": 3250,
+  "markerKind": "Only synthetic message prefix from the active fixture, no credentials read",
+  "checks": [
+    {
+      "service": "openim-chat",
+      "directoryAvailable": true,
+      "matchingFiles": 0,
+      "matchedRelativeFiles": []
+    },
+    {
+      "service": "openim-server",
+      "directoryAvailable": true,
+      "matchingFiles": 0,
+      "matchedRelativeFiles": []
+    }
+  ],
+  "fullSecurityAuditPassed": false,
+  "limits": [
+    "Only current retained plaintext logs at observation time, not discarded/rotated files, compressed files, memory, network or deployment reverse proxy",
+    "Does not inspect or output message contents, recovery codes, keys, passwords or tokens"
+  ]
+}

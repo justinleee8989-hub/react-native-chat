@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "browserCases": 140,
+  "desktopCases": 140,
+  "desktopKeychainReopen": true,
+  "runs": [
+    {
+      "case": "xim-e2ee-opfs-browser-0cebH0",
+      "cases": 140,
+      "assetsSHA256": "74ec55e56dda3c7b0174c0a01214d52db36b936c000bd4c6e938a5885db9dd9e"
+    },
+    {
+      "case": "xim-e2ee-desktop-opfs-le1w5vbq",
+      "cases": 140,
+      "assetsSHA256": "74ec55e56dda3c7b0174c0a01214d52db36b936c000bd4c6e938a5885db9dd9e"
+    }
+  ],
+  "physicalPowerLossAccepted": false
+}

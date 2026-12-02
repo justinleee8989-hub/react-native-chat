@@ -1,0 +1,1 @@
+{"passed": true, "scope": "Typed concurrent history coverage retry, old-key preservation and exact-plan resume; malformed manifest/storage/identity failures still propagate", "releaseGateChanged": false}

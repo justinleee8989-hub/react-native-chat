@@ -1,0 +1,18 @@
+{
+  "sourceReport": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/browser-result-5OWSE9/report.json",
+  "sourceSha256": "f5895e815a1ee04f3bae1cb48b22f3e5678221edf8766fefac258b8fca0e8c15",
+  "functionalSuccess": true,
+  "performanceAccepted": false,
+  "migrationElapsedMs": 162672.93012499998,
+  "original10000HistoryDigestIdentical": true,
+  "concurrentTrafficPassed": true,
+  "fullyAutomaticMigration": true,
+  "historyFloor": 18,
+  "retainedVersions": [
+    18
+  ],
+  "cleanupPending": false,
+  "ownedBrowsersStopped": true,
+  "ownedServicesStopped": true,
+  "remaining": "60-second target not met; overall acceptance incomplete"
+}

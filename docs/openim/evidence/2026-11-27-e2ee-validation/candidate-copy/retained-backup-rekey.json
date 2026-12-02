@@ -1,0 +1,27 @@
+{
+  "case": "IWZAD5",
+  "success": true,
+  "ownedBrowsersStopped": true,
+  "harness": {
+    "driverSha256": "ca2dc304deaaa6b5fa8dfb2741f99e93cbfed60ea47664383bb2190d36e1db9a",
+    "chatBuildProvenanceSha256": "692af48cf0565484397a123aa3f82f34039bfb1a0d38193fe1abad90ba481296",
+    "pageSha256": "a30e47f61362b4ca3a8e7cbbb9ace08f15df9337a85fd5a525fe9fefad37fb61",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f6c7a7a979ba297390177e6bf89f4d16613d4ea6f748ce7de41717273002f0b4",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac",
+    "workerManifestSha256": "66e86e999dc9af6a82d30007aa00532305e1eafe51f9672847286ab8df130cd1"
+  },
+  "reportSHA256": "dc973be5bc672aad010d67176d4ad1cb34d57b6876ea42a94822f3c3bde5b7e6",
+  "formalP95": false,
+  "messages": 10000,
+  "previousVersion": 6,
+  "newVersion": 7,
+  "migrationElapsedMs": 64313.47933399999,
+  "sixtySecondTargetMet": false,
+  "bidirectionalConcurrentAcceptance": true,
+  "roundTrips": 26,
+  "network": "loopback",
+  "oldObjectsCleaned": true,
+  "oldKeysRetired": true,
+  "originalHistoryPreservedAndReopened": true
+}

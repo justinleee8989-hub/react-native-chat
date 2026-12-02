@@ -1,0 +1,59 @@
+{
+  "checks": {
+    "upstream-pause-red-artifact-1": {
+      "label": "upstream-pause-red-artifact-1",
+      "exitCode": 1,
+      "elapsedSeconds": 8.8,
+      "startedUnix": 1795903599.707733
+    },
+    "upstream-pause-dependencies-artifact-1": {
+      "label": "upstream-pause-dependencies-artifact-1",
+      "exitCode": 0,
+      "elapsedSeconds": 1.4,
+      "startedUnix": 1795903956.0720341
+    },
+    "upstream-pause-source-artifact-1": {
+      "label": "upstream-pause-source-artifact-1",
+      "exitCode": 1,
+      "elapsedSeconds": 60.3,
+      "startedUnix": 1795903979.635293
+    },
+    "upstream-pause-source-artifact-2": {
+      "label": "upstream-pause-source-artifact-2",
+      "exitCode": 0,
+      "elapsedSeconds": 23.9,
+      "startedUnix": 1795904058.4102452
+    }
+  },
+  "sources": {
+    "example/features/im/infrastructure/e2ee/call-capture.ts": "f031bdff1c1fdba047de2b671b8f447f8b33a985e02c3ab9e8f97fc0083b91f8",
+    "example/features/im/infrastructure/e2ee/call.native.ts": "4b757b5824342f7883e2ee437fc6aaa65833898a4bad744eada240ae05cc710d",
+    "example/features/im/infrastructure/e2ee/web/call.ts": "66adf5b1fd6b21a2f19be89cb020f077e874aa6caa2c5ab78e96d0da2e6676cf",
+    "example/.yarn/patches/@livekit-react-native-webrtc-npm-150.1.1-xim-sender-init.patch": "b0f8808d01804ce07bcbd50d84fb5ab394c11d95ef03ae8fe54c54857c586762"
+  },
+  "sourcePassed": true,
+  "targetedNodeTests": 17,
+  "targetedUITests": 28,
+  "actualMediaAccepted": false,
+  "releaseGateChanged": false,
+  "priorAndroidAttempt": {
+    "case": "GLajU3",
+    "invitationEpochs": [
+      7,
+      8
+    ],
+    "receivedVideoFrames": [
+      86,
+      126
+    ],
+    "removalEpochs": [
+      8,
+      9
+    ],
+    "failure": "Native SIGABRT in peer_connection.cc OnRemoveStream: unexpected stream; no full call acceptance"
+  },
+  "limits": [
+    "Await new native binaries and actual group rekey/hangup acceptance",
+    "iOS audio RPC timeout remains blocked on local system authentication"
+  ]
+}

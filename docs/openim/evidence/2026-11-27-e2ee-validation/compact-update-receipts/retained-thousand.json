@@ -1,0 +1,84 @@
+{
+  "passed": true,
+  "case": "ZoeDiO",
+  "previousCase": "ZIY44V",
+  "updates": 1000,
+  "profile": {
+    "elapsedMs": 36193.90000003576,
+    "pulls": 11,
+    "commits": 1000,
+    "localCommits": 0,
+    "timings": {
+      "commands": {
+        "other": {
+          "count": 13,
+          "totalMs": 411.3850001692772,
+          "maxMs": 48.49000000953674
+        },
+        "groupStatus": {
+          "count": 3,
+          "totalMs": 119.88000005483627,
+          "maxMs": 49.79000002145767
+        },
+        "historyCursor": {
+          "count": 1000,
+          "totalMs": 4079.225000143051,
+          "maxMs": 23.44999998807907
+        },
+        "saveHistoryCursor": {
+          "count": 1000,
+          "totalMs": 4168.5550010204315,
+          "maxMs": 47.13499999046326
+        },
+        "applyUpdate": {
+          "count": 1000,
+          "totalMs": 19285.93499928713,
+          "maxMs": 65.4200000166893
+        }
+      },
+      "network": {
+        "other": {
+          "count": 3,
+          "totalMs": 39.95999997854233,
+          "maxMs": 21.5799999833107
+        },
+        "commit/pull": {
+          "count": 11,
+          "totalMs": 129.1949998140335,
+          "maxMs": 21.680000007152557
+        },
+        "message/pull": {
+          "count": 1000,
+          "totalMs": 7671.079999983311,
+          "maxMs": 49.84500002861023
+        }
+      }
+    }
+  },
+  "functionalPhases": [
+    "alice-login",
+    "bob-login",
+    "profile-peer-offline",
+    "profile-peer-reopen",
+    "profile-real-commit-catchup",
+    "sender-converges-after-profile",
+    "send-after-catchup",
+    "receive-after-catchup",
+    "reply-after-catchup",
+    "receive-reply-after-catchup",
+    "offline-peer-close-again",
+    "offline-peer-durable-reopen",
+    "original-history-retained",
+    "new-history-retained",
+    "alice-final-close",
+    "bob-final-close",
+    "closed-profile-marker-scan"
+  ],
+  "formalPerformanceAccepted": false,
+  "under30Seconds": false,
+  "sourceReportSHA256": "69f04a4f74209d49ce9390e4a9d6bc808a8bb9819579f37c585c2ffb89094e63",
+  "limits": [
+    "One loopback observation with retained data; not controlled Wi-Fi P95",
+    "User identities and histories not reset"
+  ]
+}

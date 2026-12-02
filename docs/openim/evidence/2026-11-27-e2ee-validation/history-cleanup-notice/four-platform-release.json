@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "checks": {
+    "history-notice-web-release-12": {
+      "label": "history-notice-web-release-12",
+      "exitCode": 0,
+      "elapsedSeconds": 47.4,
+      "startedUnix": 1795920630.36734
+    },
+    "history-notice-desktop-artifact-12": {
+      "label": "history-notice-desktop-artifact-12",
+      "exitCode": 0,
+      "elapsedSeconds": 0.1,
+      "startedUnix": 1795920678.237473
+    },
+    "history-notice-web-startup-12": {
+      "label": "history-notice-web-startup-12",
+      "exitCode": 0,
+      "elapsedSeconds": 11.6,
+      "startedUnix": 1795920678.477741
+    },
+    "history-notice-desktop-startup-12": {
+      "label": "history-notice-desktop-startup-12",
+      "exitCode": 0,
+      "elapsedSeconds": 1.7,
+      "startedUnix": 1795920690.292497
+    },
+    "history-notice-android-release-10": {
+      "label": "history-notice-android-release-10",
+      "exitCode": 0,
+      "elapsedSeconds": 64.5,
+      "startedUnix": 1795920692.259072
+    },
+    "history-notice-android-startup-12": {
+      "label": "history-notice-android-startup-12",
+      "exitCode": 0,
+      "elapsedSeconds": 217.1,
+      "startedUnix": 1795920757.159559
+    },
+    "history-notice-ios-release-10": {
+      "label": "history-notice-ios-release-10",
+      "exitCode": 0,
+      "elapsedSeconds": 41.7,
+      "startedUnix": 1795920974.932492
+    },
+    "history-notice-ios-startup-10": {
+      "label": "history-notice-ios-startup-10",
+      "exitCode": 0,
+      "elapsedSeconds": 73.6,
+      "startedUnix": 1795921016.9786408
+    }
+  },
+  "sourceManifestSHA256": "75c4a1809a32226cdcf678f80755541d32598b529abbea48636c74d81cb39e93",
+  "sourceUnchangedDuringBuilds": true,
+  "releaseE2EEGateEnabled": false,
+  "scope": "Web/Desktop 12 and Android/iOS 10, local QA builds and login startup only; not real-device acceptance, signed distribution, or later metadata-query optimization",
+  "correction": {
+    "desktopStartupTargetWas11InsteadOf12": true,
+    "observedExitCodeRetained": 0,
+    "desktop12StartupAccepted": true,
+    "correctedStartupPending": false,
+    "evidence": "desktop12-corrected-startup.json"
+  }
+}

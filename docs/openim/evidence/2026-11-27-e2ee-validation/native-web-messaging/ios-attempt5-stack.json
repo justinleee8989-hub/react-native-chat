@@ -1,0 +1,19 @@
+{
+  "project": "xim-e2ee-qa-20261127",
+  "startedUnix": 1795847732.793555,
+  "success": true,
+  "ownedServicesStopped": true,
+  "serviceStates": {
+    "openim-chat": "running",
+    "openim-server": "running",
+    "kafka": "running",
+    "mongo": "running",
+    "smtp": "running",
+    "redis": "running",
+    "livekit": "running",
+    "etcd": "running",
+    "minio": "running",
+    "zookeeper": "running"
+  },
+  "finishedUnix": 1795848030.5136158
+}

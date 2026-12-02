@@ -1,0 +1,26 @@
+{
+  "success": false,
+  "phases": [],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual owned iOS simulator and Web main UI call over isolated LiveKit; passive native stats observer and synthetic browser media",
+    "Receive video decode is asserted; no claim of physical microphone capture or audible bidirectional speech"
+  ],
+  "senderStateSource": "native-call-ui-vxcj5z",
+  "senderStateReason": "Continue the first delivered call lineage instead of rolling sender state back to the pre-call video snapshot",
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "f921a58c2df2b439d0597b6d97d8ef5bf5dd42a3330777ff85e7e17cb37efce6",
+    "nativeArtifact": "bf36e081564ba7634861b6da10915c2cb4d138097654b578577d4995a7290dfc",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "failure": {
+    "type": "Error",
+    "message": "EEXIST: file already exists, open '/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/business-stack/native-call-ui-w6fqfj/web-profile/chromium.p"
+  },
+  "nativeEvents": [],
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

@@ -1,0 +1,76 @@
+{
+  "success": true,
+  "phases": [
+    "web-primary-enrolled",
+    "background-cleared-recovery-input",
+    "wrong-code-rejected",
+    "wrong-code-reopened",
+    "correct-code-restored"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Independent positive recovery fixture only after original failed account login/negative test is rechecked; original fixture is retained",
+    "Continuation of the original positive fixture Ht2ZLg with same Web profile, iOS guest, account identity and private recovery code; no reset",
+    "Public identity and directory equality, native encrypted database filenames and process reopen; not complete forensic memory analysis or physical device validation"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "9afa50fee520fe57f94aa41a2f6daa281589e304fee9bd3af22f46777322b365",
+    "nativeArtifact": "a49ca8cb9e2fe8d62ed2022143551f3a6f70b286ebc2251a0f16520d9dd454bb",
+    "webBuild": "4db15a344635da9f2846f5855e62527c9011805637ebd5656213e3c250faa978"
+  },
+  "publicIdentityUnchanged": true,
+  "exactlyOneNewDevice": true,
+  "native": {
+    "passed": true,
+    "device": "5B75E7DB-ED26-467E-8321-2FBCF9644C62",
+    "physicalDevice": false,
+    "testExitCode": 0,
+    "sameDatabaseFilesRetained": true,
+    "sameDatabaseAndWrappedKeyRetained": false,
+    "freshDeviceHasOneEncryptedDatabase": true,
+    "ownedSimulatorStopped": true
+  },
+  "callResponses": [
+    {
+      "action": "other",
+      "httpStatus": 200,
+      "bodyUnavailable": true
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [],
+      "truncated": false
+    }
+  ],
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true,
+  "evidenceCase": "native-recovery-ui-Am3vUk",
+  "stackCleanup": {
+    "project": "xim-e2ee-qa-20261127",
+    "startedUnix": 1795875056.886257,
+    "success": true,
+    "ownedServicesStopped": true,
+    "serviceStates": {
+      "openim-chat": "running",
+      "openim-server": "running",
+      "kafka": "running",
+      "mongo": "running",
+      "smtp": "running",
+      "redis": "running",
+      "livekit": "running",
+      "minio": "running",
+      "etcd": "running",
+      "zookeeper": "running"
+    },
+    "finishedUnix": 1795875285.6665301
+  },
+  "screenshot": {
+    "sha256": "97a6d3e6187d38d56855437c5f1db50c16ca5f9ed65cabc5972edeadd3179d61",
+    "observation": "After final process reopen, actual encryption settings reports the device registered and recovery input empty; raw screenshot stays local"
+  }
+}

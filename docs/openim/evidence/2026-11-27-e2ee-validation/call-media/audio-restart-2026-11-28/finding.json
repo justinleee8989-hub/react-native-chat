@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-28 Asia/Tokyo",
+  "coreAudioPreviousPID": 575,
+  "coreAudioNewPID": 98379,
+  "launchdRuns": 2,
+  "restart": "user-authorized administrator killall TERM; launchd respawn verified",
+  "SIPChanged": false,
+  "headlessClockAdvanced": false,
+  "headedClockAdvanced": true,
+  "callAttempt11": "Audio clock advanced and video decoded, but synthetic file access denied; media-source energy zero. Not a call pass.",
+  "captureControl": "Visible isolated browser with AudioServiceSandbox disabled for fake-file fixture only; getUserMedia peak=1, clock=3.04 seconds; no real microphone.",
+  "productCodeChanged": false,
+  "releaseGateChanged": false
+}

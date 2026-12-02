@@ -1,0 +1,59 @@
+{
+  "success": true,
+  "phases": [
+    "web-peer-enrolled",
+    "web-called-native",
+    "native-group-conversation-opened",
+    "native-encrypted-transport-ready",
+    "web-encrypted-camera-enabled",
+    "native-group-member-invite",
+    "native-group-member-remove",
+    "native-call-answered",
+    "native-call-hung-up"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "limits": [
+    "Actual owned iOS simulator and Web main UI call over isolated LiveKit; passive native stats observer and synthetic browser media",
+    "Receive video decode is asserted; no claim of physical microphone capture or audible bidirectional speech"
+  ],
+  "senderStateSource": "native-call-ui-ROx6Vv",
+  "harness": {
+    "driver": "dbff304df712e85f74db8032f162bfa504bda0d321074eb91b17037236b77284",
+    "nativeArtifact": "08fe20cebfe228725d94a35c811d4121c38fc0e3add1dd5b064c550f091febaa",
+    "webBuild": "ebf14a4b8ffe5cd762c9a05ee01784965e18929f488713d1065bda86cd9406ac"
+  },
+  "controllerPairingPreserved": true,
+  "groupFixture": "ios-group-call-1-fixture.json",
+  "membershipChangesVia": "Real OpenIM membership API plus retained previously paired controller approving encryption through actual member UI; not full invitation UI acceptance",
+  "membershipEpochs": [
+    {
+      "action": "invite",
+      "keyBefore": 3,
+      "keyAfter": 4,
+      "baselineDecodedFrames": 186,
+      "subsequentDecodedFrames": 225,
+      "sameWebDocument": true,
+      "sameNativeCall": true
+    },
+    {
+      "action": "remove",
+      "keyBefore": 4,
+      "keyAfter": 5,
+      "baselineDecodedFrames": 225,
+      "subsequentDecodedFrames": 256,
+      "sameWebDocument": true,
+      "sameNativeCall": true
+    }
+  ],
+  "ownedBrowserStopped": true,
+  "ownedControllerStopped": true,
+  "native": {
+    "passed": true,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 0,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  }
+}

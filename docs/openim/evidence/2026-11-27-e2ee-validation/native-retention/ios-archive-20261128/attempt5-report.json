@@ -1,0 +1,53 @@
+{
+  "success": false,
+  "phases": [
+    "web-main-login-and-enrollment",
+    "native-main-login-and-pairing",
+    "native-revocation-and-web-rekey"
+  ],
+  "loginPlatforms": [
+    5
+  ],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/iOS simulator UI; not a Release activation or physical-device acceptance",
+    "Network origin assertions observe Web requests only; iOS uses compiled loopback endpoints; no packet capture"
+  ],
+  "harness": {
+    "nativeArtifact": "231fa2eb0c31b2fb1fa2f43c3d48e33eb8f6ed99988c8db25728a62047e65b56",
+    "chatBuild": "09372295656520be41d2ae848b8d59c8b669873156a054dc8fe7ebff933ca8a8",
+    "driver": "bce84867c340253d325197f06e339467c026d5440a4e7df52ff661303e9a14ad",
+    "browser": "4b8ea14fe99085c0d0ea88ad0dba91151b7a53e2f7ea7ef441f8aff2ca6120a4",
+    "desktopEntry": "59e58526323464f6ae677da8769f7b04733707d090d830b66dca1c4f5ad0bb8b",
+    "buildManifest": "5745dc842238ec85d6b8609a3475e740f80d6980dccd9b1443f6293278b4c2f5"
+  },
+  "nativeArchiveRetained": {
+    "databaseFiles": 1,
+    "pairedDeviceDatabasePresent": true,
+    "plainSQLiteHeaderAbsent": true,
+    "limit": "Database file presence only; not post-revocation decryption"
+  },
+  "failure": {
+    "phase": "native-revocation-and-web-rekey",
+    "name": "AssertionError",
+    "message": "Native UI acceptance assertion failed"
+  },
+  "runnerExit": {
+    "code": 1,
+    "signal": null
+  },
+  "nativeInput": {
+    "emailLength": 36,
+    "emailMatches": true,
+    "passwordValueLength": 48
+  },
+  "nativePhases": [
+    "native-launched",
+    "native-login-submitted",
+    "native-password-prompt-handled",
+    "native-encryption-settings",
+    "system-save-password-dismissed"
+  ],
+  "nativePaired": true,
+  "nativeRevoked": true
+}

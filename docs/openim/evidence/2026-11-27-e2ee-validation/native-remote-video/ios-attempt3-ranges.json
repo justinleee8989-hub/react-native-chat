@@ -1,0 +1,20 @@
+[
+  {
+    "start": 0,
+    "end": 65551,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  },
+  {
+    "start": 0,
+    "end": 65551,
+    "total": 6050171,
+    "status": 206,
+    "bytes": 65552,
+    "corrupted": false,
+    "credentialHeader": false
+  }
+]

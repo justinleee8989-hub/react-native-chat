@@ -1,0 +1,37 @@
+{
+  "testModel": "gpt-6-luna",
+  "actualTestExecuted": true,
+  "failureStage": "iPhone reply input before send",
+  "failure": "XCTest no keyboard focus at ui-driver12/PhysicalStartup.swift:111",
+  "webPhases": [
+    "web-peer-enrolled",
+    "web-sent-first"
+  ],
+  "native": {
+    "passed": false,
+    "physicalDevice": true,
+    "releaseGateChanged": false,
+    "testExitCode": 65,
+    "originalDeviceSetRetained": true,
+    "newActiveDeviceCount": 0,
+    "activeDeviceCountBefore": 6,
+    "activeDeviceCountAfter": 6,
+    "newDeviceHashes": [],
+    "proxyStats": {
+      "acceptedConnections": 8,
+      "rejectedConnections": 0,
+      "routes": {
+        "/e2ee/key_share/pull": 1,
+        "/e2ee/device/find": 1,
+        "/e2ee/welcome/pull": 16,
+        "/e2ee/key_package/status": 1
+      }
+    },
+    "ownedProxiesStopped": true
+  },
+  "ownedBrowserStopped": true,
+  "ownedServicesStopped": true,
+  "reviewCorrection": "Lightweight result described startup failure/no physical acceptance; actual XCTest ran and first-message assertion passed. Reviewed original logs instead of adopting that summary.",
+  "nextScenario": "ios-physical-chat16",
+  "newDriver": 13
+}

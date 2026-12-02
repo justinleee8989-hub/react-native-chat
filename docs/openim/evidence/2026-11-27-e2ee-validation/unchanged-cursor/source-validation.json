@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "redConfirmed": true,
+  "releaseGateChanged": false,
+  "sourceSha256": {
+    "state-session.ts": "d8e3ca8817dac085ce70f0dc29fc36e889b19af446b0817b4d0bb8546fbe3761",
+    "worker-session.ts": "5c34fb6e4ff4dd1bc87698ce59e278323c334fb282b6eb1e3996e8232bdecf94",
+    "worker-rpc.ts": "161d319239c91cc98ccc7050dbf8230cbaf0e5cbd523b47e1e4977a07d27d757"
+  },
+  "targetedNodeTests": 36,
+  "fullOpenIMNodeTests": 1321,
+  "typecheckPassed": true,
+  "rootLintPassed": true,
+  "generatedWorker": {
+    "passed": true,
+    "changed": [
+      "features/im/infrastructure/e2ee/web/worker-rpc.js",
+      "features/im/infrastructure/e2ee/web/state-session.js",
+      "features/im/infrastructure/e2ee/web/worker-session.js"
+    ],
+    "oldManifestSha256": "74621a9f6dbe92a7e6b2c2e33985a3b096d44edda2cf8a5143d8be14de8ca310",
+    "newManifestSha256": "47b9a55d4edf2619778a9df9b9e10a7467fbcd77283766eb74e185cf78e1ff6e",
+    "wasmAndRustUnchanged": true
+  },
+  "actualBrowserOPFS": {
+    "case": "xim-e2ee-opfs-browser-qY98aT",
+    "passed": 140,
+    "total": 140
+  },
+  "desktopOPFSPending": false,
+  "realPerformanceComparisonPending": false,
+  "releaseRebuildPending": true,
+  "actualDesktopOPFS": {
+    "case": "xim-e2ee-desktop-opfs-zkmpnme_",
+    "passed": 140,
+    "total": 140,
+    "keychainSurvivedProcessRestart": true
+  }
+}

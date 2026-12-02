@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "checks": {
+    "web-release-11": {
+      "label": "upstream-pause-web-release-11",
+      "exitCode": 0,
+      "elapsedSeconds": 43.1,
+      "startedUnix": 1795904743.6148999
+    },
+    "desktop-artifact-11": {
+      "label": "upstream-pause-desktop-artifact-11",
+      "exitCode": 0,
+      "elapsedSeconds": 0.1,
+      "startedUnix": 1795904787.126192
+    },
+    "web-startup-11": {
+      "label": "upstream-pause-web-startup-11",
+      "exitCode": 0,
+      "elapsedSeconds": 11.9,
+      "startedUnix": 1795904787.346716
+    },
+    "desktop-startup-11": {
+      "label": "upstream-pause-desktop-startup-11",
+      "exitCode": 0,
+      "elapsedSeconds": 1.7,
+      "startedUnix": 1795904799.415549
+    },
+    "android-release-9": {
+      "label": "upstream-pause-android-release-9",
+      "exitCode": 0,
+      "elapsedSeconds": 111.5,
+      "startedUnix": 1795904801.2754781
+    },
+    "android-startup-11": {
+      "label": "upstream-pause-android-startup-11",
+      "exitCode": 0,
+      "elapsedSeconds": 210.9,
+      "startedUnix": 1795904928.142548
+    },
+    "ios-release-9": {
+      "label": "upstream-pause-ios-release-9",
+      "exitCode": 0,
+      "elapsedSeconds": 61.6,
+      "startedUnix": 1795905139.609256
+    },
+    "ios-startup-9": {
+      "label": "upstream-pause-ios-startup-9",
+      "exitCode": 0,
+      "elapsedSeconds": 64.8,
+      "startedUnix": 1795905201.565133
+    }
+  },
+  "sourceManifestSha256": "6914178712b08716a77ef07e1fe38d41e92ae5f04c917c4018d80bebdb7b052e",
+  "sourceFiles": 1174,
+  "sourceUnchangedAcrossBuilds": true,
+  "compiledNativeReadinessV2": {
+    "android": true,
+    "ios": true
+  },
+  "androidAPK": {
+    "artifact": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-release-business-entry-9/XIM-E2EE-QA-arm64-release.apk",
+    "sha256": "747d2af8957b77be13cfa40fb3e109c79dc16d4783498bfed156a60c3050d495",
+    "e2eeReleaseGateEnabled": false,
+    "purpose": "local QA only, not distribution"
+  },
+  "iosSimulatorApp": {
+    "artifact": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/ios-release-business-entry-9/XIM.app",
+    "bundleSha256": "74de73e15849fb5fb264cdc2ebbdbcf8e825840ebc6d1a8fbb39aed6e41b1e21",
+    "e2eeReleaseGateEnabled": false,
+    "purpose": "arm64 Simulator QA only, not IPA or distribution"
+  },
+  "releaseGateChanged": false,
+  "limits": [
+    "Release startup/login checks, not full encrypted UI acceptance with gate enabled",
+    "No distribution, notarization, TestFlight upload or physical iPhone IPA",
+    "Latest iOS actual call remains blocked by host audio RPC timeout"
+  ]
+}

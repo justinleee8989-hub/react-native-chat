@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "file": "ios/page.png",
+    "observed": "Login welcome, email/password fields, sign-in and register actions visible",
+    "method": "Assistant image inspection; not automated UI assertion"
+  },
+  "scope": "Guest startup only; native E2EE main UI acceptance remains separate"
+}

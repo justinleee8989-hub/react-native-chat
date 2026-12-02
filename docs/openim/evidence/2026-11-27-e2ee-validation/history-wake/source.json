@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "sourceSHA256": {
+    "example/features/im/infrastructure/e2ee/backup-scheduler.ts": "f67a37a9ccedd0b79a5a4b22f731953c19441e1b9ef48b8eed496217dee92ade",
+    "example/features/im/infrastructure/e2ee/backup-scheduler.ui.test.ts": "d1157807b700353a4352eb80512508a5b7108665dd7af7553fd6ed5e1e45d5c0"
+  },
+  "batchYieldMs": 1000,
+  "durableChangeWakeMs": 100,
+  "ordinaryDebounceMs": 5000,
+  "releaseGateChanged": false,
+  "actualIntegrationAndBuildsPending": true,
+  "focusedTests": 15,
+  "uiSuites": 159,
+  "uiTests": 1266,
+  "nodeTests": 1339,
+  "typesAndRootLintPassed": true,
+  "rustUnchangedFromAcceptedMillionStepModel": true
+}

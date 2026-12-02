@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "changed": [
+    "features/im/infrastructure/e2ee/web/history-receipts.js"
+  ],
+  "oldAssetsRetained": "/private/tmp/xim-e2ee-assets-before-receipt-scan1",
+  "manifestSha256": "74621a9f6dbe92a7e6b2c2e33985a3b096d44edda2cf8a5143d8be14de8ca310",
+  "releaseGateChanged": false
+}

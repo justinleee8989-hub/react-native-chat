@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "run": "13d5d0d6-8639-459a-9bdb-1b9fd4099581",
+  "events": [
+    {
+      "event": "fixture-directory"
+    },
+    {
+      "event": "fixture-random"
+    },
+    {
+      "event": "fixture-source"
+    },
+    {
+      "event": "fixture-seal"
+    },
+    {
+      "event": "fixture-remove-source"
+    },
+    {
+      "event": "fixture-complete"
+    },
+    {
+      "event": "corrupt-initial-range"
+    },
+    {
+      "event": "ready"
+    },
+    {
+      "event": "read",
+      "start": 0,
+      "length": 2
+    },
+    {
+      "event": "rejected-range"
+    },
+    {
+      "event": "failed"
+    }
+  ]
+}

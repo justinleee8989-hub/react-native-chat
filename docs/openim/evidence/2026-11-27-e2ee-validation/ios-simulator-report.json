@@ -1,0 +1,12 @@
+{
+  "physicalDevice": false,
+  "purpose": "isolated simulator functional checks only",
+  "device": "192DB6AE-EDFC-4D20-9055-7D8C06796DBC",
+  "vectorsSha256": "76166822e0642f5df2d16695ce0609b8cf8ae8f28e22d9a76f33c8ec77e08748",
+  "coreSha256": "b8fa23c72e71129eb4adde3660f871f2f941ea445b17f4bb5353c40878ef0076",
+  "bundle": "com.anonymous.example",
+  "vectorsPassed": true,
+  "coreExit": 0,
+  "appProcessAlive": true,
+  "fatalAppLog": false
+}

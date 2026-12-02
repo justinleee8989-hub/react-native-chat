@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "physicalDevice": false,
+  "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-ry9j265y",
+  "ownedSimulatorStopped": true,
+  "reusesFailedPairingData": true,
+  "before-repairDatabaseFiles": 1,
+  "clockSamples": [
+    {
+      "stage": "before-pairing",
+      "hostStartMs": 1795818308094,
+      "hostEndMs": 1795818308215,
+      "deviceMs": 1795818307998,
+      "deviceMinusHostRangeMs": [
+        -217,
+        -96
+      ]
+    },
+    {
+      "stage": "request-ready",
+      "hostStartMs": 1795818336803,
+      "hostEndMs": 1795818336837,
+      "deviceMs": 1795818336662,
+      "deviceMinusHostRangeMs": [
+        -175,
+        -141
+      ]
+    },
+    {
+      "stage": "registered",
+      "hostStartMs": 1795818338756,
+      "hostEndMs": 1795818338789,
+      "deviceMs": 1795818338615,
+      "deviceMinusHostRangeMs": [
+        -174,
+        -141
+      ]
+    }
+  ],
+  "stage": "registered-with-retained-database",
+  "reopenedDatabaseFiles": 1,
+  "allPriorDatabasesRetained": true
+}

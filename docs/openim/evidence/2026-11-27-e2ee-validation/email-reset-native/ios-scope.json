@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "mainApplicationUI": true,
+  "physicalDevice": false,
+  "sameRetainedDraftResumed": true,
+  "actualSMTPTransport": true,
+  "wrongCodeRejected": true,
+  "newAccountRootAndDevice": true,
+  "oldSQLCipherFileRetainedAfterRelaunch": true,
+  "databaseCount": 2,
+  "limitations": [
+    "Local SMTP, not external delivery or production credentials",
+    "iOS simulator, not physical iPhone acceptance",
+    "Encrypted file headers and names, not exhaustive SecureStore or storage forensics",
+    "Native base unchanged, current JS bundle; not a distributable Release build"
+  ],
+  "releaseGateChanged": false
+}

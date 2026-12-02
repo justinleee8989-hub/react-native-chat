@@ -1,0 +1,25 @@
+{
+  "success": false,
+  "phases": [
+    "browser-main-login-and-enrollment"
+  ],
+  "loginPlatforms": [],
+  "unexpectedNetworkOrigins": [],
+  "limits": [
+    "Development-only actual Web/macOS UI; not a Release activation or physical-device acceptance"
+  ],
+  "harness": {
+    "driver": "50ca4c7b0db7a6323039f7907b489e9850627a197757db6e31f149761b5a37a4",
+    "browser": "0deb957f94b43055110ba8eb97f0662f2bde71b9f4d6d0bb9581ab70a31f3043",
+    "desktopEntry": "9b29c55189e1d9a4ee5722ffbf00e16c882755d3381d889a42e26dd01a3b5087",
+    "buildManifest": "e072a637f1fd5ea963627cb46ed588040dc963e887b95cdf9255ec1350b4ad41"
+  },
+  "failure": {
+    "phase": "browser-main-login-and-enrollment",
+    "name": "Error",
+    "message": "UI condition timed out: editable field"
+  },
+  "uncaughtExceptions": {
+    "web": 1
+  }
+}

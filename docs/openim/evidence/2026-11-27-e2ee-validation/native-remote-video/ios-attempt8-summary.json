@@ -1,0 +1,23 @@
+{
+  "sourceArtifact": "ios-remote-attachment-qa-3 plus passive module-local bounded metadata observer; unchanged product logic",
+  "sameOriginalMessage": true,
+  "playingSeconds": 2,
+  "seekSeconds": 45,
+  "pausedSeconds": 45,
+  "authenticatedRangeResponses": 94,
+  "distinctCiphertextOffsets": 93,
+  "maxCiphertextResponseBytes": 65552,
+  "objectCredentialHeadersAbsent": true,
+  "intentionalCorruptResponses": 1,
+  "corruptionCategory": "Media; player closed with visible error",
+  "ownedTemporaryMediaRemoved": true,
+  "originalDatabaseFilesRetained": 4,
+  "productFailureFromAttempt3Reproduced": false,
+  "initialFailureRootCauseConfirmed": false,
+  "limits": [
+    "simulator only",
+    "not comprehensive leakage audit",
+    "diagnostic observer changes scheduling; clean final artifact needs verification",
+    "final filename leading-dot tightening is newer than this QA bundle"
+  ]
+}

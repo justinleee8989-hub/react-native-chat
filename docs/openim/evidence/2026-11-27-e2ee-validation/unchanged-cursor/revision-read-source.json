@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "redConfirmed": true,
+  "sourceSha256": "4e857089cdc3f7193fb135085870dd04b0be32760118586771d133b9e3ae3b80",
+  "scope": "revision-only fence queries, full authenticated load retained",
+  "targetedNode": 35,
+  "allOpenIMNode": 1324,
+  "typesPassed": true,
+  "lintPassed": true,
+  "workerRegenerationPending": false,
+  "actualOPFSRerunPending": false,
+  "fourPlatformRebuildPending": true,
+  "worker": {
+    "passed": true,
+    "changed": [
+      "features/im/infrastructure/e2ee/web/opfs-store.js"
+    ],
+    "oldManifestSha256": "47b9a55d4edf2619778a9df9b9e10a7467fbcd77283766eb74e185cf78e1ff6e",
+    "newManifestSha256": "6263d71a0f8678ba8c4d7129987bbf271bf37703c5f3f2334cfa30e63424008b",
+    "wasmAndRustUnchanged": true
+  },
+  "browserOPFS": {
+    "case": "xim-e2ee-opfs-browser-tannwe",
+    "passed": 140,
+    "total": 140,
+    "ownedResourcesStopped": true
+  },
+  "desktopOPFS": {
+    "case": "xim-e2ee-desktop-opfs-k6qktihw",
+    "passed": 140,
+    "total": 140,
+    "keychainSurvivedProcessRestart": true,
+    "ownedResourcesStopped": true
+  }
+}

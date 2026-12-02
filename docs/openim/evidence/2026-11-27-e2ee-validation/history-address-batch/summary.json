@@ -1,0 +1,24 @@
+{
+  "sourceSha256": {
+    "worker-history.ts": "edd4ca0907649044453729e6908f3b934329e37537aaad0f24bf758246ac2710",
+    "worker-history.test.mjs": "1a3ebb09b8bc9e1870c4f699f8bceeac04096cc88b4f33f54bdbe16de3c86688"
+  },
+  "targetedTests": 5,
+  "nodeTests": 1241,
+  "nodeFailures": 0,
+  "applicationTypecheckPassed": true,
+  "rootLintPassed": true,
+  "oldImplementationFailedRegression": true,
+  "mainApplicationBuildPending": false,
+  "workerAssetsPending": false,
+  "nativeSourceChanged": false,
+  "releaseGateChanged": false,
+  "actualOriginalHistoryVerified": true,
+  "baselineFullHistoryScanMs": 192469.001667,
+  "newFullHistoryScanMs": {
+    "alice": 21465.947834,
+    "bob": 20498.747916999997
+  },
+  "performanceAccepted": false,
+  "webAndDesktopBuildAndStartupPassed": true
+}

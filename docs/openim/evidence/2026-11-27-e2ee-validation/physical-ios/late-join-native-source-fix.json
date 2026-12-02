@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "steps": [
+    {
+      "label": "late-join-inbox-fixed2",
+      "exitCode": 0
+    },
+    {
+      "label": "late-join-inbox-core2",
+      "exitCode": 0
+    },
+    {
+      "label": "late-join-inbox-clippy2",
+      "exitCode": 0
+    }
+  ],
+  "sourceSha256": {
+    "src/native/offline_history.rs": "8dd6bdcd17798d8d9ab0d340c4ad0dc14e1207710b5d1b91968e32b9c6e21818",
+    "vendor/openmls/src/group/mls_group/mod.rs": "4d896b33c3e10fdc3f8d5a3c094a58d7ee40d86f80dcfaeea545fa081b75b463"
+  },
+  "membershipMillionUnchangedNotRerun": true
+}

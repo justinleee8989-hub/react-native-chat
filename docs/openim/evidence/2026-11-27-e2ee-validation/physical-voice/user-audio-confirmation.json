@@ -1,0 +1,6 @@
+{
+  "date": "2026-11-29",
+  "question": "手机正在进行合成音源测试通话。你是否能从手机听到声音？如方便，也请对手机说一句话，帮助验证麦克风输入。",
+  "answer": "能听到，已对手机说话",
+  "scope": "User reports audible phone output and speaking into phone; no raw recording; Mac audio remains user-tested"
+}

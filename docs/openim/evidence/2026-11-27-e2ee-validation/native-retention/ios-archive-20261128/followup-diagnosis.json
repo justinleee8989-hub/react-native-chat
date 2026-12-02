@@ -1,0 +1,12 @@
+{
+  "attempt4": "QA driver incorrectly referenced the prior runner. Its no-existing-database guard rejected the attempt before UI tests; old data retained.",
+  "attempt5": {
+    "nativePairingPassed": true,
+    "remoteRevocationAndReasonPassed": true,
+    "encryptedOldDatabaseRetained": true,
+    "webAccountRekeyPassed": true,
+    "explicitDeletionPassed": false,
+    "observedBlocker": "Save Password prompt appeared again during relogin; five immediate swipe attempts did not wait until the action became hittable"
+  },
+  "next": "Resume same revoked native database and original Web profile at same origin; restore by another-device authorization, then test cancel and explicit selected archive deletion. No recovery code is extracted from test logs or reconstructed."
+}

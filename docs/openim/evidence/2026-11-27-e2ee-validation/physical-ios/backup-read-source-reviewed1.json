@@ -1,0 +1,46 @@
+{
+  "sourceReport": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/backup-read-fix1/report.json",
+  "sourceReportSha256": "2b193d8f3f45f057683320ad1086b67049889af69490d5ada2f7abf919627eba",
+  "allSourceHashesMatch": true,
+  "steps": [
+    {
+      "label": "backup-read-focused1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-read-core1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-read-business1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-read-types1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-read-lint1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-read-wasm-clippy1",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-read-fmt1",
+      "exitCode": 0
+    }
+  ],
+  "lightweightAgentCounts": {
+    "automated_tests_passed": 1410,
+    "automated_tests_failed": 0,
+    "wrapper_steps_passed": 7,
+    "wrapper_steps_failed": 0
+  },
+  "limits": [
+    "Source checks only; new WASM/storage/migration measurement pending",
+    "No baseline failing run claimed"
+  ],
+  "overallComplete": false
+}

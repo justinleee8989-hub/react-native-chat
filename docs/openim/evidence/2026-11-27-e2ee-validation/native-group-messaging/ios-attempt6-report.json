@@ -1,0 +1,182 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "native-group-created-or-preserved",
+    "native-registered",
+    "web-sent-first",
+    "native-received-web-message",
+    "web-received-native-reply",
+    "native-sent-reply",
+    "native-history-after-process-reopen",
+    "web-received-native-after-reopen",
+    "native-sent-after-reopen",
+    "web-history-after-process-reopen",
+    "native-received-after-web-reopen",
+    "native-offline-before-membership-change",
+    "native-member-removed-while-offline",
+    "encrypted-absence-message-sent",
+    "native-reinvited-and-new-message-sent",
+    "native-rejoined-history-and-absence-isolation",
+    "web-received-rejoined-native-reply"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual iOS simulator and Web main UI over isolated real SDK services; synthetic messages only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "45e71fbb83370149b1241e1e329b31a9cb3979a01d483beb603923f5a5728272",
+    "nativeArtifact": "791c5aa263a9b3ab0c8f50f7e8c8a957c54f8383a1126a02fc132518310cb60b",
+    "webBuild": "4090145932d61fe619f0b734162cbaea5d3505b83b450ddcd263c97d6ed5b1b3"
+  },
+  "initialPeerSignInRequired": true,
+  "fixtureFriendRemarkConfiguredThroughUI": true,
+  "originalFailedCreationGroupRetained": true,
+  "originalGroupRecoveredThroughExplicitReinvite": true,
+  "baselineEncryptedMessageCount": 0,
+  "statusMetadata": [
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": false
+    },
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": true
+    },
+    {
+      "syntheticMessage": true,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    },
+    {
+      "syntheticMessage": true,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    },
+    {
+      "syntheticMessage": true,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    },
+    {
+      "syntheticMessage": true,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    },
+    {
+      "syntheticMessage": true,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    },
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": true
+    },
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": true
+    },
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": true
+    },
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": true
+    },
+    {
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ],
+      "syntheticMessage": true
+    },
+    {
+      "syntheticMessage": true,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    }
+  ],
+  "inputMetadata": [
+    {
+      "candidates": [
+        {
+          "identifier": "Message",
+          "type": "XCUIElementType(rawValue: 52)",
+          "label": "Message Message",
+          "hittable": true
+        }
+      ]
+    },
+    {
+      "candidates": [
+        {
+          "identifier": "Message",
+          "type": "XCUIElementType(rawValue: 52)",
+          "label": "Message Message",
+          "hittable": true
+        }
+      ]
+    },
+    {
+      "candidates": [
+        {
+          "identifier": "Message",
+          "type": "XCUIElementType(rawValue: 52)",
+          "label": "Message Message",
+          "hittable": true
+        }
+      ]
+    }
+  ],
+  "peerSignInRequiredAfterProcessRestart": true,
+  "native": {
+    "passed": true,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 0,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  },
+  "failure": {
+    "phase": "web-received-rejoined-native-reply",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "caughtExceptionCount": 39,
+  "ownedBrowserStopped": true
+}

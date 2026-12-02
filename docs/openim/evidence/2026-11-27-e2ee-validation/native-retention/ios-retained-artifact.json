@@ -1,0 +1,14 @@
+{
+  "purpose": "Owned Simulator native main UI retention regression; never distribution",
+  "bundle": "com.anonymous.example",
+  "app": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/ios-protected-main-ui-retained/XIM.app",
+  "jsSha256": "d5f71e61c2afc3e9a6567c15b6bd3870c8b3f868fea9099b236272eeaa98a75a",
+  "sourceSha256": {
+    "example/features/im/infrastructure/e2ee/engine.ts": "c0b269a72afffbf6f4b74d93fcc22d604e2414425d4077737d56ecf7ec238886",
+    "example/features/im/infrastructure/openim/client.ts": "01642cef5aa7312ab98f9b14baf682957eb6c85de01b2dc51d284608de783f04",
+    "example/features/im/application/store.ts": "315ad317e934c03f0ef80c1a1adf38206e34703afe161902e9a1a23743494da2"
+  },
+  "releaseGateChanged": false,
+  "metroStarted": false,
+  "fallbackMetroPort": 58181
+}

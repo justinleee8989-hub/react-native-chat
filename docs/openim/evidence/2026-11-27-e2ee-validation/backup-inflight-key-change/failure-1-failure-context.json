@@ -1,0 +1,9 @@
+{
+  "method": "status",
+  "stack": [
+    "    at rejected (http://127.0.0.1:53070/qa-modules/features/im/infrastructure/e2ee/account-key-share-errors.js:10:12)",
+    "    at readAccountKeyShare (http://127.0.0.1:53070/qa-modules/features/im/infrastructure/e2ee/account-key-share-errors.js:18:15)",
+    "    at synchronizeWebAccountKeys (http://127.0.0.1:53070/qa-modules/features/im/infrastructure/e2ee/web/account-key-shares.js:26:33)",
+    "    at async http://127.0.0.1:53070/qa-modules/features/im/infrastructure/e2ee/web/account-enrollment.js:135:17"
+  ]
+}

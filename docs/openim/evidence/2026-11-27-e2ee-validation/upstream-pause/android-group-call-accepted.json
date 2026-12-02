@@ -1,0 +1,47 @@
+{
+  "case": "native-call-ui-HvHS7w",
+  "passed": true,
+  "physicalDevice": false,
+  "sameCallMembershipChanges": [
+    {
+      "action": "invite",
+      "keyBefore": 11,
+      "keyAfter": 12,
+      "keyEventCount": 12,
+      "baselineDecodedFrames": 163,
+      "subsequentDecodedFrames": 204,
+      "sameWebDocument": true,
+      "sameNativeCall": true
+    },
+    {
+      "action": "remove",
+      "keyBefore": 12,
+      "keyAfter": 13,
+      "keyEventCount": 18,
+      "baselineDecodedFrames": 210,
+      "subsequentDecodedFrames": 248,
+      "sameWebDocument": true,
+      "sameNativeCall": true
+    }
+  ],
+  "webPeersClosed": true,
+  "native": {
+    "passed": true,
+    "ownedSimulatorStopped": true,
+    "originalDatabasesAndWrappedKeysRetained": true,
+    "normalGuestPoweroffRequested": true,
+    "baselineDatabaseFiles": 4,
+    "reopenedDatabaseFiles": 4
+  },
+  "ownedBrowserStopped": true,
+  "ownedControllerStopped": true,
+  "ownedServicesStopped": true,
+  "productCryptoWorkerUnmodified": true,
+  "reportSha256": "9234ac62d14e3578edc0b0efbc4d356b80c2aca26bcd7c1cadb8267628bab8c6",
+  "releaseGateChanged": false,
+  "limits": [
+    "Owned Android emulator plus browser synthetic media; not physical microphone or real-device acceptance",
+    "iOS audio RPC timeout still pending host audio service recovery",
+    "Final Release builds and other device-change/platform combinations pending"
+  ]
+}

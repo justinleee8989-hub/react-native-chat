@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "events": [
+    {
+      "event": "fixture-directory"
+    },
+    {
+      "event": "fixture-random"
+    },
+    {
+      "event": "fixture-source"
+    },
+    {
+      "event": "fixture-seal"
+    },
+    {
+      "event": "fixture-seal-state-32-8-4804608-0-0"
+    },
+    {
+      "event": "fixture-remove-source"
+    },
+    {
+      "event": "fixture-error-name-Error"
+    },
+    {
+      "event": "fixture-error-tag-Media"
+    },
+    {
+      "event": "failed"
+    }
+  ]
+}

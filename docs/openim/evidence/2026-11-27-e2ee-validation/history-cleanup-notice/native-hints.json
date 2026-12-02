@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "platform": "android",
+      "case": "android-history-notice-retry-pg7fnext",
+      "artifact": "android-history-notice-observer-1",
+      "passed": true,
+      "harness": {
+        "runnerSHA256": "739df27d8b232ae56d32cc85907fd30cd66a685a99b601258bbaaf312f49eed3",
+        "artifactSHA256": "304ab379038e5d6183ebe6a1453abb7aca2562876a6d0efed3bedee26a069d87",
+        "backendProvenanceSHA256": "a66744399f77192629ac32810911748034a9ed0165cdb0784a6928b49f5daeac"
+      },
+      "wrongAccountHintReceivedAndIgnored": true,
+      "ownHintFollowedByAutomaticWork": true,
+      "originalDatabaseNamesRetained": true,
+      "ownedSimulatorStopped": true,
+      "ownedProxyStopped": true,
+      "originalWrappedKeyBytesRetained": true
+    },
+    {
+      "platform": "ios",
+      "case": "native-history-notice-retry-esjoa_xe",
+      "artifact": "ios-history-notice-observer-2",
+      "passed": true,
+      "harness": {
+        "runnerSHA256": "763d4214a7db179fca8da068c93547df52809be50baa5e4f2dc077a265c8effa",
+        "artifactSHA256": "632ec7fd8fe0139a02a23bd01781bae9f4b3ae798232dff02dabdbd7b791bb68",
+        "backendProvenanceSHA256": "a66744399f77192629ac32810911748034a9ed0165cdb0784a6928b49f5daeac"
+      },
+      "wrongAccountHintReceivedAndIgnored": true,
+      "ownHintFollowedByAutomaticWork": true,
+      "originalDatabaseNamesRetained": true,
+      "ownedSimulatorStopped": true,
+      "ownedProxyStopped": true
+    }
+  ],
+  "scope": "Actual native SDK filtering and subsequent automatic work; does not prove full native migration, offline push or exclusive causality. These artifacts predate scheduler latency changes.",
+  "earlierFailuresPreserved": [
+    "iOS signing changed only signature blob",
+    "Android duplicate bind of existing API port",
+    "iOS URL confirmation prevented active-state work; old pre-install container path invalidated retention observation"
+  ]
+}

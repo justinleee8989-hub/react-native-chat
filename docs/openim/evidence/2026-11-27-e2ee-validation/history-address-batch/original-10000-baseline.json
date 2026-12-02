@@ -1,0 +1,76 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-original-prefix",
+      "value": {
+        "sameOriginalPrefix": true,
+        "lastIndex": 9999
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-original-prefix",
+      "value": {
+        "sameOriginalPrefix": true,
+        "lastIndex": 9999
+      }
+    },
+    {
+      "phase": "original-10000-history",
+      "value": {
+        "count": 10000,
+        "digest": "71fd390db93c41c31348646b8490ca76a8e9272d86b7209349657bf0979d7896"
+      }
+    },
+    {
+      "phase": "original-10000-cloud-backup",
+      "value": {
+        "uploaded": 157,
+        "manifestChunks": 159,
+        "verifiedBytes": 2776808,
+        "scanFinished": true,
+        "ciphertextMarkersAbsent": true
+      }
+    }
+  ],
+  "success": true,
+  "performanceAccepted": false,
+  "network": "loopback",
+  "originalTargetMessages": 10000,
+  "limits": [
+    "Retained original 10000-message identity and history; no additional seeding or reset",
+    "Original history scan exceeded the 180-second QA call timeout; this bounded completion captures a baseline, not a performance pass",
+    "Original recovery code unavailable, so account-key rotation remains unaccepted in this fixture"
+  ],
+  "harness": {
+    "driverSha256": "ed338e391f25eb3c263359eb0fd7eede3bef7701cb92331c371d67414a58a665",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "58f60622fa30d82a73af23ca66844b7c7d2ec112c84cffb302c2a6b94113a9c3",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "c92fd06e1952e79b99ee2751861e39c1fe30e74b798175e0acfebd6a9601ccdf",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "originalCase": "browser-result-R2xrRM",
+  "continuedCase": "browser-result-ayYwBa",
+  "origin": "http://127.0.0.1:51544",
+  "previousHistoryScanTimedOutMs": 180000,
+  "operationTimeoutMs": 600000,
+  "migrationAccepted": false,
+  "currentPhase": "original-10000-cloud-backup",
+  "historyScanMs": 192469.001667,
+  "backupMs": 18808.920290999988,
+  "ownedBrowsersStopped": true
+}

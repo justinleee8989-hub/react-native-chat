@@ -1,0 +1,63 @@
+{
+  "passed": true,
+  "sourceHashesVerified": true,
+  "serialSteps": [
+    {
+      "label": "backup-page256-focused2",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-page256-core2",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-page256-business2",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-page256-types2",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-page256-lint2",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-page256-wasm-clippy2",
+      "exitCode": 0
+    },
+    {
+      "label": "backup-page256-fmt2",
+      "exitCode": 0
+    }
+  ],
+  "testCounts": {
+    "backup-page256-focused2": [
+      "\u2139 tests 38",
+      "\u2139 pass 38",
+      "\u2139 fail 0"
+    ],
+    "backup-page256-core2": [
+      "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 243 filtered out; finished in 2.01s"
+    ],
+    "backup-page256-business2": [
+      "\u2139 tests 1381",
+      "\u2139 pass 1381",
+      "\u2139 fail 0"
+    ]
+  },
+  "priorExpectedFailures": [
+    "backup-page256-red-web1",
+    "backup-page256-red-core1"
+  ],
+  "preservedFixtureFailure": "backup-page256-focused1 exact-key fixture truncated at64; guard kept; fixture corrected",
+  "limits": {
+    "readRecords": 256,
+    "legacyBackupRecords": 64,
+    "writeRecords": 64,
+    "inputBytes": 8388608,
+    "ciphertextBytes": 4194304
+  },
+  "realStorageAndPerformancePending": true,
+  "overallComplete": false
+}

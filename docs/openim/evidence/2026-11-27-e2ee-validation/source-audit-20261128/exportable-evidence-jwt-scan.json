@@ -1,0 +1,6 @@
+{
+  "scope": "JWT-shaped strings in exportable E2EE validation text evidence only; not private QA data or all secret formats",
+  "files": 1217,
+  "bytes": 8964485,
+  "findings": []
+}

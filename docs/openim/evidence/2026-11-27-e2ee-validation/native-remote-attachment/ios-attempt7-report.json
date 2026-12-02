@@ -1,0 +1,56 @@
+{
+  "success": true,
+  "phases": [
+    "web-peer-enrolled",
+    "native-registered",
+    "remote-file-ciphertext-message-confirmed",
+    "native-authenticated-file-hash-confirmed",
+    "native-share-cancel-cleans-plaintext"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual iOS simulator and Web main UI file send/download/share/cancel over isolated SDK/MinIO and owned TLS certificate; synthetic file only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "be372ec894d166d626f302589e9c719c47cab873aaf8fc6cca5778153e962bda",
+    "nativeArtifact": "e757f0e00511fd234a6192e3ca226892ecb34a6d43e1a9d8279ed16e5f37707d",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "initialPeerSignInRequired": true,
+  "originalMessageReused": true,
+  "originalMessageSequence": 11,
+  "statusMetadata": [
+    {
+      "syntheticMessage": false,
+      "types": [
+        "XCUIElementType(rawValue: 48)",
+        "XCUIElementType(rawValue: 48)"
+      ]
+    }
+  ],
+  "nativePlaintextFile": {
+    "sha256": "6d2d8bc8b706d6fda0a93840bf178035a2dc8deaf43c79a5e87e813779af4cb6",
+    "bytes": 122880,
+    "authenticatedRemoteFileMatches": true,
+    "originalFileNamePreserved": true
+  },
+  "native": {
+    "passed": true,
+    "device": "047CB535-69FE-45FD-8A97-516DA94960B9",
+    "physicalDevice": false,
+    "testExitCode": 0,
+    "originalDatabasesRetained": true,
+    "ownedSimulatorStopped": true
+  },
+  "temporaryPlaintextRemoved": true,
+  "wire": {
+    "oneEncryptedMessage": true,
+    "plaintextMarkerAbsent": true
+  },
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

@@ -1,0 +1,18 @@
+{
+  "physicalDevice": true,
+  "userAuthorized": true,
+  "paired": true,
+  "developmentProfileValid": true,
+  "buildSucceeded": true,
+  "signatureVerified": true,
+  "installed": true,
+  "launched": true,
+  "loginScreenVisuallyObserved": true,
+  "firstRunNetworkPromptPending": true,
+  "businessAcceptancePassed": false,
+  "releaseE2EEGateChanged": false,
+  "hardwareSecurityKeyRequiredForTheseSteps": false,
+  "binarySha256": "48e88f27d509660093fe6235f28361715d3f3db910395b4beb65ba4cb0537978",
+  "screenSha256": "5aa6abc4d9938af58ac1d997f2ba6f1eceaf9733eb056b9e5a6cc8bcfb70402b",
+  "priorFailedLaunch": "CLI argument placement error 64; no app crash; retained original log"
+}

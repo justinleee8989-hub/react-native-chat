@@ -1,0 +1,78 @@
+{
+  "case": "3fc_mohj",
+  "passed": true,
+  "hintToWorkMs": 1956.8942499756813,
+  "changeToSchedulerStartMs": 1950.668083012104,
+  "schedulerStartToNativeCertificateMs": 6.3125,
+  "schedulerWasRunningAtHint": true,
+  "originalDatabaseNamesRetained": true,
+  "ownedSimulatorStopped": true,
+  "ownedProxyStopped": true,
+  "events": [
+    {
+      "event": "scheduler-start",
+      "at": 347848419.36025
+    },
+    {
+      "event": "automatic-work",
+      "at": 347848433.179333
+    },
+    {
+      "event": "scheduler-end",
+      "at": 347854786.96725
+    },
+    {
+      "event": "scheduler-start",
+      "at": 347855800.649666
+    },
+    {
+      "event": "automatic-work",
+      "at": 347855826.016625
+    },
+    {
+      "event": "scheduler-end",
+      "at": 347862627.391208
+    },
+    {
+      "event": "scheduler-start",
+      "at": 347863634.062208
+    },
+    {
+      "event": "automatic-work",
+      "at": 347863640.087375
+    },
+    {
+      "event": "received",
+      "at": 347864458.166
+    },
+    {
+      "event": "received",
+      "at": 347866749.171708
+    },
+    {
+      "event": "changed-running",
+      "at": 347866749.957083
+    },
+    {
+      "event": "hint",
+      "at": 347866750.043416
+    },
+    {
+      "event": "scheduler-end",
+      "at": 347867692.545458
+    },
+    {
+      "event": "scheduler-start",
+      "at": 347868700.625166
+    },
+    {
+      "event": "automatic-work",
+      "at": 347868706.937666
+    },
+    {
+      "event": "scheduler-end",
+      "at": 347868709.251125
+    }
+  ],
+  "formalLatencyAccepted": false
+}

@@ -1,0 +1,101 @@
+{
+  "phases": [
+    {
+      "phase": "alice-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "bob-login",
+      "value": {
+        "isolated": true,
+        "signedIn": true
+      }
+    },
+    {
+      "phase": "alice-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_d5f80e2cedf288d1ab186df16cc42623"
+      }
+    },
+    {
+      "phase": "bob-enroll",
+      "value": {
+        "kind": "enrollment",
+        "enrollment": "active",
+        "deviceID": "xd_d0f963175ee4e41a800d0ddbe6536a88"
+      }
+    },
+    {
+      "phase": "bob-initial-package-inventory",
+      "value": {
+        "deviceID": "xd_d0f963175ee4e41a800d0ddbe6536a88",
+        "remaining": 100,
+        "fallbackAvailable": true
+      }
+    },
+    {
+      "phase": "consume-bob-one-time-packages",
+      "value": {
+        "consumed": 100,
+        "oneTimePackagesUnique": true
+      }
+    },
+    {
+      "phase": "bob-exhausted-one-time-inventory",
+      "value": {
+        "deviceID": "xd_d0f963175ee4e41a800d0ddbe6536a88",
+        "remaining": 0,
+        "fallbackAvailable": true
+      }
+    },
+    {
+      "phase": "alice-sends-using-bob-fallback",
+      "value": {
+        "messageID": "2f2bcab2be964242aa7c4b34acb695c2",
+        "conversationID": "si_qaalice956cf378bfd2_qabob26125675b1cb",
+        "sdkCiphertextOnly": true
+      }
+    },
+    {
+      "phase": "actual-fallback-claim-observed",
+      "value": {
+        "claims": [
+          {
+            "code": 0,
+            "lastResort": [
+              true
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "phase": "bob-decrypts-fallback-welcome-message",
+      "value": {
+        "received": true,
+        "messageID": "2f2bcab2be964242aa7c4b34acb695c2"
+      }
+    }
+  ],
+  "success": false,
+  "limits": [
+    "Shared product-session integration, not main application UI acceptance"
+  ],
+  "harness": {
+    "driverSha256": "3ae6cda98f853cd3e24c073bebc1f4b26fbc93ab8ae710bc9fabf5657f912054",
+    "chatBuildProvenanceSha256": "b37e9d862c6cb25049581a10feb0eec73d1c07085a4d6a759287e7a0fa0d36b1",
+    "pageSha256": "58f8fd169adbf89ae20eb4f5bed992db7f714b57a0171d0642b962960987e004",
+    "htmlSha256": "8849cbaacfcfc59f14d29f1ec75e479ac541c0b88d2c22fecbfb84a4fb49e50c",
+    "compiledGraphManifestSha256": "f38d64aa18974ade5356937da78f1c56c1e698a31eded5ecb5d0c0de49975230",
+    "sdkLoaderSha256": "f9d1afbbc974f4f36dab5af47ef0e3d5a4eda259cc2e0a7d034275bb7097bcac"
+  },
+  "currentPhase": "bob-group-before-first-reply",
+  "failure": "QA operation rejected: directStatus (Error, code=none, tag=none)",
+  "failureLocations": [],
+  "ownedBrowsersStopped": true
+}

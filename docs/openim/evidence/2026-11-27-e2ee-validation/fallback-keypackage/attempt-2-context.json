@@ -1,0 +1,147 @@
+{
+  "method": "directStatus",
+  "requests": [
+    {
+      "path": "/e2ee/device/find",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/e2ee/device/find",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/e2ee/account/set",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/e2ee/device/find",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 2
+    },
+    {
+      "path": "/e2ee/account/backup/get",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 2
+    },
+    {
+      "path": "/e2ee/device/find",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 1
+    },
+    {
+      "path": "/e2ee/device/register",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/e2ee/device/find",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/e2ee/account/state/get",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 2
+    },
+    {
+      "path": "/e2ee/key_package/upload",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/e2ee/key_package/upload",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/e2ee/key_package/status",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/e2ee/device/find",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/e2ee/account/state/get",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/e2ee/key_package/status",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/e2ee/key_package/status",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/e2ee/device/find",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/e2ee/account/state/get",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/e2ee/key_package/status",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/e2ee/account/state/get",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/e2ee/account/state/get",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 2
+    },
+    {
+      "path": "/e2ee/key_package/status",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/e2ee/welcome/pull",
+      "http": 200,
+      "code": 0,
+      "elapsedMs": 9
+    }
+  ],
+  "stage": "enrollment-publish",
+  "stack": [
+    "    at Worker.listener (http://127.0.0.1:52285/qa-modules/features/im/infrastructure/e2ee/web/worker-client.js:125:64)"
+  ]
+}

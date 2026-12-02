@@ -1,0 +1,14 @@
+{
+  "browserReport": "/private/tmp/xim-e2ee-opfs-browser-qOTNBU/report.json",
+  "desktopReport": "/private/tmp/xim-e2ee-desktop-opfs-gjcq5q_c/report.json",
+  "browserPassed": 140,
+  "desktopPassed": 140,
+  "keyringReopenUnchanged": true,
+  "workerManifestSha256": "a8cc50f8c88c57044cd0bea7baceab1a1a29d02c8267f302f41b76cc7efb2e71",
+  "harnessSha256": "3938a0dc7ace6691a2db4ba5bf9f78ea469469eba42c41f36ccb7e3c3ba95e53",
+  "limits": [
+    "Isolated browser/desktop transaction interruption tests; not physical power-loss proof",
+    "Migration/performance measurement pending"
+  ],
+  "overallComplete": false
+}

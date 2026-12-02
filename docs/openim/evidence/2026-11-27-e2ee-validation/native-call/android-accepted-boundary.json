@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "case": "native-call-ui-kCOCHd",
+  "exactlyOneAcceptedCreate": true,
+  "actualNativeAnswerAndHangup": true,
+  "connectedActiveMediaSamplesEncrypted": true,
+  "receiveVideoFramesAtCheckpoint": 25,
+  "receiveAudioEnergyAtCheckpoint": 1.0396115852289263,
+  "originalFourDatabasesAndWrappedKeysRetained": true,
+  "webTransportClosed": true,
+  "ownedCleanupVerified": true,
+  "notificationPermissionPregranted": true,
+  "physicalDevice": false,
+  "audibleBidirectionalSpeechVerified": false,
+  "layoutAcceptance": false,
+  "layoutObservation": "Decoded remote video visible in list area rather than intended one-to-one stage; investigating compiler coverage gap"
+}

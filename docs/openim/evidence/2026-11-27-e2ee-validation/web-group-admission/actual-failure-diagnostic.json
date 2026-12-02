@@ -1,0 +1,69 @@
+{
+  "diagnosticOnly": true,
+  "endpointStatus": [
+    {
+      "path": "/e2ee/key_share/pull",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/group/get",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/user/rtc/get_token",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/device/find",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/account/state/get",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/key_package/status",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/device/find",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/group/get",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/account/state/get",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/key_package/status",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/group/get",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "path": "/e2ee/welcome/pull",
+      "status": 200,
+      "code": 0
+    }
+  ],
+  "mediaStarted": false,
+  "callAccepted": false,
+  "ownedControllerStopped": true,
+  "ownedBrowserStopped": true
+}

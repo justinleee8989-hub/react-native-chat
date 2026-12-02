@@ -1,0 +1,13 @@
+{
+  "label": "rust-membership-million-2",
+  "exitCode": 0,
+  "processExitCode": 0,
+  "allHundredSeedsCompleted": true,
+  "elapsedSeconds": 18586.8,
+  "startedUnix": 1795777028.164945,
+  "pauseCount": 13,
+  "seeds": 100,
+  "stepsPerSeed": 10000,
+  "sourceTreeSha256": "5fcd7d99f02e1d0535f5a7dc73a6dcefc49f9da38b4c276f84bbcc3137a42610",
+  "state": "complete"
+}

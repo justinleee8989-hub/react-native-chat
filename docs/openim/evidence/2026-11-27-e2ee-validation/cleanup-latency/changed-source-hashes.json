@@ -1,0 +1,13 @@
+{
+  "internal/rpc/chat/e2ee_account_reset.go": "7b8e3f45e0746f42143bc3457f924ba2f35c59d6c389361374555dcef67ba788",
+  "internal/rpc/chat/e2ee_history_migration.go": "cf1601206d2fe3ed3d07cd6d2a5d2d740304d9e8b3f26c6bfd5e0203c630c144",
+  "internal/rpc/chat/e2ee_history_migration_test.go": "78e8df5fe4a72803fab5dfcb1925dd7cb99ac0be7688a2ea13f685e9a2931cce",
+  "internal/rpc/chat/e2ee_history_retirement.go": "000362877a24de886cfb4f013a11acd0af3a78a391e6c30986c378141f012904",
+  "internal/rpc/chat/e2ee_reset_notice_test.go": "d56169ca040032f300426b5e803407fb2809c17914c320188d7ffff1721cb739",
+  "internal/rpc/chat/start.go": "5ebc1ca2525e0a16d5aba451cc3d314eed716c21959857c7030c7e87fb595ed8",
+  "pkg/common/db/model/chat/e2ee_backup.go": "3009e3684e8bea3005630f5be9b3df64ac3a1124b38b5432d6857990ed316305",
+  "pkg/common/db/model/chat/e2ee_backup_test.go": "6bc420c0d03dcd0199555e9d0564b63365147ac40ca5109e5a97090a2aa27547",
+  "pkg/common/db/table/chat/e2ee_backup.go": "d5577e2f71d26209f7239968d0d7ed044ebcce94d82a08b8041ac81063699688",
+  "pkg/e2eebackup/service.go": "8a4ddf6f302b80529d99d20bba6159869b5b3652c93c5d28d63032a7cbf58e91",
+  "pkg/e2eebackup/service_test.go": "04b1a22b112546fadc29c062337f9874c89d8539bc5381715f78dc4f2ecb0c12"
+}

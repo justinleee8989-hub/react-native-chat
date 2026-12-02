@@ -1,0 +1,23 @@
+{
+  "startedUnix": 1795834985.7293482,
+  "entries": [
+    {
+      "originalPath": "/Users/benjiamin/Documents/Codex/2026-11-24/xim-e2ee/work/react-native-chat/example/ios/build",
+      "targetPath": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/generated-builds-relocated/ios-build",
+      "regularBytes": 6772979062,
+      "entries": 37822,
+      "verifiedIdentical": true,
+      "originalPathPreservedBySymlink": true
+    },
+    {
+      "originalPath": "/Users/benjiamin/Documents/Codex/2026-11-24/xim-e2ee/work/react-native-chat/example/android/app/build",
+      "targetPath": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/generated-builds-relocated/android-app-build",
+      "regularBytes": 4300877486,
+      "entries": 3745,
+      "verifiedIdentical": true,
+      "originalPathPreservedBySymlink": true
+    }
+  ],
+  "purpose": "Move only generated build directories from owned worktree, preserving contents and original paths",
+  "finishedUnix": 1795835038.515685
+}

@@ -1,0 +1,35 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "android-main-launched"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual Android simulator and Web main UI over isolated real SDK services; synthetic messages only",
+    "Server ciphertext envelope and limited unique plaintext marker checks are not a comprehensive leakage audit"
+  ],
+  "harness": {
+    "driver": "954198e3d7e2a8eef09a49a674bfb7a9258bc8469a3d89ba7ccad5945cf39dff",
+    "nativeArtifact": "e2036ec99b1c00e7453520f7ecadedbac4ba76f778349120fdced317fa21b8e2",
+    "webBuild": "c8ab2b69979ee4880fe73d7d4e4243f22be5016a7410b33febf2ca7b9ba7a6c9"
+  },
+  "failure": {
+    "phase": "android-main-launched",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "native": {
+    "passed": false,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "failure": {
+      "type": "AssertionError",
+      "message": "Expected product control is absent: ['Account security', '账号安全']"
+    }
+  },
+  "ownedBrowserStopped": true
+}

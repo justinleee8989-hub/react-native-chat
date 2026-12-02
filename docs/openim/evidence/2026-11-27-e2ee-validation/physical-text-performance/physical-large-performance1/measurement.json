@@ -1,0 +1,613 @@
+{
+  "schema": 1,
+  "series": [
+    {
+      "context": {
+        "devices": 1000
+      },
+      "samples": [
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.222917,
+          "ok": true,
+          "run": 1
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 72.43416699999999,
+          "ok": true,
+          "run": 2
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 78.313594,
+          "ok": true,
+          "run": 3
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.692761,
+          "ok": true,
+          "run": 4
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.82724,
+          "ok": true,
+          "run": 5
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 75.028125,
+          "ok": true,
+          "run": 6
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.071719,
+          "ok": true,
+          "run": 7
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.461094,
+          "ok": true,
+          "run": 8
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 82.30848999999999,
+          "ok": true,
+          "run": 9
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 76.223177,
+          "ok": true,
+          "run": 10
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.625468,
+          "ok": true,
+          "run": 11
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 72.757396,
+          "ok": true,
+          "run": 12
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 65.00213600000001,
+          "ok": true,
+          "run": 13
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 70.263594,
+          "ok": true,
+          "run": 14
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 65.021718,
+          "ok": true,
+          "run": 15
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 70.475729,
+          "ok": true,
+          "run": 16
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 96.32354099999999,
+          "ok": true,
+          "run": 17
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.369948,
+          "ok": true,
+          "run": 18
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 93.309635,
+          "ok": true,
+          "run": 19
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 71.308073,
+          "ok": true,
+          "run": 20
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.73322900000001,
+          "ok": true,
+          "run": 21
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 68.22338599999999,
+          "ok": true,
+          "run": 22
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.67864499999999,
+          "ok": true,
+          "run": 23
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 72.792708,
+          "ok": true,
+          "run": 24
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.29244800000001,
+          "ok": true,
+          "run": 25
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.318542,
+          "ok": true,
+          "run": 26
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 65.632031,
+          "ok": true,
+          "run": 27
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.700052,
+          "ok": true,
+          "run": 28
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.084323,
+          "ok": true,
+          "run": 29
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 68.274947,
+          "ok": true,
+          "run": 30
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.14526,
+          "ok": true,
+          "run": 31
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.704948,
+          "ok": true,
+          "run": 32
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.496354,
+          "ok": true,
+          "run": 33
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 72.726354,
+          "ok": true,
+          "run": 34
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 70.759427,
+          "ok": true,
+          "run": 35
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 72.197604,
+          "ok": true,
+          "run": 36
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 63.90625,
+          "ok": true,
+          "run": 37
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 72.810208,
+          "ok": true,
+          "run": 38
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.70776000000001,
+          "ok": true,
+          "run": 39
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 79.417396,
+          "ok": true,
+          "run": 40
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.275886,
+          "ok": true,
+          "run": 41
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 71.619167,
+          "ok": true,
+          "run": 42
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 80.499635,
+          "ok": true,
+          "run": 43
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 68.528854,
+          "ok": true,
+          "run": 44
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 68.492916,
+          "ok": true,
+          "run": 45
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 68.57125,
+          "ok": true,
+          "run": 46
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 69.470156,
+          "ok": true,
+          "run": 47
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 81.649479,
+          "ok": true,
+          "run": 48
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 78.633438,
+          "ok": true,
+          "run": 49
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 77.246354,
+          "ok": true,
+          "run": 50
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 77.748333,
+          "ok": true,
+          "run": 51
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 83.91119800000001,
+          "ok": true,
+          "run": 52
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 72.44338499999999,
+          "ok": true,
+          "run": 53
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 68.197813,
+          "ok": true,
+          "run": 54
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 67.510208,
+          "ok": true,
+          "run": 55
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 80.483438,
+          "ok": true,
+          "run": 56
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.746771,
+          "ok": true,
+          "run": 57
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 75.51125,
+          "ok": true,
+          "run": 58
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.877031,
+          "ok": true,
+          "run": 59
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 76.37286399999999,
+          "ok": true,
+          "run": 60
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.482969,
+          "ok": true,
+          "run": 61
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 76.459479,
+          "ok": true,
+          "run": 62
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 71.10494800000001,
+          "ok": true,
+          "run": 63
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 84.23203099999999,
+          "ok": true,
+          "run": 64
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 66.829375,
+          "ok": true,
+          "run": 65
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 72.29140600000001,
+          "ok": true,
+          "run": 66
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 71.413282,
+          "ok": true,
+          "run": 67
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 75.830885,
+          "ok": true,
+          "run": 68
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 74.368697,
+          "ok": true,
+          "run": 69
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 76.74708399999999,
+          "ok": true,
+          "run": 70
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 75.59666700000001,
+          "ok": true,
+          "run": 71
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 76.44630199999999,
+          "ok": true,
+          "run": 72
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 82.509531,
+          "ok": true,
+          "run": 73
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 91.775937,
+          "ok": true,
+          "run": 74
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 87.49135399999999,
+          "ok": true,
+          "run": 75
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 104.68229099999999,
+          "ok": true,
+          "run": 76
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 80.89661500000001,
+          "ok": true,
+          "run": 77
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 100.456459,
+          "ok": true,
+          "run": 78
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 87.582031,
+          "ok": true,
+          "run": 79
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 100.261198,
+          "ok": true,
+          "run": 80
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 87.118333,
+          "ok": true,
+          "run": 81
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 96.114687,
+          "ok": true,
+          "run": 82
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 88.574322,
+          "ok": true,
+          "run": 83
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 95.964063,
+          "ok": true,
+          "run": 84
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 99.280781,
+          "ok": true,
+          "run": 85
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 96.0225,
+          "ok": true,
+          "run": 86
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 87.413959,
+          "ok": true,
+          "run": 87
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 95.932135,
+          "ok": true,
+          "run": 88
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 97.369635,
+          "ok": true,
+          "run": 89
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 91.26802,
+          "ok": true,
+          "run": 90
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 91.541511,
+          "ok": true,
+          "run": 91
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 103.680938,
+          "ok": true,
+          "run": 92
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 97.74005199999999,
+          "ok": true,
+          "run": 93
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 112.09588600000001,
+          "ok": true,
+          "run": 94
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 97.061458,
+          "ok": true,
+          "run": 95
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 104.104896,
+          "ok": true,
+          "run": 96
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 97.80947900000001,
+          "ok": true,
+          "run": 97
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 104.121718,
+          "ok": true,
+          "run": 98
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 97.82088499999999,
+          "ok": true,
+          "run": 99
+        },
+        {
+          "commitBytes": 82877,
+          "elapsedMs": 117.140104,
+          "ok": true,
+          "run": 100
+        }
+      ],
+      "scenario": "large-commit"
+    }
+  ]
+}

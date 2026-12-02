@@ -1,0 +1,12 @@
+{
+  "nativeTests": 1,
+  "nativeCombinations": 4,
+  "nativeSourceSha256": "8d0774d3e72846b22fc55bfd4fea8c9f7d5695ae96b0afe9aaeb517f9568dc0b",
+  "nativeProductLogicChanged": false,
+  "nativeProductBinariesRebuilt": false,
+  "hostVolumeFilled": false,
+  "physicalMobileValidated": false,
+  "webCurrentWorkerFailsClosed": true,
+  "webRestartRecoversExactCiphertext": true,
+  "firstAttempts": "SQLCipher pragma type mismatch and incorrect same-session-read expectation; both preserved, not product red/green fixes"
+}

@@ -1,0 +1,35 @@
+{
+  "browserMode": "normal-headless",
+  "productLoaded": false,
+  "liveKitLoaded": false,
+  "encryptedMediaLoaded": false,
+  "samples": [
+    {
+      "state": "running",
+      "audioTime": 0,
+      "wallMs": 223.2000000178814
+    },
+    {
+      "state": "running",
+      "audioTime": 0,
+      "wallMs": 725.4000000059605
+    },
+    {
+      "state": "running",
+      "audioTime": 0,
+      "wallMs": 1226.2000000178814
+    },
+    {
+      "state": "running",
+      "audioTime": 0,
+      "wallMs": 1727.300000011921
+    },
+    {
+      "state": "running",
+      "audioTime": 0,
+      "wallMs": 2228.4000000059605
+    }
+  ],
+  "clockAdvanced": false,
+  "ownedBrowserStopped": true
+}

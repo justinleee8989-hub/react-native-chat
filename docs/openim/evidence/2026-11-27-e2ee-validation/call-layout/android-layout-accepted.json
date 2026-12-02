@@ -1,0 +1,52 @@
+{
+  "case": "native-call-ui-MI737T",
+  "actualMainUI": true,
+  "syntheticRemoteVideoVisibleAsFullStage": true,
+  "visualReview": "Remote green synthetic video fills the call background behind participant title and controls; no list card",
+  "screenshotSha256": "fe22a0a04271b2ba9d40e7fa02a23d9071c8a8f99d6c72dcd5ce4fb4dcb55e85",
+  "passiveDecodeCheckpoint": {
+    "event": "sample",
+    "sequence": 5,
+    "encrypted": true,
+    "connected": true,
+    "media": [
+      {
+        "type": "outbound-rtp",
+        "kind": "audio",
+        "bytesSent": 18658
+      },
+      {
+        "type": "inbound-rtp",
+        "kind": "audio",
+        "bytesReceived": 20631,
+        "totalAudioEnergy": 1.1948480616861252,
+        "totalSamplesReceived": 131520,
+        "concealedSamples": 0
+      },
+      {
+        "type": "inbound-rtp",
+        "kind": "video",
+        "bytesReceived": 121727,
+        "framesDecoded": 23
+      }
+    ]
+  },
+  "publicReportPhases": [
+    "web-peer-enrolled",
+    "android-main-launched",
+    "native-registered",
+    "web-called-native",
+    "native-call-answered",
+    "web-encrypted-camera-enabled",
+    "native-call-hung-up"
+  ],
+  "nativePassed": true,
+  "databasesPreserved": true,
+  "ownedSimulatorStopped": true,
+  "ownedBrowserStopped": true,
+  "ownedServicesStopped": true,
+  "physicalDevice": false,
+  "audibleBidirectionalSpeechAccepted": false,
+  "localInsetRealCameraAccepted": false,
+  "releaseGateChanged": false
+}

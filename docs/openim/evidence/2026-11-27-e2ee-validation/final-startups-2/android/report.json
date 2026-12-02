@@ -1,0 +1,13 @@
+{
+  "physicalDevice": false,
+  "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-final-release-avd-l9vah41p",
+  "purpose": "APK startup only; core results retained separately",
+  "apkSha256": "a145f2e98350f979a8b9712101defd8e305cbbf2793d78c39153de25cbe7d9d4",
+  "appProcessAlive": true,
+  "fatalAppLog": false,
+  "hierarchyApkSha256": "b69754f675ae0eee88496f64cfdc3a3199a34935b4f3d0e61379bc402d65309e",
+  "uiHierarchyCaptured": true,
+  "hierarchyMethod": "Actual UiAutomation hierarchy without waitForIdle; product animations unchanged",
+  "loginScreen": true,
+  "passed": true
+}

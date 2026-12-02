@@ -1,0 +1,39 @@
+Attributes: Application, 0x1120b4dc0, pid: 70806, label: 'XIM'
+Element subtree:
+ →Application, 0x1120b4dc0, pid: 70806, label: 'XIM'
+    Window (Main), 0x1120b7d40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1120b4140, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1120b7c00, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1120b5cc0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1120b6f80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1120b7980, {{0.0, 0.0}, {402.0, 874.0}}
+                StaticText, 0x1120b7840, {{24.0, 80.0}, {354.0, 33.7}}, label: 'Use native controls to play and seek the 60-second test tone'
+                  StaticText, 0x1120b7ac0, {{24.0, 80.0}, {354.0, 33.7}}, label: 'Use native controls to play and seek the 60-second test tone'
+                Button, 0x1120b6300, {{24.0, 137.7}, {354.0, 37.7}}, label: 'Start with corrupted ciphertext'
+                Other, 0x1120b6bc0, {{24.0, 199.3}, {354.0, 240.0}}
+                  Other, 0x1120b5900, {{24.0, 199.3}, {354.0, 240.0}}
+                    Other, 0x1120b7480, {{24.0, 199.3}, {354.0, 240.0}}
+                      Other, 0x1120b61c0, {{24.0, 199.3}, {354.0, 240.0}}
+                        Other, 0x1120b57c0, {{24.0, 199.3}, {354.0, 240.0}}
+                          Other, 0x1120b6a80, {{24.0, 199.3}, {354.0, 240.0}}
+                            Other, 0x1120b4f00, {{24.0, 199.3}, {354.0, 240.0}}
+                              Other, 0x1120b7200, {{24.0, 199.3}, {354.0, 240.0}}
+                                Other, 0x1120b6440, {{24.0, 199.3}, {354.0, 240.0}}
+                                  Other, 0x1120b6580, {{24.0, 199.3}, {354.0, 240.0}}, label: 'Media'
+                                  Other, 0x1120b5e00, {{24.0, 199.3}, {354.0, 240.0}}
+                            Other, 0x1120b48c0, {{24.0, 199.3}, {354.0, 240.0}}
+                              Other, 0x1120b5400, {{24.0, 199.3}, {354.0, 240.0}}
+                      Other, 0x1120b4b40, {{24.0, 199.3}, {354.0, 240.0}}
+                        Other, 0x1120b66c0, {{24.0, 199.3}, {354.0, 240.0}}
+                          Other, 0x1120b6800, {{24.0, 199.3}, {354.0, 240.0}}
+                            Other, 0x1120b70c0, {{24.0, 199.3}, {354.0, 240.0}}
+                              Other, 0x1120b4640, {{24.0, 199.3}, {354.0, 240.0}}
+                Button, 0x1120b4780, {{24.0, 463.3}, {354.0, 37.7}}, label: 'Reject next range'
+                Button, 0x1120b75c0, {{24.0, 525.0}, {354.0, 37.7}}, label: 'Close protected player'
+Path to element:
+ →Application, 0x1120b4dc0, pid: 70806, label: 'XIM'
+Query chain:
+ →Find: Application 'com.anonymous.example'
+  Output: {
+    Application, 0x1120b7340, pid: 70806, label: 'XIM'
+  }

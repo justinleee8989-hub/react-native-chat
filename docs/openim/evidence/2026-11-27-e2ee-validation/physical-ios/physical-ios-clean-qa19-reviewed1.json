@@ -1,0 +1,12 @@
+{
+  "artifactPath": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/ios-physical-qa19/XIM.app",
+  "developmentQAOnly": true,
+  "bundleVersion": "20",
+  "nativeCodeSectionsUnchanged": true,
+  "nativeFrameworkMatched": true,
+  "sourceStableDuringPackaging": true,
+  "noAppendedRuntimeProbe": true,
+  "bundleSha256": "ff21af326bca0e59e37bc1f2369e13639f59ff9761c45b059bef3ae5e19aa297",
+  "installed": false,
+  "releaseGateChanged": false
+}

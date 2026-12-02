@@ -1,0 +1,86 @@
+{
+  "success": false,
+  "phases": [
+    "web-peer-enrolled",
+    "android-main-launched"
+  ],
+  "physicalDevice": false,
+  "releaseGateChanged": false,
+  "unexpectedOrigins": [],
+  "limits": [
+    "Actual owned Android emulator and Web main UI call over isolated LiveKit; passive native stats observer and synthetic browser media",
+    "Receive video decode is asserted; no claim of physical microphone capture or audible bidirectional speech"
+  ],
+  "senderStateSource": "native-call-ui-AY8MAL",
+  "senderStateReason": "Continue original sender after its first delivered invitation; no rollback to the video snapshot",
+  "origin": "http://127.0.0.1:54763",
+  "harness": {
+    "driver": "a349ca951e9d976d9b021fcb533505e9784b2c7529da86715172b5f47154d957",
+    "nativeArtifact": "3f0e1245cc9f4356422d733326c8bc24c3bcf59dca5dc3cc398b65b775dce258",
+    "webBuild": "3fd0fe4d396c58c4e8ae7db50ddad6760b795f7bbfb21073a15fa14bce3bf6b0"
+  },
+  "failure": {
+    "phase": "android-main-launched",
+    "type": "AssertionError",
+    "message": "Native/Web acceptance assertion failed"
+  },
+  "callResponses": [
+    {
+      "action": "other",
+      "httpStatus": 200,
+      "bodyUnavailable": true
+    },
+    {
+      "action": "list",
+      "httpStatus": 200,
+      "code": 0,
+      "states": [
+        {
+          "status": "ended",
+          "participants": 2
+        },
+        {
+          "status": "disconnected",
+          "participants": 2
+        },
+        {
+          "status": "ended",
+          "participants": 2
+        },
+        {
+          "status": "ended",
+          "participants": 2
+        },
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "missed",
+          "participants": 0
+        },
+        {
+          "status": "disconnected",
+          "participants": 2
+        }
+      ],
+      "truncated": false
+    }
+  ],
+  "native": {
+    "passed": false,
+    "physicalDevice": false,
+    "ownedAVD": "/Volumes/E/work/project/kson/code/IM/.artifacts/xim-e2ee-20261127/android-main-ui-avd-pn5ksgyd",
+    "ownedSimulatorStopped": true,
+    "ownedAppMicrophonePermissionGranted": true,
+    "ownedAppNotificationPermissionPregranted": true,
+    "knownDevelopmentWarningsDismissed": 2,
+    "failure": {
+      "type": "AssertionError",
+      "message": "Expected product control is absent: ['Account security', '账号安全']"
+    }
+  },
+  "nativeEvents": [],
+  "caughtExceptionCount": 0,
+  "ownedBrowserStopped": true
+}

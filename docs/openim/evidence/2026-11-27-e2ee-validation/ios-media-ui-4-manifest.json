@@ -1,0 +1,182 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "D4CFDE84-577A-42AF-9D0D-9FC582E637BF.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "closed-accessibility_0_D9658F3A-95D1-46A1-BB0A-27E3BDC5F800.txt",
+        "timestamp" : 1795774480.596
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "DB2EED82-A05F-44DE-97BF-994475B80EFD.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "closed_0_42EBA440-7340-4377-BDEB-DD5F300C73E5.png",
+        "timestamp" : 1795774480.574
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "18D58AF7-D6FF-4FBE-8FDA-F56798C33A6E.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seek-70-percent-accessibility_0_EF39B655-7D28-491B-AE5D-9D88D97341CA.txt",
+        "timestamp" : 1795774477.504
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "69413799-9D5F-492F-8FF0-0C3109A21053.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seek-70-percent_0_EC8C4D9A-1C2D-44B3-93D8-46444AD78666.png",
+        "timestamp" : 1795774477.344
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "D48512A0-C6C4-42E9-B1CA-34C362511E6D.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seek-observed-accessibility_0_6F103A95-AE4D-4BB3-B0AE-E6A8E18AA889.txt",
+        "timestamp" : 1795774476.095
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "C7D97D06-473A-4C6D-BC61-1DFB1616EEF4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seek-observed_0_352B68FD-3A67-4A84-BA69-9A27CA1E76DB.png",
+        "timestamp" : 1795774475.945
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "38917972-79BD-4436-B658-CF4C56A77C57.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "playing-accessibility_0_E9C15E5C-31FB-4FC6-8A0E-04B5EBC2FAFF.txt",
+        "timestamp" : 1795774474.405
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "6A432B6D-3595-470E-8CF3-69792A7125EC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "playing_0_55BBDDDF-5ECB-4859-BFBE-FE8A8CF3F0A4.png",
+        "timestamp" : 1795774474.175
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "978DDAC7-BFD6-4078-AC28-852951ACAD5F.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ready-accessibility_0_AA6B42FD-16B0-4E10-9182-5F809B6C91EA.txt",
+        "timestamp" : 1795774468.122
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "914A5809-007A-4977-B13A-6860E3D51125.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ready_0_7FB2F30C-40C7-484B-8A6A-1EF07C5B79DC.png",
+        "timestamp" : 1795774467.939
+      }
+    ],
+    "testIdentifier" : "MediaPlaybackUITests/testAuthenticatedPlaybackAndSeek()",
+    "testIdentifierURL" : "test://com.apple.xcode/MediaQA/MediaPlaybackUITests/MediaPlaybackUITests/testAuthenticatedPlaybackAndSeek"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "3E366732-CBA8-4524-AA26-BA920AB3F85E.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "background-closed-accessibility_0_32ED8103-7321-4E0F-AD02-295DDBDEB372.txt",
+        "timestamp" : 1795774497.465
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "77E76440-5B3E-4778-8FD5-7F564FE43831.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "background-closed_0_BF74C607-3B09-4E39-9E4E-063367BE5B13.png",
+        "timestamp" : 1795774497.396
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "C313BE7D-6410-4BD4-898D-4E8036D3A6F1.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ready-accessibility_0_C7DBC091-BE7E-4688-BEB0-3CAF990E4000.txt",
+        "timestamp" : 1795774489.551
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "9CD139FA-884D-43FF-95FE-28DCF34934E8.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ready_0_5D8AD2CD-001F-418D-91EE-4CC10B116B9B.png",
+        "timestamp" : 1795774489.381
+      }
+    ],
+    "testIdentifier" : "MediaPlaybackUITests/testBackgroundClosesPlayer()",
+    "testIdentifierURL" : "test://com.apple.xcode/MediaQA/MediaPlaybackUITests/MediaPlaybackUITests/testBackgroundClosesPlayer"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "1DA6AB54-83F1-4F3E-A901-B576DA108A90.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "authentication-rejected-accessibility_0_CE40F017-F5FE-43C2-B13F-080374271329.txt",
+        "timestamp" : 1795774512.959
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "877362FF-C0E6-4DD9-B847-F126BB65CE58.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "authentication-rejected_0_9880903A-16ED-4770-AD45-F2B1EAA2D50A.png",
+        "timestamp" : 1795774512.144
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "AC8589EB-B559-49A9-B3BF-9CB20CAF7A1D.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ready-accessibility_0_F899D87D-4888-493A-B1A9-45F3D5D045EE.txt",
+        "timestamp" : 1795774508.882
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "436A66FA-1C11-45BF-88A7-DE7A7314BB13",
+        "deviceName" : "XIM owned protected-media QA",
+        "exportedFileName" : "80587D49-9412-4FF3-B94D-1847627632CF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ready_0_6F3754C5-323F-4144-8F5E-6D4B682F4F5E.png",
+        "timestamp" : 1795774505.832
+      }
+    ],
+    "testIdentifier" : "MediaPlaybackUITests/testCorruptedCiphertextClosesPlayer()",
+    "testIdentifierURL" : "test://com.apple.xcode/MediaQA/MediaPlaybackUITests/MediaPlaybackUITests/testCorruptedCiphertextClosesPlayer"
+  }
+]

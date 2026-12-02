@@ -1,0 +1,15 @@
+{
+  "ownerVisibleEncryptedSequences": [
+    4,
+    5,
+    6,
+    7,
+    10,
+    11
+  ],
+  "expectedEncryptedMessages": 7,
+  "observedEncryptedMessages": 6,
+  "fullAcceptancePassed": false,
+  "originalNativeUITestPassed": true,
+  "driverLimit": "Sending waited only for local presentation before full-page navigation; absence message server acceptance was not established. Final pull used rejoined member history, which cannot audit all epochs. Original reports retained."
+}

@@ -1,0 +1,16 @@
+{
+  "fullRunPassed": false,
+  "case": "native-call-ui-xFQoPl",
+  "reportSha256": "8a5b9006ee8fda219f5e138bbd0cc78330544580f0792c942f85851fd1ad51f5",
+  "revokedLoginReasonSeenInRetainedUI": true,
+  "uiEvidence": "secondary-android/ui-66.private.xml",
+  "uiEvidenceSha256": "4fbb70a96e6da678c503ec2cec8e6d160ed8232064d05680d43165f7a590264b",
+  "installedKeyIndices": [
+    0,
+    1
+  ],
+  "workerErrorCount": 0,
+  "failure": "Subsequent Android UI hierarchy capture timed out; no final storage comparison or normal hangup assertion",
+  "databaseAndWrappedKeyComparisonPassed": false,
+  "ownedSimulatorsStopped": true
+}

@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "binarySha256": "32805d7f73f88779d2627077603e66bb189e2d3f7c525be9e4eb154775a8e361",
+  "profile": "release",
+  "target": "aarch64-linux-android",
+  "scope": "Synthetic native core tests; no personal application databases"
+}

@@ -1,0 +1,48 @@
+{
+  "physicalDevice": false,
+  "device": "B8F24B52-AA26-4123-B4BE-915929538C1C",
+  "bundle": "com.anonymous.example",
+  "nativeBinarySha256": "61bc1b0f7e2ba883a73bb655b27ec88aafeae29c99e16a96810ae72ab66979a5",
+  "qaBundleSha256": "e2a084000ffa7de1b9f5cc7cb5beff6a3888bcbcf5a7d7aa7bde088072d798f3",
+  "phases": [
+    {
+      "schema": 1,
+      "platform": "native",
+      "phase": "initial",
+      "stage": "complete",
+      "passed": true,
+      "finished": true,
+      "hermes": true,
+      "checks": [
+        "bootstrap-restore-and-certificates",
+        "device-pairing",
+        "certified-group",
+        "outbox-and-exact-retry",
+        "self-update-and-bidirectional-message",
+        "reject-tampered-message-without-consuming-state",
+        "close"
+      ]
+    },
+    {
+      "schema": 1,
+      "platform": "native",
+      "phase": "reopen",
+      "stage": "complete",
+      "passed": true,
+      "finished": true,
+      "hermes": true,
+      "checks": [
+        "reopen-device-certificates",
+        "reopen-epoch-and-exporter",
+        "reopen-message-projection",
+        "reopened-bidirectional-message",
+        "close"
+      ]
+    }
+  ],
+  "simulatorOnlyAdhocSigning": true,
+  "qaExecutableSha256": "7056c6064d149d6ceed53c3f0abac37923b3d6321c5417e69e14918f7e4d78eb",
+  "encryptedDatabaseHeaders": true,
+  "syntheticPlaintextAbsentFromDatabaseFiles": true,
+  "passed": true
+}

@@ -1,0 +1,25 @@
+{
+  "scope": "Limited read-only source review, not a complete security audit or live push test",
+  "sourceSHA256": {
+    "chat/pkg/eerrs/e2ee.go": "ed1c9754d876f875b3cec6351a46439351bc64f80a7a788ac1159417d6c32d1b",
+    "chat/pkg/common/imapi/logging.go": "f1dcb9a861b9c876365f074674a44f73a8a431b3149d06a3347646e14a4c48cf",
+    "chat/pkg/common/mw/gin_log.go": "3f15eb56ca6b1b6cb46154a8279ce837c8f4d51f61eb7665bc23047c203baa14",
+    "react-native-chat/example/features/im/infrastructure/e2ee/history-diagnostics.ts": "0eb48158cc802295bd93efbe8a3ee2eba09a8f723e47e9b2fb3a75e35f369910",
+    "react-native-chat/example/features/im/infrastructure/e2ee/commit-diagnostics.ts": "6eb7c571e0b12423440b1487e93c208b28b888bad7701287734119f4ddb7f9d7",
+    "react-native-chat/example/features/im/infrastructure/e2ee/crypto-diagnostics.ts": "310f4834452dafa5385c15383da2892e0b33a99900874fde40506158037c95db",
+    "react-native-chat/example/features/im/infrastructure/e2ee/openim.ts": "95d820e1ce5a705645c633ca27d202dccdf9c53185a0de125f6dea5ead00f99e",
+    "react-native-chat/example/features/im/infrastructure/e2ee/web/message-delivery.ts": "24df75503847bd0bb6a796551774061845a6684ba3c0bc5bd541de84831755f9"
+  },
+  "findings": [
+    "Three reviewed client metric collectors emit bounded counters/timings/classified phases, not original errors or key/message values.",
+    "Chat RedactE2EEError reconstructs code + fixed text without retaining original cause; imapi token endpoints redact payloads unconditionally and E2EE marker scopes other API logs.",
+    "Generic GinLog contains raw-body logging but repository search found no caller; not evidence of active E2EE logging exposure.",
+    "Native and Web protected send use generic offline push title/description and empty extra data."
+  ],
+  "remaining": [
+    "Known upstream OpenIM runtime token logging remains separately unresolved; this review did not modify upstream.",
+    "Current physical QA signing entitlements omit aps-environment and application groups; no real APNs or extension shared-container acceptance claimed.",
+    "Packet capture/full memory and external review still outstanding."
+  ],
+  "productEdits": false
+}
