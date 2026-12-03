@@ -5,7 +5,7 @@ import { fetch } from 'expo/fetch'
 import type { EncryptedAttachmentDescriptor, MediaInput } from '../../domain/types'
 import { encodeBytes } from '../../e2ee/binary'
 import { getSDKClient } from '../openim/client'
-import { exportedFileName } from './attachment-name'
+import { exportedFileName, voiceMimeType } from './attachment-name'
 import { encryptedAttachmentCause } from './attachment-object'
 import { createAttachmentPreview } from './attachment-preview.native'
 import { runNativeMediaWork } from './native-media-work'
@@ -222,7 +222,7 @@ export async function prepareChatAttachment (
   const descriptor = await prepareEncryptedAttachment({
     ...media,
     name: media.name || original.name || media.type,
-    mime: media.mimeType || 'application/octet-stream',
+    mime: media.mimeType || (media.type === 'audio' ? voiceMimeType(media.uri) : 'application/octet-stream'),
   }, secret, current)
   if (media.type !== 'image' && media.type !== 'video')
     return { ...descriptor, kind: media.type === 'audio' ? 'voice' : 'file' }

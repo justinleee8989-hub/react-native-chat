@@ -17,3 +17,15 @@ export function exportedFileName (name: string) {
   }
   return result + extension || 'attachment'
 }
+
+const voiceTypes: Record<string, string> = {
+  '.m4a': 'audio/mp4', '.mp4': 'audio/mp4', '.aac': 'audio/aac', '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.webm': 'audio/webm',
+}
+/** Native recordings carry no MIME type, and the protected players accept only
+ * audio/video ones, so name the recorder's container from its file extension.
+ */
+export function voiceMimeType (uri: string) {
+  const extension = uri.split(/[?#]/, 1)[0].match(/\.[a-zA-Z0-9]{1,8}$/)?.[0].toLowerCase()
+  return (extension && voiceTypes[extension]) || 'audio/mp4'
+}
