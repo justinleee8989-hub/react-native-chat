@@ -1,5 +1,7 @@
 import { expect, it } from '@jest/globals'
+import { forwardOrigin } from '../domain/forward-origin'
 import type { IMMessage } from '../domain/types'
+import { parseEncryptedContent } from './message-content'
 import { parseMessageControl } from './message-control'
 import { applyEncryptedControls, projectEncryptedContent, refreshEncryptedReplies, replaceEncryptedContent } from './message-projection'
 
@@ -44,4 +46,12 @@ it('applies only the author\'s controls: the latest edit, and a revocation over 
   expect(revoked.textElem).toBeUndefined()
   const quote: IMMessage = { ...source, contentType: 114, quoteElem: { text: 'old', quoteMessage: { ...source, clientMsgID: 'q' } } }
   expect(applyEncryptedControls(quote, [control('e', { type: 'edit', target: 'source', text: 'new' })], 'bob').quoteElem).toMatchObject({ text: 'new', quoteMessage: { clientMsgID: 'q' } })
+})
+
+it('keeps a saved copy\'s origin, which travels inside the encrypted body', () => {
+  const content = parseEncryptedContent({ v: 1, id: 'source', type: 'forward', text: 'hi', origin: { userID: 'carol', name: 'Carol' }, ts: 1 })
+  const projected = projectEncryptedContent({ ...source, ex: '{"forwardedFrom":{"userID":"x","name":"Server"}}' }, content, 'alice')
+  expect(forwardOrigin(projected)).toBe('Carol')
+  expect(forwardOrigin(projectEncryptedContent({ ...source, ex: '{"forwardedFrom":{"userID":"x","name":"Server"}}' }, { type: 'text', text: 'hi' }, 'alice'))).toBeUndefined()
+  expect(() => parseEncryptedContent({ v: 1, id: 'source', type: 'text', text: 'hi', origin: { userID: 'carol' }, ts: 1 })).toThrow('Invalid encrypted forward origin')
 })

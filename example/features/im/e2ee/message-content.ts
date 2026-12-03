@@ -17,7 +17,20 @@ export type EncryptedContent = (
   | EncryptedTextContent
   | StructuredContent
   | { type: EncryptedAttachmentKind | 'forward', media: EncryptedAttachmentDescriptor }
-) & { reply?: EncryptedReply, editedAt?: number }
+) & { reply?: EncryptedReply, editedAt?: number, origin?: ForwardOrigin }
+
+/** Who wrote a saved copy (收藏夹 says 转发自 them). Inside the body, so the server never sees it. */
+export type ForwardOrigin = { userID: string, name: string }
+
+export function parseForwardOrigin (value: unknown): ForwardOrigin | undefined {
+  if (value === undefined)
+    return undefined
+  const origin = value as Partial<ForwardOrigin> | null
+  if (!origin || typeof origin !== 'object' || typeof origin.userID !== 'string' || typeof origin.name !== 'string' ||
+    !origin.name || origin.name.length > 256 || origin.userID.length > 128)
+    throw new Error('Invalid encrypted forward origin')
+  return { userID: origin.userID, name: origin.name }
+}
 
 export type PreparedMessage = { clientMsgID: string, createTime: number, text: string, content?: StructuredContent | MessageControl, quote?: EncryptedQuote, forward?: true }
 
@@ -39,7 +52,8 @@ export function parseEncryptedContent (payload: unknown): EncryptedContent {
   const editedAt = (payload as { editedAt?: unknown }).editedAt
   if (editedAt !== undefined && (typeof editedAt !== 'number' || !Number.isSafeInteger(editedAt) || editedAt <= 0))
     throw new Error('Invalid encrypted edit timestamp')
-  return { ...content, ...(reply ? { reply } : {}), ...(typeof editedAt === 'number' ? { editedAt } : {}) }
+  const origin = parseForwardOrigin((payload as { origin?: unknown }).origin)
+  return { ...content, ...(reply ? { reply } : {}), ...(typeof editedAt === 'number' ? { editedAt } : {}), ...(origin ? { origin } : {}) }
 }
 
 function parseEncryptedBody (payload: unknown): EncryptedContent {

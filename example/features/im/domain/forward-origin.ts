@@ -13,6 +13,16 @@ export function forwardOrigin (message?: IMMessage): string | undefined {
   }
 }
 
+/** The whole origin (who and their ID), for a protected copy to carry inside its body. */
+export function forwardOriginOf (message?: IMMessage): { userID: string, name: string } | undefined {
+  try {
+    const value = JSON.parse(message?.ex || '{}')?.forwardedFrom
+    return typeof value?.name === 'string' && value.name ? { userID: typeof value.userID === 'string' ? value.userID : '', name: value.name } : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export function withForwardOrigin (ex: string | undefined, origin: { userID: string, name: string }) {
   let extensions: Record<string, unknown> = {}
   try {

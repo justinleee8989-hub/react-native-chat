@@ -1,4 +1,5 @@
 import { directConversationID } from '../../../domain/conversation-id.ts'
+import { forwardOriginOf } from '../../../domain/forward-origin.ts'
 import type { Conversation, EncryptedAttachmentDescriptor, IMMessage } from '../../../domain/types.ts'
 import { encryptedReplyOf } from '../../../e2ee/encrypted-reply.ts'
 import { validEncryptionConversation, validEncryptionID } from '../../../e2ee/identity.ts'
@@ -94,7 +95,8 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
     const timestamp = message.createTime ?? message.sendTime
     if (!Number.isSafeInteger(timestamp) || timestamp <= 0)
       throw new Error('Invalid encrypted message timestamp')
-    const payload = { v: 1, id: message.clientMsgID, ...contentOf(message), ts: timestamp }
+    const origin = forwardOriginOf(message)
+    const payload = { v: 1, id: message.clientMsgID, ...contentOf(message), ...(origin ? { origin } : {}), ts: timestamp }
     parseEncryptedContent(payload)
     const bytes = new TextEncoder().encode(JSON.stringify(payload))
     if (bytes.byteLength > maximumBody)

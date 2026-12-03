@@ -1,3 +1,4 @@
+import { withForwardOrigin } from '../domain/forward-origin.ts'
 import type { IMMessage } from '../domain/types'
 import { attachReply, readReply } from '../messages/composer.ts'
 import { projectEncryptedReply } from './encrypted-reply.ts'
@@ -5,6 +6,10 @@ import type { parseEncryptedContent } from './message-content'
 import { projectStructuredContent } from './structured-content.ts'
 
 export function projectEncryptedContent (message: IMMessage, content: ReturnType<typeof parseEncryptedContent>, self: string): IMMessage {
+  return content.origin ? { ...projectBody(message, content, self), ex: withForwardOrigin(undefined, content.origin) } : projectBody(message, content, self)
+}
+
+function projectBody (message: IMMessage, content: ReturnType<typeof parseEncryptedContent>, self: string): IMMessage {
   const projected = projectEncryptedReply({ ...message, encryptedText: true, encryptedUnavailable: undefined,
     textElem: undefined, quoteElem: undefined, cardElem: undefined, locationElem: undefined,
     atTextElem: undefined, fileElem: undefined, pictureElem: undefined, soundElem: undefined, videoElem: undefined,
