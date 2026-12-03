@@ -677,6 +677,19 @@ test('encrypted text can only be forwarded through the protected destination pat
   assert.deepEqual(h.calls, [['fixture body', undefined, true]])
 })
 
+test('an encrypted reply is forwarded as its own words, without the quote', async () => {
+  const h = setup()
+  h.client.protectsLocalOutbox = () => true
+  h.client.createForward = async () => assert.fail('ordinary forward creation')
+  h.client.createProtectedText = async (text, quote, forward) => {
+    h.calls.push([text, quote, forward])
+    return { clientMsgID: 'encrypted-forward', contentType: 101 }
+  }
+  Object.assign(h.original, { encryptedText: true, contentType: 114, textElem: undefined, quoteElem: { text: 'my answer', quoteMessage: { clientMsgID: 'q', contentType: 101, textElem: { content: 'question' } } } })
+  await h.forwardMessage('chat', h.original, 'chat')
+  assert.deepEqual(h.calls, [['my answer', undefined, true]])
+})
+
 test('encrypted structured messages can be sent and forwarded without the ordinary forward API', async () => {
   const h = setup()
   h.client.protectsLocalOutbox = () => true

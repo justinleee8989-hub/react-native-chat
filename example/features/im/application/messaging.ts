@@ -494,9 +494,11 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       return client.createProtectedMediaForward(original.encryptedAttachment)
     if ([106, 108, 109].includes(original.contentType) && client.createProtectedStructuredForward)
       return client.createProtectedStructuredForward(original)
-    if (!client.createProtectedText || original.contentType !== 101 || !original.textElem?.content)
+    // A reply goes on as its own words: the quoted message stays in the chat it answered.
+    const text = original.contentType === 101 ? original.textElem?.content : original.contentType === 114 ? original.quoteElem?.text : undefined
+    if (!client.createProtectedText || !text)
       throw new ProductError('e2ee.messageUnsupported')
-    return client.createProtectedText(original.textElem.content, undefined, true)
+    return client.createProtectedText(text, undefined, true)
   }
   /** `origin`: who wrote it, kept on the copy (收藏夹 says 转发自 them). */
   async function forwardMessage (id: string, source: IMMessage, sourceConversationID: string, origin?: { userID: string, name: string }) {
