@@ -30,7 +30,8 @@ export type TypingAction =
   | 'sendingFile'
   | 'choosingSticker'
 
-const firstName = (user?: User) => (user?.name ?? '').split(' ')[0]
+// Nicknames are shown whole, never cut at the first space.
+const displayName = (user?: User) => (user?.name ?? '').trim()
 
 /**
  * The status line for who is typing: "typing" in a private chat; in a group "Anna is typing",
@@ -40,7 +41,7 @@ const firstName = (user?: User) => (user?.name ?? '').split(' ')[0]
 export function getTypingText (users: User[], labels: ChatLabels, action: TypingAction = 'typing', isGroup = false): string {
   if (!users.length)
     return ''
-  const name = firstName(users[0])
+  const name = displayName(users[0])
   if (action !== 'typing') {
     const key = ACTION_LABELS[action]
     return isGroup ? formatLabel(labels[`${key}Name`], { name }) : labels[key]
@@ -50,7 +51,7 @@ export function getTypingText (users: User[], labels: ChatLabels, action: Typing
   if (users.length === 1)
     return formatLabel(labels.typingStatusName, { name })
   if (users.length === 2)
-    return formatLabel(labels.typingStatusTwo, { name, other: firstName(users[1]) })
+    return formatLabel(labels.typingStatusTwo, { name, other: displayName(users[1]) })
   return formatLabel(labels.typingStatusMany, { name, count: users.length - 1 })
 }
 

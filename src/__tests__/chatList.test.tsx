@@ -29,6 +29,11 @@ describe('chat list helpers', () => {
     const photo: ChatListItem = { id: 'p', title: 'P', lastMessage: { _id: 9, text: '', image: 'https://x/y.jpg', createdAt: 0, user: { _id: 2 } } }
     expect(getChatPreview(photo, defaultLabels, ME)).toMatchObject({ attachment: 'Photo', thumbnail: 'https://x/y.jpg' })
   })
+
+  it('names a group sender by the whole nickname, not its first word', () => {
+    const group: ChatListItem = { id: 'g', title: 'G', kind: 'group', lastMessage: { _id: 10, text: 'hi', createdAt: 0, user: { _id: 'erin', name: 'GKE erin' } } }
+    expect(getChatPreview(group, defaultLabels, ME)).toMatchObject({ prefix: 'GKE erin: ', text: 'hi' })
+  })
 })
 
 describe('ChatList', () => {

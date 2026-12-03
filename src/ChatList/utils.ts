@@ -63,7 +63,8 @@ export interface ChatPreview {
   thumbnail?: string
 }
 
-const firstName = (name?: string) => (name ?? '').split(' ')[0]
+// A chat name is a nickname, not a first and last name: shown whole ("GKE erin", not "GKE").
+const senderName = (name?: string) => (name ?? '').trim()
 
 /** Markdown as plain text, for a one-line preview: links keep their text, markers go. */
 export function stripMarkdown (text: string): string {
@@ -83,7 +84,7 @@ export function getChatPreview (chat: ChatListItem, labels: ChatLabels, user?: U
 
   const isMine = user != null && message.user?._id === user._id
   const prefix = chat.kind === 'group' && !message.system
-    ? `${isMine ? labels.chatListYou : firstName(message.user?.name)}: `
+    ? `${isMine ? labels.chatListYou : senderName(message.user?.name)}: `
     : undefined
 
   const attachment = message.image
