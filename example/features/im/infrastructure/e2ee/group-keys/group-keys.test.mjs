@@ -65,7 +65,7 @@ function fakeServer (keys) {
           if (aek.version === current(existing).version + 1)
             existing.aeks.push(aek)
           else if (aek.version !== current(existing).version)
-            fail(20210)
+            fail(20220)
           existing.sealed = sealed
         },
         async accountReset ({ sskPublic, aek, sealed, proof }) {
@@ -76,7 +76,7 @@ function fakeServer (keys) {
           if (same(existing.sskPublic, sskPublic))
             return
           if (aek.version !== current(existing).version + 1)
-            fail(20210)
+            fail(20220)
           reset.runs++
           previous.set(user, [...previous.get(user) ?? [], { sskPublic: existing.sskPublic, until: reset.until }])
           for (const item of devices.get(user) ?? [])

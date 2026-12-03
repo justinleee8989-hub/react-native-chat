@@ -77,7 +77,7 @@ chat `pkg/protocol/gen.sh`改为Bash严格失败退出，并检查所有E2EE Str
 
 ## E2EE错误文本边界（2026-11-26源码变更，未验证）
 
-E2EE HTTP业务错误仍以数值errCode识别；返回errMsg固定为`E2EE request failed`，errDlt为空。RPC内侧也剥离原错误和cause，共享转换层可能补固定文本detail但不能含原错误材料；HTTP再次规范化。合法业务码保持（如20207/20208/20210），未知错误为500。初始HTTP通用认证/请求大小拒绝及panic可能保持固定的既有安全文案，不依赖错误文本判断行为。客户端当前E2EE传输不使用errDlt；此前epoch冲突的数值detail不再返回，需要权威状态仍走原有pull/get接口。
+E2EE HTTP业务错误仍以数值errCode识别；返回errMsg固定为`E2EE request failed`，errDlt为空。RPC内侧也剥离原错误和cause，共享转换层可能补固定文本detail但不能含原错误材料；HTTP再次规范化。合法业务码保持（如20218/20220），未知错误为500。初始HTTP通用认证/请求大小拒绝及panic可能保持固定的既有安全文案，不依赖错误文本判断行为。客户端当前E2EE传输不使用errDlt；此前epoch冲突的数值detail不再返回，需要权威状态仍走原有pull/get接口。
 
 
 ## 2026-11-27：内部会话成员刷新通知（待验证）

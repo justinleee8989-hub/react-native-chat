@@ -35,6 +35,10 @@ export const en: Record<MessageKey, Entry> = {
   'serverError.20215': 'The chat’s encryption key just changed. Try again.',
   'serverError.20216': 'The chat’s members just changed. Try again.',
   'serverError.20217': 'Encrypted chats support groups of up to 500 members.',
+  'serverError.20218': 'This device was revoked or deactivated. Verify the device again.',
+  'serverError.20219': 'The active device limit has been reached. Revoke an unused device first.',
+  'serverError.20220': 'Account encryption keys changed. Synchronize this device and try again.',
+  'serverError.20221': 'The group was disbanded.',
 
   // System notices in a chat
   'notice.revoked': '{name} recalled a message',

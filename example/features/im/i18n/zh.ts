@@ -38,6 +38,10 @@ export const zh = {
   'serverError.20215': '会话加密密钥刚刚更新，请重试。',
   'serverError.20216': '会话成员刚刚变化，请重试。',
   'serverError.20217': '加密聊天最多支持 500 人的群。',
+  'serverError.20218': '此设备已被撤销或失活，请重新验证设备',
+  'serverError.20219': '有效设备已达上限，请先撤销不再使用的设备',
+  'serverError.20220': '账户加密密钥已更新，请同步设备后重试',
+  'serverError.20221': '群聊已解散',
 
   // System notices in a chat, by message type (domain/model.ts)
   'notice.revoked': '{name} 撤回了一条消息',
