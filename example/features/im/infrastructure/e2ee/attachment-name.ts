@@ -35,3 +35,16 @@ export function voiceFileName (mime: string) {
   const type = mime.split(';', 1)[0].trim().toLowerCase()
   return 'voice' + (Object.entries(voiceTypes).find(([, value]) => value === type)?.[0] ?? '')
 }
+
+// The names a camera, recorder or picker cache makes up: a UUID, maybe after a word ("recording-…").
+const generatedStem = /^(?:[a-z]+[-_])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const generatedNames: Record<string, string> = { image: 'photo', video: 'video', audio: 'voice' }
+/** The name a sent attachment shows: its own, unless the device made one up for a capture,
+ * which reads as "photo.jpg", "video.mov" or, for a voice note, by its container. */
+export function attachmentFileName (type: string, name: string, mime: string) {
+  if (type === 'audio')
+    return voiceFileName(mime)
+  const extension = name.match(/\.[a-zA-Z0-9]{1,16}$/)?.[0] ?? ''
+  const stem = extension ? name.slice(0, -extension.length) : name
+  return generatedStem.test(stem) ? (generatedNames[type] ?? 'file') + extension.toLowerCase() : name
+}

@@ -5,6 +5,7 @@ import type { IMClient, ServerConfig, Session } from '../../domain/types'
 import { requireUnprotectedMessage } from '../../e2ee/protected-message.ts'
 import { ProductError } from '../../shared/product-error'
 import type { E2EETransport } from '../e2ee/api-transport'
+import { attachmentFileName, voiceMimeType } from '../e2ee/attachment-name'
 import { createProductOwner } from '../e2ee/group-keys/owner'
 import { createNativeProductSession } from '../e2ee/native-session'
 import { clearEncryptedMediaCache, initializeEncryptedMediaCache } from '../e2ee/temporary-media.native'
@@ -233,7 +234,8 @@ export const client: IMClient = {
     const message = await SDK.createCustomMessage({ data: '{}', extension: '', description: '' })
     return {
       ...message, contentType: 105, protectedUpload: media, encryptedText: true,
-      fileElem: { fileName: media.name },
+      // Named as it will be sent, so the bubble does not change name once it is.
+      fileElem: { fileName: media.name && attachmentFileName(media.type, media.name, media.mimeType || (media.type === 'audio' ? voiceMimeType(media.uri) : '')) },
     }
   },
   openProtectedFile: async (media, role) => protectedSession().openFile(media, role),
