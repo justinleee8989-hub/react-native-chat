@@ -1,7 +1,7 @@
 diff --git a/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt b/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt
 --- a/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt
 +++ b/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt
-@@ -6,9 +6,22 @@
+@@ -6,9 +6,24 @@
  
  internal object FileUtils {
    @Throws(IOException::class)
@@ -13,8 +13,10 @@ diff --git a/android/src/main/java/expo/modules/imagemanipulator/FileUtils.kt b/
 +    if (parts.size > 4 || parts.any { !it.matches(Regex("[A-Za-z0-9_-]{1,64}")) }) {
 +      throw ImageWriteFailedException("Invalid cache subdirectory")
 +    }
++    // Checked on canonical paths, but returned under the app's own cache path, which callers
++    // compare with (Android's /data/user/0 and /data/data are the same place by two names).
 +    val root = cacheDirectory.canonicalFile
-+    val directory = File(root, relative)
++    val directory = File(cacheDirectory, relative)
 +    fun checkDirectory() {
 +      if (!directory.canonicalPath.startsWith(root.path + File.separator)) {
 +        throw ImageWriteFailedException("Cache subdirectory escapes the cache root")

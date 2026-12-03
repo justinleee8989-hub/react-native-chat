@@ -6299,14 +6299,14 @@ __metadata:
 
 "expo-image-manipulator@patch:expo-image-manipulator@npm%3A58.0.16#~/.yarn/patches/expo-image-manipulator-npm-58.0.16-xim-cache.patch":
   version: 58.0.16
-  resolution: "expo-image-manipulator@patch:expo-image-manipulator@npm%3A58.0.16#~/.yarn/patches/expo-image-manipulator-npm-58.0.16-xim-cache.patch::version=58.0.16&hash=4cc87d"
+  resolution: "expo-image-manipulator@patch:expo-image-manipulator@npm%3A58.0.16#~/.yarn/patches/expo-image-manipulator-npm-58.0.16-xim-cache.patch::version=58.0.16&hash=69e451"
   dependencies:
     expo-image-loader: "npm:~58.0.3"
   peerDependencies:
     expo: "*"
     react: "*"
     react-native: "*"
-  checksum: 10c0/2f3c012cadac7e72baa6595e01e9c605834c711f95fd60c50717cdb1e8c864b28d2326b85ba6669c2db10b48ab896368f1bc69d1b34f9ce3ac78c936bffa8aec
+  checksum: 10c0/e2aec081ab7321ba9caad3f2625fa7542b09a31746d087605d64ef5aef65c2dd653eca0f48d53087c717e0ba1935108650916f9a0652ccb602b841560eb36e9b
   languageName: node
   linkType: hard
 
