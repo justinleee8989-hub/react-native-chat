@@ -9,6 +9,7 @@ import { useT } from '../i18n'
 import { createEncryptedMediaReader } from '../infrastructure/e2ee/media-range.native'
 import { createNativeMediaReadLease, type NativeMediaRequest } from '../infrastructure/e2ee/native-media-lease'
 import { ProductButton } from '../ui/primitives'
+import { useSentPartColor } from '../ui/ProductChatTheme'
 import { useProductTheme } from '../ui/theme'
 
 type Handle = { respond: (lease: string, request: string, bytes: string | null) => Promise<void>, close: () => Promise<void> }
@@ -25,9 +26,11 @@ function loadView () {
     throw new Error('Authenticated media requires a rebuilt native app')
   return requireNativeView('XimProtectedMedia') as ComponentType<Props>
 }
-export function ProtectedMediaPlayer ({ media }: { media: EncryptedAttachmentDescriptor }) {
+export function ProtectedMediaPlayer ({ media, position }: { media: EncryptedAttachmentDescriptor, position?: 'left' | 'right' }) {
   const tr = useT()
   const theme = useProductTheme()
+  const sent = useSentPartColor()
+  const own = position === 'right'
   const { session, config } = useOpenIM()
   const [active, setActive] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -108,8 +111,8 @@ export function ProtectedMediaPlayer ({ media }: { media: EncryptedAttachmentDes
   return <View style={{ width: 240, height: media.kind === 'voice' ? 80 : 180 }}>
     {active && binding && NativeView && <NativeView key={binding.props.source.lease} {...binding.props} style={{ width: '100%', height: '100%' }} />}
     {failed && <>
-      <Text accessibilityRole='alert' style={{ color: theme.text2 }}>{tr('file.openFailed')}</Text>
-      <ProductButton title={tr('assets.retry')} onPress={() => setAttempt(value => value + 1)} />
+      <Text accessibilityRole='alert' style={{ color: own ? sent : theme.text2 }}>{tr('file.openFailed')}</Text>
+      <ProductButton title={tr('assets.retry')} onPress={() => setAttempt(value => value + 1)} variant={own ? 'plain' : 'primary'} />
     </>}
   </View>
 }

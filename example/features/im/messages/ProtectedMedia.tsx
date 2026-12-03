@@ -37,7 +37,7 @@ export function ProtectedMedia ({ media, position }: {
     },
   })
   if (streaming && opened)
-    return <ProtectedMediaPlayer media={media} />
+    return <ProtectedMediaPlayer media={media} position={position} />
   if (original.uri)
     return <Image source={{ uri: original.uri }} cachePolicy='none' contentFit='contain' accessibilityLabel={media.name} style={{ width: 240, height: 200 }} />
 

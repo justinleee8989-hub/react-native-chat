@@ -29,6 +29,7 @@ jest.mock('expo-router', () => ({ useFocusEffect: (callback: () => void) => {
 jest.mock('../application/store', () => ({ useOpenIM: () => ({ session: mockSession, config: { chat: 'https://qa.invalid', api: 'https://api.qa.invalid' } }), captureOpenIMSession: () => () => mockCurrent }))
 jest.mock('../ui/theme', () => ({ useProductTheme: () => ({ text2: '#111' }) }))
 jest.mock('../ui/primitives', () => ({ ProductButton: () => null }))
+jest.mock('../ui/ProductChatTheme', () => ({ useSentPartColor: () => '#fff' }))
 jest.mock('../infrastructure/e2ee/media-range.native', () => ({ createEncryptedMediaReader: () => jest.fn() }))
 jest.mock('../infrastructure/e2ee/native-media-lease', () => ({ createNativeMediaReadLease: jest.fn() }))
 const media = { kind: 'video', url: 'https://qa.invalid/ciphertext', size: 32, key: 'fixture', noncePrefix: 'fixture', mime: 'video/mp4', name: 'fixture.mp4', width: 1, height: 1, duration: 1 } as EncryptedAttachmentDescriptor
