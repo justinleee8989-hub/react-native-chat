@@ -11,6 +11,8 @@ import { useProductTheme } from '../ui/theme'
 
 /** Only the explicit open action attaches a player capability. Unmount, route
  * blur, tab hiding, account reset and logout revoke it and remove the iframe.
+ * Each mount gets a fresh iframe: reusing one turns the next player URL into a
+ * same-document hash change, so the player never loads or reports ready.
  */
 export function ProtectedMedia ({ media }: { media: EncryptedAttachmentDescriptor, message: IMessage, position?: 'left' | 'right' }) {
   const tr = useT()
@@ -65,7 +67,7 @@ export function ProtectedMedia ({ media }: { media: EncryptedAttachmentDescripto
   }
   return <View style={{ width: 240, padding: 8, gap: 8 }}>
     <Text numberOfLines={1} style={{ color: theme.text }}>{media.name}</Text>
-    {(opened || !!media.thumb) && active && <iframe ref={frame} title={media.name} style={{ border: 0, width: '100%', height: media.kind === 'voice' ? 64 : 180 }} />}
+    {(opened || !!media.thumb) && active && <iframe key={opened ? `original-${attempt}` : 'thumbnail'} ref={frame} title={media.name} style={{ border: 0, width: '100%', height: media.kind === 'voice' ? 64 : 180 }} />}
     {failed && <Text accessibilityRole='alert' style={{ color: theme.text2 }}>{tr('file.openFailed')}</Text>}
     {(!opened || failed) && <ProductButton title={tr('e2ee.openMedia')} onPress={open} />}
   </View>
