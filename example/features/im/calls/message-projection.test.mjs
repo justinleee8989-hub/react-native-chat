@@ -12,10 +12,27 @@ test('terminal projection keeps its original ID, sender, time and original data 
  assert.equal(input.length, 3)
  assert.equal(projectCallMessages(input)[0], end)
 })
-test('never combines failed messages, group messages, other participants or expiry', () => {
+test('never combines group messages, other participants or expiry', () => {
  const end = msg('end', 'cancel')
- const others = [msg('failed', 'invite', { status: 3 }), msg('group', 'invite', { groupID: 'group' }), msg('stranger', 'invite', { sendID: 'stranger' }), msg('different-expiry', 'invite', { textElem: { content: encodeSignal({ room, expires: 46000, kind: 'invite' }) } })]
+ const others = [msg('group', 'invite', { groupID: 'group' }), msg('stranger', 'invite', { sendID: 'stranger' }), msg('different-expiry', 'invite', { textElem: { content: encodeSignal({ room, expires: 46000, kind: 'invite' }) } })]
  assert.deepEqual(projectCallMessages([end, ...others]), [end, ...others])
+})
+test('a call message that never went out is dropped once the call has ended, and only then', () => {
+ const failed = msg('failed', 'invite', { status: 3, recvID: '', encryptedPending: true, sendTime: 9000 })
+ const sending = msg('sending', 'invite', { status: 1 })
+ const record = msg('record', 'reject', { sendTime: 3000 })
+ assert.deepEqual(projectCallMessages([failed]), [failed])
+ assert.deepEqual(projectCallMessages([failed, sending]), [failed, sending])
+ assert.deepEqual(projectCallMessages([failed, record]), [record])
+ assert.deepEqual(projectCallMessages([record, sending]), [record])
+ // An undelivered ending is no proof the call ended.
+ assert.deepEqual(projectCallMessages([failed, msg('mine', 'cancel', { status: 3 })]).length, 2)
+ // Another call's ending, or the same room at another expiry, leaves it alone.
+ const other = msg('other', 'reject', { textElem: { content: encodeSignal({ room, expires: 46000, kind: 'reject' }) } })
+ assert.deepEqual(projectCallMessages([failed, other]), [failed, other])
+ // The server's answer alone is enough; a quoted or located message stays.
+ assert.deepEqual(projectCallMessages([failed], [], { [room]: { room, expires: 45000, kind: 'reject' } }), [])
+ assert.deepEqual(projectCallMessages([failed, record], ['failed']), [failed, record])
 })
 test('missing terminal does not fabricate missed calls; revoked messages survive', () => {
  const invite = msg('invite', 'invite'), revoke = msg('revoke', 'cancel', { contentType: 2101 })

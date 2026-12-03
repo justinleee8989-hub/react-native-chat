@@ -38,12 +38,27 @@ export function projectCallMessages (messages: IMMessage[], preservedIDs: string
     if (!previous || server && !previousServer || server === previousServer && (message.sendTime > previous.sendTime || (message.sendTime === previous.sendTime && message.clientMsgID > previous.clientMsgID)))
       latest.set(key, message)
   }
+  // A call whose ending is known (its record here, or the server's answer) needs none of its own
+  // messages that never went out: an invitation that failed to send would otherwise stay as a
+  // failed bubble whose resend could only send a stale invitation.
+  const ended = new Set(Object.values(outcomes).map(signal => callKey(signal)))
+  for (const message of messages) {
+    const signal = messageCallSignal(message)
+    if (signal && message.status === 2 && terminal.has(signal.kind))
+      ended.add(callKey(signal))
+  }
   return messages.filter(message => {
+    if (preserved.has(message.clientMsgID))
+      return true
+    const signal = messageCallSignal(message)
+    if (signal && message.status !== 2 && ended.has(callKey(signal)))
+      return false
     const key = keyFor(message)
     const final = key ? latest.get(key) : undefined
-    return preserved.has(message.clientMsgID) || !final || final === message || messageCallSignal(final)?.version !== 2 && message.sendTime > final.sendTime
+    return !final || final === message || messageCallSignal(final)?.version !== 2 && message.sendTime > final.sendTime
   })
 }
+const callKey = (signal: Pick<CallSignal, 'room' | 'expires'>) => `${signal.room}#${signal.expires}`
 function withOutcomes (messages: IMMessage[], outcomes: Record<string, CallSignal>) {
   if (!Object.keys(outcomes).length)
     return messages

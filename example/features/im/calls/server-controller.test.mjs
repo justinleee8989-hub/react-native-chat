@@ -64,6 +64,8 @@ test('a call record failure says the call is saved, without the SDK wording', as
  await c.start('peer', 'Peer', 'id')
  assert.match(errorMessage(c.snapshot().error, zhT), /通话状态已保存/)
  assert.doesNotMatch(errorMessage(c.snapshot().error, zhT), /policy/)
+ // Why it failed is kept on the error for logs.
+ assert.match(c.snapshot().error.cause.message, /policy/)
 })
 
 test('call controller can surface group invitation failure after navigation', () => {

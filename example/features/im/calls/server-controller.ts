@@ -119,9 +119,10 @@ export function createServerCallController ({ request, record, now = Date.now }:
       return
     try {
       await record(call.peer, { room: call.room, expires: call.expires, kind })
-    } catch {
+    } catch (cause) {
+      // The screen says only that the record failed; why stays on the error, for logs.
       if (generation === epoch)
-        update({ error: new ProductError('call.recordFailed') })
+        update({ error: Object.assign(new ProductError('call.recordFailed'), { cause }) })
     }
   }
   async function poll () {

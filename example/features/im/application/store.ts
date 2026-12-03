@@ -4,6 +4,7 @@ import { isInvalidSDKLoginError } from '../auth/sdk-login-error'
 import { callAuthority } from '../calls/authority-api'
 import { assertJoinableInvitation, parseCallInvitation } from '../calls/invitation.ts'
 import { createServerCallController } from '../calls/server-controller'
+import { retryRecord } from '../calls/record-retry'
 import { encodeSignal } from '../calls/signaling'
 import { defaultConfig, platformID } from '../config'
 import { conversationSource } from '../domain/conversation-id'
@@ -195,7 +196,7 @@ export const calls = createServerCallController({ request: async request => {
     : await client.createText(text)
   if (epoch !== runtime.generation)
     throw new ProductError('session.changed')
-  const delivered = await client.send(message, conversation)
+  const delivered = await retryRecord(() => client.send(message, conversation), () => epoch === runtime.generation)
   if (epoch !== runtime.generation)
     return
   runtime.mergeConversations([conversation])
