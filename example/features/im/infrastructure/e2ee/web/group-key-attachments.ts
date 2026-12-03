@@ -1,6 +1,7 @@
 import type { getSDK } from '@openim/wasm-client-sdk'
 import type { EncryptedAttachmentDescriptor, IMMessage } from '../../../domain/types.ts'
 import { encodeBytes, encodeHex } from '../../../e2ee/binary.ts'
+import { voiceFileName } from '../attachment-name.ts'
 import { encryptedAttachmentCause } from '../attachment-object.ts'
 import { createWebAttachmentPreview } from './attachment-preview.ts'
 
@@ -98,7 +99,7 @@ export function createGroupKeyAttachments ({ self, current, seal, sdk: loadSDK, 
         }
         return {
           url, ...thumb, kind, key: encodeBytes(key.buffer), noncePrefix: encodeBytes(nonce.buffer),
-          name: media.name ?? 'attachment', mime: media.mimeType || blob.type || 'application/octet-stream', size: blob.size,
+          name: media.name ?? (kind === 'voice' ? voiceFileName(media.mimeType || blob.type) : 'attachment'), mime: media.mimeType || blob.type || 'application/octet-stream', size: blob.size,
           width: media.width ?? 0, height: media.height ?? 0, duration: media.duration ?? 0,
         }
       } finally {

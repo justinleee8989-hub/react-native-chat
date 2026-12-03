@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { exportedFileName, voiceMimeType } from './attachment-name.ts'
+import { exportedFileName, voiceFileName, voiceMimeType } from './attachment-name.ts'
 
 test('export names retain Unicode and extensions without path controls', () => {
   assert.equal(exportedFileName('会议记录.txt'), '会议记录.txt')
@@ -24,4 +24,10 @@ test('voice recordings get a playable MIME type from their container', () => {
   assert.equal(voiceMimeType('file:///tmp/a.MP3?x=1'), 'audio/mpeg')
   assert.equal(voiceMimeType('file:///tmp/a.webm'), 'audio/webm')
   assert.equal(voiceMimeType('file:///tmp/recording'), 'audio/mp4')
+})
+test('browser voice notes are named by their container', () => {
+  assert.equal(voiceFileName('audio/ogg;codecs=opus'), 'voice.ogg')
+  assert.equal(voiceFileName('audio/webm'), 'voice.webm')
+  assert.equal(voiceFileName('audio/mp4'), 'voice.m4a')
+  assert.equal(voiceFileName(''), 'voice')
 })

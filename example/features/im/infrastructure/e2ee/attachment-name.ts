@@ -29,3 +29,9 @@ export function voiceMimeType (uri: string) {
   const extension = uri.split(/[?#]/, 1)[0].match(/\.[a-zA-Z0-9]{1,8}$/)?.[0].toLowerCase()
   return (extension && voiceTypes[extension]) || 'audio/mp4'
 }
+
+/** Browser recordings have no file name, so name a voice note by its container. */
+export function voiceFileName (mime: string) {
+  const type = mime.split(';', 1)[0].trim().toLowerCase()
+  return 'voice' + (Object.entries(voiceTypes).find(([, value]) => value === type)?.[0] ?? '')
+}

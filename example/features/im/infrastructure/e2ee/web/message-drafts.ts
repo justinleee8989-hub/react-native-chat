@@ -4,6 +4,7 @@ import { validEncryptionID } from '../../../e2ee/identity.ts'
 import { encryptedAttachment, messageContent } from '../../../e2ee/message-content.ts'
 import { parseMessageControl, type MessageControl } from '../../../e2ee/message-control.ts'
 import { ProductError } from '../../../shared/product-error.ts'
+import { voiceFileName } from '../attachment-name.ts'
 import { prepareText } from '../group-keys/chat.ts'
 
 /** Display-only drafts. The OpenIM SDK never sees these plaintext values; only
@@ -28,7 +29,7 @@ export function createWebMessageDrafts (self: string, current: () => boolean) {
       const media = structuredClone(input)
       if (!['image', 'video', 'file', 'audio'].includes(media.type) || typeof media.uri !== 'string')
         throw new ProductError('e2ee.messageUnsupported')
-      return create({ contentType: 105, protectedUpload: media, fileElem: { fileName: media.name ?? 'attachment' } })
+      return create({ contentType: 105, protectedUpload: media, fileElem: { fileName: media.name ?? (media.type === 'audio' ? voiceFileName(media.mimeType ?? '') : 'attachment') } })
     },
     text (text: string, quote?: IMMessage, forward = false) {
       if (typeof text !== 'string' || !text.trim() || text.length > 65536)
