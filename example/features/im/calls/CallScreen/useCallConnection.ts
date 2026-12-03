@@ -1,4 +1,5 @@
 import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { AppState, Platform } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { RoomEvent, type Room } from 'livekit-client'
 import { calls } from '../../application/store'
@@ -13,7 +14,7 @@ import { callConnectionLabel } from '../CallPresentation'
 import type { CallEncryption } from '../encryption-types'
 import { callConnectError, callError, callJoinError } from '../errors'
 import { assertActiveInvitation } from '../invitation'
-import { applyInitialMedia, stopLocalCapture } from '../media-setup'
+import { applyInitialMedia, cameraForAppState, stopLocalCapture } from '../media-setup'
 import { prepareAudio, releaseAudio, setCallSpeaker } from '../platform'
 import { requestCallToken } from '../token-api'
 
@@ -88,6 +89,17 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
       ]
       events.forEach(event => room.on(event, changed))
       room.on(RoomEvent.ConnectionStateChanged, stateChanged)
+      // The camera the user has on is off while the app is in the background (cameraForAppState).
+      const appState = AppState.addEventListener('change', status => {
+        const enabled = cameraForAppState(status, calls.snapshot().active?.media.camera === true, Platform.OS === 'web')
+        if (enabled === undefined || !active || !mediaActive.current || room.state !== 'connected' || room.localParticipant.isCameraEnabled === enabled)
+          return
+        void encryption.setCamera(enabled, () => active && mediaActive.current).catch(() => {})
+          .finally(() => {
+            if (active)
+              setRevision(value => value + 1)
+          })
+      })
       void run(async current => {
         // Never joined, and cannot: end the call at once, so the other side is not left counting a
         // call nobody joined until the server's lease runs out, and go back to the chat. Said once,
@@ -187,6 +199,7 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
       })
       return () => {
         stop()
+        appState.remove()
         events.forEach(event => room.off(event, changed))
         room.off(RoomEvent.ConnectionStateChanged, stateChanged)
       }
