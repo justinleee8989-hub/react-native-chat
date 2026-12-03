@@ -77,3 +77,9 @@ test('extra sequence resolution rejects a repeated cursor cycle',async()=>{
  }),/分页未前进|游标.*前进/)
  assert.equal(calls,2)
 })
+test('an encrypted message takes server reactions but never server text or an edit mark',()=>{
+ const source={_id:'a',text:'decrypted edit',isEdited:true,editedAt:5,user:{_id:'alice'}}
+ const result=applyExtras(source,{text:'forged by server',editedAt:99,reactions:{'❤️':{bob:true}},revision:2},true)
+ assert.equal(result.text,'decrypted edit');assert.equal(result.isEdited,true);assert.equal(result.editedAt,5)
+ assert.deepEqual(result.reactions,[{emoji:'❤️',userIds:['bob']}])
+})

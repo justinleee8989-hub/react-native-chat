@@ -1,5 +1,6 @@
 import { mergeMessages } from '../domain/model'
 import type { Conversation, IMClient, IMMessage } from '../domain/types'
+import { revokedEncryptedMessage } from '../e2ee/message-projection.ts'
 import type { MessageKey } from '../i18n/translate.ts'
 import { diagnostic } from '../shared/diagnostics'
 import { isProductError, ProductError } from '../shared/product-error.ts'
@@ -195,10 +196,13 @@ export function subscribeEvents (
     const info = data as { clientMsgID: string, revokerNickname?: string }
     for (const [id, messages] of Object.entries(runtime.state.messages)) {
       const source = messages.find(item => item.clientMsgID === info.clientMsgID)
-      const conversation = runtime.state.conversations.find(item => item.conversationID === id)
-      if (source && !source.encryptedText && !source.encryptedUnavailable && !(conversation && client.protectsLocalOutbox?.(conversation)))
-        runtime.addMessages(id, [{ ...source, contentType: 2101,
-          notificationElem: { detail: JSON.stringify(info) } }])
+      if (!source)
+        continue
+      // An encrypted message keeps nothing of what it said once revoked.
+      const detail = JSON.stringify(info)
+      runtime.addMessages(id, [source.encryptedText || source.encryptedUnavailable
+        ? revokedEncryptedMessage(source, detail)
+        : { ...source, contentType: 2101, notificationElem: { detail } }])
     }
     void messaging.refresh().catch(error => {
       if (epoch === runtime.generation)

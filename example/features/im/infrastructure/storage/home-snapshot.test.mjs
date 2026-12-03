@@ -68,7 +68,6 @@ test('never saves decrypted previews to the home snapshot', async () => {
 
 test('nested protected replies and unmarked encrypted drafts cannot enter the home cache', async () => {
   for (const message of [
-    { protectedControl: { type: 'edit', target: 'one', text: 'private fixture' } },
     { protectedUpload: { uri: 'private fixture' } },
     { quoteElem: { quoteMessage: { encryptedText: true, textElem: { content: 'private fixture' } } } },
     { ex: JSON.stringify({ imRichReplyV1: { encryptedText: true, textElem: { content: 'private fixture' } } }) },

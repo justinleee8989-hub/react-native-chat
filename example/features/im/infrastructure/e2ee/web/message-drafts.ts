@@ -2,7 +2,6 @@ import type { ContactCard, EncryptedAttachmentDescriptor, IMMessage, LocationInp
 import { encryptedReplyOf } from '../../../e2ee/encrypted-reply.ts'
 import { validEncryptionID } from '../../../e2ee/identity.ts'
 import { encryptedAttachment, messageContent } from '../../../e2ee/message-content.ts'
-import { parseMessageControl, type MessageControl } from '../../../e2ee/message-control.ts'
 import { ProductError } from '../../../shared/product-error.ts'
 import { voiceFileName } from '../attachment-name.ts'
 import { prepareText } from '../group-keys/chat.ts'
@@ -46,12 +45,6 @@ export function createWebMessageDrafts (self: string, current: () => boolean) {
     mention (text: string, members: { userID: string, nickname?: string }[]) {
       return validated({ contentType: 106, atTextElem: { text, atUserList: members.map(item => item.userID),
         atUsersInfo: members.map(item => ({ atUserID: item.userID, groupNickname: item.nickname || item.userID })) } })
-    },
-    control (value: MessageControl) {
-      const control = parseMessageControl({ ...value, v: 1 })
-      if (!control)
-        throw new ProductError('e2ee.messageUnsupported')
-      return validated({ contentType: 110, protectedControl: control })
     },
     structuredForward (input: IMMessage) {
       if (![106, 108, 109].includes(input.contentType))

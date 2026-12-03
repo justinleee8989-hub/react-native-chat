@@ -1,6 +1,7 @@
 import { withForwardOrigin } from '../domain/forward-origin'
 import { compareNewestFirst } from '../domain/model.ts'
 import type { IMClient, IMMessage, MediaInput, Conversation, LocationInput, ContactCard } from '../domain/types'
+import { applyEncryptedControls, encryptedEditControl, revokedEncryptedMessage } from '../e2ee/message-projection.ts'
 import { requiresEncryptedTransport } from '../e2ee/protected-message.ts'
 import { createAttachmentBatchManager } from '../messages/attachment-batch'
 import type { AttachmentPersistence } from '../messages/attachment-batch'
@@ -62,6 +63,28 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     createText: (text, reply, id) => createComposerText(id, text, reply),
     send: (id, message) => send(id, message, { keep: false }),
   })
+  /** The preview of an encrypted latest message, with its author's edit if chat keeps one. */
+  async function encryptedPreview (conversation: Conversation, latest: IMMessage, epoch: number) {
+    if (!projection || latest.encryptedUnavailable || ![101, 106, 114].includes(latest.contentType))
+      return conversation
+    try {
+      const extra = (await projection.load(conversation.conversationID, [latest.clientMsgID]))[latest.clientMsgID]
+      const text = extra?.cipher && extra.editedAt ? await openEncryptedEdit(conversation.conversationID, latest, extra.cipher, extra.editedAt) : undefined
+      if (epoch !== runtime.generation || !text)
+        return conversation
+      const edited = applyEncryptedControls(latest, [encryptedEditControl(latest, text, extra!.editedAt!)], runtime.state.session?.userID || '')
+      return { ...conversation, latestMsg: JSON.stringify(edited) }
+    } catch {
+      // As for plaintext previews: the next refresh fetches the edit; meanwhile keep the one shown.
+      const previous = runtime.state.conversations.find(item => item.conversationID === conversation.conversationID)
+      try {
+        const previousLatest = previous?.latestMsg ? JSON.parse(previous.latestMsg) as IMMessage : undefined
+        if (previousLatest?.clientMsgID === latest.clientMsgID && previousLatest.projection)
+          return { ...conversation, latestMsg: previous!.latestMsg }
+      } catch { /* Keep the SDK preview if the previous preview cannot be parsed. */ }
+      return conversation
+    }
+  }
   async function refresh () {
     const epoch = runtime.generation
     let offset = 0
@@ -76,8 +99,10 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
           try {
             latest = conversation.latestMsg ? JSON.parse(conversation.latestMsg) as IMMessage : undefined
           } catch { /* Invalid previews are left as provided by the SDK. */ }
-          if (!latest || latest.encryptedText || latest.status !== 2 || latest.contentType >= 1000)
+          if (!latest || latest.status !== 2 || latest.contentType >= 1000)
             return conversation
+          if (latest.encryptedText)
+            return encryptedPreview(conversation, latest, epoch)
           try {
             const extra = (await projection.load(conversation.conversationID, [latest.clientMsgID]))[latest.clientMsgID]
             if (epoch !== runtime.generation)
@@ -534,37 +559,53 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     if (runtime.state.messages[id]?.find(item => item.clientMsgID === message.clientMsgID)?.status !== 2)
       throw new ProductError('forward.failed')
   }
-  async function sendControl (id: string, messageID: string, action: 'edit' | 'revoke', text = '') {
+  /**
+   * An edit of the user's own encrypted message, sealed for chat's edit record. It is kept beside
+   * the message, as plaintext edits are, and never sent as a message of its own: that would count
+   * as unread for everyone in the chat and be pushed to them.
+   */
+  async function sealEncryptedEdit (id: string, messageID: string, text: string) {
     const source = runtime.state.messages[id]?.find(item => item.clientMsgID === messageID)
     const conversation = runtime.state.conversations.find(item => item.conversationID === id)
-    if (!source || !conversation || source.sendID !== runtime.state.session?.userID || source.status !== 2 || source.contentType >= 1000 ||
-      !protectsConversation(id) || !client.createProtectedControl || (action === 'edit' && (![101, 106, 114].includes(source.contentType) || !text.trim())))
+    if (!source || !conversation || !client.sealProtectedEdit || source.sendID !== runtime.state.session?.userID || source.status !== 2 ||
+      !source.encryptedText || source.encryptedUnavailable || ![101, 106, 114].includes(source.contentType) || !text.trim())
       throw new ProductError('extras.cantEdit')
     const epoch = runtime.generation
-    const message = await client.createProtectedControl(action === 'edit' ? { type: action, target: messageID, text } : { type: action, target: messageID })
+    const sealed = await client.sealProtectedEdit(conversation, messageID, text)
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
-    const sent = await client.send(message, conversation)
-    if (epoch !== runtime.generation)
-      throw new ProductError('session.changedResend')
-    if (sent.encryptedControl?.target !== messageID)
-      throw new ProductError('extras.notSynced')
-    runtime.addMessages(id, [sent])
+    return sealed
   }
-  const editEncryptedMessage = (id: string, messageID: string, text: string) => sendControl(id, messageID, 'edit', text)
+  /** An edit chat keeps sealed for `source`, verified as its author's; undefined when it does not verify. */
+  async function openEncryptedEdit (id: string, source: Pick<IMMessage, 'clientMsgID' | 'sendID'>, sealed: string, at: number) {
+    if (!client.openProtectedEdit)
+      return undefined
+    try {
+      return await client.openProtectedEdit(id, source, sealed, at)
+    } catch {
+      // Not the author's, or not readable here: the message keeps what it said.
+      return undefined
+    }
+  }
+  /** Shows a verified edit on the loaded message, its quotes, forwards and the chat list preview. */
+  function applyEncryptedEdit (id: string, source: Pick<IMMessage, 'clientMsgID' | 'sendID'>, text: string, at: number) {
+    runtime.addMessages(id, [encryptedEditControl(source, text, at)])
+  }
+  /** OpenIM's own revocation, for encrypted messages too: it says only which message it was, takes
+   * the ciphertext off the server and, unlike a message of its own, never counts as unread. */
   async function revokeMessage (id: string, messageID: string) {
     const source = runtime.state.messages[id]?.find(item => item.clientMsgID === messageID)
     if (!source || source.sendID !== runtime.state.session?.userID || source.status !== 2)
       throw new ProductError('revoke.ownOnly')
-    if (source.encryptedText || protectsConversation(id))
-      return sendControl(id, messageID, 'revoke')
     const epoch = runtime.generation
     const revision = runtime.historyRevision?.[id] || 0
     await client.revoke(id, messageID)
+    // The screen says 你撤回了… in the current language; no name is stored.
+    const detail = JSON.stringify({ revokedBySelf: true })
     if (epoch === runtime.generation && revision === (runtime.historyRevision?.[id] || 0))
-      runtime.addMessages(id, [{ ...source, contentType: 2101,
-        // The screen says 你撤回了… in the current language; no name is stored.
-        notificationElem: { detail: JSON.stringify({ revokedBySelf: true }) } }])
+      runtime.addMessages(id, [source.encryptedText || source.encryptedUnavailable
+        ? revokedEncryptedMessage(source, detail)
+        : { ...source, contentType: 2101, notificationElem: { detail } }])
   }
   async function searchMessages (id: string, keyword: string, page = 1) {
     if (!runtime.state.session || !keyword.trim())
@@ -744,7 +785,9 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     sendQuote,
     forwardMessage,
     revokeMessage,
-    editEncryptedMessage,
+    sealEncryptedEdit,
+    openEncryptedEdit,
+    applyEncryptedEdit,
     searchMessages,
     sendMedia,
     sendLocation,

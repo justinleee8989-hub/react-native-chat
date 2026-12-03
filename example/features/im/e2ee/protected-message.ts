@@ -16,7 +16,7 @@ export function requiresEncryptedTransport (message: IMMessage): boolean {
     seen.add(value)
     const item = value as Partial<IMMessage>
     if (item.encryptedText || item.encryptedPending || item.encryptedUnavailable || item.encryptedForward
-      || item.encryptedAttachment || item.encryptedControl || item.protectedControl || item.protectedUpload)
+      || item.encryptedAttachment || item.encryptedControl || item.protectedUpload)
       return true
     if (item.quoteElem?.quoteMessage)
       pending.push(item.quoteElem.quoteMessage)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { IMessage } from '@kesha-antonov/react-native-chat'
-import { refresh, editEncryptedMessage, reportError, useOpenIM, loadServerHistory } from '../application/store'
+import { applyEncryptedEdit, loadServerHistory, openEncryptedEdit, refresh, reportError, sealEncryptedEdit, useOpenIM } from '../application/store'
 import { parseCallInvitation } from '../calls/invitation'
 import type { IMMessage } from '../domain/types'
 import { ProductError } from '../shared/product-error.ts'
@@ -17,13 +17,34 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
   }, [session, conversationID])
   const mounted = useRef(true)
   const pending = useRef(new Set<string>())
-  const ids = messages.filter(m => m.status === 2 && m.contentType < 1000 && !m.encryptedText).flatMap(m => [m.clientMsgID, ...(m.quoteElem?.quoteMessage?.clientMsgID ? [m.quoteElem.quoteMessage.clientMsgID] : [])]).join(',')
+  // Encrypted messages are read too: for their reactions, and for their edits, which chat keeps
+  // sealed and which are opened here and applied to the message itself (never chat's text).
+  const ids = messages.filter(m => m.status === 2 && m.contentType < 1000).flatMap(m => [m.clientMsgID, ...(m.quoteElem?.quoteMessage?.clientMsgID ? [m.quoteElem.quoteMessage.clientMsgID] : [])]).join(',')
+  const encryptedKey = messages.filter(m => m.encryptedText).map(m => m.clientMsgID).join(',')
+  const encrypted = useMemo(() => new Set(encryptedKey ? encryptedKey.split(',') : []), [encryptedKey])
   useEffect(() => {
     mounted.current = true
     return () => {
       mounted.current = false
     }
   }, [])
+  // Each sealed edit is opened once per chat page: one that does not verify stays unopened.
+  const opened = useRef(new Set<string>())
+  useEffect(() => {
+    for (const [id, record] of Object.entries(records)) {
+      const source = record.cipher && record.editedAt ? messages.find(m => m.clientMsgID === id && m.encryptedText && !m.encryptedUnavailable && m.contentType < 1000) : undefined
+      const key = `${id}:${record.editedAt}`
+      if (!source || opened.current.has(key))
+        continue
+      opened.current.add(key)
+      const context = activeContext.current
+      const at = record.editedAt!
+      void openEncryptedEdit(conversationID, source, record.cipher!, at).then(text => {
+        if (text && mounted.current && activeContext.current === context)
+          applyEncryptedEdit(conversationID, source, text, at)
+      })
+    }
+  }, [records, messages, conversationID])
   useEffect(() => {
     let active = true; let loading = false
     const refresh = async () => {
@@ -52,9 +73,9 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
     if (!session || pending.current.has(String(message._id)))
       throw new ProductError('extras.saving')
     const raw = messages.find(m => m.clientMsgID === message._id)
-    if (raw?.encryptedText && action === 'edit')
-      return editEncryptedMessage(conversationID, raw.clientMsgID, value)
-    if (!raw || raw.encryptedText || raw.status !== 2 || raw.contentType >= 1000 || parseCallInvitation(raw.textElem?.content || ''))
+    // An encrypted message takes reactions and edits kept beside the ciphertext like any other's,
+    // its edit sealed so chat never sees the text; not one this device cannot read.
+    if (!raw || raw.encryptedUnavailable || raw.status !== 2 || raw.contentType >= 1000 || (!raw.encryptedText && parseCallInvitation(raw.textElem?.content || '')))
       throw new ProductError('extras.cantEdit')
     const id = raw.clientMsgID
     pending.current.add(id)
@@ -63,15 +84,22 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
         if (!mounted.current || activeContext.current.session !== session || activeContext.current.conversationID !== conversationID)
           throw new ProductError('history.signInChanged')
       }
+      const sealed = raw.encryptedText && action === 'edit' ? await sealEncryptedEdit(conversationID, id, value) : undefined
+      assertCurrent()
       const seq = await resolveExtraSequence(raw, async cursor => {
         assertCurrent()
         return loadServerHistory({ conversationID, cursor })
       })
       assertCurrent()
       const changed = await messageExtras(session, config.chat, { action, conversationID, messageID: id, seq,
-        text: action === 'edit' ? value : undefined, emoji: action === 'react' ? value : undefined,
+        text: action === 'edit' && !sealed ? value : undefined, cipher: sealed, emoji: action === 'react' ? value : undefined,
         enabled: !records[id]?.reactions?.[value]?.[session.userID], revision: records[id]?.revision || 0 })
       assertCurrent()
+      const editedAt = changed[id]?.editedAt
+      if (sealed && editedAt) {
+        opened.current.add(`${id}:${editedAt}`)
+        applyEncryptedEdit(conversationID, raw, value, editedAt)
+      }
       if (mounted.current) {
         setRecords(previous => mergeMessageExtras(previous, changed))
         void refresh().catch(reportError)
@@ -87,9 +115,13 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
   // `map` changes only with the extras themselves, so the chat page can keep its projected
   // messages (and the rows that show them) across renders that change nothing in them.
   const map = useCallback((message: IMessage) => {
-    const projected = applyExtras(message, records[String(message._id)])
-    return projected.replyMessage ? { ...projected, replyMessage: applyExtras(projected.replyMessage as IMessage, records[String(projected.replyMessage._id)]) } : projected
-  }, [records])
+    const id = String(message._id)
+    const projected = applyExtras(message, records[id], encrypted.has(id))
+    if (!projected.replyMessage)
+      return projected
+    const replyID = String(projected.replyMessage._id)
+    return { ...projected, replyMessage: applyExtras(projected.replyMessage as IMessage, records[replyID], encrypted.has(id) || encrypted.has(replyID)) }
+  }, [records, encrypted])
   return useMemo(() => ({
     map,
     edit: (message: IMessage, text: string) => mutate(message, 'edit', text),

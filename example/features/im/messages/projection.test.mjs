@@ -91,3 +91,10 @@ test('plaintext extras cannot replace decrypted content even with a higher revis
   assert.equal(forwarded.projection, undefined)
   assert.equal(edited.projection.text, 'verified edit')
 })
+
+test('a quoted encrypted source never takes text from the server record', () => {
+  const source = { clientMsgID: 'e1', sendID: 'u1', sendTime: 10, status: 2, contentType: 101, encryptedText: true, textElem: { content: 'decrypted' } }
+  const quoted = exports.projectMessage({ clientMsgID: 'q', sendID: 'u2', sendTime: 11, status: 2, contentType: 114,
+    quoteElem: { text: 'reply', quoteMessage: source } }, undefined, { e1: { text: 'forged by server', revision: 9 } })
+  assert.equal(quoted.quoteElem.quoteMessage.projection, undefined)
+})

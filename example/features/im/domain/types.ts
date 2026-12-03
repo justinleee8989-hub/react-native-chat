@@ -37,10 +37,10 @@ export interface IMMessage {
   encryptedText?: true
   /** Local search preview offsets in UTF-16. Never persist or send to the SDK. */
   searchMatch?: MessageSearchMatch
-  protectedControl?: { type: 'edit', target: string, text: string } | { type: 'revoke', target: string }
   /**
-   * An encrypted edit or revocation of `target`, sent by `sendID`. It is not a bubble of its own:
-   * the runtime applies it to the target once that is loaded (`applyEncryptedControls`).
+   * An encrypted edit or revocation of `target` by `sendID`: an edit opened from chat's sealed
+   * record (`applyEncryptedEdit`), or a control message an earlier version sent. It is not a bubble
+   * of its own: the runtime applies it to the target once that is loaded (`applyEncryptedControls`).
    */
   encryptedControl?: { target: string, type: 'edit' | 'revoke', text?: string, at: number }
   encryptedPending?: true
@@ -130,7 +130,10 @@ export interface IMClient {
   openProtectedFile?: (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail') => Promise<{ uri: string, dispose: () => void }>
   createProtectedStructuredForward?: (message: IMMessage) => Promise<IMMessage>
   createProtectedMention?: (text: string, members: { userID: string, nickname?: string }[]) => Promise<IMMessage>
-  createProtectedControl?: (control: { type: 'edit', target: string, text: string } | { type: 'revoke', target: string }) => Promise<IMMessage>
+  /** The sealed body of an edit to one's own encrypted message, for chat's edit record. */
+  sealProtectedEdit?: (conversation: Conversation, target: string, text: string) => Promise<string>
+  /** An edit chat keeps sealed for `source`, opened and verified as its author's. */
+  openProtectedEdit?: (conversationID: string, source: Pick<IMMessage, 'clientMsgID' | 'sendID'>, sealed: string, at: number) => Promise<string>
   createProtectedText?: (text: string, quote?: IMMessage, forward?: boolean) => Promise<IMMessage>
   synchronizeProtectedConversation?: (conversation: Conversation, membershipChanged: boolean) => Promise<void>
   protectedPendingMessages?: (conversation: Conversation) => Promise<IMMessage[]>

@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import * as composerExports from './composer.ts'
 import * as protectionExports from '../e2ee/protected-message.ts'
+import * as encryptedProjectionExports from '../e2ee/message-projection.ts'
 import { withI18n } from '../i18n/test-modules.mjs'
 const exports = {}
 // The send timers messaging starts, run by hand: `{ action, ms }`.
@@ -14,7 +15,7 @@ const projectionExports = {}
 runInNewContext(ts.transpileModule(readFileSync(new URL('./projection.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: projectionExports, Set, Object, require: withI18n(() => ({ batchMessageIDs: () => [], messageExtras: async () => ({}) })) })
 const batchExports = {}
 runInNewContext(ts.transpileModule(readFileSync(new URL('./attachment-batch.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: batchExports, Map, Set, Error, Promise, String, require: withI18n(path => { if (path.includes('protected-message')) return protectionExports; throw new Error(`Unexpected dependency ${path}`) }) })
-runInNewContext(ts.transpileModule(readFileSync(new URL('../application/messaging.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, Set, Map, Error, setTimeout: (action, ms) => { const timer = { action, ms }; timers.add(timer); return timer }, clearTimeout: timer => timers.delete(timer), require: withI18n(path => path.includes('protected-message') ? protectionExports : path.includes('connection-status') ? { offlineStatus: 'offline' } : path.includes('attachment-batch') ? batchExports : path.includes('composer') ? composerExports : projectionExports) })
+runInNewContext(ts.transpileModule(readFileSync(new URL('../application/messaging.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, Set, Map, Error, setTimeout: (action, ms) => { const timer = { action, ms }; timers.add(timer); return timer }, clearTimeout: timer => timers.delete(timer), require: withI18n(path => path.includes('protected-message') ? protectionExports : path.includes('message-projection') ? encryptedProjectionExports : path.includes('connection-status') ? { offlineStatus: 'offline' } : path.includes('attachment-batch') ? batchExports : path.includes('composer') ? composerExports : projectionExports) })
 function setup () {
   const original = { clientMsgID: 'one', status: 2, sendID: 'me', contentType: 101 }
   const runtime = { touchMessageCache: () => {}, pruneMessageCache: () => {}, generation: 1, historyRevision: {}, state: { config: { api: 'https://api', ws: 'wss://ws' }, session: { userID: 'me' }, conversations: [{ conversationID: 'chat' }], messages: { chat: [original] } }, addMessages: (_id, list) => { const map = new Map(runtime.state.messages.chat.map(item => [item.clientMsgID, item])); list.forEach(item => map.set(item.clientMsgID, item)); runtime.state.messages.chat = [...map.values()]; runtime.listeners.forEach(listener => listener()) }, mergeConversations: list => { runtime.state.conversations = list }, update: patch => { runtime.state = { ...runtime.state, ...patch }; runtime.listeners.forEach(listener => listener()) }, reportError: () => {}, reportSyncError: () => {}, reportSendError: () => {}, subscribe: listener => { runtime.listeners.add(listener); return () => runtime.listeners.delete(listener) }, listeners: new Set() }
@@ -704,15 +705,48 @@ test('encrypted structured messages can be sent and forwarded without the ordina
   assert.equal(h.runtime.state.messages.chat.find(message => message.clientMsgID === 'structured-forward').cardElem.userID, 'a')
 })
 
-test('protected edits and revocations send controls and never call the legacy extras or revoke paths', async () => {
+test('protected edits are sealed for the extras record and revocations use the native revoke', async () => {
   const h = setup()
   h.original.encryptedText = true
   h.client.protectsLocalOutbox = () => true
-  h.client.createProtectedControl = async control => { h.calls.push(['control', control]); return { clientMsgID: 'control-id', protectedControl: control } }
-  h.client.send = async message => ({ ...message, status: 2, encryptedControl: { target: 'one', type: message.protectedControl.type, at: 2 } })
-  await h.editEncryptedMessage('chat', 'one', 'new')
+  h.client.send = async () => assert.fail('an edit or revocation was sent as a message')
+  h.client.sealProtectedEdit = async (conversation, target, text) => { h.calls.push(['seal', conversation.conversationID, target, text]); return 'sealed' }
+  h.client.openProtectedEdit = async (id, source, sealed, at) => { h.calls.push(['open', id, source.clientMsgID, sealed, at]); return 'new' }
+  assert.equal(await h.sealEncryptedEdit('chat', 'one', 'new'), 'sealed')
+  assert.equal(await h.openEncryptedEdit('chat', h.original, 'sealed', 5), 'new')
+  h.applyEncryptedEdit('chat', h.original, 'new', 5)
+  const edited = h.runtime.state.messages.chat.find(message => message.clientMsgID === 'edit/one/5')
+  assert.deepEqual(edited.encryptedControl, { target: 'one', type: 'edit', text: 'new', at: 5 })
   await h.revokeMessage('chat', 'one')
-  assert.deepEqual(JSON.parse(JSON.stringify(h.calls)), [['control', { type: 'edit', target: 'one', text: 'new' }], ['control', { type: 'revoke', target: 'one' }]])
+  assert.deepEqual(h.calls, [['seal', 'chat', 'one', 'new'], ['open', 'chat', 'one', 'sealed', 5], ['chat', 'one']])
+  const revoked = h.runtime.state.messages.chat.find(message => message.clientMsgID === 'one')
+  assert.equal(revoked.contentType, 2101)
+  assert.equal(revoked.textElem, undefined)
+})
+
+test('a sealed edit that does not verify leaves the message as it was', async () => {
+  const h = setup()
+  h.client.openProtectedEdit = async () => { throw new Error('wrong author') }
+  assert.equal(await h.openEncryptedEdit('chat', h.original, 'sealed', 5), undefined)
+})
+
+test('only the author can seal an edit of a readable encrypted message', async () => {
+  const h = setup()
+  h.client.sealProtectedEdit = async () => 'sealed'
+  await assert.rejects(h.sealEncryptedEdit('chat', 'one', 'new'), error => error.key === 'extras.cantEdit')
+  h.original.encryptedText = true
+  h.original.sendID = 'other'
+  await assert.rejects(h.sealEncryptedEdit('chat', 'one', 'new'), error => error.key === 'extras.cantEdit')
+})
+
+test('an encrypted latest message previews its sealed edit', async () => {
+  const h = setup()
+  const latest = { ...h.original, encryptedText: true, textElem: { content: 'old' } }
+  h.client.conversations = async offset => offset ? [] : [{ conversationID: 'chat', latestMsg: JSON.stringify(latest) }]
+  h.client.openProtectedEdit = async () => 'new'
+  const messaging = exports.createMessaging(h.runtime, h.client, undefined, { load: async () => ({ one: { cipher: 'sealed', editedAt: 5, revision: 1 } }) })
+  await messaging.refresh()
+  assert.equal(JSON.parse(h.runtime.state.conversations[0].latestMsg).textElem.content, 'new')
 })
 
 test('opaque history cursors advance even when a page contains only hidden control messages', async () => {

@@ -52,7 +52,8 @@ export function projectMessage (message: IMMessage, extra?: MessageExtra, record
 
 function projectQuotedSource (message: IMMessage, records: Record<string, MessageExtra>): IMMessage {
   const extra = records[message.clientMsgID]
-  if (!extra || message.contentType >= 1000 || message.contentType === 2101)
+  // An encrypted source's text comes only from its decrypted control records, never the server's.
+  if (!extra || message.encryptedText || message.contentType >= 1000 || message.contentType === 2101)
     return { ...message }
   return { ...message, projection: { text: extra.text, editedAt: extra.editedAt, reactions: extra.reactions, revision: extra.revision } }
 }

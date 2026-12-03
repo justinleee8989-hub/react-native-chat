@@ -24,9 +24,9 @@ function NewMessage ({ self }: { self: string }) {
   const router = useRouter()
   const [userID, setUserID] = useState('')
   const task = useTask()
-  const start = () => {
+  const start = (text = userID) => {
     void task.run(async current => {
-      const target = userID.trim()
+      const target = text.trim()
       // The SDK opens a conversation with any ID, registered or not; a mistyped ID became a chat
       // that looked real and sent into nothing.
       const [person] = await directory.users(target)
@@ -49,9 +49,13 @@ function NewMessage ({ self }: { self: string }) {
             value={userID}
             onChangeText={setUserID}
             editable={!task.busy}
-            onSubmitEditing={() => {
-              if (userID.trim() && userID.trim() !== self)
-                start()
+            // The field's own text: return on iOS commits composing (IME) text before `userID` has it.
+            onSubmitEditing={event => {
+              const text = event?.nativeEvent?.text ?? userID
+              if (text !== userID)
+                setUserID(text)
+              if (text.trim() && text.trim() !== self)
+                start(text)
             }}
           />
         </ProductCard>
@@ -61,7 +65,7 @@ function NewMessage ({ self }: { self: string }) {
         <ProductButton
           title={task.busy ? tr('newChat.opening') : tr('newChat.open')}
           disabled={task.busy || !userID.trim() || userID.trim() === self}
-          onPress={start}
+          onPress={() => start()}
         />
       </View>
     </ProductPage>

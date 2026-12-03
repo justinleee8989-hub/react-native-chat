@@ -104,7 +104,8 @@ export const client: IMClient = {
   createProtectedText: async (text, quote, forward) => protectedSession().messages.text(text, quote, forward),
   createProtectedMedia: async media => protectedSession().messages.media(media),
   createProtectedMention: async (text, members) => protectedSession().messages.mention(text, members),
-  createProtectedControl: async control => protectedSession().messages.control(control),
+  sealProtectedEdit: (conversation, target, text) => protectedSession().chat.sealEdit(conversation, target, text),
+  openProtectedEdit: (conversationID, source, sealed, at) => protectedSession().chat.openEdit(conversationID, source, sealed, at),
   createProtectedMediaForward: async media => protectedSession().messages.mediaForward(media),
   createProtectedStructuredForward: async message => protectedSession().messages.structuredForward(message),
   stageProtectedMessage: (message, conversation) => protectedSession().chat.stage(message, conversation),
@@ -238,10 +239,12 @@ export const client: IMClient = {
       return drafts.structuredForward(message)
     return drafts.text(message.quoteElem?.text ?? message.textElem?.content ?? '', undefined, true)
   },
-  // Plaintext revocation and server-side search would expose protected content.
-  async revoke() {
-    throw new ProductError('e2ee.messageUnsupported')
+  // Says only which message: an encrypted message's revocation exposes nothing of what it said.
+  async revoke(conversationID, clientMsgID) {
+    // Within the protected session, as everything else: without one it fails instead of waiting.
+    return (await getSDKClient()).revokeMessage({ conversationID, clientMsgID })
   },
+  // Server-side search would expose protected content.
   async search() {
     throw new ProductError('e2ee.messageUnsupported')
   },

@@ -228,7 +228,9 @@ export const {
   sendQuote,
   forwardMessage,
   revokeMessage,
-  editEncryptedMessage,
+  sealEncryptedEdit,
+  openEncryptedEdit,
+  applyEncryptedEdit,
   searchMessages,
 } = messaging
 export const {

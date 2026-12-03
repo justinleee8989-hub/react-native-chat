@@ -86,7 +86,7 @@ function AddFriend ({ session, chatURL, initialID }: { session: Session, chatURL
   useEffect(() => {
     void refreshPending(true)
   }, [refreshPending])
-  const search = () => {
+  const search = (query: string) => {
     void task.run(async current => {
       // An email or phone number is looked up on the chat server, which knows accounts' contacts;
       // the user it names is then read like a user ID typed in. A number nobody has as their phone
@@ -142,9 +142,15 @@ function AddFriend ({ session, chatURL, initialID }: { session: Session, chatURL
             resultIDs.current = []
           }}
           editable={!task.busy}
-          onSubmitEditing={() => {
-            if (query.trim())
-              search()
+          // The field's own text, not `query`: return on iOS commits text still being composed (an
+          // IME's marked text) in the same turn, before that change reaches `query`, and the search
+          // then looked up the text without its last part ("未找到该用户").
+          onSubmitEditing={event => {
+            const text = event?.nativeEvent?.text ?? query
+            if (text !== query)
+              setQuery(text)
+            if (text.trim())
+              search(text)
           }}
         />
       </View>

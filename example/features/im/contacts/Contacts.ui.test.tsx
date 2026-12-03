@@ -164,6 +164,15 @@ it('searches on submit, not when empty, and sends an application', async () => {
   await waitFor(() => expect(screen.getByText('已发送申请')).toBeTruthy())
 })
 
+it('searches the text the field submits, even when its last change has not reached the screen yet', async () => {
+  await render(<AddFriendScreen />)
+  // Return on iOS commits composing (IME) text and submits in the same turn.
+  await fireEvent.changeText(screen.getByLabelText(SEARCH), 'alic')
+  await fireEvent(screen.getByLabelText(SEARCH), 'submitEditing', { nativeEvent: { text: 'alice' } })
+  await waitFor(() => expect(directory.users).toHaveBeenCalledWith('alice'))
+  expect(directory.users).not.toHaveBeenCalledWith('alic')
+})
+
 it('looks up an email or phone number on the chat server, then shows that user', async () => {
   jest.mocked(findUserIDByContact).mockResolvedValue('alice')
   await render(<AddFriendScreen />)

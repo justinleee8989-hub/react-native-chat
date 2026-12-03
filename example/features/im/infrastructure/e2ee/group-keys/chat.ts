@@ -4,6 +4,7 @@ import type { Conversation, EncryptedAttachmentDescriptor, IMMessage } from '../
 import { encryptedReplyOf } from '../../../e2ee/encrypted-reply.ts'
 import { validEncryptionConversation, validEncryptionID } from '../../../e2ee/identity.ts'
 import { messageContent, parseEncryptedContent, type EncryptedContent, type PreparedMessage } from '../../../e2ee/message-content.ts'
+import { parseMessageControl } from '../../../e2ee/message-control.ts'
 import { projectEncryptedContent } from '../../../e2ee/message-projection.ts'
 import { orderPending } from '../../../e2ee/pending-content.ts'
 import { structuredContentOf } from '../../../e2ee/structured-content.ts'
@@ -37,7 +38,7 @@ export function conversationPeer (conversation: Pick<Conversation, 'conversation
 /** The text body of a protected draft, before it is sealed. */
 export function prepareText (message: IMMessage): PreparedMessage {
   const quoteElem = message.contentType === 114 ? message.quoteElem : undefined
-  const content = message.protectedControl ?? structuredContentOf(message)
+  const content = structuredContentOf(message)
   const text = content ? ('text' in content ? content.text : '') : quoteElem?.text ?? message.textElem?.content
   const quote = encryptedReplyOf(message)
   if (!content && (!text?.trim() || (message.contentType !== 101 && !quote)))
@@ -67,6 +68,12 @@ interface Options {
 }
 
 const maximumBody = 512 * 1024
+/** As chat's limit on an edit's text. */
+export const maximumEditLength = 10000
+
+/** An edit is sealed under its own context, so neither a message body nor another message's
+ * edit can be passed off as it. */
+const editContext = (target: string) => `edit/${target}`
 
 /** Product-facing messages on group keys. OpenIM only ever stores the sealed envelope. */
 export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK, notification, upload }: Options) {
@@ -217,6 +224,37 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
       check()
       return orderPending(queued.map(item => ({ ...item, sendID: self, status: 3, encryptedPending: true as const, encryptedText: true as const })))
     },
+    /** The sealed body of an edit to the author's own message, kept by chat beside the message
+     * (never sent as a message: it would count as unread and be pushed). */
+    async sealEdit (conversation: Conversation, target: string, text: string) {
+      const { conversationID } = destination(conversation)
+      if (!target || target.length > 128 || !text.trim() || text.length > maximumEditLength)
+        throw new ProductError('extras.cantEdit')
+      const body = new TextEncoder().encode(JSON.stringify({ v: 1, type: 'edit', target, text }))
+      try {
+        const envelope = await (await keys()).seal(conversationID, editContext(target), body)
+        check()
+        return envelope.customElem.data
+      } finally {
+        body.fill(0)
+      }
+    },
+    /** The text of an edit chat keeps for `source`, verified as sealed by its author's device at
+     * `at` (chat's edit time). */
+    async openEdit (conversationID: string, source: Pick<IMMessage, 'clientMsgID' | 'sendID'>, sealed: string, at: number) {
+      if (!validEncryptionConversation(conversationID) || !source.sendID || !Number.isSafeInteger(at) || at <= 0)
+        throw new Error('Invalid encrypted edit')
+      const plaintext = await (await keys()).open({ data: sealed, conversationID, senderID: source.sendID, messageID: editContext(source.clientMsgID), sentAt: at })
+      check()
+      try {
+        const control = parseMessageControl(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plaintext)))
+        if (control?.type !== 'edit' || control.target !== source.clientMsgID || control.text.length > maximumEditLength)
+          throw new Error('Invalid encrypted edit')
+        return control.text
+      } finally {
+        plaintext.fill(0)
+      }
+    },
     async admitMembers (groupID: string) {
       await (await keys()).admit(`sg_${groupID}`)
       check()
@@ -244,6 +282,8 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
     send: wrap(operations.send),
     retryPending: wrap(operations.retryPending),
     pendingMessages: wrap(operations.pendingMessages),
+    sealEdit: wrap(operations.sealEdit),
+    openEdit: wrap(operations.openEdit),
     admitMembers: wrap(operations.admitMembers),
     synchronize: wrap(operations.synchronize),
     quiesce: lifetime.close,

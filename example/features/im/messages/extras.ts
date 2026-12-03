@@ -3,6 +3,8 @@ import type { Session } from '../domain/types'
 import { ProductError, ServerError } from '../shared/product-error.ts'
 export interface MessageExtra {
   text?: string
+  /** An encrypted message's edit, as its author's device sealed it; chat never sees its text. */
+  cipher?: string
   editedAt?: number
   reactions?: Record<string, Record<string, boolean>>
   revision: number
@@ -29,11 +31,18 @@ export function mergeMessageExtras (current: Record<string, MessageExtra>, incom
   }
   return next || current
 }
-export function applyExtras (message: IMessage, extra?: MessageExtra): IMessage {
+/**
+ * `reactionsOnly` is for end-to-end encrypted messages: their edits are opened and verified apart
+ * and applied to the message itself, so a server record may add reactions but never text or an
+ * edit mark.
+ */
+export function applyExtras (message: IMessage, extra?: MessageExtra, reactionsOnly = false): IMessage {
   if (!extra || message.system)
     return message
-  return { ...message, text: extra.text ?? message.text, isEdited: !!extra.editedAt, editedAt: extra.editedAt,
-    reactions: Object.entries(extra.reactions || {}).map(([emoji, actors]) => ({ emoji, userIds: Object.keys(actors).filter(id => actors[id]) })) }
+  const reactions = Object.entries(extra.reactions || {}).map(([emoji, actors]) => ({ emoji, userIds: Object.keys(actors).filter(id => actors[id]) }))
+  if (reactionsOnly)
+    return { ...message, reactions }
+  return { ...message, text: extra.text ?? message.text, isEdited: !!extra.editedAt, editedAt: extra.editedAt, reactions }
 }
 export async function messageExtras (session: Session, url: string, request: Record<string, unknown>) {
   const controller = new AbortController()

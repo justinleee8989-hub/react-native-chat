@@ -211,11 +211,8 @@ export const client: IMClient = {
     requireUnprotectedMessage(message)
     return SDK.createForwardMessage(message as Parameters<typeof SDK.createForwardMessage>[0])
   },
-  revoke: (conversationID, clientMsgID) => {
-    if (isProtectedDraft(conversationID))
-      return Promise.reject(new ProductError('e2ee.messageUnsupported'))
-    return SDK.revokeMessage({ conversationID, clientMsgID })
-  },
+  // Says only which message: an encrypted message's revocation exposes nothing of what it said.
+  revoke: (conversationID, clientMsgID) => SDK.revokeMessage({ conversationID, clientMsgID }),
   async search(conversationID, keyword, pageIndex) {
     // Only ciphertext is stored for protected conversations; there is nothing to search.
     if (isProtectedDraft(conversationID))
@@ -239,10 +236,8 @@ export const client: IMClient = {
     }
   },
   openProtectedFile: async (media, role) => protectedSession().openFile(media, role),
-  async createProtectedControl (control) {
-    const message = await SDK.createCustomMessage({ data: '{}', extension: '', description: '' })
-    return { ...message, createTime: Date.now(), protectedControl: control, encryptedText: true }
-  },
+  sealProtectedEdit: (conversation, target, text) => protectedSession().chat.sealEdit(conversation, target, text),
+  openProtectedEdit: (conversationID, source, sealed, at) => protectedSession().chat.openEdit(conversationID, source, sealed, at),
   async createProtectedText (text, quote, forward) {
     const message = await SDK.createCustomMessage({ data: '{}', extension: '', description: '' })
     return quote

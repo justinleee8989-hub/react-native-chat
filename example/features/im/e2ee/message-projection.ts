@@ -14,7 +14,7 @@ function projectBody (message: IMMessage, content: ReturnType<typeof parseEncryp
     textElem: undefined, quoteElem: undefined, cardElem: undefined, locationElem: undefined,
     atTextElem: undefined, fileElem: undefined, pictureElem: undefined, soundElem: undefined, videoElem: undefined,
     ex: undefined, projection: undefined, notificationElem: undefined, encryptedAttachment: undefined,
-    encryptedForward: undefined, encryptedControl: undefined, protectedControl: undefined, protectedUpload: undefined,
+    encryptedForward: undefined, encryptedControl: undefined, protectedUpload: undefined,
   }, content.reply)
   // A control also reads as what it did, for the chat list's preview of the latest message.
   if (content.type === 'edit')
@@ -67,6 +67,19 @@ export function refreshEncryptedReplies (messages: IMMessage[]): IMMessage[] {
   })
 }
 
+/** A verified edit of `source` (opened from chat's sealed record), in the form the runtime applies. */
+export function encryptedEditControl (source: Pick<IMMessage, 'clientMsgID' | 'sendID'>, text: string, at: number): IMMessage {
+  return { clientMsgID: `edit/${source.clientMsgID}/${at}`, sendID: source.sendID, contentType: 101, status: 2, sendTime: at,
+    encryptedText: true, encryptedControl: { target: source.clientMsgID, type: 'edit', text, at } } as IMMessage
+}
+
+/** An encrypted message as a revocation leaves it: the tip, and none of what it said. */
+export function revokedEncryptedMessage (source: IMMessage, detail: string): IMMessage {
+  return { ...source, contentType: 2101, textElem: undefined, quoteElem: undefined, atTextElem: undefined, cardElem: undefined,
+    locationElem: undefined, fileElem: undefined, pictureElem: undefined, soundElem: undefined, videoElem: undefined,
+    encryptedAttachment: undefined, projection: undefined, encryptedText: true, notificationElem: { detail } }
+}
+
 /**
  * The target as its author's edits and revocations leave it. Controls from anyone else are ignored;
  * a revocation wins over every edit, and of the edits the latest (then the larger ID) wins.
@@ -74,10 +87,7 @@ export function refreshEncryptedReplies (messages: IMMessage[]): IMMessage[] {
 export function applyEncryptedControls (source: IMMessage, controls: IMMessage[], self: string): IMMessage {
   const own = controls.filter(control => control.encryptedControl?.target === source.clientMsgID && control.sendID === source.sendID)
   if (own.some(control => control.encryptedControl?.type === 'revoke'))
-    return { ...source, contentType: 2101, textElem: undefined, quoteElem: undefined, atTextElem: undefined, cardElem: undefined,
-      locationElem: undefined, fileElem: undefined, pictureElem: undefined, soundElem: undefined, videoElem: undefined,
-      encryptedAttachment: undefined, projection: undefined, encryptedText: true,
-      notificationElem: { detail: JSON.stringify({ revokedBySelf: source.sendID === self }) } }
+    return revokedEncryptedMessage(source, JSON.stringify({ revokedBySelf: source.sendID === self }))
   const edit = own.filter(control => control.encryptedControl?.type === 'edit' && control.encryptedControl.text)
     .sort((a, b) => (b.encryptedControl!.at - a.encryptedControl!.at) || (a.clientMsgID < b.clientMsgID ? 1 : -1))[0]?.encryptedControl
   if (!edit?.text || source.contentType === 2101)

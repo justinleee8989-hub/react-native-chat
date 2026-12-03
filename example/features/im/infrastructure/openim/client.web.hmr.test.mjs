@@ -282,7 +282,7 @@ test('web without an owner blocks SDK and message entry points before loading re
   await assert.rejects(getSDKClient(), error => error.key === 'e2ee.deviceSetupRequired')
   for (const operation of operations)
     await assert.rejects(async () => operation(), error => error.key === 'e2ee.deviceSetupRequired')
-  await assert.rejects(client.revoke('sg_group', 'message'), error => error.key === 'e2ee.messageUnsupported')
+  await assert.rejects(client.revoke('sg_group', 'message'), error => error.key === 'e2ee.deviceSetupRequired')
   assert.equal(client.protectsLocalOutbox(conversation), true)
   assert.equal(h.sdkCalls.length, 0)
   assert.equal(h.loginCalls.length, 0)

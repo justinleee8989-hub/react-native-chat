@@ -5,7 +5,7 @@ import { requireUnprotectedMessage, requiresEncryptedTransport } from './protect
 const blocked = error => error.key === 'e2ee.messageUnsupported'
 
 test('all protected draft and received-message markers reject ordinary transport', () => {
-  for (const key of ['encryptedText', 'encryptedPending', 'encryptedUnavailable', 'encryptedForward', 'encryptedAttachment', 'encryptedControl', 'protectedControl', 'protectedUpload']) {
+  for (const key of ['encryptedText', 'encryptedPending', 'encryptedUnavailable', 'encryptedForward', 'encryptedAttachment', 'encryptedControl', 'protectedUpload']) {
     const message = Object.freeze({ clientMsgID: 'message', [key]: true })
     assert.equal(requiresEncryptedTransport(message), true, key)
     assert.throws(() => requireUnprotectedMessage(message), blocked)
