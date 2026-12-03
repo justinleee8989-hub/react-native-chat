@@ -83,3 +83,7 @@ test('an encrypted message takes server reactions but never server text or an ed
  assert.equal(result.text,'decrypted edit');assert.equal(result.isEdited,true);assert.equal(result.editedAt,5)
  assert.deepEqual(result.reactions,[{emoji:'❤️',userIds:['bob']}])
 })
+
+test('a sealed edit that does not open is tried three more times, further apart, then left', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(extras.sealedEditRetryDelay), [undefined, 5000, 15000, 45000, undefined])
+})

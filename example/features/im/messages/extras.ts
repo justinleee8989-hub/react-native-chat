@@ -60,6 +60,15 @@ export async function messageExtras (session: Session, url: string, request: Rec
   }
 }
 
+/**
+ * When to try again to open a sealed edit that did not open: a failure can be passing (the author's
+ * device directory not reachable yet), so it is tried a few more times, further apart, then left.
+ * `failures` counts the failed opens so far; undefined means stop.
+ */
+export function sealedEditRetryDelay (failures: number) {
+  return failures >= 1 && failures <= 3 ? 5000 * 3 ** (failures - 1) : undefined
+}
+
 /** Resolve freshly sent SDK messages against authenticated history, never guess a sequence. */
 export async function resolveExtraSequence (
   message: { clientMsgID: string, seq?: number },

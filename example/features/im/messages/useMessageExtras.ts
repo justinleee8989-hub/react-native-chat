@@ -4,7 +4,7 @@ import { applyEncryptedEdit, loadServerHistory, openEncryptedEdit, refresh, repo
 import { parseCallInvitation } from '../calls/invitation'
 import type { IMMessage } from '../domain/types'
 import { ProductError } from '../shared/product-error.ts'
-import { applyExtras, batchMessageIDs, mergeMessageExtras, messageExtras, resolveExtraSequence } from './extras'
+import { applyExtras, batchMessageIDs, mergeMessageExtras, messageExtras, resolveExtraSequence, sealedEditRetryDelay } from './extras'
 import type { MessageExtra } from './extras'
 export function useMessageExtras (conversationID: string, messages: IMMessage[]) {
   const { session, config } = useOpenIM()
@@ -28,8 +28,11 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
       mounted.current = false
     }
   }, [])
-  // Each sealed edit is opened once per chat page: one that does not verify stays unopened.
+  // Each sealed edit is opened once per chat page; one that does not open is tried again a few
+  // times (`sealedEditRetryDelay`), then stays unopened and the message keeps what it said.
   const opened = useRef(new Set<string>())
+  const failures = useRef(new Map<string, number>())
+  const [retry, setRetry] = useState(0)
   useEffect(() => {
     for (const [id, record] of Object.entries(records)) {
       const source = record.cipher && record.editedAt ? messages.find(m => m.clientMsgID === id && m.encryptedText && !m.encryptedUnavailable && m.contentType < 1000) : undefined
@@ -40,11 +43,23 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
       const context = activeContext.current
       const at = record.editedAt!
       void openEncryptedEdit(conversationID, source, record.cipher!, at).then(text => {
-        if (text && mounted.current && activeContext.current === context)
-          applyEncryptedEdit(conversationID, source, text, at)
+        if (!mounted.current || activeContext.current !== context)
+          return
+        if (text)
+          return applyEncryptedEdit(conversationID, source, text, at)
+        const failed = (failures.current.get(key) || 0) + 1
+        failures.current.set(key, failed)
+        const delay = sealedEditRetryDelay(failed)
+        if (delay !== undefined)
+          setTimeout(() => {
+            if (!mounted.current || activeContext.current !== context)
+              return
+            opened.current.delete(key)
+            setRetry(value => value + 1)
+          }, delay)
       })
     }
-  }, [records, messages, conversationID])
+  }, [records, messages, conversationID, retry])
   useEffect(() => {
     let active = true; let loading = false
     const refresh = async () => {
