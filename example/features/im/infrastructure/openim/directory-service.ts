@@ -26,8 +26,8 @@ interface DirectorySDK {
   }) => Promise<unknown>
   setGroupInfo: (params: {
     groupID: string
-    groupName: string
-    notification: string
+    groupName?: string
+    notification?: string
   }) => Promise<unknown>
   inviteUserToGroup: (params: GroupAction) => Promise<unknown>
   kickGroupMember: (params: GroupAction) => Promise<unknown>
@@ -126,8 +126,9 @@ export function createDirectoryService (
     resumeCreation: async (groupID: string, memberUserIDs: string[]) => {
       await prepareAdmission?.()?.(groupID, memberUserIDs)
     },
-    update: async (groupID: string, groupName: string, notification: string) =>
-      (await getSDKClient()).setGroupInfo({ groupID, groupName, notification }),
+    // Only what changed: the server sends a 群名称已更新 or 群公告已更新 line for each field it is given.
+    update: async (groupID: string, changes: { groupName?: string, notification?: string }) =>
+      (await getSDKClient()).setGroupInfo({ groupID, ...changes }),
     invite: async (groupID: string, userIDList: string[]) => {
       const accounts = userIDList.slice()
       const admitMembers = prepareAdmission?.()

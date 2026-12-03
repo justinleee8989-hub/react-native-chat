@@ -406,11 +406,7 @@ function Management ({
                 return
               if (!latest)
                 throw new ProductError('group.notFound')
-              await directory.update(
-                groupID,
-                edit === 'name' ? draft.trim() : latest.groupName,
-                edit === 'notice' ? draft : latest.notification || ''
-              )
+              await directory.update(groupID, edit === 'name' ? { groupName: draft.trim() } : { notification: draft })
               if (current()) {
                 setEdit(undefined)
                 await reload(current)
