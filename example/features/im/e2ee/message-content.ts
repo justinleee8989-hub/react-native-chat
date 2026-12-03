@@ -109,5 +109,9 @@ export function encryptedAttachment (payload: unknown): { type: EncryptedAttachm
   if (!payload || typeof payload !== 'object' || !('v' in payload) || payload.v !== 1 ||
     !('type' in payload) || !isAttachmentKind(payload.type) || !('media' in payload) || !isAttachmentDescriptor(payload.media))
     throw new Error('Invalid encrypted attachment payload')
+  // Native voice notes sent before recordings carried a MIME type say application/octet-stream,
+  // which every protected player refuses; the app's recorder always writes AAC in MP4.
+  if (payload.type === 'voice' && !payload.media.mime.startsWith('audio/'))
+    return { type: payload.type, media: { ...payload.media, mime: 'audio/mp4' } }
   return { type: payload.type, media: payload.media }
 }
