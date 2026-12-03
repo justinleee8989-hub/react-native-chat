@@ -545,7 +545,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     const sent = await client.send(message, conversation)
     if (epoch !== runtime.generation)
       throw new ProductError('session.changedResend')
-    if (!sent.encryptedControl?.message)
+    if (sent.encryptedControl?.target !== messageID)
       throw new ProductError('extras.notSynced')
     runtime.addMessages(id, [sent])
   }

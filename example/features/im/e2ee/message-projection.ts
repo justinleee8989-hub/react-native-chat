@@ -11,8 +11,13 @@ export function projectEncryptedContent (message: IMMessage, content: ReturnType
     ex: undefined, projection: undefined, notificationElem: undefined, encryptedAttachment: undefined,
     encryptedForward: undefined, encryptedControl: undefined, protectedControl: undefined, protectedUpload: undefined,
   }, content.reply)
-  if (content.type === 'edit' || content.type === 'revoke')
-    return { ...projected, encryptedControl: { target: content.target } }
+  // A control also reads as what it did, for the chat list's preview of the latest message.
+  if (content.type === 'edit')
+    return { ...projected, contentType: 101, textElem: { content: content.text },
+      encryptedControl: { target: content.target, type: 'edit', text: content.text, at: message.sendTime } }
+  if (content.type === 'revoke')
+    return { ...projected, contentType: 2101, notificationElem: { detail: JSON.stringify({ revokedBySelf: message.sendID === self }) },
+      encryptedControl: { target: content.target, type: 'revoke', at: message.sendTime } }
   if (content.type === 'revoked')
     return { ...projected, contentType: 2101, notificationElem: { detail: JSON.stringify({ revokedBySelf: message.sendID === self }) } }
   if ('media' in content)
@@ -55,4 +60,29 @@ export function refreshEncryptedReplies (messages: IMMessage[]): IMMessage[] {
       ? { ...message, quoteElem: { ...message.quoteElem, quoteMessage: snapshot } }
       : attachReply(message, snapshot)
   })
+}
+
+/**
+ * The target as its author's edits and revocations leave it. Controls from anyone else are ignored;
+ * a revocation wins over every edit, and of the edits the latest (then the larger ID) wins.
+ */
+export function applyEncryptedControls (source: IMMessage, controls: IMMessage[], self: string): IMMessage {
+  const own = controls.filter(control => control.encryptedControl?.target === source.clientMsgID && control.sendID === source.sendID)
+  if (own.some(control => control.encryptedControl?.type === 'revoke'))
+    return { ...source, contentType: 2101, textElem: undefined, quoteElem: undefined, atTextElem: undefined, cardElem: undefined,
+      locationElem: undefined, fileElem: undefined, pictureElem: undefined, soundElem: undefined, videoElem: undefined,
+      encryptedAttachment: undefined, projection: undefined, encryptedText: true,
+      notificationElem: { detail: JSON.stringify({ revokedBySelf: source.sendID === self }) } }
+  const edit = own.filter(control => control.encryptedControl?.type === 'edit' && control.encryptedControl.text)
+    .sort((a, b) => (b.encryptedControl!.at - a.encryptedControl!.at) || (a.clientMsgID < b.clientMsgID ? 1 : -1))[0]?.encryptedControl
+  if (!edit?.text || source.contentType === 2101)
+    return source
+  const edited = { ...source, projection: { editedAt: edit.at, revision: edit.at }, encryptedText: true as const }
+  if (source.contentType === 101)
+    return { ...edited, textElem: { content: edit.text } }
+  if (source.contentType === 114 && source.quoteElem)
+    return { ...edited, quoteElem: { ...source.quoteElem, text: edit.text } }
+  if (source.contentType === 106 && source.atTextElem)
+    return { ...edited, atTextElem: { ...source.atTextElem, text: edit.text } }
+  return source
 }

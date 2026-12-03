@@ -696,7 +696,7 @@ test('protected edits and revocations send controls and never call the legacy ex
   h.original.encryptedText = true
   h.client.protectsLocalOutbox = () => true
   h.client.createProtectedControl = async control => { h.calls.push(['control', control]); return { clientMsgID: 'control-id', protectedControl: control } }
-  h.client.send = async message => ({ ...message, status: 2, encryptedControl: { target: 'one', message: h.original } })
+  h.client.send = async message => ({ ...message, status: 2, encryptedControl: { target: 'one', type: message.protectedControl.type, at: 2 } })
   await h.editEncryptedMessage('chat', 'one', 'new')
   await h.revokeMessage('chat', 'one')
   assert.deepEqual(JSON.parse(JSON.stringify(h.calls)), [['control', { type: 'edit', target: 'one', text: 'new' }], ['control', { type: 'revoke', target: 'one' }]])
@@ -709,7 +709,7 @@ test('opaque history cursors advance even when a page contains only hidden contr
   h.client.history = async (_id, cursor) => {
     h.calls.push(['history', cursor])
     return cursor === ''
-      ? { messageList: [{ clientMsgID: 'hidden', encryptedControl: { target: 'old' }, contentType: 110, sendTime: 2 }], cursor: 'next-page', isEnd: false }
+      ? { messageList: [{ clientMsgID: 'hidden', encryptedControl: { target: 'old', type: 'revoke', at: 2 }, contentType: 110, sendTime: 2 }], cursor: 'next-page', isEnd: false }
       : { messageList: [{ ...h.original, clientMsgID: 'old', sendTime: 1 }], cursor: 'local-end', isEnd: true }
   }
   await h.ensureMessageLoaded('chat', 'old')

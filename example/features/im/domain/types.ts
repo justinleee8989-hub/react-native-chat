@@ -38,7 +38,11 @@ export interface IMMessage {
   /** Local search preview offsets in UTF-16. Never persist or send to the SDK. */
   searchMatch?: MessageSearchMatch
   protectedControl?: { type: 'edit', target: string, text: string } | { type: 'revoke', target: string }
-  encryptedControl?: { target: string, message?: IMMessage }
+  /**
+   * An encrypted edit or revocation of `target`, sent by `sendID`. It is not a bubble of its own:
+   * the runtime applies it to the target once that is loaded (`applyEncryptedControls`).
+   */
+  encryptedControl?: { target: string, type: 'edit' | 'revoke', text?: string, at: number }
   encryptedPending?: true
   encryptedForward?: true
   encryptedUnavailable?: true
