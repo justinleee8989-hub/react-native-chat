@@ -19,6 +19,7 @@ jest.mock('../infrastructure/openim/client.web', () => ({
 jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => () => void) => require('react').useEffect(effect, [effect]) }))
 jest.mock('../i18n', () => ({ useT: () => (key: string) => key }))
 jest.mock('../ui/theme', () => ({ useProductTheme: () => ({ text: '#000', text2: '#666' }) }))
+jest.mock('../ui/ProductChatTheme', () => ({ useSentPartColor: () => '#fff' }))
 jest.mock('../ui/primitives', () => ({
   ProductButton: ({ title, onPress }: { title: string, onPress: () => void }) => {
     const { Pressable, Text } = require('react-native')
