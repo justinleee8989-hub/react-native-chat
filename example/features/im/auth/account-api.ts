@@ -41,10 +41,10 @@ export function createAccountService (baseURL: string, platform: number, verific
   }
   const post = (path: string, body: object) => postAccount(baseURL, path, body, request)
   return {
-    /** `encryptionReset` codes only authorize replacing lost encryption keys (chat usedFor 4). */
+    /** `encryptionReset` codes only authorize replacing lost encryption keys (chat usedFor 6; 4 is account deletion). */
     sendCode: async (email: string, mode: AccountMode | 'encryptionReset', invitationCode: string) => {
       check(email)
-      await post('code/send', { email, usedFor: { register: 1, reset: 2, encryptionReset: 4 }[mode], platform, invitationCode })
+      await post('code/send', { email, usedFor: { register: 1, reset: 2, encryptionReset: 6 }[mode], platform, invitationCode })
     },
     submit: async (form: AccountForm) => {
       check(form.email)

@@ -39,5 +39,5 @@ test('an encryption reset asks for a code only that reset accepts', async () => 
   })
   await service.sendCode('a@example.com', 'encryptionReset', '')
   await service.sendCode('a@example.com', 'register', '')
-  assert.deepEqual(calls.map(call => call.usedFor), [4, 1])
+  assert.deepEqual(calls.map(call => call.usedFor), [6, 1])
 })
