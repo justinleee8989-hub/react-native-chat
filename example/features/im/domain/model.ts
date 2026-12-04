@@ -58,18 +58,22 @@ function autoDeleteTimeKey (seconds: number): MessageKey {
   return seconds >= 2592000 ? 'autoDelete.month' : seconds >= 604800 ? 'autoDelete.week' : 'autoDelete.day'
 }
 
-/** The chat library's view of a message; every word it adds (notices, previews) is in `tr`'s language. */
-export function toMessage (message: IMMessage, tr: Translate): IMessage {
+/** The chat library's view of a message; every word it adds (notices, previews) is in `tr`'s language.
+ * `selfID`: this account, so its own recalls read 你撤回了… even when the SDK's record names it. */
+export function toMessage (message: IMMessage, tr: Translate, selfID?: string): IMessage {
   const key = notices[message.contentType]
   let notice = key ? tr(key) : undefined
   if (message.contentType === 2101) {
-    let detail: { revokerNickname?: string, revokedBySelf?: boolean } = {}
+    let detail: { revokerID?: string, revokerNickname?: string, revokedBySelf?: boolean } = {}
     try {
       detail = JSON.parse(message.notificationElem?.detail || '{}')
     } catch { /* Old SDK records may have no structured revocation detail. */ }
-    notice = detail.revokedBySelf
+    // A one-to-one chat has only the other person, so it names no one: 对方撤回了…
+    notice = detail.revokedBySelf || (!!selfID && detail.revokerID === selfID)
       ? tr('notice.revokedBySelf')
-      : tr('notice.revoked', { name: detail.revokerNickname || tr('notice.someone') })
+      : message.groupID && (detail.revokerNickname || message.senderNickname)
+        ? tr('notice.revoked', { name: detail.revokerNickname || message.senderNickname! })
+        : tr('notice.revokedByPeer')
   }
   const autoDelete = message.contentType === 101 ? parseAutoDeleteNotice(message.textElem?.content ?? '') : undefined
   if (autoDelete) {
@@ -148,7 +152,7 @@ export function toChat (conversation: Conversation, tr: Translate, userID?: stri
     const latest = conversation.latestMsg ? JSON.parse(conversation.latestMsg) as IMMessage : undefined
     const shown = held && (!latest || held.sendTime > latest.sendTime) ? held : latest
     if (shown)
-      lastMessage = toMessage(shown, tr)
+      lastMessage = toMessage(shown, tr, userID)
   } catch {
     /* An invalid preview must not hide the conversation. */
   }

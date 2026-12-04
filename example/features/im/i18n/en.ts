@@ -94,6 +94,7 @@ export const en: Record<MessageKey, Entry> = {
   'chat.notFound': 'This chat doesn\'t exist. Refresh and try again.',
   'permission.cameraRetry': 'Allow camera access and try again.',
   'notice.revokedBySelf': 'You recalled a message',
+  'notice.revokedByPeer': 'They recalled a message',
   'notice.someone': 'They',
   'notice.friendAdded': 'You\'re now friends',
   'notice.groupCreated': 'Group created',

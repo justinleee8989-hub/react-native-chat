@@ -78,7 +78,7 @@ export function useChatRows ({
       if (room)
         callRows.add(room)
       const mapped: RowMessage = {
-        ...extrasMap(toMessage(message, tr)),
+        ...extrasMap(toMessage(message, tr, selfID)),
         ...(listKey ? { listKey } : {}),
         imRaw: message,
         imReadCount: groupReadCount(message, readInfo?.[message.clientMsgID]?.readCount),
@@ -97,7 +97,7 @@ export function useChatRows ({
         ? { ...mapped, text: '' }
         : mapped
     })
-  }, [rawMessages, messageID, callOutcomes, extrasMap, readInfo, tr])
+  }, [rawMessages, messageID, callOutcomes, extrasMap, readInfo, tr, selfID])
 
   const latestRequestCall = useRef(requestCall)
   useLayoutEffect(() => {

@@ -97,6 +97,7 @@ export const zh = {
   'chat.notFound': '会话不存在，请刷新后重试',
   'permission.cameraRetry': '请允许相机权限后重试',
   'notice.revokedBySelf': '你撤回了一条消息',
+  'notice.revokedByPeer': '对方撤回了一条消息',
   'notice.someone': '对方',
   'notice.friendAdded': '已添加为好友',
   'notice.groupCreated': '群聊已创建',

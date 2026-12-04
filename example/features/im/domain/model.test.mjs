@@ -75,10 +75,24 @@ test('quote replies retain original author and bubble reference', () => {
   assert.equal(result.replyMessage.user.name, 'Bob')
 })
 test('revoked media becomes a system notice without the original attachment', () => {
-  const result = toMessage({ clientMsgID: 'revoked', sendTime: 1, status: 2, contentType: 2101, notificationElem: { detail: JSON.stringify({ revokerNickname: 'Bob' }) }, pictureElem: { sourcePicture: { url: 'https://private' } } }, zhT)
+  const result = toMessage({ clientMsgID: 'revoked', groupID: 'g1', sendTime: 1, status: 2, contentType: 2101, notificationElem: { detail: JSON.stringify({ revokerNickname: 'Bob' }) }, pictureElem: { sourcePicture: { url: 'https://private' } } }, zhT)
   assert.equal(result.system, true)
   assert.equal(result.text, 'Bob 撤回了一条消息')
   assert.equal(result.image, undefined)
+})
+test('an own recall reads 你撤回了 in the chat and the list, even when the SDK record names the revoker', () => {
+  const revoked = { clientMsgID: 'own', sendID: 'me', sendTime: 1, status: 2, contentType: 2101, notificationElem: { detail: JSON.stringify({ revokerID: 'me', revokerNickname: 'Me' }) } }
+  assert.equal(toMessage(revoked, zhT, 'me').text, '你撤回了一条消息')
+  assert.equal(toChat({ conversationID: 'c', userID: 'bob', unreadCount: 0, latestMsg: JSON.stringify(revoked) }, zhT, 'me').lastMessage.text, '你撤回了一条消息')
+})
+test('a recall by someone else names them in a group, and in a one-to-one chat is 对方撤回了', () => {
+  const revoked = { clientMsgID: 'r', sendID: 'bob', senderNickname: 'Bob', sendTime: 1, status: 2, contentType: 2101, notificationElem: { detail: JSON.stringify({ revokerID: 'bob', revokerNickname: 'Bob' }) } }
+  assert.equal(toMessage(revoked, zhT, 'me').text, '对方撤回了一条消息')
+  assert.equal(toMessage({ ...revoked, groupID: 'g1' }, zhT, 'me').text, 'Bob 撤回了一条消息')
+  // An earlier version's encrypted recall recorded no name: the sender's stands in.
+  const unnamed = { ...revoked, notificationElem: { detail: JSON.stringify({ revokedBySelf: false }) } }
+  assert.equal(toMessage(unnamed, zhT, 'me').text, '对方撤回了一条消息')
+  assert.equal(toMessage({ ...unnamed, groupID: 'g1' }, zhT, 'me').text, 'Bob 撤回了一条消息')
 })
 test('group notifications display readable event names', () => {
   assert.equal(toMessage({ clientMsgID: 'group', sendTime: 1, status: 2, contentType: 1501 }, zhT).text, '群聊已创建')
