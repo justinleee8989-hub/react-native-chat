@@ -1,13 +1,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Text, View } from 'react-native'
 import { captureOpenIMSession, useOpenIM } from '../application/store'
-import { type ClosedPairingStep, codeDigits, createPairingApprover, isClosedPairingRequest, pairingCodeAttempts, type PairingRequestState } from '../e2ee/pairing-approver'
+import { type ClosedPairingStep, codeDigits, createPairingApprover, isClosedPairingRequest, pairingCodeAttempts, type PairRequester, type PairingRequestState } from '../e2ee/pairing-approver'
 import { pairingCodeLength } from '../e2ee/pairing-signal'
 import { type MessageKey, useT } from '../i18n'
-import { sendPairSignal } from '../infrastructure/e2ee/pairing-api'
+import { pairOfferDetails, sendPairSignal } from '../infrastructure/e2ee/pairing-api'
 import { client } from '../infrastructure/openim/client'
 import { ProductPromptField } from '../shared/ProductPromptField'
 import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
+import { ProductIcon } from '../ui/ProductIcon'
+import { useProductTheme } from '../ui/theme'
 import { useEncryptionReadiness } from './encryption-readiness'
 import { shortDeviceID } from './encryption-ui'
 import { openPairingRequests } from './pairing-request-source'
@@ -59,6 +62,7 @@ export function PairingRequestPrompt () {
         random: source.random,
         send: signal => sendPairSignal(auth, signal),
         subscribe: listener => client.on('onRecvCustomBusinessMessage', listener),
+        describe: (sessionID, deviceID) => pairOfferDetails(auth, sessionID, deviceID),
         onChange: next => {
           if (current())
             setState(next)
@@ -79,30 +83,55 @@ export function PairingRequestPrompt () {
   if (isClosedPairingRequest(state))
     return <Confirm notice danger={false} title={tr('e2ee.pairRequestTitle')} message={tr(closedMessages[state.step])} busy={false} onConfirm={dismiss} onCancel={dismiss} />
   if (state.step === 'enter')
-    return <PairingCodeEntry wrong={state.wrong} approver={approver} approve={approve} />
-  const device = shortDeviceID(state.deviceID)
+    return <PairingCodeEntry wrong={state.wrong} from={state.from} approver={approver} approve={approve} />
   return (
     <Confirm
       danger={false}
       title={tr('e2ee.pairRequestTitle')}
-      message={state.step === 'waiting' ? tr('e2ee.pairRequestWaiting') : tr('e2ee.pairRequestHint', { device })}
+      message={state.step === 'waiting' ? tr('e2ee.pairRequestWaiting') : tr('e2ee.pairRequestHint')}
       confirmLabel={tr('e2ee.pairRequestCheck')}
       cancelLabel={tr('e2ee.pairRequestIgnore')}
       busy={state.step === 'waiting' || task.busy}
       error={task.error}
       onCancel={dismiss}
       onConfirm={() => void task.run(async () => approver.current?.check())}
-    />
+    >
+      <RequestingDevice deviceID={state.deviceID} from={state.from} />
+    </Confirm>
+  )
+}
+
+/**
+ * Who is asking: the model and system the new device gives, then where the server saw the request
+ * come from. Until the server answers, or if it kept nothing, the short device ID stands in.
+ */
+function RequestingDevice ({ deviceID, from }: { deviceID: string, from?: PairRequester }) {
+  const tr = useT()
+  const t = useProductTheme()
+  const name = [from?.model, from?.os].filter(Boolean).join(' · ') || tr('e2ee.pairRequestUnknownDevice')
+  const place = [from?.location, from?.ip].filter(Boolean).join(' · ') || tr('e2ee.pairRequestDeviceID', { id: shortDeviceID(deviceID) })
+  return (
+    <View testID='pairing-request-device' style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: t.bg }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accentWeak }}>
+        <ProductIcon name='device' size={20} color={t.accent} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={1} style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: t.text }}>{name}</Text>
+        <Text numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18, color: t.text2 }}>{place}</Text>
+      </View>
+    </View>
   )
 }
 
 /** The field for the check code the new device shows; approves only when it is that code. */
-function PairingCodeEntry ({ wrong, approver, approve }: {
+function PairingCodeEntry ({ wrong, from, approver, approve }: {
   wrong: number
+  from?: PairRequester
   approver: React.RefObject<ReturnType<typeof createPairingApprover> | undefined>
   approve: React.RefObject<((qr: string) => Promise<void>) | undefined>
 }) {
   const tr = useT()
+  const t = useProductTheme()
   const [code, setCode] = useState('')
   const task = useTask()
   const submit = () => {
@@ -120,8 +149,8 @@ function PairingCodeEntry ({ wrong, approver, approve }: {
   return (
     <Confirm
       danger={false}
-      title={tr('e2ee.pairRequestTitle')}
-      message={tr('e2ee.pairRequestEnterHint')}
+      title={tr('e2ee.pairRequestEnterTitle')}
+      message={tr('e2ee.pairRequestEnterHint', { device: from?.model || tr('e2ee.pairRequestNewDevice') })}
       confirmLabel={tr('e2ee.pairRequestApprove')}
       cancelLabel={tr('e2ee.pairRequestDecline')}
       busy={task.busy}
@@ -143,6 +172,7 @@ function PairingCodeEntry ({ wrong, approver, approve }: {
         autoCorrect={false}
         onSubmitEditing={submit}
         editable={!task.busy}
+        style={{ height: 52, marginTop: 14, textAlign: 'center', fontSize: 24, fontWeight: '600', backgroundColor: t.bg }}
       />
     </Confirm>
   )

@@ -289,7 +289,8 @@ export function Confirm ({
                   style={{
                     fontSize: 17,
                     fontWeight: index ? '600' : '400',
-                    color: index ? (danger ? colors.draft : colors.attachment) : colors.name,
+                    // Cancel is gray beside an ordinary action and dark beside a dangerous one; a notice's only button stays dark.
+                    color: index ? (danger ? colors.draft : colors.attachment) : danger || notice ? colors.name : colors.message,
                   }}
                 >
                   {item.title}

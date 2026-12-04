@@ -2,6 +2,7 @@ import type { EncryptedAttachmentDescriptor, IMMessage } from '../../../domain/t
 import { publishContactSecurity } from '../../../e2ee/contact-security.ts'
 import { createPairingLifecycle, type PairingCallbacks } from '../../../e2ee/pairing-lifecycle.ts'
 import { pairingResponse } from '../../../e2ee/pairing-wire.ts'
+import { describeThisDevice } from '../../../shared/device-description'
 import { diagnostic } from '../../../shared/diagnostics'
 import { ProductError } from '../../../shared/product-error.ts'
 import type { E2EETransport } from '../api-transport.ts'
@@ -232,7 +233,7 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
           userID: self,
           deviceID: draftDevice,
           sha256,
-          send: signal => sendPairSignal(auth, signal),
+          send: signal => sendPairSignal(auth, signal, signal.kind === 'offer' ? describeThisDevice() : undefined),
           onCheckCode: options.onCheckCode ?? (() => {}),
         },
         invalidateOnFinishError: true,

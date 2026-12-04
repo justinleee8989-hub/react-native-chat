@@ -108,3 +108,13 @@ it('keeps an operation error visible and allows retry while idle', async () => {
   await fireEvent.press(confirm)
   expect(onConfirm).toHaveBeenCalledTimes(1)
 })
+
+it('grays cancel beside an ordinary action, but not beside a dangerous one or alone in a notice', async () => {
+  const color = (label: string) => (screen.getByText(label).props.style as { color?: string }).color
+  const view = await render(<Confirm danger={false} message='核对？' cancelLabel='忽略' confirmLabel='核对' busy={false} onConfirm={() => {}} onCancel={() => {}} />)
+  expect(color('忽略')).toBe('#777')
+  await view.rerender(<Confirm message='删除？' cancelLabel='取消' confirmLabel='删除' busy={false} onConfirm={() => {}} onCancel={() => {}} />)
+  expect(color('取消')).toBe('#111')
+  await view.rerender(<Confirm notice danger={false} message='已作废' busy={false} onConfirm={() => {}} onCancel={() => {}} />)
+  expect(color('知道了')).toBe('#111')
+})

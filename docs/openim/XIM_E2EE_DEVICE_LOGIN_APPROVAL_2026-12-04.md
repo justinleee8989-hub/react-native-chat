@@ -36,7 +36,17 @@
 
 ### 旧设备
 
-收到请求后弹窗，标题为"新设备登录"，内容为"设备 xxx 正在登录你的账号"，提供【核对】和【忽略】。
+收到请求后弹窗，标题为"新设备登录"，内容为"有设备正在登录你的账号。如果是你本人，点「核对」并输入新设备上的确认码。"，下面一张设备卡片，提供【忽略】（灰色）和【核对】（主色）。
+
+设备卡片第一行是型号和系统（如"iPhone 15 · iOS 18.2"），第二行是地区和 IP（如"广东 深圳 · 113.88.12.34"）。服务端没存到信息时，第一行显示"新设备"，第二行显示短设备 ID。点【核对】后标题换成"输入确认码"，提示"输入 iPhone 15 上显示的 6 位数字……"，按钮是【不是我】（灰色）和【允许登录】（主色）。
+
+设备信息的来源：
+
+- 新设备发 offer 时，在请求体里多带一个 `device: {model, os}`，由 expo-device 读取（Android 型号前加厂商名，Web 用浏览器名，桌面版为 XIM Desktop）。proto 不变，chat API 层直接从原始请求体里读出这个字段。
+- API 层校验 offer 之后、转发之前，先把型号、系统、服务端看到的来源 IP 存进 Redis `XIM_E2EE_PAIR_OFFER:{userID}:{sessionID}`，10 分钟过期。先存再转发，旧设备收到 offer 去取时一定已经存好；转发失败时留下的这条不会被任何设备取用，到期删除。IP 不打码，只是统一写法（IPv4 映射的 IPv6 地址写成 IPv4）。地区由服务端用离线 IP 库 ip2region（Apache-2.0）查出，支持 IPv4 和 IPv6，不调用第三方接口：国内显示"省 市"（如"广东 深圳"，直辖市只显示一次），国外显示"国家 城市"，内网或查不到时不显示地区、只显示 IP。数据文件放在 chat 的 `config/ip2region/`（约 11MB + 37MB，提交在 git 里，镜像构建时随 `config/` 一起复制），由 `chat-api-chat.yml` 的 `ipRegion` 指定。IPv4 和 IPv6 各自独立加载，一个文件缺失或损坏只关掉那一种；chat-api 照常启动，日志里写明加载了哪个文件。
+- 来源 IP：没有配置 `share.yml` 的 `proxyHeader` 时用 TCP 对端地址；在反向代理后面时必须配置，并且由代理自己写这个头，客户端带来的同名头不能原样透传。nginx 用 `proxy_set_header X-Real-IP $remote_addr;`（覆盖），或 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`（追加）。头里有多个地址时只取最后一个，即代理自己追加的那个，前面的都是客户端可以随意填写的。
+- 旧设备收到 offer 时调用 `POST /e2ee/device/pair/offer {sessionID}` 取回，返回的 `deviceID` 必须和 offer 的发送设备一致才显示。弹窗先出来，信息到了再补上；没取到时 1.5 秒后再取一次。
+- 型号和系统是新设备自报的，可以伪造；IP 和地区是服务端自己看到的（前提是上面的代理配置正确）。所以真正的防线仍然是确认码。
 
 没收到弹窗时，可以在旧设备的"我的 › 设备"里点"扫码授权新设备"，扫描新设备上的二维码。这个入口只在本设备已经可以授权时显示。
 
@@ -67,11 +77,12 @@
 | `POST /account/login` | 新增可选 `deferIM`。为 true 时返回中没有 `imToken`，也不向 OpenIM 申请凭证 |
 | `POST /account/im_token` | 新增，需要聊天凭证。请求 `{platform}`，返回 `{imToken}`。同端旧设备在这一步被踢 |
 | `POST /e2ee/device/pair/inbox` | 新增，需要聊天凭证。请求 `{deviceID}`，返回并清空 `{notices}` |
-| `/e2ee/device/pair`、`/e2ee/device/pair/signal` | 成功后额外写入接收设备的收件箱；signal 新增 `close` 类型 |
+| `/e2ee/device/pair`、`/e2ee/device/pair/signal` | 成功后额外写入接收设备的收件箱；signal 新增 `close` 类型；offer 可带 `device: {model, os}` |
+| `POST /e2ee/device/pair/offer` | 新增，需要聊天凭证。请求 `{sessionID}`，返回 `{offer: {deviceID, model, os, ip, location}}`，没有时 `offer` 为 null |
 
 `/account/im_token` 没有给攻击者新的能力：拿到聊天凭证的前提是密码正确，而在改动前，同样的密码直接就能拿到 IM 凭证。
 
-三个新增或改动的点都在 chat 的 API 层实现，不改 proto，也不改 OpenIM。
+这些新增或改动的点都在 chat 的 API 层实现，不改 proto，也不改 OpenIM。
 
 ### 通话入口
 

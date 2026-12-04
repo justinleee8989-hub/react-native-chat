@@ -42,7 +42,7 @@ function relay (tamper = signal => signal) {
   return api
 }
 
-function devices (t, bus, code = pairingCode()) {
+function devices (t, bus, code = pairingCode(), describe) {
   const trace = { newCode: undefined, states: [], qr: undefined, errors: [] }
   const lifecycle = createPairingLifecycle({
     current: () => true,
@@ -53,7 +53,7 @@ function devices (t, bus, code = pairingCode()) {
     create: () => ({ begin: async () => code, cancel: async () => {}, resume: async () => false, finish: async () => {} }),
   })
   const approver = createPairingApprover({
-    userID: 'alice', deviceID: 'xd_phone', server, sha256, random, send: bus.send, subscribe: bus.subscribe,
+    userID: 'alice', deviceID: 'xd_phone', server, sha256, random, send: bus.send, subscribe: bus.subscribe, describe,
     onChange: state => trace.states.push(state),
   })
   t.after(() => { lifecycle.dispose(); approver.dispose() })
@@ -260,4 +260,57 @@ test('the check code is six digits bound to both the request and the nonce', asy
   assert.equal(one, await pairingCheckCode(qr, new Uint8Array(32), sha256))
   assert.notEqual(one, await pairingCheckCode(qr, new Uint8Array(32).fill(1), sha256))
   assert.notEqual(one, await pairingCheckCode(pairingCode('xd_new', 4).qr, new Uint8Array(32), sha256))
+})
+
+test('who is asking arrives beside the request and stays with it to the code', async t => {
+  const bus = relay()
+  const from = { model: 'iPhone 15', os: 'iOS 18.2', ip: '113.88.12.34', location: '' }
+  let answer
+  const asked = []
+  const { trace, approver, last } = devices(t, bus, pairingCode(), (sessionID, deviceID) => {
+    asked.push([sessionID, deviceID])
+    return new Promise(resolve => { answer = resolve })
+  })
+  await flush()
+  // Shown at once, without waiting for the server.
+  assert.deepEqual(last(), { step: 'offered', deviceID: 'xd_new' })
+  answer(from)
+  await flush()
+  assert.deepEqual(last(), { step: 'offered', deviceID: 'xd_new', from })
+  assert.deepEqual(asked, [[bus.offer.sessionID, 'xd_new']])
+  await approver.check()
+  await flush()
+  assert.deepEqual(last(), { step: 'enter', deviceID: 'xd_new', wrong: 0, from })
+  assert.ok(trace.newCode)
+})
+
+test('details that arrive after the request is gone are dropped', async t => {
+  const bus = relay()
+  let answer
+  const { approver, last } = devices(t, bus, pairingCode(), () => new Promise(resolve => { answer = resolve }))
+  await flush()
+  approver.dismiss()
+  answer({ model: 'iPhone 15', os: '', ip: '', location: '' })
+  await flush()
+  assert.deepEqual(last(), { step: 'idle' })
+})
+
+test('a trusted device asks once more when the server had nothing yet', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const bus = relay()
+  const from = { model: 'iPhone 15', os: 'iOS 18.2', ip: '113.88.12.34', location: '' }
+  const answers = [undefined, from, from]
+  let asked = 0
+  const { last } = devices(t, bus, pairingCode(), async () => answers[asked++])
+  await flush()
+  assert.equal(asked, 1)
+  assert.equal(last().from, undefined)
+  t.mock.timers.tick(1500)
+  await flush()
+  assert.equal(asked, 2)
+  assert.deepEqual(last().from, from)
+  // Only once more.
+  t.mock.timers.tick(5000)
+  await flush()
+  assert.equal(asked, 2)
 })

@@ -3,7 +3,7 @@ import { beforeEach, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { createHash } from 'node:crypto'
 import { pairingCheckCode } from '../e2ee/pairing-signal'
-import { sendPairSignal } from '../infrastructure/e2ee/pairing-api'
+import { pairOfferDetails, sendPairSignal } from '../infrastructure/e2ee/pairing-api'
 import { openPairingRequests } from './pairing-request-source'
 import { PairingRequestPrompt } from './PairingRequestPrompt'
 
@@ -21,7 +21,7 @@ jest.mock('../shared/shared', () => {
 })
 jest.mock('./encryption-readiness', () => ({ useEncryptionReadiness: () => 'ready' }))
 jest.mock('./pairing-request-source', () => ({ openPairingRequests: jest.fn() }))
-jest.mock('../infrastructure/e2ee/pairing-api', () => ({ ...jest.requireActual<typeof import('../infrastructure/e2ee/pairing-api')>('../infrastructure/e2ee/pairing-api'), sendPairSignal: jest.fn() }))
+jest.mock('../infrastructure/e2ee/pairing-api', () => ({ ...jest.requireActual<typeof import('../infrastructure/e2ee/pairing-api')>('../infrastructure/e2ee/pairing-api'), sendPairSignal: jest.fn(), pairOfferDetails: jest.fn() }))
 const mockListeners = new Set<(notice: unknown) => void>()
 jest.mock('../infrastructure/openim/client', () => ({
   client: { on: (_event: string, listener: (notice: unknown) => void) => {
@@ -60,6 +60,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockListeners.clear()
   jest.mocked(sendPairSignal).mockResolvedValue(undefined)
+  jest.mocked(pairOfferDetails).mockResolvedValue(undefined)
   jest.mocked(openPairingRequests).mockResolvedValue({ deviceID: 'xd_phone', sha256, random: () => nonce.slice(), approve })
 })
 
@@ -135,4 +136,29 @@ it('ignoring a request closes it and does not bring it back', async () => {
   await emit(offer)
   expect(view.queryByText('新设备登录')).toBeNull()
   expect(sendPairSignal).not.toHaveBeenCalled()
+})
+
+it('shows which device is asking and from where, as the server filed it', async () => {
+  jest.mocked(pairOfferDetails).mockResolvedValue({ deviceID: 'xd_newdevice', model: 'iPhone 15', os: 'iOS 18.2', ip: '113.88.12.34', location: '广东 深圳' })
+  const view = await render(<PairingRequestPrompt />)
+  await reachCodeEntry(view)
+  expect(pairOfferDetails).toHaveBeenCalledWith(expect.anything(), requestID, 'xd_newdevice')
+  expect(view.getByText('输入确认码')).toBeTruthy()
+  expect(view.getByText('输入 iPhone 15 上显示的 6 位数字。不是你本人在登录，请选「不是我」。')).toBeTruthy()
+})
+
+it('names the device and its address on the request, and falls back to its ID', async () => {
+  const view = await render(<PairingRequestPrompt />)
+  await act(async () => {})
+  await emit(signal('offer', new Uint8Array(32)))
+  expect(view.getByText('有设备正在登录你的账号。如果是你本人，点「核对」并输入新设备上的确认码。')).toBeTruthy()
+  // Nothing filed: the short ID stands in.
+  expect(view.getByText('设备 ID newdevic')).toBeTruthy()
+  await fireEvent.press(view.getByText('忽略'))
+  jest.mocked(pairOfferDetails).mockResolvedValue({ deviceID: 'xd_newdevice', model: 'iPhone 15', os: 'iOS 18.2', ip: '113.88.12.34', location: '广东 深圳' })
+  // An ignored request stays closed; the device asks again with a new one.
+  const again = signal('offer', new Uint8Array(32))
+  await emit({ ...again, data: again.data.replace(requestID, '04'.repeat(32)) })
+  expect(view.getByText('iPhone 15 · iOS 18.2')).toBeTruthy()
+  expect(view.getByText('广东 深圳 · 113.88.12.34')).toBeTruthy()
 })
