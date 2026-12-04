@@ -110,7 +110,7 @@ export default function Settings ({ owner, baseURL, userID }: { owner: Owner, ba
           <ProductSection>{tr('e2ee.chooseSetup')}</ProductSection>
           <ProductInset>
             <ProductCard>
-              <EncryptionChoice icon='scan' title={tr('e2ee.pairReceive')} subtitle={tr('e2ee.otherDeviceHint')} disabled={busy} onPress={() => router.push('/chats/encryption-pairing')} />
+              <EncryptionChoice icon='device' title={tr('e2ee.pairReceive')} subtitle={tr('e2ee.otherDeviceHint')} disabled={busy} onPress={() => router.push('/chats/encryption-pairing')} />
             </ProductCard>
           </ProductInset>
           <ProductSection>{tr('e2ee.useRecoveryCode')}</ProductSection>

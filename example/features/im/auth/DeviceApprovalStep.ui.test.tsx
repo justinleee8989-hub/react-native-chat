@@ -1,7 +1,7 @@
 import React from 'react'
 import { beforeEach, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render } from '@testing-library/react-native'
-import { cancelDeviceApproval, finishDeviceApproval, restoreDeviceApproval } from '../application/store'
+import { cancelDeviceApproval, finishDeviceApproval, resetDeviceApproval, restoreDeviceApproval } from '../application/store'
 import { DeviceApprovalStep } from './DeviceApprovalStep'
 
 const session = { userID: 'alice', imToken: '', chatToken: 'chat-fixture' }
@@ -12,6 +12,7 @@ jest.mock('../application/store', () => ({
   cancelDeviceApproval: jest.fn(),
   finishDeviceApproval: jest.fn(async () => {}),
   restoreDeviceApproval: jest.fn(async () => {}),
+  resetDeviceApproval: jest.fn(async () => {}),
   useOpenIM: () => ({ busy: false, error: mockError, config: { chat: 'https://chat.test' } }),
 }))
 jest.mock('../profile/EncryptionPairingReceive', () => ({ __esModule: true, default: ({ onComplete }: { onComplete: () => void }) => {
@@ -71,15 +72,29 @@ it('a wrong recovery code is said and the device keeps waiting', async () => {
   expect(finishDeviceApproval).not.toHaveBeenCalled()
 })
 
-it('skipping warns first that the other device is signed out', async () => {
+it('cannot go on without being let in: no skip, but a reset when everything is lost', async () => {
   const view = await render(<DeviceApprovalStep session={session} covered={false} />)
-  await fireEvent.press(view.getByText('旧设备不在身边？暂时跳过'))
-  expect(view.getByText(/你在其他 iPhone 上的登录会立即退出/)).toBeTruthy()
-  await fireEvent.press(view.getByText('取消'))
-  expect(finishDeviceApproval).not.toHaveBeenCalled()
-  await fireEvent.press(view.getByText('旧设备不在身边？暂时跳过'))
-  await fireEvent.press(view.getByText('确认暂时跳过'))
-  expect(finishDeviceApproval).toHaveBeenCalledTimes(1)
+  expect(view.queryByText(/跳过/)).toBeNull()
+  await fireEvent.press(view.getByText('使用恢复码'))
+  await fireEvent.press(view.getByText('丢了恢复码，也没有其他设备？'))
+  await fireEvent.changeText(view.getByLabelText('邮箱'), 'alice@example.com')
+  await fireEvent.changeText(view.getByLabelText('邮箱验证码'), '123456')
+  // The page's title and its button share the words; the button comes last.
+  await fireEvent.press(view.getAllByText('重置安全信息').at(-1)!)
+  await fireEvent.press(view.getByText('确认确认重置'))
+  expect(resetDeviceApproval).toHaveBeenCalledWith('alice@example.com', '123456')
+  expect(view.getByText('继续登录')).toBeTruthy()
+})
+
+it('back from the reset returns to the recovery code, and from there to pairing', async () => {
+  const view = await render(<DeviceApprovalStep session={session} covered={false} />)
+  await fireEvent.press(view.getByText('使用恢复码'))
+  await fireEvent.press(view.getByText('丢了恢复码，也没有其他设备？'))
+  await fireEvent.press(view.getByText('返回'))
+  expect(view.getByLabelText('恢复码')).toBeTruthy()
+  await fireEvent.press(view.getByText('返回'))
+  expect(view.getByText('使用恢复码')).toBeTruthy()
+  expect(cancelDeviceApproval).not.toHaveBeenCalled()
 })
 
 it('back gives up the sign-in', async () => {
@@ -93,9 +108,8 @@ it('a failure after being let in retries only the last step', async () => {
   mockError = 'network down'
   await act(async () => mockPaired?.())
   expect(finishDeviceApproval).toHaveBeenCalledTimes(1)
-  // No new pairing, recovery code or skip: the device is in, only the sign-in is left.
+  // No new pairing or recovery code: the device is in, only the sign-in is left.
   expect(view.queryByText('使用恢复码')).toBeNull()
-  expect(view.queryByText('旧设备不在身边？暂时跳过')).toBeNull()
   await fireEvent.press(view.getByText('继续登录'))
   expect(finishDeviceApproval).toHaveBeenCalledTimes(2)
 })

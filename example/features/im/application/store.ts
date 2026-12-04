@@ -539,6 +539,19 @@ export async function restoreDeviceApproval (code: string) {
   if (runtime.state.deviceApproval === pending)
     await finishDeviceApproval()
 }
+/**
+ * The recovery code and every other device are lost: the account's keys are reset after a code
+ * sent to its email, which lets this device in, then it goes on as above.
+ */
+export async function resetDeviceApproval (email: string, code: string) {
+  const pending = runtime.state.deviceApproval
+  if (!pending)
+    return
+  const owner = await pendingEncryption(pending.session, runtime.generation)
+  await owner.actions.reset({ email, code })
+  if (runtime.state.deviceApproval === pending)
+    await finishDeviceApproval()
+}
 /** Back from the sign-in waiting for approval: nothing of it was saved, and the other device stays signed in. */
 export function cancelDeviceApproval () {
   if (!runtime.state.deviceApproval || runtime.state.busy)

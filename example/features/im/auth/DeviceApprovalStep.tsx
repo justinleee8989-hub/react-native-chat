@@ -1,28 +1,30 @@
 import React, { useCallback, useState } from 'react'
-import { cancelDeviceApproval, finishDeviceApproval, restoreDeviceApproval, useOpenIM } from '../application/store'
-import { platformID } from '../config'
+import { cancelDeviceApproval, finishDeviceApproval, resetDeviceApproval, restoreDeviceApproval, useOpenIM } from '../application/store'
 import type { Session } from '../domain/types'
 import { useT } from '../i18n'
-import { platformNameKey } from '../profile/device-platforms'
 import EncryptionPairingReceive from '../profile/EncryptionPairingReceive'
 import { errorMessage } from '../shared/error-message'
-import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
 import { AuthButton, AuthField, AuthLink, AuthNotice, AuthPage } from './AuthForm'
+import { DeviceApprovalReset } from './DeviceApprovalReset'
+
+/** Each way in has its own page; back steps from the reset to the recovery code to pairing. */
+type View = 'pair' | 'recovery' | 'reset'
+const previous: Record<View, View | undefined> = { pair: undefined, recovery: 'pair', reset: 'recovery' }
 
 /**
  * The login page's step for a new device of an account that has encryption on elsewhere: the
  * password was right, and the account's other device is still signed in until this one goes on.
  * That device lets this one in (it types the check code shown here), or the recovery code does,
- * or the user goes on without encryption; each then takes the IM token, which signs it out.
+ * or, with both lost, a reset of the account's keys; each then takes the IM token, which signs it
+ * out. There is no going on without: this device could not read or send anything.
  */
 export function DeviceApprovalStep ({ session, covered }: { session: Session, covered: boolean }) {
   const tr = useT()
   const state = useOpenIM()
-  const [recovery, setRecovery] = useState(false)
+  const [view, setView] = useState<View>('pair')
   const [code, setCode] = useState('')
-  const [skipping, setSkipping] = useState(false)
-  // Let in (or skipping): only the IM token is left, which a failure here retries on its own.
+  // Let in: only the IM token is left, which a failure here retries on its own.
   const [goingOn, setGoingOn] = useState(false)
   const goOn = useCallback(() => {
     setGoingOn(true)
@@ -40,7 +42,15 @@ export function DeviceApprovalStep ({ session, covered }: { session: Session, co
         setGoingOn(true)
     })
   }
-  const back = <AuthLink title={tr('common.back')} disabled={busy} onPress={recovery && !goingOn ? () => setRecovery(false) : cancelDeviceApproval} />
+  const reset = (email: string, verifyCode: string) => {
+    void task.run(async current => {
+      await resetDeviceApproval(email, verifyCode)
+      if (current())
+        setGoingOn(true)
+    })
+  }
+  const before = goingOn ? undefined : previous[view]
+  const back = <AuthLink title={tr('common.back')} disabled={busy} onPress={before ? () => setView(before) : cancelDeviceApproval} />
   if (goingOn)
     return (
       <AuthPage title={tr('deviceApproval.title')} subtitle={tr(busy ? 'deviceApproval.goingOn' : 'deviceApproval.goOnFailed')} mood={busy ? 'busy' : 'error'} typed={0} covered={covered} end={back}>
@@ -48,7 +58,9 @@ export function DeviceApprovalStep ({ session, covered }: { session: Session, co
         <AuthButton title={tr('deviceApproval.goOn')} busy={busy} onPress={goOn} />
       </AuthPage>
     )
-  if (recovery)
+  if (view === 'reset')
+    return <DeviceApprovalReset baseURL={state.config.chat} busy={busy} notice={notice} covered={covered} end={back} run={task.run} onReset={reset} />
+  if (view === 'recovery')
     return (
       <AuthPage title={tr('deviceApproval.title')} subtitle={tr('e2ee.useRecoveryCodeHint')} mood={busy ? 'busy' : notice ? 'error' : 'password'} typed={0} covered={covered} end={back}>
         <AuthField
@@ -67,27 +79,14 @@ export function DeviceApprovalStep ({ session, covered }: { session: Session, co
         />
         {!!notice && <AuthNotice error>{notice}</AuthNotice>}
         <AuthButton title={tr('e2ee.restore')} busy={busy} disabled={!code.trim()} onPress={restore} />
+        <AuthLink title={tr('e2ee.resetLost')} disabled={busy} onPress={() => setView('reset')} />
       </AuthPage>
     )
   return (
     <AuthPage title={tr('deviceApproval.title')} subtitle={tr('deviceApproval.subtitle')} brand={false} mood={busy ? 'busy' : 'idle'} typed={0} covered={covered} end={back}>
       <EncryptionPairingReceive session={session} chatURL={state.config.chat} onComplete={goOn} signingIn />
       {!!notice && <AuthNotice error>{notice}</AuthNotice>}
-      <AuthLink title={tr('e2ee.useRecoveryCode')} disabled={busy} onPress={() => setRecovery(true)} />
-      <AuthLink title={tr('deviceApproval.skip')} disabled={busy} onPress={() => setSkipping(true)} />
-      {skipping && (
-        <Confirm
-          title={tr('deviceApproval.skipTitle')}
-          message={tr('deviceApproval.skipMessage', { device: tr(platformNameKey(platformID)) })}
-          confirmLabel={tr('deviceApproval.skipConfirm')}
-          busy={state.busy}
-          onCancel={() => setSkipping(false)}
-          onConfirm={() => {
-            setSkipping(false)
-            goOn()
-          }}
-        />
-      )}
+      <AuthLink title={tr('e2ee.useRecoveryCode')} disabled={busy} onPress={() => setView('recovery')} />
     </AuthPage>
   )
 }
