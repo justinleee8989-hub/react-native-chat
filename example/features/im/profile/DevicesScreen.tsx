@@ -1,11 +1,11 @@
 import React, { useCallback, useState } from 'react'
 import { Text, View } from 'react-native'
-import { useFocusEffect } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
 import { platformID } from '../config'
 import { ProductHint } from '../groups/group-ui'
-import { type MessageKey, useT } from '../i18n'
+import { useT } from '../i18n'
 import { fetchLoginDevices, type LoginDevice, signOutDevices } from '../infrastructure/openim/account-settings-api'
 import { shortTime } from '../messages/presentation'
 import { Confirm } from '../shared/shared'
@@ -13,21 +13,13 @@ import { useTask } from '../shared/useTask'
 import { ProductCard, ProductRow } from '../ui/primitives'
 import { ProductInset, ProductPage, ProductSection } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
+import { platformNameKey } from './device-platforms'
+import { useEncryptionReadiness } from './encryption-readiness'
 
-const platformNames: Record<number, MessageKey> = {
-  1: 'devices.ios',
-  2: 'devices.android',
-  3: 'devices.windows',
-  4: 'devices.mac',
-  5: 'devices.web',
-  6: 'devices.miniWeb',
-  7: 'devices.linux',
-  8: 'devices.androidPad',
-  9: 'devices.ipad',
-  11: 'devices.harmony',
-}
-
-/** 我的 → 设备: this device first, then the other platforms signed in, each can be signed out. */
+/**
+ * 我的 → 设备: this device first, then the other platforms signed in, each can be signed out.
+ * A new device signing in can also be approved here by scanning its code.
+ */
 export default function DevicesScreen () {
   const { session, config } = useOpenIM()
   return session ? <Devices key={session.userID} session={session} chatURL={config.chat} /> : <LoginScreen />
@@ -38,6 +30,9 @@ function Devices ({ session, chatURL }: { session: NonNullable<ReturnType<typeof
   const t = useProductTheme()
   const task = useTask()
   const { run } = task
+  const router = useRouter()
+  // Only a device that can let others in offers to: a new sign-in waits for its approval.
+  const ready = useEncryptionReadiness() === 'ready'
   const [devices, setDevices] = useState<LoginDevice[]>()
   // The device to sign out, or 'others' for all but this one.
   const [pending, setPending] = useState<LoginDevice | 'others'>()
@@ -50,7 +45,7 @@ function Devices ({ session, chatURL }: { session: NonNullable<ReturnType<typeof
     void load(true)
   }, [load]))
   const others = (devices || []).filter(device => device.platformID !== platformID)
-  const name = (device: { platformID: number }) => tr(platformNames[device.platformID] ?? 'devices.other')
+  const name = (device: { platformID: number }) => tr(platformNameKey(device.platformID))
   const when = (device: LoginDevice) => device.online ? tr('devices.online') : tr('devices.signedIn', { time: shortTime(device.loginTime, tr) })
   return (
     <ProductPage
@@ -71,6 +66,16 @@ function Devices ({ session, chatURL }: { session: NonNullable<ReturnType<typeof
           />
         </ProductCard>
       </ProductInset>
+      {ready && (
+        <>
+          <View style={{ height: 12 }} />
+          <ProductInset>
+            <ProductCard>
+              <ProductRow title={tr('devices.pairNew')} onPress={() => router.push('/chats/encryption-pairing?mode=scan')} />
+            </ProductCard>
+          </ProductInset>
+        </>
+      )}
       {others.length > 0 && <View style={{ height: 12 }} />}
       {others.length > 0 && (
         <ProductInset>

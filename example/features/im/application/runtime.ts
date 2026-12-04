@@ -28,6 +28,13 @@ interface State {
    * restoring them does (the chat list offers to retry).
    */
   attachmentsUnrestored?: boolean
+  /**
+   * Signed in with the password, but this device has encryption still to turn on and the account
+   * has it on other devices: one of them lets it in (or the recovery code does, or the user goes on
+   * without) before it takes its IM token, as that signs out the account's other device on this
+   * platform. Nothing of it is saved until then (`finishDeviceApproval` in store.ts).
+   */
+  deviceApproval?: { session: Session, account: string, deletionCanceled?: boolean }
   /** Signing in called off the account's deletion (注销账号); the app says so once. */
   deletionCanceled?: boolean
   /**

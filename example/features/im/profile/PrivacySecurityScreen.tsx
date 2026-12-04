@@ -111,7 +111,7 @@ function PrivacySecurity ({ session, chatURL }: { session: NonNullable<ReturnTyp
   )
 }
 
-/** 已开启 / 未开启 beside 端到端加密, once known. */
+/** 已确认 / 待确认 beside 设备与恢复码, once known. */
 function EncryptionEntryStatus () {
   const tr = useT()
   const t = useProductTheme()

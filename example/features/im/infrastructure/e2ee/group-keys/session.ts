@@ -5,7 +5,7 @@ import { pairingResponse } from '../../../e2ee/pairing-wire.ts'
 import { diagnostic } from '../../../shared/diagnostics'
 import { ProductError } from '../../../shared/product-error.ts'
 import type { E2EETransport } from '../api-transport.ts'
-import { sendPairSignal } from '../pairing-api.ts'
+import { pollPairingInbox, sendPairSignal } from '../pairing-api.ts'
 import { createAccountKeys, type AccountStore, type StoredAccount } from './account-keys.ts'
 import { createGroupKeyChat, type DeliverySDK, type OutboxStore } from './chat.ts'
 import { inspectContactSafety, type ContactSafetyStore } from './contact-safety.ts'
@@ -146,6 +146,17 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       const own = (await directory.devices(self)).find(device => device.deviceID === account.deviceID)
       return !!own && !own.active
     },
+    /** A device removed from another one while it was signed out still holds its old keys here:
+     * they are dropped, so it signs in as a new device of the account. Whether it was. */
+    async forgetIfRevoked () {
+      check()
+      if (!await actions.deviceRevoked())
+        return false
+      check()
+      await (await accountKeys).forget()
+      directory.forget(self)
+      return true
+    },
     /** The safety number with a contact, from both account signing keys. */
     async contactSafety (peer: string, proof?: string, current: () => boolean = () => true) {
       await local()
@@ -193,9 +204,28 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       }
     },
     /** This device waits for another device of the account to approve it. */
-    pairingReceiver (options: PairingCallbacks & { onCheckCode?: (code: string) => void }) {
+    pairingReceiver ({ inbox, ...options }: PairingCallbacks & {
+      onCheckCode?: (code: string) => void
+      /**
+       * A device signing in waits for approval before it goes on OpenIM, so its replies come from
+       * the chat server's pairing inbox (pollPairingInbox) as well. A device already on OpenIM
+       * gets them as notices alone.
+       */
+      inbox?: boolean
+    }) {
       return createPairingLifecycle({
         ...options,
+        subscribe: listener => {
+          const unsubscribe = options.subscribe(listener)
+          if (!inbox)
+            return unsubscribe
+
+          const stop = pollPairingInbox(auth, draftDevice, listener)
+          return () => {
+            unsubscribe()
+            stop()
+          }
+        },
         current: alive,
         parse: (notice, requestID) => pairingResponse(notice, self, draftDevice, requestID),
         handshake: {

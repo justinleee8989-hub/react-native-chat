@@ -1,5 +1,5 @@
 import { ProductError } from '../shared/product-error.ts'
-import { pairingCheckCode, pairingCommitment, parsePairSignal, type PairSignal, type Sha256 } from './pairing-signal.ts'
+import { closeReason, pairingCheckCode, pairingCommitment, parsePairSignal, type PairSignal, type Sha256 } from './pairing-signal.ts'
 
 export interface PairingCode {
   qr: string
@@ -64,6 +64,9 @@ export function createPairingLifecycle (options: PairingCallbacks & {
       if (signal) {
         if (signal.kind === 'nonce' && signal.sessionID === pending.requestID && !partner)
           answer(pending, signal)
+        // The device that answered voided this request: its code is dead, a new one is needed.
+        else if (signal.kind === 'close' && signal.sessionID === pending.requestID && signal.deviceID === partner)
+          closed(closeReason(signal.payload))
         return
       }
     }
@@ -169,6 +172,14 @@ export function createPairingLifecycle (options: PairingCallbacks & {
         report(error)
         void offer(code).catch(() => {})
       })
+  }
+  function closed (reason: 'refused' | 'declined') {
+    report(new ProductError(reason === 'declined' ? 'e2ee.pairClosedDeclined' : 'e2ee.pairClosedRefused'))
+    if (current()) {
+      handshake?.onCheckCode('')
+      options.onCode('')
+    }
+    dispose()
   }
   function dispose () {
     if (disposed)

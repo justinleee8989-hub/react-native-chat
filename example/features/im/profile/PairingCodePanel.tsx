@@ -12,24 +12,30 @@ import { useProductTheme } from '../ui/theme'
 /**
  * The new device's side of pairing: the QR code (and the same payload as text, for a browser that
  * cannot scan), three steps, and refresh. Side by side on desktop, stacked on a phone. Once a
- * trusted device answers, the check code both screens must show replaces the waiting line.
+ * trusted device answers, the check code replaces the waiting line, and on a phone the QR code
+ * too, so it is on screen without scrolling.
  */
 export function PairingCodePanel ({ qr, checkCode, failure, refresh }: { qr: string, checkCode?: string, failure: unknown, refresh: () => void }) {
   const tr = useT()
   const t = useProductTheme()
   const { desktop } = useProductLayout()
   const [showPayload, setShowPayload] = useState(false)
-  const steps = [tr('e2ee.pairStep1'), tr('e2ee.pairStep2'), tr('e2ee.pairStep3')]
+  // The code in front of the user replaces the QR code on a phone, and with it the step to scan it.
+  // A request that ended (expired, voided) shows no code: only why, and refresh.
+  const showQR = (desktop || !checkCode) && (!!qr || !failure)
+  const steps = [tr('e2ee.pairStep1'), tr('e2ee.pairStep2'), ...(showQR ? [tr('e2ee.pairStep3')] : [])]
   return (
     <>
       <ProductInset>
         <View style={{ marginTop: 8, flexDirection: desktop ? 'row' : 'column', gap: desktop ? 24 : 16, alignItems: desktop ? 'flex-start' : 'stretch' }}>
-          <View style={{ backgroundColor: t.surface, borderRadius: 16, padding: 20, alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 240, height: 240, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderRadius: 12 }}>
-              {qr ? <ProductQRCode value={qr} size={224} plain /> : <ActivityIndicator color={t.accent} />}
+          {showQR && (
+            <View style={{ backgroundColor: t.surface, borderRadius: 16, padding: 20, alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 240, height: 240, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderRadius: 12 }}>
+                {qr ? <ProductQRCode value={qr} size={224} plain /> : <ActivityIndicator color={t.accent} />}
+              </View>
+              {!!qr && <ProductButton compact variant='gray' title={tr('e2ee.pairPayload')} onPress={() => setShowPayload(value => !value)} />}
             </View>
-            {!!qr && <ProductButton compact variant='gray' title={tr('e2ee.pairPayload')} onPress={() => setShowPayload(value => !value)} />}
-          </View>
+          )}
           <View style={{ flex: desktop ? 1 : undefined, gap: 14, paddingTop: desktop ? 4 : 0, paddingHorizontal: desktop ? 0 : 16 }}>
             {steps.map((step, index) => (
               <View key={index} style={{ flexDirection: 'row', gap: 12 }}>

@@ -1,5 +1,6 @@
 import md5 from 'md5'
 import type { Session } from '../domain/types'
+import { chatCall } from '../infrastructure/openim/chat-api.ts'
 import { ProductError, ServerError } from '../shared/product-error.ts'
 
 /** ChatServer owns authentication; IM tokens must only be used by the IM SDK. */
@@ -11,9 +12,12 @@ export async function authenticate (
   request: typeof fetch = fetch,
   /**
    * `deviceID` is this install's; on a device two-step verification does not trust yet, the
-   * extra password, or an email code that turns it off.
+   * extra password, or an email code that turns it off. `deferIM` signs in without the IM token,
+   * which `requestIMToken` takes later: taking it signs out this account's other device of the
+   * same platform, so a new device first gets that device to let it into encryption. The session
+   * then has an empty `imToken`.
    */
-  extra: { deviceID?: string, twoStepPassword?: string, twoStepResetCode?: string } = {}
+  extra: { deviceID?: string, twoStepPassword?: string, twoStepResetCode?: string, deferIM?: boolean } = {}
 ): Promise<Session & { deletionCanceled?: boolean }> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15000)
@@ -31,6 +35,7 @@ export async function authenticate (
         verifyCode: '',
         ...(extra.twoStepPassword ? { twoStepPassword: md5(extra.twoStepPassword) } : {}),
         ...(extra.twoStepResetCode ? { twoStepResetCode: extra.twoStepResetCode } : {}),
+        ...(extra.deferIM ? { deferIM: true } : {}),
         areaCode: '',
         phoneNumber: '',
       }),
@@ -48,20 +53,28 @@ export async function authenticate (
     const data = result.data
     if (
       !data ||
-      !['userID', 'imToken', 'chatToken'].every(
+      !['userID', 'chatToken', ...(extra.deferIM ? [] : ['imToken'])].every(
         key => typeof data[key] === 'string' && data[key].length > 0
       )
     )
       throw new ProductError('auth.badLoginResponse')
     return {
       userID: data.userID,
-      imToken: data.imToken,
+      imToken: typeof data.imToken === 'string' ? data.imToken : '',
       chatToken: data.chatToken,
       ...(data.deletionCanceled === true ? { deletionCanceled: true } : {}),
     }
   } finally {
     clearTimeout(timeout)
   }
+}
+
+/** The IM token of a sign-in made with `deferIM`; the same platform's other device is signed out now. */
+export async function requestIMToken (session: Session, baseURL: string, platform: number, request: typeof fetch = fetch): Promise<Session> {
+  const data = await chatCall(session, baseURL, '/account/im_token', { platform }, request) as { imToken?: unknown } | null
+  if (typeof data?.imToken !== 'string' || !data.imToken)
+    throw new ProductError('auth.badLoginResponse')
+  return { ...session, imToken: data.imToken }
 }
 
 /**

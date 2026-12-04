@@ -141,7 +141,7 @@ function MyAccount ({ session, chatURL, account }: {
           />
           <ProductRow
             title={tr('me.privacySecurity')}
-            // 加密未开启 comes first: messages are not protected until it is set up.
+            // 本设备待确认 comes first: this device cannot read chats until it is confirmed.
             trailing={
               encryption && encryption !== 'ready' ? (
                 <Text style={{ color: t.danger, fontSize: 15 }}>{tr('e2ee.myOff')}</Text>

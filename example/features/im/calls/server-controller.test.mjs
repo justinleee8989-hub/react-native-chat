@@ -4,6 +4,7 @@ import { CallServiceUnavailableError } from './errors.ts'
 import { createServerCallController } from './server-controller.ts'
 import { zhT } from '../i18n/test-modules.mjs'
 import { errorMessage } from '../shared/error-message.ts'
+import { ProductError } from '../shared/product-error.ts'
 const call={room:'imcall-test',caller:'me',callee:'peer',status:'ringing',created:1000,expires:46000,members:{}}
 test('untrusted IM text cannot accept server-owned calls',async()=>{
  const c=createServerCallController({request:async()=>[call],record:async()=>{},now:()=>1000})
@@ -209,7 +210,7 @@ test('no outcome for a call the server does not record, or a group call', async 
 const connectedCall = { ...call, status: 'accepted', members: { me: { lease: 90000 }, peer: { lease: 90000 } } }
 const flush = () => new Promise(r => setImmediate(r))
 test('the other side joining asks for the connect time at once, then backs off three times at most', async () => {
- let clock = 1000; const actions = []
+ let clock = 100000; const actions = []
  const c = createServerCallController({ request: async req => {
   actions.push(req.action); return [connectedCall]
  }, record: async () => {}, now: () => clock })
@@ -254,4 +255,39 @@ test('a call that ends stops the asking for its connect time', async () => {
  clock += 1500; c.tick(); await flush()
  assert.equal(asked, 1)
  assert.equal(c.snapshot().active, undefined)
+})
+test('a device that cannot take calls yet declines the one ringing, so the caller stops waiting', async () => {
+ const ringing = { ...call, caller: 'peer', callee: 'me' }
+ const actions = []
+ const c = createServerCallController({ request: async req => {
+  actions.push(req.action)
+  if (req.action === 'accept') throw new ProductError('call.encryptionRequired')
+  if (req.action === 'reject') return [{ ...ringing, status: 'rejected', ended: 2000 }]
+  return [ringing]
+ }, record: async () => {}, now: () => 1000 })
+ c.reset('me'); await c.poll()
+ assert.equal(c.snapshot().active.phase, 'incoming')
+ await c.accept()
+ assert.deepEqual(actions.slice(-2), ['accept', 'reject'])
+ assert.equal(c.snapshot().active, undefined)
+ assert.equal(c.snapshot().error.key, 'call.encryptionRequired')
+})
+test('a message this device cannot open has the server asked, so a call it could not read still rings', async () => {
+ const ringing = { ...call, caller: 'peer', callee: 'me' }
+ let clock = 100000; let calls = []; const actions = []
+ const c = createServerCallController({ request: async req => { actions.push(req.action); return calls }, record: async () => {}, now: () => clock })
+ c.reset('me'); c.tick(); await new Promise(r => setTimeout(r, 0))
+ actions.length = 0
+ clock = 101000; calls = [ringing]
+ c.receive({ sendID: 'peer', recvID: 'me', contentType: 1700, encryptedUnavailable: true })
+ c.tick(); await new Promise(r => setTimeout(r, 0))
+ assert.deepEqual(actions, ['list'])
+ assert.equal(c.snapshot().active.phase, 'incoming')
+ // Its own messages, and a group's, are not a call to this device.
+ actions.length = 0; calls = []
+ c.reset('me'); c.tick(); await new Promise(r => setTimeout(r, 0)); actions.length = 0
+ c.receive({ sendID: 'me', recvID: 'peer', contentType: 1700, encryptedUnavailable: true })
+ c.receive({ sendID: 'peer', recvID: 'me', groupID: 'g', contentType: 1700, encryptedUnavailable: true })
+ c.tick(); await new Promise(r => setTimeout(r, 0))
+ assert.deepEqual(actions, [])
 })

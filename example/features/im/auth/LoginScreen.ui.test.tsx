@@ -16,6 +16,10 @@ jest.mock('../application/store', () => ({
   login: (...args: unknown[]) => mockLogin(...args),
   useOpenIM: () => mockState,
 }))
+jest.mock('./DeviceApprovalStep', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native')
+  return { DeviceApprovalStep: ({ session }: { session: { userID: string } }) => <Text>{`approve ${session.userID}`}</Text> }
+})
 jest.mock('expo-router', () => ({
   // Focused on mount, like a page that has just opened; `mockBlur` covers it with another.
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual<typeof import('react')>('react').useEffect(() => {
@@ -222,4 +226,11 @@ it('添加账号 opens without the last refusal and puts its own away when it cl
   expect(mockDismissError).not.toHaveBeenCalled()
   await view.unmount()
   expect(mockDismissError).toHaveBeenCalledTimes(1)
+})
+
+it('a sign-in waiting for another device to approve it shows the approval step', async () => {
+  mockState = { ...mockState, deviceApproval: { session: { userID: 'alice', imToken: '', chatToken: 'chat' }, account: 'alice@example.com' } }
+  const view = await render(<LoginScreen />)
+  expect(view.getByText('approve alice')).toBeTruthy()
+  expect(view.queryByLabelText('密码')).toBeNull()
 })

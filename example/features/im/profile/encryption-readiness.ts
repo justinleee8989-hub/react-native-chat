@@ -9,7 +9,9 @@ export type EncryptionReadiness = 'ready' | 'setup'
 const values = new Map<string, EncryptionReadiness>()
 const preparing = new Map<string, Promise<EncryptionReadiness>>()
 const listeners = new Set<() => void>()
-const accountKey = (chatURL: string, userID: string) => JSON.stringify([chatURL, userID])
+// Per sign-in (the IM token), not per account: the same account signed in again on this device
+// may be a device the account has not let in (removed elsewhere, or approval skipped).
+const signInKey = (chatURL: string, session: Session) => JSON.stringify([chatURL, session.userID, session.imToken])
 
 function subscribe (listener: () => void) {
   listeners.add(listener)
@@ -19,8 +21,8 @@ function subscribe (listener: () => void) {
 }
 
 /** The encryption page reports what it learned, so the row and the composer follow at once. */
-export function setEncryptionReadiness (chatURL: string, userID: string, value: EncryptionReadiness) {
-  const key = accountKey(chatURL, userID)
+export function setEncryptionReadiness (chatURL: string, session: Session, value: EncryptionReadiness) {
+  const key = signInKey(chatURL, session)
   if (values.get(key) === value)
     return
   values.set(key, value)
@@ -32,14 +34,14 @@ export function setEncryptionReadiness (chatURL: string, userID: string, value: 
  * `prepareEncryption`), once at a time per account, and records the result.
  */
 export function ensureEncryption (session: Session, chatURL: string): Promise<EncryptionReadiness> {
-  const key = accountKey(chatURL, session.userID)
+  const key = signInKey(chatURL, session)
   if (values.get(key) === 'ready')
     return Promise.resolve('ready')
   let pending = preparing.get(key)
   if (!pending) {
     pending = prepareEncryption(session, chatURL)
       .then(value => {
-        setEncryptionReadiness(chatURL, session.userID, value)
+        setEncryptionReadiness(chatURL, session, value)
         return value
       })
       .finally(() => preparing.delete(key))
@@ -56,8 +58,10 @@ export function ensureEncryption (session: Session, chatURL: string): Promise<En
  * stale, so every screen that shows it and every return to the app checks again.
  */
 export function useEncryptionReadiness (): EncryptionReadiness | undefined {
-  const { session, config } = useOpenIM()
-  const key = session ? accountKey(config.chat, session.userID) : ''
+  const { session, config, deviceApproval } = useOpenIM()
+  // While another account is being added the key session is that account's (see store `login`).
+  const waiting = !!deviceApproval
+  const key = session ? signInKey(config.chat, session) : ''
   const value = useSyncExternalStore(subscribe, () => values.get(key), () => values.get(key))
   // Read when needed: the session object may be rebuilt on every render.
   const sessionRef = useRef(session)
@@ -65,7 +69,7 @@ export function useEncryptionReadiness (): EncryptionReadiness | undefined {
     sessionRef.current = session
   })
   useEffect(() => {
-    if (!key)
+    if (!key || waiting)
       return
     const check = () => {
       const current = sessionRef.current
@@ -78,6 +82,6 @@ export function useEncryptionReadiness (): EncryptionReadiness | undefined {
         check()
     })
     return () => subscription.remove()
-  }, [config.chat, key])
+  }, [config.chat, key, waiting])
   return value
 }

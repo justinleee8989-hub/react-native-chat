@@ -19,9 +19,11 @@ export default function EncryptionPairingScreen () {
   if (!session)
     return <LoginScreen />
   return (
-    <ProductPage title={tr('e2ee.pairTitle')} busy={false} error='' backHref='/chats/encryption'>
+    <ProductPage title={mode === 'scan' ? tr('devices.pairNew') : tr('e2ee.pairReceive')} busy={false} error='' backHref='/chats/encryption'>
       {done
-        ? <EncryptionStatusCard tone='ok' title={tr('e2ee.statusOn')} subtitle={tr(mode === 'scan' ? 'e2ee.pairDone' : 'e2ee.deviceReady')} />
+        ? mode === 'scan'
+          ? <EncryptionStatusCard tone='ok' title={tr('e2ee.pairDone')} />
+          : <EncryptionStatusCard tone='ok' title={tr('e2ee.statusOn')} subtitle={tr('e2ee.deviceReady')} />
         : mode === 'scan'
           ? <EncryptionPairingScan key={`${config.chat}:${session.userID}`} session={session} chatURL={config.chat} onComplete={onComplete} />
           : <EncryptionPairingReceive key={`${config.chat}:${session.userID}`} session={session} chatURL={config.chat} onComplete={onComplete} />}

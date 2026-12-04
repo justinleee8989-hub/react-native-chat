@@ -1,3 +1,4 @@
+import { ProductError } from '../../../shared/product-error.ts'
 import type { LocalAccount } from './group-keys.ts'
 import type { KeyAPI, ResetProof } from './key-api.ts'
 import type { KeysPort } from './keys-port.ts'
@@ -61,6 +62,8 @@ export function createAccountKeys ({ keys, api, store, userID, platform, now = (
 
   return {
     read: store.read,
+    /** Drop this device's keys without telling the server: another device already revoked it. */
+    forget: store.clear,
     /** Whether the account already has encryption keys on the server (another device made them). */
     async remoteExists () {
       return (await api.accountGet()) !== undefined
@@ -111,7 +114,10 @@ export function createAccountKeys ({ keys, api, store, userID, platform, now = (
       const remote = await api.accountGet()
       if (!remote)
         throw new Error('This account has not turned encryption on')
-      const secrets = await keys.openSecrets(userID, recoveryCode.trim(), remote.sealed)
+      // The sealed secrets open only with the right code: anything else is a mistyped code.
+      const secrets = await keys.openSecrets(userID, recoveryCode.trim(), remote.sealed).catch(() => {
+        throw new ProductError('e2ee.recoveryCodeWrong')
+      })
       const account = await newDevice(deviceID, secrets, recoveryCode.trim())
       await store.write(account)
       await register(account)

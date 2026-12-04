@@ -1,6 +1,5 @@
 import type { EncryptedAttachmentDescriptor } from '../../../domain/types.ts'
 import { deviceIDFrom } from '../../../e2ee/binary.ts'
-import type { PairingCallbacks } from '../../../e2ee/pairing-lifecycle.ts'
 import { diagnostic } from '../../../shared/diagnostics'
 import type { E2EETransport } from '../api-transport.ts'
 import type { DeliverySDK } from '../group-keys/chat.ts'
@@ -127,7 +126,7 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
       return core.actions.status()
     },
     /** This browser waits for another device of the account to approve it. */
-    pairingReceiver: (options: PairingCallbacks & { onCheckCode?: (code: string) => void }) => core.pairingReceiver(options),
+    pairingReceiver: (options: Parameters<typeof core.pairingReceiver>[0]) => core.pairingReceiver(options),
     async close () {
       active = false
       invalidation.invalidate()

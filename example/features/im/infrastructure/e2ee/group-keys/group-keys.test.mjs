@@ -257,7 +257,7 @@ test('the recovery code brings every conversation back on a new device', { skip 
   const code = alice.account().recoveryCode
 
   const laptop = await device('alice', 'xd_laptop')
-  await assert.rejects(laptop.accounts.restore('xd_laptop', 'wrong code'))
+  await assert.rejects(laptop.accounts.restore('xd_laptop', 'wrong code'), { key: 'e2ee.recoveryCodeWrong' })
   await laptop.accounts.restore('xd_laptop', code)
   await laptop.groupKeys.fetchAll()
   assert.equal(await receive(laptop, 'sg_team', message), 'before the new phone')

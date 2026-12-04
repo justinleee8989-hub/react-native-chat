@@ -5,7 +5,7 @@ export const RECORD_RETRY_MS = [1000, 3000]
 /** Runs `send` until it succeeds, waiting `delays` between tries while `current()` holds. */
 export async function retryRecord<T> (send: () => Promise<T>, current: () => boolean, delays = RECORD_RETRY_MS,
   wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
+  for (let attempt = 0; ; attempt++)
     try {
       return await send()
     } catch (error) {
@@ -15,5 +15,4 @@ export async function retryRecord<T> (send: () => Promise<T>, current: () => boo
       if (!current())
         throw error
     }
-  }
 }

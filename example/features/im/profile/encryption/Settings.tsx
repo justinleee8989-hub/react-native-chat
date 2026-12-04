@@ -21,7 +21,10 @@ type Status = Awaited<ReturnType<Owner['actions']['status']>>
 export default function Settings ({ owner, baseURL, userID }: { owner: Owner, baseURL: string, userID: string }) {
   const tr = useT()
   const router = useRouter()
-  const { run, busy, error } = useTask()
+  const { run, busy: loading, error } = useTask()
+  // Its failure (a mistyped code) is said by the field, not as the page failing to load.
+  const restoring = useTask()
+  const busy = loading || restoring.busy
   const [status, setStatus] = useState<Status>()
   const [code, setCode] = useState('')
   const [recoveryOpen, setRecoveryOpen] = useState(false)
@@ -48,8 +51,9 @@ export default function Settings ({ owner, baseURL, userID }: { owner: Owner, ba
   }, [baseURL, owner, run])
   useEffect(refresh, [refresh])
   useEffect(() => {
-    if (status)
-      setEncryptionReadiness(baseURL, userID, status.enrollment === 'active' ? 'ready' : 'setup')
+    const session = sessionRef.current
+    if (status && session?.userID === userID)
+      setEncryptionReadiness(baseURL, session, status.enrollment === 'active' ? 'ready' : 'setup')
   }, [baseURL, status, userID])
   useFocusEffect(useCallback(() => {
     const subscription = AppState.addEventListener('change', state => {
@@ -64,7 +68,7 @@ export default function Settings ({ owner, baseURL, userID }: { owner: Owner, ba
   const restore = () => {
     const value = code
     setCode('')
-    void run(async current => {
+    void restoring.run(async current => {
       await withRecoveryCode(value, bytes => owner.actions.restore(bytes))
       const next = await owner.actions.status()
       if (current())
@@ -125,7 +129,7 @@ export default function Settings ({ owner, baseURL, userID }: { owner: Owner, ba
             </ProductCard>
             <ProductButton title={tr('e2ee.restore')} disabled={busy || !code.trim()} onPress={restore} />
           </ProductInset>
-          <ProductHint>{tr('e2ee.useRecoveryCodeHint')}</ProductHint>
+          {restoring.error ? <ProductHint error>{restoring.error}</ProductHint> : <ProductHint>{tr('e2ee.useRecoveryCodeHint')}</ProductHint>}
           <Reset
             baseURL={baseURL}
             disabled={busy}

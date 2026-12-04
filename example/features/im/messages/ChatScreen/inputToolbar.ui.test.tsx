@@ -21,9 +21,9 @@ it('replaces the composer with a setup prompt while this device has no encryptio
   const setUp = jest.fn()
   const Toolbar = renderChatInputToolbar({ accessNotice: '', encryptionOff: true, onSetUpEncryption: setUp, theme, tr })
   await render(<>{Toolbar(props)}</>)
-  expect(screen.getByText('本设备还没开启加密')).toBeTruthy()
+  expect(screen.getByText('本设备还没确认')).toBeTruthy()
   expect(screen.queryByText('composer')).toBeNull()
-  await fireEvent.press(screen.getByRole('button', { name: '去开启' }))
+  await fireEvent.press(screen.getByRole('button', { name: '去确认' }))
   expect(setUp).toHaveBeenCalledTimes(1)
 })
 
@@ -33,7 +33,7 @@ it('keeps the composer once encryption is ready, and an access notice still wins
   expect(screen.getByText('composer')).toBeTruthy()
   const blocked = renderChatInputToolbar({ accessNotice: 'access.notMember', encryptionOff: true, onSetUpEncryption: jest.fn(), theme, tr })
   await render(<>{blocked(props)}</>)
-  expect(screen.queryByText('本设备还没开启加密')).toBeNull()
+  expect(screen.queryByText('本设备还没确认')).toBeNull()
 })
 
 it('leaves the missing device setup to the prompt and keeps every other chat error', () => {

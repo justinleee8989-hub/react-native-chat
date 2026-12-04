@@ -61,7 +61,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
     })
     runInNewContext(outputText, {
-      exports: module.exports, module, AbortController, setTimeout, clearTimeout,
+      exports: module.exports, module, AbortController, setTimeout, clearTimeout, TextEncoder,
       fetch: async url => url.includes('/user/message/history')
         ? ({ ok: true, json: async () => ({ errCode: 0, data: { messages: [], hasMore: false, cursor: '' } }) })
         : url.includes('/user/message/extras') && options.projectionFailure
@@ -72,7 +72,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
         if (name === 'react') return { useEffect: effect => effects.push(effect), useSyncExternalStore: (_subscribe, snapshot) => snapshot() }
         if (name === 'md5') return () => 'test-only'
         if (name === 'expo-crypto') return { randomUUID: () => 'test-device' }
-        if (name.endsWith('/openim/client')) return { client }
+        if (name.endsWith('/openim/client')) return { client, getEncryptionSession: options.encryption || (async () => { throw new Error('no encryption here') }) }
         if (name.endsWith('/openim/conversation-client')) return { conversationService: options.conversationService || {} }
         if (name === '../config') return { defaultConfig: { chat: 'http://test' }, platformID: options.platformID ?? 5 }
         if (name === '../domain/model') return model
@@ -1212,4 +1212,134 @@ test('a chat the list does not have yet is looked up on its own', async () => {
   await store.recoverMissingConversation('sg_g1')
   await store.recoverMissingConversation('si_bob_carol')
   assert.equal(lookups.length, 1)
+})
+
+/** A sign-in that defers its IM token (deferIM), the token taken later at /account/im_token. */
+function deferredLogin (urls) {
+  return async url => {
+    urls.push(url.replace('http://test', ''))
+    return url.endsWith('/account/im_token')
+      ? { errCode: 0, data: { imToken: 'im-later' } }
+      : { errCode: 0, data: { userID: 'me', chatToken: 'chat-only' } }
+  }
+}
+const encryptionAt = (enrollment, restore = async () => {}, revoked = false) => async () => ({ actions: { restore, status: async () => {
+  if (enrollment instanceof Error) throw enrollment
+  return { kind: 'enrollment', enrollment, deviceID: 'xd_this' }
+}, forgetIfRevoked: async () => {
+  if (!revoked)
+    return false
+  enrollment = 'restore'
+  return true
+} } })
+
+test('a new device of an account with encryption elsewhere waits for approval before it takes the IM token', async () => {
+  const urls = []
+  const h = harness(deferredLogin(urls), { encryption: encryptionAt('restore') })
+  let sdkLogins = 0
+  h.client.login = async () => { sdkLogins++ }
+  await h.store.login('me', 'password')
+  const waiting = h.store.useOpenIM()
+  assert.equal(waiting.deviceApproval.session.userID, 'me')
+  assert.equal(waiting.deviceApproval.session.imToken, '')
+  assert.equal(waiting.session, undefined)
+  assert.equal(waiting.busy, false)
+  // Nothing is saved and the other device keeps its token: no IM token was asked for.
+  assert.deepEqual(urls, ['/account/login'])
+  assert.equal(h.savedSession(), null)
+  assert.equal(sdkLogins, 0)
+  // Its pairing is current while it waits, though it is not the account in use.
+  assert.equal(h.store.captureDeviceApproval(waiting.deviceApproval.session)(), true)
+  assert.equal(h.store.captureOpenIMSession('me')(), false)
+
+  await h.store.finishDeviceApproval()
+  assert.deepEqual(urls, ['/account/login', '/account/im_token'])
+  const signedIn = h.store.useOpenIM()
+  assert.equal(signedIn.deviceApproval, undefined)
+  assert.equal(signedIn.session.imToken, 'im-later')
+  assert.equal(JSON.parse(h.savedSession()).session.imToken, 'im-later')
+  assert.equal(sdkLogins, 1)
+})
+
+for (const [name, enrollment] of [['already has encryption', 'active'], ['is the account\'s first', 'new'], ['cannot tell', new Error('offline')]]) {
+  test(`a sign-in that ${name} takes its IM token at once`, async () => {
+    const urls = []
+    const h = harness(deferredLogin(urls), { encryption: encryptionAt(enrollment) })
+    await h.store.login('me', 'password')
+    assert.deepEqual(urls, ['/account/login', '/account/im_token'])
+    assert.equal(h.store.useOpenIM().deviceApproval, undefined)
+    assert.equal(h.store.useOpenIM().session.imToken, 'im-later')
+  })
+}
+
+test('a device another one removed while it was signed out waits for approval, and its old keys go', async () => {
+  const urls = []
+  const h = harness(deferredLogin(urls), { encryption: encryptionAt('active', async () => {}, true) })
+  await h.store.login('me', 'password')
+  // The account's other device keeps its IM token: this one has not taken it.
+  assert.deepEqual(urls, ['/account/login'])
+  assert.equal(h.store.useOpenIM().deviceApproval.session.userID, 'me')
+})
+
+test('going back from approval keeps nothing of that sign-in', async () => {
+  const urls = []
+  const h = harness(deferredLogin(urls), { encryption: encryptionAt('restore') })
+  await h.store.login('me', 'password')
+  const waiting = h.store.useOpenIM().deviceApproval.session
+  h.store.cancelDeviceApproval()
+  assert.equal(h.store.useOpenIM().deviceApproval, undefined)
+  assert.equal(h.store.captureDeviceApproval(waiting)(), false)
+  assert.equal(h.savedSession(), null)
+  assert.deepEqual(urls, ['/account/login'])
+})
+
+test('the recovery code lets the waiting device in, and is wiped whether or not it was right', async () => {
+  const urls = []
+  const typed = []
+  let wrong = true
+  const restore = async code => {
+    typed.push({ text: new TextDecoder().decode(code), bytes: code })
+    if (wrong)
+      throw new Error('wrong code')
+  }
+  const h = harness(deferredLogin(urls), { encryption: encryptionAt('restore', restore) })
+  await h.store.login('me', 'password')
+  await assert.rejects(h.store.restoreDeviceApproval(' WRONG '), /wrong code/)
+  assert.equal(h.store.useOpenIM().deviceApproval.session.userID, 'me')
+  assert.deepEqual(urls, ['/account/login'])
+  wrong = false
+  await h.store.restoreDeviceApproval('ABCD-EFGH')
+  assert.deepEqual(typed.map(item => item.text), ['WRONG', 'ABCD-EFGH'])
+  assert.ok(typed.every(item => item.bytes.every(byte => byte === 0)))
+  assert.deepEqual(urls, ['/account/login', '/account/im_token'])
+  assert.equal(h.store.useOpenIM().session.imToken, 'im-later')
+})
+
+test('a device the account has not let in yet is told why before any way into a call', async () => {
+  const urls = []
+  let enrollment = 'restore'
+  const h = harness(deferredLogin(urls), { encryption: async () => ({ actions: { status: async () => {
+    if (enrollment instanceof Error) throw enrollment
+    return { kind: 'enrollment', enrollment, deviceID: 'xd_this' }
+  } } }) })
+  // Signed in without approval (skipped): the device is still waiting to be let in.
+  await h.store.login('me', 'password')
+  await h.store.finishDeviceApproval()
+  const reachedServer = () => urls.some(url => url.endsWith('/user/rtc/call'))
+  await assert.rejects(h.store.calls.start('bob', 'Bob', 'imcall-1'), { key: 'call.encryptionRequired' })
+  await assert.rejects(h.store.calls.group('g1', 'request-1'), { key: 'call.encryptionRequired' })
+  await h.store.calls.join('room-1').catch(() => {})
+  assert.equal(reachedServer(), false)
+  // Let in, or not known (offline): the call goes to the server as before.
+  for (const value of ['active', new Error('offline')]) {
+    enrollment = value
+    urls.length = 0
+    await h.store.calls.start('bob', 'Bob', 'imcall-2').catch(() => {})
+    assert.equal(reachedServer(), true)
+  }
+  // Once let in, it is not asked again for this sign-in.
+  enrollment = 'restore'
+  urls.length = 0
+  await h.store.calls.start('bob', 'Bob', 'imcall-3').catch(() => {})
+  assert.equal(reachedServer(), true)
 })

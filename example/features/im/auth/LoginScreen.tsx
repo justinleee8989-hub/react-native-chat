@@ -17,6 +17,7 @@ import {
   AuthPage,
   AuthPrompt,
 } from './AuthForm'
+import { DeviceApprovalStep } from './DeviceApprovalStep'
 
 /**
  * `adding`: 多账号's 添加账号, opened while signed in. The page starts empty and goes back to the
@@ -137,6 +138,8 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
     setRefused(true)
     void login(account.trim(), password)
   }
+  if (state.deviceApproval)
+    return <DeviceApprovalStep session={state.deviceApproval.session} covered={covered} />
   if (step) {
     // Typing clears the refusal that brought the page here; the step is kept in state first.
     const stay = () => {

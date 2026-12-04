@@ -1,17 +1,18 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { authenticate } from '../auth/api'
+import { authenticate, requestIMToken } from '../auth/api'
 import { isInvalidSDKLoginError } from '../auth/sdk-login-error'
 import { callAuthority } from '../calls/authority-api'
 import { assertJoinableInvitation, parseCallInvitation } from '../calls/invitation.ts'
-import { createServerCallController } from '../calls/server-controller'
 import { retryRecord } from '../calls/record-retry'
+import { createServerCallController } from '../calls/server-controller'
 import { encodeSignal } from '../calls/signaling'
 import { defaultConfig, platformID } from '../config'
 import { conversationSource } from '../domain/conversation-id'
 import { accountsFull, readSavedAccounts, type SavedAccount, withAccount, withoutAccount } from '../domain/saved-accounts'
 import type { EncryptedAttachmentDescriptor, GroupMessageReadGuard, ServerConfig, Session } from '../domain/types'
 import { isMessageKey, type MessageKey } from '../i18n/translate.ts'
-import { client } from '../infrastructure/openim/client'
+import { withRecoveryCode } from '../infrastructure/e2ee/web/recovery-secret'
+import { client, getEncryptionSession } from '../infrastructure/openim/client'
 import { setDraftStorageScope } from '../infrastructure/openim/composer-storage'
 import { conversationService } from '../infrastructure/openim/conversation-client'
 import { attachmentOutbox } from '../infrastructure/storage/attachment-outbox'
@@ -176,11 +177,36 @@ const messaging = createMessaging(runtime, client, async message => {
 export const { setPinned, setMuted, setArchived, clearConversation, removeConversations } = createConversationActions(runtime, conversationService, () => flushHomeSnapshot())
 let disposeEvents = () => {}
 let restored = false
+// Starting, joining and answering: the ways into a call, from any screen.
+const callEntries = new Set(['create', 'join', 'accept'])
+const callsAllowed = new Set<string>()
+/**
+ * A call's keys and its record in the chat are encrypted, so a device the account has not let in
+ * yet could only ring into a failure; it is told why before the call page opens. Not knowing (no
+ * answer, a browser where encryption cannot run) tries the call as before.
+ */
+async function assertCallsEncrypted (session: Session, chatURL: string) {
+  const key = JSON.stringify([chatURL, session.userID])
+  // A device let in stays in for the sign-in (removing it signs it out), so it is asked once. While
+  // another account is being added the key session is that account's; taking it back would end its
+  // pairing, so the call is tried as before.
+  if (callsAllowed.has(key) || runtime.state.deviceApproval)
+    return
+  const status = await getEncryptionSession({ session, baseURL: chatURL, current: captureOpenIMSession(session.userID) })
+    .then(owner => owner.actions.status())
+    .catch(() => undefined)
+  if (status?.enrollment === 'restore')
+    throw new ProductError('call.encryptionRequired')
+  if (status?.enrollment === 'active')
+    callsAllowed.add(key)
+}
 export const calls = createServerCallController({ request: async request => {
   const epoch = runtime.generation
   const { session, config } = runtime.state
   if (!session)
     throw new ProductError('session.signInFirst')
+  if (callEntries.has(request.action))
+    await assertCallsEncrypted(session, config.chat)
   const result = await callAuthority(session, config.chat, request)
   if (epoch !== runtime.generation)
     throw new ProductError('session.changed')
@@ -387,6 +413,8 @@ export async function login (account: string, password: string, twoStep: { passw
   // The account in use keeps its generation while another signs in: its events are dropped once
   // the generation moves on, so only leave() moves it, after the new account is in.
   let epoch = adding ? runtime.generation : ++runtime.generation
+  // This sign-in took the key session to ask whether it needs approval (多账号 gives it back).
+  let checked = false
   runtime.update({ busy: true, error: '', syncError: '', ...(adding ? {} : { startupSnapshot: undefined, conversations: [], conversationsLoaded: false }) })
   try {
     // Checked before signing in as well: signing in calls off a pending deletion and trusts this
@@ -398,33 +426,137 @@ export async function login (account: string, password: string, twoStep: { passw
       deviceID: await deviceID(),
       twoStepPassword: twoStep.password,
       twoStepResetCode: twoStep.resetCode,
+      deferIM: true,
     })
     if (epoch === runtime.generation) {
-      const accounts = runtime.state.accounts || []
-      if (accountsFull(accounts, session.userID))
+      if (accountsFull(runtime.state.accounts || [], session.userID))
         throw new ProductError('accounts.full')
-      if (runtime.state.session) {
-        epoch = await leave({ busy: true })
-        if (epoch !== runtime.generation)
-          return
-      }
-      if (deletionCanceled)
-        runtime.update({ deletionCanceled: true })
-      await saveAccounts(withAccount(accounts, { session, account }))
-      runtime.update({ lastAccount: { account } })
-      await storage.setItem(lastAccountKey, JSON.stringify({ account })).catch(() => {})
-      await storage.setItem(key, JSON.stringify({ session, config, platformID }))
-      await storage.removeItem(signOutReasonKey)
-      if (epoch !== runtime.generation)
-        return
-      await connect(session, config)
+      const signedIn: DeviceApproval = { session, account, ...(deletionCanceled ? { deletionCanceled } : {}) }
+      checked = !session.imToken
+      if (session.imToken || !await needsDeviceApproval(session, epoch))
+        epoch = await signIn(signedIn, epoch)
+      else if (epoch === runtime.generation)
+        runtime.update({ deviceApproval: signedIn })
     }
+  } catch (error) {
+    if (checked && !runtime.state.deviceApproval)
+      reclaimEncryption()
+    if (epoch === runtime.generation)
+      reportError(error)
+  }
+  if (epoch === runtime.generation)
+    runtime.update({ busy: false })
+}
+type DeviceApproval = NonNullable<ReturnType<typeof runtime.snapshot>['deviceApproval']>
+/**
+ * The key session of a sign-in that is not the account in use yet. It stays current while that
+ * login does (its generation), which covers the wait for approval: what is done in it (pairing,
+ * the recovery code) reuses the same session, and taking the IM token moves on to a new one.
+ */
+function pendingEncryption (session: Session, epoch: number) {
+  return getEncryptionSession({ session, baseURL: defaultConfig.chat, current: () => epoch === runtime.generation })
+}
+/** Whether this sign-in is still the one waiting for approval, for its pairing screen. */
+export function captureDeviceApproval (session: Session): () => boolean {
+  return () => runtime.state.deviceApproval?.session === session
+}
+/**
+ * Whether a new sign-in has to be let into the account's encryption before it takes its IM token,
+ * which signs out the account's other device on this platform: the account has encryption on
+ * other devices and this one is not among them. Anything else signs in as before, and so does not
+ * knowing (no answer, a browser where encryption cannot run): settings still offer it later.
+ */
+async function needsDeviceApproval (session: Session, epoch: number) {
+  if (globalThis.isSecureContext === false)
+    return false
+  try {
+    const owner = await pendingEncryption(session, epoch)
+    const { enrollment } = await owner.actions.status()
+    // Keys left here from before are checked first: another device may have removed this one.
+    if (enrollment === 'active')
+      return await owner.actions.forgetIfRevoked() && (await owner.actions.status()).enrollment === 'restore'
+    return enrollment === 'restore'
+  } catch {
+    return false
+  }
+}
+/**
+ * Takes the IM token if the sign-in has none yet, then makes the account the one in use: saved,
+ * and connected. An account in use before it (多账号) is left first. Returns the generation.
+ */
+async function signIn ({ session: signedIn, account, deletionCanceled }: DeviceApproval, epoch: number) {
+  const config = defaultConfig
+  const session = signedIn.imToken ? signedIn : await requestIMToken(signedIn, config.chat, platformID)
+  if (epoch !== runtime.generation)
+    return epoch
+  runtime.update({ deviceApproval: undefined })
+  if (runtime.state.session) {
+    epoch = await leave({ busy: true })
+    if (epoch !== runtime.generation)
+      return epoch
+  }
+  if (deletionCanceled)
+    runtime.update({ deletionCanceled: true })
+  await saveAccounts(withAccount(runtime.state.accounts || [], { session, account }))
+  runtime.update({ lastAccount: { account } })
+  await storage.setItem(lastAccountKey, JSON.stringify({ account })).catch(() => {})
+  await storage.setItem(key, JSON.stringify({ session, config, platformID }))
+  await storage.removeItem(signOutReasonKey)
+  if (epoch !== runtime.generation)
+    return epoch
+  await connect(session, config)
+  return epoch
+}
+/**
+ * The device waiting at sign-in is let into encryption, or the user goes on without it: it takes
+ * its IM token now, and the account's other device on this platform is signed out.
+ */
+export async function finishDeviceApproval () {
+  const pending = runtime.state.deviceApproval
+  if (!pending || runtime.state.busy)
+    return
+  let epoch = runtime.generation
+  runtime.update({ busy: true, error: '' })
+  try {
+    epoch = await signIn(pending, epoch)
   } catch (error) {
     if (epoch === runtime.generation)
       reportError(error)
   }
   if (epoch === runtime.generation)
     runtime.update({ busy: false })
+}
+/**
+ * The device waiting at sign-in is let in with the recovery code, then goes on as above. A wrong
+ * code throws and it keeps waiting; the code's bytes are wiped either way.
+ */
+export async function restoreDeviceApproval (code: string) {
+  const pending = runtime.state.deviceApproval
+  if (!pending)
+    return
+  const owner = await pendingEncryption(pending.session, runtime.generation)
+  await withRecoveryCode(code, bytes => owner.actions.restore(bytes))
+  if (runtime.state.deviceApproval === pending)
+    await finishDeviceApproval()
+}
+/** Back from the sign-in waiting for approval: nothing of it was saved, and the other device stays signed in. */
+export function cancelDeviceApproval () {
+  if (!runtime.state.deviceApproval || runtime.state.busy)
+    return
+  runtime.update({ deviceApproval: undefined, error: '' })
+  reclaimEncryption()
+}
+/**
+ * One account's key session at a time: a sign-in that did not go through took it from the account
+ * in use (多账号). What that account received meanwhile could not be opened, so its chats are read
+ * again once the session is back.
+ */
+function reclaimEncryption () {
+  const { session, config } = runtime.state
+  if (session)
+    void getEncryptionSession({ session, baseURL: config.chat, current: captureOpenIMSession(session.userID) })
+      .then(() => refresh())
+      .catch(() => {})
 }
 function loadLastAccount (raw: string | null) {
   if (!raw || runtime.state.lastAccount)
@@ -547,6 +679,7 @@ async function leave (patch: Parameters<typeof runtime.update>[0] = {}, { keepEn
   stopHomeSnapshot()
   void calls.finish().catch(() => {})
   calls.reset('')
+  callsAllowed.clear()
   const epoch = ++runtime.generation
   disposeEvents()
   // Queue native teardown before publishing signedOut: a login triggered by
@@ -568,6 +701,7 @@ async function leave (patch: Parameters<typeof runtime.update>[0] = {}, { keepEn
     historyEnd: {},
     historyLoading: {},
     historyPaging: {},
+    deviceApproval: undefined,
     ...patch,
   })
   await cleanup

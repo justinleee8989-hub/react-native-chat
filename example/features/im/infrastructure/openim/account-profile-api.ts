@@ -7,28 +7,12 @@ import {
   type PublicProfile,
 } from '../../domain/account-profile.ts'
 import type { Session } from '../../domain/types'
-import { ProductError, ServerError } from '../../shared/product-error.ts'
+import { ProductError } from '../../shared/product-error.ts'
+import { chatCall } from './chat-api.ts'
 
-/** A signed-in call to the chat server; a failure is its code, a reply that is not one is ours. */
-export async function call (session: Session, baseURL: string, path: string, body: unknown, request: typeof fetch) {
-  if (!session.chatToken)
-    throw new ProductError('selfProfile.signInFirst')
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 15000)
-  try {
-    const response = await request(`${baseURL.replace(/\/$/, '')}${path}`, {
-      method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', token: session.chatToken, operationID: `account-${Date.now()}` },
-      body: JSON.stringify(body),
-    })
-    const result = await response.json()
-    if (!response.ok || result?.errCode !== 0)
-      throw result?.errCode ? new ServerError(result, response.status) : new ProductError('selfProfile.incomplete')
-    return result.data as unknown
-  } finally {
-    clearTimeout(timeout)
-  }
-}
+// The profile's own words for a missing sign-in and a reply that is not one.
+const call = (session: Session, baseURL: string, path: string, body: unknown, request: typeof fetch) =>
+  chatCall(session, baseURL, path, body, request, { signIn: 'selfProfile.signInFirst', incomplete: 'selfProfile.incomplete' })
 
 /** The signed-in user's own bio, birthday, gender and privacy settings. */
 export async function fetchAccountProfile (session: Session, baseURL: string, request: typeof fetch = fetch): Promise<AccountProfile> {

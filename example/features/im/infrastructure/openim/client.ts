@@ -70,12 +70,15 @@ function resetProtectedDrafts (session: Session, config: ServerConfig) {
   protectedDraftServer = config.chat
 }
 
+// The signed-in account's session; one being added (waiting for approval) is not it.
+const inUse = () => encryptionSession && encryption.current(encryptionSession.session.userID)
+
 export function getEncryptionSession (auth: E2EETransport) {
   return encryption.acquire(auth)
 }
 
 export function protectedSession () {
-  const owner = encryption.current()
+  const owner = inUse()
   if (!owner)
     throw new ProductError('e2ee.deviceSetupRequired')
   return owner
@@ -114,13 +117,13 @@ export const client: IMClient = {
     })
   },
   async synchronizeProtectedGroups() {
-    await encryption.current()?.actions.synchronizeGroups()
+    await inUse()?.actions.synchronizeGroups()
   },
   async encryptionDeviceRevoked() {
-    return await encryption.current()?.actions.deviceRevoked() ?? false
+    return await inUse()?.actions.deviceRevoked() ?? false
   },
   async prepareLogout() {
-    await encryption.current()?.prepareLogout()
+    await inUse()?.prepareLogout()
   },
   logout() {
     return withSessionLifecycle(async () => {
@@ -153,7 +156,7 @@ export const client: IMClient = {
       event === 'onProgress' ? 'SendMessageProgress' : event,
       (data: unknown) => {
         // Without an open key session, protected rows are never shown raw.
-        const owner = encryption.current()
+        const owner = inUse()
         if (owner)
           owner.events.deliver(event, data, handler)
         else
@@ -163,22 +166,22 @@ export const client: IMClient = {
     return () => listener.remove()
   },
   async conversations (offset) {
-    const owner = encryption.current()
+    const owner = inUse()
     const rows = await SDK.getConversationListSplit({ offset, count: 100 })
     return owner ? owner.events.conversations(rows) : rows
   },
   async conversation (sourceID, sessionType = 1) {
-    const owner = encryption.current()
+    const owner = inUse()
     const row = await SDK.getOneConversation({ sourceID, sessionType })
     return owner ? owner.events.conversation(row) : row
   },
   async history (conversationID, startClientMsgID) {
-    const owner = encryption.current()
+    const owner = inUse()
     const result = await SDK.getAdvancedHistoryMessageList({ conversationID, startClientMsgID, count: 30, viewType: 0 })
     if (!owner)
       return result
     const messageList = await owner.events.messages(result.messageList ?? [], conversationID)
-    if (owner !== encryption.current())
+    if (owner !== inUse())
       throw new ProductError('session.changedResend')
     const oldest = [...(result.messageList ?? [])].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.sendTime - b.sendTime)[0]
     return { ...result, messageList, cursor: oldest?.clientMsgID }
@@ -245,8 +248,8 @@ export const client: IMClient = {
       : { ...message, contentType: 101, encryptedText: true, textElem: { content: text }, encryptedForward: forward ? true : undefined }
   },
   protectsLocalOutbox: conversation => [1, 2, 3].includes(conversation.conversationType),
-  synchronizeProtectedConversation: (conversation, membershipChanged) => encryption.current()?.chat.synchronize(conversation, membershipChanged) ?? Promise.resolve(),
-  protectedPendingMessages: conversation => encryption.current()?.chat.pendingMessages(conversation) ?? Promise.resolve([]),
+  synchronizeProtectedConversation: (conversation, membershipChanged) => inUse()?.chat.synchronize(conversation, membershipChanged) ?? Promise.resolve(),
+  protectedPendingMessages: conversation => inUse()?.chat.pendingMessages(conversation) ?? Promise.resolve([]),
   stageProtectedMessage: (message, conversation) => protectedSession().chat.stage(message, conversation),
   async send (message, conversation) {
     if ([1, 2, 3].includes(conversation.conversationType)) {
@@ -262,7 +265,7 @@ export const client: IMClient = {
   },
   read: conversationID => SDK.markConversationMessageAsRead(conversationID),
   reconnected() {
-    void encryption.current()?.chat.reconnected().catch(() => {})
+    void inUse()?.chat.reconnected().catch(() => {})
   },
   async catchUp() {
     // Saying the app is in the foreground makes the SDK pull missed messages. Only when it is: the
@@ -281,7 +284,7 @@ export function prepareEncryptedGroupAdmission () {
   const owner = protectedSession()
   // New members get copies of every key version; who they are comes from the server's member list.
   return async (groupID: string) => {
-    if (encryption.current() !== owner)
+    if (inUse() !== owner)
       throw new ProductError('session.changedResend')
     await owner.chat.admitMembers(groupID)
   }

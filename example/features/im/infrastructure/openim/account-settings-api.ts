@@ -1,6 +1,6 @@
 import { postAccount } from '../../auth/account-api.ts'
 import type { Session } from '../../domain/types'
-import { call } from './account-profile-api.ts'
+import { chatCall } from './chat-api.ts'
 
 /** 意见反馈: the text, uploaded screenshots' URLs and where it was sent from. */
 export async function sendFeedback (session: Session, baseURL: string, feedback: {
@@ -10,7 +10,7 @@ export async function sendFeedback (session: Session, baseURL: string, feedback:
   system: string
   platform: number
 }, request: typeof fetch = fetch) {
-  await call(session, baseURL, '/user/feedback', feedback, request)
+  await chatCall(session, baseURL, '/user/feedback', feedback, request)
 }
 
 export interface LoginDevice {
@@ -23,7 +23,7 @@ export interface LoginDevice {
 
 /** 设备: the newest sign-in on each platform that is still signed in, newest first. */
 export async function fetchLoginDevices (session: Session, baseURL: string, request: typeof fetch = fetch): Promise<LoginDevice[]> {
-  const data = await call(session, baseURL, '/user/devices', {}, request) as { devices?: unknown } | null
+  const data = await chatCall(session, baseURL, '/user/devices', {}, request) as { devices?: unknown } | null
   const devices = Array.isArray(data?.devices) ? data.devices : []
   return devices
     .filter((device): device is Record<string, unknown> => !!device && typeof device === 'object' && typeof (device as { platformID?: unknown }).platformID === 'number')
@@ -37,12 +37,12 @@ export async function fetchLoginDevices (session: Session, baseURL: string, requ
 }
 
 export async function signOutDevices (session: Session, baseURL: string, platformIDs: number[], request: typeof fetch = fetch) {
-  await call(session, baseURL, '/user/devices/sign_out', { platformIDs }, request)
+  await chatCall(session, baseURL, '/user/devices/sign_out', { platformIDs }, request)
 }
 
 /** 注销账号: the account is deleted at the returned time (Unix ms) unless the user signs in again. */
 export async function deleteAccount (session: Session, baseURL: string, verifyCode: string, request: typeof fetch = fetch) {
-  const data = await call(session, baseURL, '/user/delete', { verifyCode }, request) as { deleteTime?: unknown } | null
+  const data = await chatCall(session, baseURL, '/user/delete', { verifyCode }, request) as { deleteTime?: unknown } | null
   return typeof data?.deleteTime === 'number' ? data.deleteTime : 0
 }
 
@@ -68,7 +68,7 @@ const roughly = ['recently', 'week', 'month', 'long'] as const
 export async function fetchLastSeen (session: Session, baseURL: string, userIDs: string[], request: typeof fetch = fetch): Promise<LastSeen[]> {
   if (!userIDs.length)
     return []
-  const data = await call(session, baseURL, '/user/last_seen', { userIDs }, request) as { users?: unknown } | null
+  const data = await chatCall(session, baseURL, '/user/last_seen', { userIDs }, request) as { users?: unknown } | null
   const users = Array.isArray(data?.users) ? data.users : []
   return users
     .filter((user): user is Record<string, unknown> => !!user && typeof user === 'object' && typeof (user as { userID?: unknown }).userID === 'string')
@@ -85,14 +85,14 @@ export async function fetchLastSeen (session: Session, baseURL: string, userIDs:
 
 /** 两步验证: turns it on or changes the extra password; `password` is its md5. */
 export async function setTwoStep (session: Session, baseURL: string, value: { password: string, hint: string, verifyCode: string, deviceID: string }, request: typeof fetch = fetch) {
-  await call(session, baseURL, '/user/two_step/set', value, request)
+  await chatCall(session, baseURL, '/user/two_step/set', value, request)
 }
 
 export async function disableTwoStep (session: Session, baseURL: string, password: string, request: typeof fetch = fetch) {
-  await call(session, baseURL, '/user/two_step/disable', { password }, request)
+  await chatCall(session, baseURL, '/user/two_step/disable', { password }, request)
 }
 
 /** 自动删除消息 for one conversation, for everyone in it; 0 turns it off. */
 export async function setConversationAutoDelete (session: Session, baseURL: string, conversationID: string, seconds: number, request: typeof fetch = fetch) {
-  await call(session, baseURL, '/user/conversation/auto_delete', { conversationID, seconds }, request)
+  await chatCall(session, baseURL, '/user/conversation/auto_delete', { conversationID, seconds }, request)
 }

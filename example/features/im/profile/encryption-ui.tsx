@@ -37,7 +37,7 @@ export function EncryptionTile ({ name, tone, size = 40 }: { name: IconName, ton
   )
 }
 
-/** The card at the top of 端到端加密: whether this device can send and read encrypted messages. */
+/** The card at the top of 设备与恢复码: whether this device is confirmed to send and read messages. */
 export function EncryptionStatusCard ({ tone, title, subtitle, action }: {
   tone: Tone
   title: string
@@ -177,7 +177,7 @@ export function shortDeviceID (deviceID: string) {
   return deviceID.replace(/^xd_/, '').slice(0, 8)
 }
 
-/** One device in 加密设备: platform icon, name, 本机 badge, and a compact revoke button. */
+/** One device in 已确认的设备: platform icon, name, 本机 badge, and a compact revoke button. */
 export function EncryptionDeviceRow ({ platform, deviceID, current, revoked, onRevoke, disabled }: {
   platform?: string
   deviceID: string

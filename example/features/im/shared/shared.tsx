@@ -171,8 +171,11 @@ export function Confirm ({
   busy,
   error,
   children,
+  notice = false,
 }: {
   children?: React.ReactNode
+  /** Only tells something: one button (confirmLabel, 知道了 by default) that closes it. */
+  notice?: boolean
   title?: string
   confirmLabel?: string
   cancelLabel?: string
@@ -260,10 +263,12 @@ export function Confirm ({
               borderColor: colors.divider,
             }}
           >
-            {[
-              { title: cancelLabel ?? tr('common.cancel'), action: cancel },
-              { title: confirmLabel ?? tr('common.confirm'), action: onConfirm },
-            ].map((item, index) => (
+            {(notice
+              ? [{ title: confirmLabel ?? tr('common.gotIt'), action: onConfirm }]
+              : [
+                { title: cancelLabel ?? tr('common.cancel'), action: cancel },
+                { title: confirmLabel ?? tr('common.confirm'), action: onConfirm },
+              ]).map((item, index) => (
               <Pressable
                 key={item.title}
                 accessibilityRole='button'

@@ -1,6 +1,6 @@
 import type { IMMessage } from '../domain/types'
 import type { MessageKey } from '../i18n/translate.ts'
-import { ProductError } from '../shared/product-error.ts'
+import { isProductError, ProductError } from '../shared/product-error.ts'
 import { isCallServiceUnavailable } from './errors.ts'
 import { type ActiveCall, type CallSignal, parseSignal, type SignalKind } from './signaling.ts'
 import { terminalMetadata } from './terminal-metadata.ts'
@@ -280,7 +280,15 @@ export function createServerCallController ({ request, record, now = Date.now }:
      */
     receive (message: unknown) {
       const item = message as IMMessage
-      if (!self || item.groupID || item.contentType !== 101 || !item.sendID || !item.recvID)
+      if (!self || item.groupID || !item.sendID || !item.recvID)
+        return
+      // One this device cannot open may be a call invitation (a device the account has not let in
+      // yet opens none): the server's list says, so the call rings here and can be declined.
+      if (item.encryptedUnavailable && item.recvID === self && item.sendID !== self && !state.active) {
+        listDue = true; lastPoll = 0
+        return
+      }
+      if (item.contentType !== 101)
         return
       const signal = parseSignal(item.textElem?.content || '')
       const call = state.active
@@ -385,6 +393,12 @@ export function createServerCallController ({ request, record, now = Date.now }:
         if (generation === epoch && !ignored.has(call.room)) {
           lastOK = now(); apply(calls); await remember(call, 'accept', generation)
         }
+      } catch (error) {
+        if (generation !== epoch || !isProductError(error) || error.key !== 'call.encryptionRequired')
+          throw error
+        // This device cannot take any call yet: declined, so the caller stops ringing, with the reason left on screen.
+        update({ error })
+        await leave(call, 'call.rejected').catch(() => {})
       } finally {
         if (generation === epoch)
           pending = false

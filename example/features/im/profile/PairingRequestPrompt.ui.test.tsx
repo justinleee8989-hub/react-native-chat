@@ -2,6 +2,7 @@ import React from 'react'
 import { beforeEach, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { createHash } from 'node:crypto'
+import { pairingCheckCode } from '../e2ee/pairing-signal'
 import { sendPairSignal } from '../infrastructure/e2ee/pairing-api'
 import { openPairingRequests } from './pairing-request-source'
 import { PairingRequestPrompt } from './PairingRequestPrompt'
@@ -14,8 +15,8 @@ jest.mock('../application/store', () => ({
 }))
 jest.mock('../shared/shared', () => {
   const { Button, Text, View } = require('react-native')
-  return { Confirm: ({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, children }: React.PropsWithChildren<{ title?: string, message: string, confirmLabel?: string, cancelLabel?: string, onConfirm: () => void, onCancel: () => void }>) => (
-    <View><Text>{title}</Text><Text>{message}</Text>{children}<Button title={confirmLabel ?? 'confirm'} onPress={onConfirm} /><Button title={cancelLabel ?? 'cancel'} onPress={onCancel} /></View>
+  return { Confirm: ({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, error, children }: React.PropsWithChildren<{ title?: string, message: string, confirmLabel?: string, cancelLabel?: string, onConfirm: () => void, onCancel: () => void, error?: string }>) => (
+    <View><Text>{title}</Text><Text>{message}</Text>{children}{!!error && <Text>{error}</Text>}<Button title={confirmLabel ?? 'confirm'} onPress={onConfirm} /><Button title={cancelLabel ?? 'cancel'} onPress={onCancel} /></View>
   ) }
 })
 jest.mock('./encryption-readiness', () => ({ useEncryptionReadiness: () => 'ready' }))
@@ -62,21 +63,56 @@ beforeEach(() => {
   jest.mocked(openPairingRequests).mockResolvedValue({ deviceID: 'xd_phone', sha256, random: () => nonce.slice(), approve })
 })
 
-it('asks about a new device, shows the check code after Check, and approves it', async () => {
-  const view = await render(<PairingRequestPrompt />)
+const reachCodeEntry = async (view: Awaited<ReturnType<typeof render>>) => {
   await act(async () => {})
   const request = qr()
   await emit(signal('offer', await sha256(new TextEncoder().encode(request))))
-  expect(view.getByText('新设备请求开启加密')).toBeTruthy()
+  expect(view.getByText('新设备登录')).toBeTruthy()
   await fireEvent.press(view.getByText('核对'))
   await act(async () => {})
   expect(sendPairSignal).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ kind: 'nonce', toDeviceID: 'xd_newdevice', deviceID: 'xd_phone' }))
   await emit(signal('reveal', new TextEncoder().encode(request), 'xd_phone'))
-  expect(view.getByText(/^\d{3} \d{3}$/)).toBeTruthy()
-  await fireEvent.press(view.getByText('一致，批准'))
+  const code = (await pairingCheckCode(request, nonce, sha256)).replace(' ', '')
+  return { request, code, wrong: code === '000000' ? '111111' : '000000' }
+}
+const typeCode = async (view: Awaited<ReturnType<typeof render>>, code: string) => {
+  const field = view.getByTestId('pairing-code-entry')
+  // No one-time-code suggestions: a texted code must not fill this in.
+  expect(field.props.textContentType).toBe('none')
+  expect(field.props.autoComplete).toBe('off')
+  await fireEvent.changeText(field, code)
+  await fireEvent.press(view.getByText('允许登录'))
   await act(async () => {})
+}
+
+it('asks about a new device, takes the code it shows after Check, and approves it', async () => {
+  const view = await render(<PairingRequestPrompt />)
+  const { request, code, wrong } = await reachCodeEntry(view)
+  // The code is never shown here: only typing what the new device shows approves.
+  expect(view.queryByText(/^\d{3} \d{3}$/)).toBeNull()
+  await typeCode(view, wrong)
+  expect(view.getByText('确认码不正确，还可以试 2 次')).toBeTruthy()
+  expect(approve).not.toHaveBeenCalled()
+  await typeCode(view, code)
   expect(approve).toHaveBeenCalledWith(request)
-  expect(view.queryByText('新设备请求开启加密')).toBeNull()
+  expect(view.queryByText('新设备登录')).toBeNull()
+})
+
+it('voids the request after three wrong codes', async () => {
+  const view = await render(<PairingRequestPrompt />)
+  const { wrong } = await reachCodeEntry(view)
+  for (let i = 0; i < 3; i++)
+    await typeCode(view, wrong)
+  expect(view.getByText('确认码多次不正确，这次请求已作废。')).toBeTruthy()
+  expect(approve).not.toHaveBeenCalled()
+})
+
+it('Not me declines the request and suggests changing the password', async () => {
+  const view = await render(<PairingRequestPrompt />)
+  await reachCodeEntry(view)
+  await fireEvent.press(view.getByText('不是我'))
+  expect(view.getByText('已拒绝这台设备。如果不是你本人在登录，请尽快修改密码。')).toBeTruthy()
+  expect(approve).not.toHaveBeenCalled()
 })
 
 it('drops a request whose revealed code does not match its offer', async () => {
@@ -97,6 +133,6 @@ it('ignoring a request closes it and does not bring it back', async () => {
   await emit(offer)
   await fireEvent.press(view.getByText('忽略'))
   await emit(offer)
-  expect(view.queryByText('新设备请求开启加密')).toBeNull()
+  expect(view.queryByText('新设备登录')).toBeNull()
   expect(sendPairSignal).not.toHaveBeenCalled()
 })

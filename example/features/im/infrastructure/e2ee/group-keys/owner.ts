@@ -25,7 +25,10 @@ export function createProductOwner<T extends OwnedSession> (create: (auth: E2EET
     return next
   }
   return {
-    current: () => retained && retained.selection === selected && selected.current() ? retained.value : undefined,
+    /** `userID`: only that account's session. Adding an account selects its session while the
+     * signed-in account keeps running; that account's messages must not go through it. */
+    current: (userID?: string) => retained && retained.selection === selected && selected.current()
+      && (userID === undefined || selected.auth.session.userID === userID) ? retained.value : undefined,
     acquire (input: E2EETransport): Promise<T> {
       const auth = bindAccountTransport(input)
       if (!auth.current())

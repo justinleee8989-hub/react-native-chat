@@ -7,7 +7,7 @@ import { useTask } from '../../shared/useTask'
 import { ProductCard, ProductRow } from '../../ui/primitives'
 import { ProductInset, ProductSection } from '../../ui/ProductPage'
 import { updateAccountKeys } from '../account-keys'
-import { EncryptionChoice, EncryptionDeviceRow, RevokedDevices } from '../encryption-ui'
+import { devicePlatform, EncryptionChoice, EncryptionDeviceRow, RevokedDevices, shortDeviceID } from '../encryption-ui'
 
 type Owner = EncryptionOwner
 /** Revoking a device also moves the account to a new encryption key at once (group-key design). */
@@ -65,8 +65,9 @@ export default function Devices ({ owner, deviceID, disabled, onPair }: { owner:
       {!!error && !target && <ProductHint error>{error}</ProductHint>}
       {!!target && (
         <Confirm
-          title={tr('e2ee.revokeTitle', { device: target.slice(0, 8) })}
-          message={`${tr('e2ee.revokeWarning')}\n${target}`}
+          // Named the way the row is, platform and short ID, not the raw directory ID.
+          title={tr('e2ee.revokeTitle', { device: devicePlatform(active.find(device => device.deviceID === target)?.platform || undefined, tr).name, id: shortDeviceID(target) })}
+          message={tr('e2ee.revokeWarning')}
           confirmLabel={tr('e2ee.revokeDevice')}
           busy={busy || disabled}
           error={error}

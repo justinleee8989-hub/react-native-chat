@@ -33,7 +33,7 @@ export function ProductRow ({
   onPress?: () => void
   onLongPress?: () => void
   danger?: boolean
-  /** An action row (备份加密消息): the title in the accent color, no chevron. */
+  /** An action row (备份恢复码): the title in the accent color, no chevron. */
   accent?: boolean
   separatorInset?: number
   separator?: boolean

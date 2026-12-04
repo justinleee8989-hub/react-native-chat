@@ -24,6 +24,8 @@ interface WebRuntime {
   generation?: number
   encryption?: ReturnType<typeof encryptionOwner>
   encryptionAPIURL?: string
+  // The signed-in account; a session selected for one being added is not its session.
+  userID?: string
 }
 // WASM and its database worker live for the page, not the Metro module lifetime.
 const browserRuntime = typeof window === 'undefined' ? undefined : window as Window & { __openIMRuntime?: WebRuntime }
@@ -112,10 +114,10 @@ export const client: IMClient = {
   protectedPendingMessages: conversation => protectedSession().chat.pendingMessages(conversation),
   synchronizeProtectedConversation: (conversation, membershipChanged) => protectedSession().chat.synchronize(conversation, membershipChanged),
   async synchronizeProtectedGroups() {
-    await state.encryption?.current()?.actions.synchronizeGroups()
+    await inUse()?.actions.synchronizeGroups()
   },
   async encryptionDeviceRevoked() {
-    return await state.encryption?.current()?.actions.deviceRevoked() ?? false
+    return await inUse()?.actions.deviceRevoked() ?? false
   },
   async login(session, config) {
     const identity = { ...session }
@@ -129,6 +131,7 @@ export const client: IMClient = {
     const reusable = state.authenticatedKey === key
     const generation = reusable ? state.generation ?? 0 : (state.generation ?? 0) + 1
     state.generation = generation
+    state.userID = identity.userID
     state.authenticatedKey = undefined
     const check = () => {
       if (state.generation !== generation)
@@ -177,10 +180,11 @@ export const client: IMClient = {
     )
   },
   async prepareLogout() {
-    await state.encryption?.current()?.prepareLogout()
+    await inUse()?.prepareLogout()
   },
   async logout() {
     state.authenticatedKey = undefined
+    state.userID = undefined
     state.generation = (state.generation ?? 0) + 1
     const pending = state.login?.promise
     await state.encryption?.close()
@@ -196,7 +200,7 @@ export const client: IMClient = {
     const event = `${name[0].toUpperCase()}${name.slice(1)}` as SdkEvent
     // A closing or not-yet-created owner must never expose raw SDK events.
     const listener = (response: { data: unknown }) => {
-      state.encryption?.current()?.events.deliver(name, response.data, handler)
+      inUse()?.events.deliver(name, response.data, handler)
     }
     const subscription = { event, listener }
     state.handlers.add(subscription)
@@ -221,7 +225,7 @@ export const client: IMClient = {
     const owner = protectedSession()
     const page = (await (await ready()).getAdvancedHistoryMessageList({ conversationID, startClientMsgID, count: 30, viewType: 0 })).data
     const messageList = await owner.events.messages(page.messageList ?? [], conversationID)
-    if (state.encryption?.current() !== owner)
+    if (inUse() !== owner)
       throw new ProductError('session.changedResend')
     const oldest = [...(page.messageList ?? [])].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.sendTime - b.sendTime)[0]
     return { ...page, messageList, cursor: oldest?.clientMsgID }
@@ -253,7 +257,7 @@ export const client: IMClient = {
     return (await ready()).markConversationMessageAsRead(conversationID)
   },
   reconnected() {
-    void state.encryption?.current()?.chat.reconnected().catch(() => {})
+    void inUse()?.chat.reconnected().catch(() => {})
   },
   async catchUp() {
     // Saying the page is in the foreground makes the SDK pull missed messages (no push on the web).
@@ -269,6 +273,8 @@ export async function getSDKClient () {
   return instance
 }
 
+const inUse = () => state.userID ? state.encryption?.current(state.userID) : undefined
+
 function encryptionOwner (apiURL?: string) {
   // Login acquires this owner before SDK login; settings share its lifetime.
   return createProductOwner(auth => createWebProductSession(auth, ready, 'XIM', apiURL))
@@ -281,7 +287,7 @@ export function getEncryptionSession (auth: E2EETransport) {
 }
 
 export function protectedSession () {
-  const owner = state.encryption?.current()
+  const owner = inUse()
   if (!owner)
     throw new ProductError('e2ee.deviceSetupRequired')
   return owner
@@ -291,7 +297,7 @@ export function prepareEncryptedGroupAdmission () {
   const owner = protectedSession()
   // New members get copies of every key version; who they are comes from the server's member list.
   return async (groupID: string) => {
-    if (state.encryption?.current() !== owner)
+    if (inUse() !== owner)
       throw new ProductError('session.changedResend')
     await owner.chat.admitMembers(groupID)
   }

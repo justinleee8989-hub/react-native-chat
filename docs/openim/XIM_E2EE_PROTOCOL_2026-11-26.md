@@ -104,7 +104,7 @@ chat E2EEAccount内部新增roster_notice_revision/pending/conversation/user/ret
 
 ### 配对信号 `/device/pair/signal`
 
-- 只转发、不落库：chat 校验后用 OpenIM 不可靠在线通知（key `xim.e2ee.pair.signal`）发给本账号所有在线设备；离线设备收不到，靠新设备重发。
+- 转发，并为指定接收设备短时存放（10 分钟）：chat 校验后用 OpenIM 不可靠在线通知（key `xim.e2ee.pair.signal`）发给本账号所有在线设备；指定了接收设备的（nonce、reveal、批准回应）另存入该设备的配对收件箱，供还没连上 IM 的新设备取（`/e2ee/device/pair/inbox`，见 XIM_E2EE_DEVICE_LOGIN_APPROVAL_2026-12-04.md）。广播的 offer 不存放，离线设备收不到，靠新设备重发。
 - 请求字段：`deviceID`、`toDeviceID`、`sessionID`（32字节小写hex，即配对请求ID）、`kind`、`payload`。服务端只检查格式和发送方：
 
 | kind | 发送方 | toDeviceID | payload | 额外检查 |
