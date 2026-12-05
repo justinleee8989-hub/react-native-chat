@@ -195,7 +195,9 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
    node release.mjs upload <XIM.app> --channel production
    ```
 
-   脚本先检查 `codesign --verify --deep --strict` 和 Developer ID，再用 ditto 打 zip，上传 zip 和 `latest-mac.<版本>.yml`。
+   脚本先检查 `codesign --verify --deep --strict` 和 Developer ID，再用 ditto 打 zip，上传 zip、`<zip>.blockmap` 和 `latest-mac.<版本>.yml`。
+
+   **差分下载：** blockmap 把 zip 按内容切成平均约 32KB 的块。App 缓存里留着上一次下载的 `update.zip`，所以再更新时只下载变了的块：同一 Electron 版本之间通常只有网页代码那几 MB（实测 1.0.7→1.0.8 下载 8.4MB，整包 116MB）。从 dmg 安装后的第一次自更新没有缓存，仍是整包下载；找不到 blockmap 或校验不过时也自动退回整包下载。切块参数（`release.mjs` 的 `blockMin`、`blockMask`、`blockMax` 和哈希表）不能改，否则新旧版本切法不同，块对不上。上传仍是整个 zip，nginx 要给 `/app_update/desktop/upload` 放开 `client_max_body_size`（如 `1100m`）。
 5. 发布：`node release.mjs publish <版本> --channel production`，即把它变成 `latest-mac.yml`。
 6. 回滚：桌面端不能降级。发布一个修复后的更高版本；紧急时先发布上一个好版本的代码，用新版本号重新签名。
 

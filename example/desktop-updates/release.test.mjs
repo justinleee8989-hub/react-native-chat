@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import { createRequire } from 'node:module'
 import test from 'node:test'
-import { feedURLValid, feedYAML } from './release.mjs'
+import { gunzipSync } from 'node:zlib'
+import { blockMap, feedURLValid, feedYAML } from './release.mjs'
 
 test('the feed URL is one channel of the chat API, over https', () => {
   assert.ok(feedURLValid('https://chat.example.com/app_update/desktop/production/'))
@@ -12,6 +15,26 @@ test('the feed URL is one channel of the chat API, over https', () => {
 test('latest-mac.yml has what electron-updater reads', () => {
   const yml = feedYAML({ version: '1.0.1', file: 'XIM-1.0.1-arm64-mac.zip', sha512: 'abc==', size: 10, releaseDate: '2026-11-27T00:00:00.000Z' })
   assert.match(yml, /^version: 1\.0\.1\nfiles:\n {2}- url: XIM-1\.0\.1-arm64-mac\.zip\n {4}sha512: abc==\n {4}size: 10\npath: XIM-1\.0\.1-arm64-mac\.zip\n/)
+})
+
+test('a blockmap covers the zip and lets electron-updater download only what changed', () => {
+  const { computeOperations, OperationKind } = createRequire(import.meta.url)('electron-updater/out/differentialDownloader/downloadPlanBuilder.js')
+  const read = data => JSON.parse(gunzipSync(blockMap(data)).toString())
+  const old = randomBytes(4 * 1024 * 1024)
+  // Something inserted near the start and changed near the end, as a new web build does.
+  const changed = Buffer.concat([old.subarray(0, 100_000), randomBytes(5000), old.subarray(100_000)])
+  changed.fill(7, 3_000_000, 3_010_000)
+  const [before, after] = [read(old), read(changed)]
+  assert.equal(after.version, '2')
+  assert.equal(after.files[0].name, 'file')
+  assert.equal(after.files[0].sizes.reduce((sum, size) => sum + size, 0), changed.length)
+  assert.ok(after.files[0].sizes.every((size, i, all) => size <= 128 * 1024 && (size >= 8 * 1024 || i === all.length - 1)))
+  const downloaded = computeOperations(before, after, { info () {}, warn () {} })
+    .filter(operation => operation.kind === OperationKind.DOWNLOAD)
+    .reduce((sum, operation) => sum + operation.end - operation.start, 0)
+  assert.ok(downloaded >= 15_000 && downloaded < 600_000, `downloads ${downloaded} of ${changed.length} bytes`)
+  // The same bytes always give the same blocks.
+  assert.deepEqual(read(changed), after)
 })
 
 test('helpers follow the executable name and get their own bundle IDs', async () => {

@@ -9,8 +9,9 @@
 //       https://chat.example.com/app_update/desktop/production/
 //   (sign and notarize the app with these resources as usual)
 //   node release.mjs upload <XIM.app> [--channel production] [--arch arm64]
-//       Checks the app is signed by a Developer ID, zips it, uploads the zip and its feed as
-//       latest-mac.<version>.yml. Nothing changes for users yet.
+//       Checks the app is signed by a Developer ID, zips it, uploads the zip, its blockmap (for
+//       differential downloads) and its feed as latest-mac.<version>.yml. Nothing changes for
+//       users yet.
 //   node release.mjs publish <version> [--channel production]
 //       Makes that version the feed (latest-mac.yml): running apps download it.
 //
@@ -23,6 +24,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
+import { gzipSync } from 'node:zlib'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -157,6 +159,47 @@ export function feedYAML ({ version, file, sha512: sum, size, releaseDate }) {
   ].join('\n')
 }
 
+// Content-defined blocks: a block ends where a rolling hash of the bytes before it says so, so the
+// blocks of unchanged content come out the same however much changed before them. Two releases
+// share blocks only if they were cut alike: these numbers stay as they are.
+const blockMin = 8 * 1024
+const blockMask = 32 * 1024 - 1
+const blockMax = 128 * 1024
+const gear = (() => {
+  const table = new Uint32Array(256)
+  let state = 0x12345678
+  for (let i = 0; i < 256; i++) {
+    state ^= state << 13
+    state ^= state >>> 17
+    state ^= state << 5
+    table[i] = state >>> 0
+  }
+  return table
+})()
+
+/**
+ * The zip's blockmap (gzipped JSON, as electron-updater reads it): with the previous release's,
+ * an app that has that release's zip downloads only the blocks it lacks. Between two builds of the
+ * same Electron, that is mostly the web build, a few MB of the ~120 MB zip.
+ */
+export function blockMap (bytes) {
+  const checksums = []
+  const sizes = []
+  for (let start = 0; start < bytes.length;) {
+    const limit = Math.min(start + blockMax, bytes.length)
+    let end = Math.min(start + blockMin, bytes.length)
+    for (let hash = 0; end < limit;) {
+      hash = ((hash << 1) + gear[bytes[end++]]) >>> 0
+      if ((hash & blockMask) === 0)
+        break
+    }
+    checksums.push(createHash('sha256').update(bytes.subarray(start, end)).digest('base64'))
+    sizes.push(end - start)
+    start = end
+  }
+  return gzipSync(JSON.stringify({ version: '2', files: [{ name: 'file', offset: 0, checksums, sizes }] }))
+}
+
 async function uploadFile (channel, name, path, type) {
   const form = new FormData()
   form.append('channel', channel)
@@ -193,8 +236,11 @@ async function upload (appPath, flags) {
     execFileSync('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, zip])
     const feed = feedYAML({ version, file, sha512: await sha512(zip), size: statSync(zip).size, releaseDate: new Date().toISOString() })
     writeFileSync(join(work, 'feed.yml'), feed)
+    writeFileSync(`${zip}.blockmap`, blockMap(readFileSync(zip)))
     console.log(`uploading ${file} (${(statSync(zip).size / 1048576).toFixed(1)} MB, ${authority}) to ${channel}`)
     await uploadFile(channel, file, zip, 'application/zip')
+    // Without it the update still works, as a full download.
+    await uploadFile(channel, `${file}.blockmap`, `${zip}.blockmap`, 'application/octet-stream')
     await uploadFile(channel, `latest-mac.${version}.yml`, join(work, 'feed.yml'), 'text/yaml')
     console.log(`uploaded; to ship it:  node release.mjs publish ${version} --channel ${channel}`)
   } finally {
