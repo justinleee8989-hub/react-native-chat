@@ -1,4 +1,4 @@
-import { decodeBytes } from './binary.ts'
+import { decodeBytes, sameBytes } from './binary.ts'
 
 /**
  * Approving a new device from a trusted one, without scanning. The six-digit check code both
@@ -11,12 +11,15 @@ import { decodeBytes } from './binary.ts'
  *
  * 4. close: the trusted device tells the new device the request is void (too many wrong codes,
  *    or "not me"), so it stops showing a code nobody can use. Payload byte 0 is the reason.
+ * 5. withdraw: the new device left its confirm page (background, screen off, refresh), so its
+ *    request is void; broadcast like the offer, with the same commitment, so a trusted device
+ *    closes the prompt it shows for it instead of asking for a code that can no longer match.
  *
  * Both devices then derive the code from the request and the nonce. A server that swaps the
  * request must commit to its own before it sees the nonce, and the new device has committed
  * before the server can choose a nonce for it, so the server cannot search for a matching code.
  */
-export type PairSignalKind = 'offer' | 'nonce' | 'reveal' | 'close'
+export type PairSignalKind = 'offer' | 'nonce' | 'reveal' | 'close' | 'withdraw'
 export interface PairSignal {
   deviceID: string
   toDeviceID: string
@@ -26,11 +29,13 @@ export interface PairSignal {
 }
 export type Sha256 = (bytes: Uint8Array) => Promise<Uint8Array>
 
-const kinds: PairSignalKind[] = ['offer', 'nonce', 'reveal', 'close']
+const kinds: PairSignalKind[] = ['offer', 'nonce', 'reveal', 'close', 'withdraw']
+/** Sent to every device of the account rather than to one. */
+const broadcast = (kind: PairSignalKind) => kind === 'offer' || kind === 'withdraw'
 const utf8 = (text: string) => new TextEncoder().encode(text)
 const sessionFormat = /^[0-9a-f]{64}$/
 
-/** A relayed signal addressed to this account (and, unless it is an offer, to this device). */
+/** A relayed signal addressed to this account (and, unless it is broadcast, to this device). */
 export function parsePairSignal (notice: unknown, userID: string, deviceID: string): PairSignal | undefined {
   try {
     const event = typeof notice === 'string' ? JSON.parse(notice) : notice
@@ -41,7 +46,7 @@ export function parsePairSignal (notice: unknown, userID: string, deviceID: stri
       || !kinds.includes(data.kind) || typeof data.sessionID !== 'string' || !sessionFormat.test(data.sessionID))
       return
     const toDeviceID = typeof data.toDeviceID === 'string' ? data.toDeviceID : ''
-    if (data.kind === 'offer' ? toDeviceID !== '' : toDeviceID !== deviceID)
+    if (broadcast(data.kind) ? toDeviceID !== '' : toDeviceID !== deviceID)
       return
     const payload = new Uint8Array(decodeBytes(data.payload, undefined, 4096))
     if (data.kind !== 'reveal' && payload.length !== 32)
@@ -65,8 +70,7 @@ export const closeReason = (payload: Uint8Array): PairCloseReason => closeReason
 export const pairingCommitment = (qr: string, sha256: Sha256) => sha256(utf8(qr))
 
 export async function sameCommitment (qr: string, commitment: Uint8Array, sha256: Sha256) {
-  const actual = await pairingCommitment(qr, sha256)
-  return actual.length === commitment.length && actual.every((byte, index) => byte === commitment[index])
+  return sameBytes(await pairingCommitment(qr, sha256), commitment)
 }
 
 /** Six digits, shown as "123 456", from the request both devices agreed on and the nonce. */

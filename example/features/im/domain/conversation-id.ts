@@ -34,3 +34,14 @@ export function conversationSource (conversationID: string, self: string): { sou
   const peer = peers.find(value => value && directConversationID(self, value) === conversationID)
   return peer ? { sourceID: peer, sessionType: 1 } : undefined
 }
+
+/**
+ * The chat a message belongs to, seen by `self`: its group, or the direct chat with the other user.
+ * A direct message `self` neither sent nor received has none.
+ */
+export function messageConversationID (message: { groupID?: string, sendID?: string, recvID?: string }, self: string): string | undefined {
+  if (message.groupID)
+    return `sg_${message.groupID}`
+  const peer = message.sendID === self ? message.recvID : message.recvID === self ? message.sendID : undefined
+  return self && peer ? directConversationID(self, peer) : undefined
+}

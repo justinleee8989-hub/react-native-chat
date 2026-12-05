@@ -5,11 +5,16 @@ final class ProtectedMediaView: ExpoView {
   let onRead = EventDispatcher()
   let onCancel = EventDispatcher()
   let onFailure = EventDispatcher()
+  let onStatus = EventDispatcher()
+  let onClose = EventDispatcher()
   private let controller = AVPlayerViewController()
   private var loader: ProtectedMediaLoader?
   private var lease: String?
   private var observation: NSKeyValueObservation?
   private var background: NSObjectProtocol?
+  private var timeObserver: Any?
+  private var rateObservation: NSKeyValueObservation?
+  private var ended: NSObjectProtocol?
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
     clipsToBounds = true
@@ -17,13 +22,13 @@ final class ProtectedMediaView: ExpoView {
     controller.allowsPictureInPicturePlayback = false
     controller.player = nil
     addSubview(controller.view)
-    background = NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.close() }
+    background = NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.closeByItself() }
   }
   override func layoutSubviews() { super.layoutSubviews(); controller.view.frame = bounds }
   override func didMoveToWindow() {
     super.didMoveToWindow()
     if window == nil {
-      close()
+      closeByItself()
       detachController()
       return
     }
@@ -82,19 +87,61 @@ final class ProtectedMediaView: ExpoView {
     let player = AVPlayer(playerItem: item)
     player.allowsExternalPlayback = false
     controller.player = player
+    // Playing, position and length for a caller that draws its own controls (a voice note).
+    timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] _ in self?.report(token) }
+    rateObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in DispatchQueue.main.async { self?.report(token) } }
+    ended = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+      guard let self, self.lease == token else { return }
+      self.controller.player?.pause()
+      self.controller.player?.seek(to: .zero)
+      self.report(token)
+    }
+    if source.autoPlay { player.play() }
+  }
+  func setControls(_ shown: Bool) { controller.showsPlaybackControls = shown }
+  func play() { guard lease != nil else { return }; controller.player?.play() }
+  func pause() { controller.player?.pause() }
+  private func report(_ token: String) {
+    guard lease == token, let player = controller.player else { return }
+    let seconds = { (time: CMTime?) -> Double in
+      guard let time, time.isNumeric else { return 0 }
+      let value = time.seconds
+      return value.isFinite && value > 0 ? value : 0
+    }
+    onStatus([
+      "playing": player.timeControlStatus != .paused,
+      "position": seconds(player.currentTime()),
+      "duration": seconds(player.currentItem?.duration),
+    ])
   }
   func respond(_ token: String, _ request: String, _ bytes: String?) {
     guard lease == token else { return }
     loader?.respond(request, bytes)
   }
   private func fail(_ token: String) { guard lease == token else { return }; close(); onFailure([:]) }
+  /** Closed by the view itself (off screen, app inactive), which its owner must hear of: the
+   * source it gave is spent, and the same one would not play again. */
+  private func closeByItself() {
+    guard lease != nil else { return }
+    close()
+    onClose([:])
+  }
   func close() {
     lease = nil
+    if let timeObserver { controller.player?.removeTimeObserver(timeObserver) }
+    timeObserver = nil
+    rateObservation?.invalidate(); rateObservation = nil
+    if let ended { NotificationCenter.default.removeObserver(ended) }
+    ended = nil
     controller.player?.pause()
     controller.player?.replaceCurrentItem(with: nil)
     controller.player = nil
     observation?.invalidate(); observation = nil
     loader?.close(); loader = nil
   }
-  deinit { if let background { NotificationCenter.default.removeObserver(background) }; loader?.close() }
+  deinit {
+    if let background { NotificationCenter.default.removeObserver(background) }
+    if let ended { NotificationCenter.default.removeObserver(ended) }
+    loader?.close()
+  }
 }

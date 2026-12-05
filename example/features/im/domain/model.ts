@@ -7,7 +7,7 @@ import { parseAutoDeleteNotice } from './auto-delete.ts'
 import { isConversationArchived } from './conversation-archive.ts'
 import { parseGroupInvitation } from './group-invitation.ts'
 import { isSavedConversation } from './saved-messages.ts'
-import type { Conversation, IMMessage } from './types'
+import type { Conversation, EncryptedAttachmentDescriptor, IMMessage } from './types'
 
 /** A group invitation reads as one in previews and the chat list, not as its wire text. */
 function invitationSummary (text: string, tr: Translate) {
@@ -15,11 +15,26 @@ function invitationSummary (text: string, tr: Translate) {
   return invitation ? tr('preview.groupInvitation', { name: invitation.name || invitation.groupID }) : undefined
 }
 
+/** Whether two descriptors name the same file the same way: every field is a plain value. */
+function sameAttachment (a: EncryptedAttachmentDescriptor, b: EncryptedAttachmentDescriptor) {
+  const keys = Object.keys(a) as (keyof EncryptedAttachmentDescriptor)[]
+  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key])
+}
+
 export function mergeMessages (current: IMMessage[], incoming: IMMessage[]): IMMessage[] {
   const byID = new Map(current.map(message => [message.clientMsgID, message]))
-  for (const message of incoming)
-    if (message.clientMsgID)
-      byID.set(message.clientMsgID, { ...byID.get(message.clientMsgID), ...message })
+  for (const message of incoming) {
+    if (!message.clientMsgID)
+      continue
+    const previous = byID.get(message.clientMsgID)
+    const merged = { ...previous, ...message }
+    // A message read again (a page of history fetched to find a message's place for an edit, a
+    // sync) comes with a new descriptor for the same file. The row opens its file again for a new
+    // one, which blanked previews and stopped a video for seconds: the same file keeps the old.
+    if (previous?.encryptedAttachment && message.encryptedAttachment && sameAttachment(previous.encryptedAttachment, message.encryptedAttachment))
+      merged.encryptedAttachment = previous.encryptedAttachment
+    byID.set(message.clientMsgID, merged)
+  }
   return [...byID.values()].sort(compareNewestFirst)
 }
 

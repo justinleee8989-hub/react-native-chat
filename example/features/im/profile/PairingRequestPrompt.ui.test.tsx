@@ -15,8 +15,9 @@ jest.mock('../application/store', () => ({
 }))
 jest.mock('../shared/shared', () => {
   const { Button, Text, View } = require('react-native')
-  return { Confirm: ({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, error, children }: React.PropsWithChildren<{ title?: string, message: string, confirmLabel?: string, cancelLabel?: string, onConfirm: () => void, onCancel: () => void, error?: string }>) => (
-    <View><Text>{title}</Text><Text>{message}</Text>{children}{!!error && <Text>{error}</Text>}<Button title={confirmLabel ?? 'confirm'} onPress={onConfirm} /><Button title={cancelLabel ?? 'cancel'} onPress={onCancel} /></View>
+  // `back` stands for Android back (and the other ways of closing it without choosing).
+  return { Confirm: ({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, onDismiss, error, children }: React.PropsWithChildren<{ title?: string, message: string, confirmLabel?: string, cancelLabel?: string, onConfirm: () => void, onCancel: () => void, onDismiss?: () => void, error?: string }>) => (
+    <View><Text>{title}</Text><Text>{message}</Text>{children}{!!error && <Text>{error}</Text>}<Button title={confirmLabel ?? 'confirm'} onPress={onConfirm} /><Button title={cancelLabel ?? 'cancel'} onPress={onCancel} /><Button title='back' onPress={onDismiss ?? onCancel} /></View>
   ) }
 })
 jest.mock('./encryption-readiness', () => ({ useEncryptionReadiness: () => 'ready' }))
@@ -159,6 +160,26 @@ it('names the device and its address on the request, and falls back to its ID', 
   // An ignored request stays closed; the device asks again with a new one.
   const again = signal('offer', new Uint8Array(32))
   await emit({ ...again, data: again.data.replace(requestID, '04'.repeat(32)) })
-  expect(view.getByText('iPhone 15 · iOS 18.2')).toBeTruthy()
+  // The model, then the system on a line of its own, so a long model cannot push it out of view.
+  expect(view.getByText('iPhone 15')).toBeTruthy()
+  expect(view.getByText('iOS 18.2')).toBeTruthy()
   expect(view.getByText('广东 深圳 · 113.88.12.34')).toBeTruthy()
+})
+
+it('going back from the code field sets the request aside without declining the device', async () => {
+  const view = await render(<PairingRequestPrompt />)
+  await reachCodeEntry(view)
+  await fireEvent.press(view.getByText('back'))
+  await act(async () => {})
+  expect(sendPairSignal).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ kind: 'close' }))
+  expect(view.queryByText('已拒绝这台设备。如果不是你本人在登录，请尽快修改密码。')).toBeNull()
+  expect(view.queryByTestId('pairing-code-entry')).toBeNull()
+})
+
+it('says the request is void when the new device leaves its page while the code is asked for', async () => {
+  const view = await render(<PairingRequestPrompt />)
+  const { request } = await reachCodeEntry(view)
+  await emit(signal('withdraw', await sha256(new TextEncoder().encode(request))))
+  expect(view.queryByTestId('pairing-code-entry')).toBeNull()
+  expect(view.getByText('新设备已离开确认页面，这次请求已作废。请回到新设备的确认页面，它会重新发起请求。')).toBeTruthy()
 })

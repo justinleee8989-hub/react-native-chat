@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react'
 import { AppState } from 'react-native'
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { useFocusEffect } from 'expo-router'
 import { captureDeviceApproval, captureOpenIMSession } from '../application/store'
 import type { Session } from '../domain/types'
@@ -17,9 +18,19 @@ export interface PairingProps {
   signingIn?: boolean
 }
 
+const keepAwakeTag = 'xim-pairing-receive'
+
 export default function EncryptionPairingReceive (props: PairingProps) {
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => setRevision(value => value + 1), [])
+  // The request ends when the app leaves the foreground, and the screen sleeping takes it there:
+  // the user is looking at the other device meanwhile, so this one must not go dark on its own.
+  useFocusEffect(useCallback(() => {
+    void activateKeepAwakeAsync(keepAwakeTag).catch(() => {})
+    return () => {
+      void deactivateKeepAwake(keepAwakeTag).catch(() => {})
+    }
+  }, []))
   return <PairingReceiver key={revision} {...props} refresh={refresh} />
 }
 

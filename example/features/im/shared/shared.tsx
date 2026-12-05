@@ -2,7 +2,6 @@ import React from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -168,6 +167,7 @@ export function Confirm ({
   message,
   onConfirm,
   onCancel,
+  onDismiss,
   busy,
   error,
   children,
@@ -183,6 +183,11 @@ export function Confirm ({
   message: string
   onConfirm: () => void
   onCancel: () => void
+  /**
+   * Closing it without choosing (Android back, the accessibility escape, a tap outside); the
+   * cancel button by default. A dialog whose cancel button is an answer of its own gives this.
+   */
+  onDismiss?: () => void
   busy: boolean
   error?: string
 }) {
@@ -193,26 +198,32 @@ export function Confirm ({
     if (!busy)
       onCancel()
   }
+  const dismiss = () => {
+    if (!busy)
+      (onDismiss ?? onCancel)()
+  }
   return (
     <ProductModal
       testID='confirmation-modal'
       visible
       transparent
       animationType='fade'
-      onRequestClose={cancel}
+      onRequestClose={dismiss}
     >
+      {/* Android draws edge to edge, so the keyboard does not resize the modal's window: without
+          padding here too, it covers a field and the buttons under it. */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior='padding'
         style={[styles.confirmOverlay, { backgroundColor: t.scrim }]}
         accessibilityViewIsModal
-        onAccessibilityEscape={cancel}
+        onAccessibilityEscape={dismiss}
       >
         {!children && (
           <Pressable
             accessibilityRole='button'
             accessibilityLabel={tr('common.closeDialog')}
             disabled={busy}
-            onPress={cancel}
+            onPress={dismiss}
             style={StyleSheet.absoluteFill}
           />
         )}

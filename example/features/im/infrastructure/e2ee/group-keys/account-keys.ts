@@ -1,3 +1,4 @@
+import { sameBytes } from '../../../e2ee/binary.ts'
 import { ProductError } from '../../../shared/product-error.ts'
 import type { LocalAccount } from './group-keys.ts'
 import type { KeyAPI, ResetProof } from './key-api.ts'
@@ -30,7 +31,6 @@ interface Options {
 }
 
 const currentVersion = (aeks: { version: number }[]) => aeks[aeks.length - 1]?.version ?? 0
-const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((value, index) => value === b[index])
 
 /** First device, recovery code, revocation, AEK rotation and account reset (design §6.1, §6.3,
  * §6.9, §12.1, §12.2). */

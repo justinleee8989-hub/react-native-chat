@@ -17,7 +17,10 @@ const browsers: [RegExp, string][] = [
 
 /** A browser or the desktop app names itself by the app, a phone by its model. */
 export function describeThisDevice (): DeviceDescription {
-  const os = [Device.osName, Device.osVersion].filter(Boolean).join(' ')
+  // Android's osName is BASE_OS when set, which some makers fill with the whole build fingerprint
+  // ("Redmi/mondrian/mondrian:14/…"): name the system instead.
+  const name = Platform.OS === 'android' ? 'Android' : Device.osName
+  const os = [name, Device.osVersion].filter(Boolean).join(' ')
   if (Platform.OS === 'web') {
     const agent = typeof navigator === 'undefined' ? '' : navigator.userAgent ?? ''
     const browser = isDesktopApp ? 'XIM Desktop' : browsers.find(([pattern]) => pattern.test(agent))?.[1] ?? ''

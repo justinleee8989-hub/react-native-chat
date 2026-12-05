@@ -6056,6 +6056,7 @@ __metadata:
     expo-image: "npm:~58.0.18"
     expo-image-manipulator: "patch:expo-image-manipulator@npm%3A58.0.16#~/.yarn/patches/expo-image-manipulator-npm-58.0.16-xim-cache.patch"
     expo-image-picker: "npm:~58.0.10"
+    expo-keep-awake: "npm:~58.0.3"
     expo-linking: "npm:~58.0.15"
     expo-local-authentication: "npm:~58.0.3"
     expo-localization: "npm:~58.0.5"

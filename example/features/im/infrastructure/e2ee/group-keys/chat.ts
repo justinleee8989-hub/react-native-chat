@@ -1,4 +1,4 @@
-import { directConversationID } from '../../../domain/conversation-id.ts'
+import { directConversationID, messageConversationID } from '../../../domain/conversation-id.ts'
 import { forwardOriginOf } from '../../../domain/forward-origin.ts'
 import type { Conversation, EncryptedAttachmentDescriptor, IMMessage } from '../../../domain/types.ts'
 import { encryptedReplyOf } from '../../../e2ee/encrypted-reply.ts'
@@ -121,8 +121,7 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
       return message
     if (format !== 2 || !message.sendID)
       throw new Error('Unsupported encrypted message')
-    const peer = message.groupID ? undefined : message.sendID === self ? message.recvID : message.recvID === self ? message.sendID : undefined
-    const conversationID = message.groupID ? `sg_${message.groupID}` : peer ? directConversationID(self, peer) : ''
+    const conversationID = messageConversationID(message, self) ?? ''
     if (!conversationID || (expectedConversationID !== undefined && expectedConversationID !== conversationID))
       throw new Error('Encrypted message escaped its destination')
     const groupKeys = await keys()

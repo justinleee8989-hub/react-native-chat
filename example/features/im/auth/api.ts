@@ -2,6 +2,7 @@ import md5 from 'md5'
 import type { Session } from '../domain/types'
 import { chatCall } from '../infrastructure/openim/chat-api.ts'
 import { ProductError, ServerError } from '../shared/product-error.ts'
+import { normalizeAccount } from './email.ts'
 
 /** ChatServer owns authentication; IM tokens must only be used by the IM SDK. */
 export async function authenticate (
@@ -19,6 +20,7 @@ export async function authenticate (
    */
   extra: { deviceID?: string, twoStepPassword?: string, twoStepResetCode?: string, deferIM?: boolean } = {}
 ): Promise<Session & { deletionCanceled?: boolean }> {
+  account = normalizeAccount(account)
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15000)
   try {

@@ -57,7 +57,7 @@ function devices (t, bus, code = pairingCode(), describe) {
     onChange: state => trace.states.push(state),
   })
   t.after(() => { lifecycle.dispose(); approver.dispose() })
-  return { trace, approver, last: () => trace.states.at(-1) }
+  return { trace, approver, lifecycle, last: () => trace.states.at(-1) }
 }
 
 test('a trusted device approves only once the new device\'s check code is typed on it', async t => {
@@ -93,8 +93,9 @@ test('three wrong codes void the request for good', async t => {
   assert.equal(approver.enter(wrong), undefined)
   assert.deepEqual(last(), { step: 'refused' })
   // The new device hears of it: no dead code stays on its screen, it says why and to refresh.
+  // Its withdraw then clears the request from the account's other devices too.
   await flush()
-  assert.deepEqual(bus.sent, ['offer', 'nonce', 'reveal', 'close'])
+  assert.deepEqual(bus.sent, ['offer', 'nonce', 'reveal', 'close', 'withdraw'])
   assert.equal(trace.newCode, '')
   assert.equal(trace.qr, '')
   assert.deepEqual(trace.errors, ['e2ee.pairClosedRefused'])
@@ -116,7 +117,7 @@ test('saying it is not my device declines the request', async t => {
   assert.deepEqual(last(), { step: 'declined' })
   assert.equal(approver.enter(trace.newCode), undefined)
   await flush()
-  assert.equal(bus.sent.at(-1), 'close')
+  assert.deepEqual(bus.sent.slice(-2), ['close', 'withdraw'])
   assert.equal(trace.qr, '')
   assert.deepEqual(trace.errors, ['e2ee.pairClosedDeclined'])
 })
@@ -180,6 +181,76 @@ test('a new device that refreshes its request replaces the one the trusted devic
   await bus.send({ deviceID: 'xd_other', toDeviceID: '', sessionID: 'e'.repeat(64), kind: 'offer', payload: bus.offer.payload })
   await flush()
   assert.equal(trace.states.length, shown)
+})
+
+test('a new device that leaves its page after being answered closes the field for its code', async t => {
+  const bus = relay()
+  const { trace, approver, lifecycle, last } = devices(t, bus)
+  await flush()
+  await approver.check()
+  await flush()
+  const code = trace.newCode
+  assert.equal(last().step, 'enter')
+  // Background, screen off, refresh: the request is void there, and says so.
+  lifecycle.dispose()
+  await flush()
+  assert.equal(bus.sent.at(-1), 'withdraw')
+  assert.deepEqual(last(), { step: 'withdrawn' })
+  assert.equal(approver.enter(code.replace(' ', '')), undefined)
+  // Its offer coming late does not bring it back.
+  const shown = trace.states.length
+  await bus.send({ deviceID: 'xd_new', toDeviceID: '', sessionID: bus.offer.sessionID, kind: 'offer', payload: bus.offer.payload })
+  await flush()
+  assert.equal(trace.states.length, shown)
+})
+
+test('a request nobody answered yet just goes when the new device leaves', async t => {
+  const bus = relay()
+  const { lifecycle, last } = devices(t, bus)
+  await flush()
+  assert.equal(last().step, 'offered')
+  lifecycle.dispose()
+  await flush()
+  assert.deepEqual(last(), { step: 'idle' })
+})
+
+test('only the device that made the request, with what it committed to, can withdraw it', async t => {
+  const bus = relay()
+  const { approver, last } = devices(t, bus)
+  await flush()
+  await approver.check()
+  await flush()
+  const { sessionID, payload } = bus.offer
+  await bus.send({ deviceID: 'xd_other', toDeviceID: '', sessionID, kind: 'withdraw', payload })
+  await bus.send({ deviceID: 'xd_new', toDeviceID: '', sessionID, kind: 'withdraw', payload: new Uint8Array(32).fill(9) })
+  await bus.send({ deviceID: 'xd_new', toDeviceID: '', sessionID: 'f'.repeat(64), kind: 'withdraw', payload })
+  // Addressed to one device, it is not a withdraw at all.
+  await bus.send({ deviceID: 'xd_new', toDeviceID: 'xd_phone', sessionID, kind: 'withdraw', payload })
+  await flush()
+  assert.equal(last().step, 'enter')
+})
+
+test('a new device let in does not withdraw the request that let it in', async t => {
+  const bus = relay()
+  const listeners = new Set()
+  const done = { key: 'test.pair.done' }
+  const lifecycle = createPairingLifecycle({
+    current: () => true,
+    subscribe: listener => {
+      listeners.add(listener)
+      const off = bus.subscribe(listener)
+      return () => { listeners.delete(listener); off() }
+    },
+    onCode: () => {}, onError: () => {}, onComplete: () => {},
+    parse: notice => notice === done ? { envelope: new ArrayBuffer(1), keyVersion: 1 } : undefined,
+    handshake: { userID: 'alice', deviceID: 'xd_new', sha256, send: bus.send, onCheckCode: () => {} },
+    create: () => ({ begin: async () => pairingCode(), cancel: async () => {}, resume: async () => false, finish: async () => {} }),
+  })
+  t.after(() => lifecycle.dispose())
+  await flush()
+  listeners.forEach(listener => listener(done))
+  await flush()
+  assert.deepEqual(bus.sent, ['offer'])
 })
 
 test('a reveal delivered after its request timed out still lets the code be typed', async t => {

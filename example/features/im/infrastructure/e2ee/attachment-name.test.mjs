@@ -36,7 +36,13 @@ test('captures are named photo, video or voice instead of the UUID the device ma
   assert.equal(attachmentFileName('video', 'fd9705c5-1a2b-4c3d-8e9f-0123456789ab.MOV', 'video/quicktime'), 'video.mov')
   assert.equal(attachmentFileName('audio', 'recording-50976F55-463F-408B-9A1B-0123456789AB.m4a', 'audio/mp4'), 'voice.m4a')
   assert.equal(attachmentFileName('file', 'ImagePicker_0123abcd-0000-4000-8000-000000000000.pdf', 'application/pdf'), 'file.pdf')
+  // Android: the camera's UUID .jpeg, and the photo picker's media-store number.
+  assert.equal(attachmentFileName('image', '3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d.jpeg', 'image/jpeg'), 'photo.jpg')
+  assert.equal(attachmentFileName('video', '1000000050.mp4', 'video/mp4'), 'video.mp4')
+  assert.equal(attachmentFileName('image', '1000000051.jpg', 'image/jpeg'), 'photo.jpg')
   // A name someone chose stays as it is.
+  assert.equal(attachmentFileName('file', '20261205.pdf', 'application/pdf'), '20261205.pdf')
+  assert.equal(attachmentFileName('image', 'IMG_20261205_101500.jpeg', 'image/jpeg'), 'IMG_20261205_101500.jpeg')
   assert.equal(attachmentFileName('image', 'IMG_0042.HEIC', 'image/heic'), 'IMG_0042.HEIC')
   assert.equal(attachmentFileName('file', '会议记录.txt', 'text/plain'), '会议记录.txt')
 })

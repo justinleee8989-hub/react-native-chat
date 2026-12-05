@@ -4,7 +4,7 @@ import { revokedEncryptedMessage } from '../e2ee/message-projection.ts'
 import type { MessageKey } from '../i18n/translate.ts'
 import { diagnostic } from '../shared/diagnostics'
 import { isProductError, ProductError } from '../shared/product-error.ts'
-import { createConnectCatchUp } from './connect-catch-up'
+import { createConnectCatchUp, createSyncRetry } from './connect-catch-up'
 import { offlineStatus } from './connection-status'
 import { e2eeDevicesChanged, e2eeGroupKeyConversation, e2eeRosterConversation } from './e2ee-commit-notice'
 import { createAccountEncryptionSync, createEncryptionSync, createGroupInventorySync } from './encryption-sync'
@@ -12,6 +12,7 @@ import { groupReadNotice } from './group-read-notice'
 import { announceMessages } from './in-app-notice'
 import type { Messaging } from './messaging'
 import type { Runtime } from './runtime'
+import { createUnavailableRetry } from './unavailable-retry'
 
 export function subscribeEvents (
   client: IMClient,
@@ -34,7 +35,19 @@ export function subscribeEvents (
   }
   const encryptionSync = createEncryptionSync(client, () => epoch === runtime.generation,
     id => runtime.state.conversations.find(item => item.conversationID === id))
-  const synchronizeEncryption = encryptionSync.synchronize
+  // Chats opened again after a reconnect come in a burst: one refresh brings all their previews.
+  let previews: ReturnType<typeof setTimeout> | undefined
+  const reopening = createUnavailableRetry(client, runtime, () => epoch === runtime.generation, () => {
+    if (!previews)
+      previews = setTimeout(() => {
+        previews = undefined
+        void messaging.refresh().catch(() => {})
+      }, 500)
+  })
+  disposers.push(reopening.dispose, () => clearTimeout(previews))
+  // A chat's key just fetched opens what could not be opened before it.
+  const synchronizeEncryption = (id: string, membershipChanged: boolean) =>
+    encryptionSync.synchronize(id, membershipChanged).then(() => void reopening.now(id))
   const reportEncryptionFailure = (error: unknown) => {
     if (epoch === runtime.generation)
       runtime.reportSyncError(error)
@@ -64,6 +77,11 @@ export function subscribeEvents (
       void client.catchUp?.().catch(() => {})
   })
   disposers.push(catchUp.cancel)
+  const syncRetry = createSyncRetry(() => {
+    if (epoch === runtime.generation)
+      void client.catchUp?.().catch(() => {})
+  })
+  disposers.push(syncRetry.cancel)
   let deviceCheck: Promise<boolean> | undefined
   const checkDevice = () => {
     if (deviceCheck)
@@ -129,6 +147,7 @@ export function subscribeEvents (
     })
     connected()
     catchUp.connected()
+    reopening.all()
     void checkDevice().then(async active => {
       if (active)
         try {
@@ -145,11 +164,13 @@ export function subscribeEvents (
   // header says 未连接, and the sync after reconnecting says anything that still fails.
   on('onConnectFailed', () => {
     catchUp.cancel()
+    syncRetry.cancel()
     runtime.link = 'failed'
     runtime.update({ status: offlineStatus, syncError: '' })
   })
   on('onSyncServerStart', () => runtime.update({ status: 'syncing' }))
   on('onSyncServerFinish', () => {
+    syncRetry.finished()
     runtime.update({ status: 'connected' })
     void synchronizeLocalGroups().catch(reportEncryptionFailure)
     const id = runtime.activeID
@@ -164,7 +185,10 @@ export function subscribeEvents (
           runtime.reportSyncError(error)
       })
   })
-  on('onSyncServerFailed', () => runtime.reportSyncError(new ProductError('sync.failedRefresh')))
+  on('onSyncServerFailed', () => {
+    runtime.reportSyncError(new ProductError('sync.failedRefresh'))
+    syncRetry.failed()
+  })
   // Said apart: a user signed out because the same account signed in elsewhere could not tell it
   // from an expired login or a network problem.
   on('onKickedOffline', () => {
@@ -182,6 +206,7 @@ export function subscribeEvents (
     // SDK message callbacks can precede the new-conversation callback.
     runtime.pendingMessages = mergeMessages(runtime.pendingMessages, incoming)
     runtime.drainMessages()
+    reopening.received(incoming)
     if (runtime.activeID)
       void client.read(runtime.activeID).catch(error => {
         if (epoch === runtime.generation)

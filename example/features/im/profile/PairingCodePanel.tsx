@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
+import { Fonts } from '@/constants/theme'
 import { ProductQRCode } from '../contacts/FriendQRCode'
 import { ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
@@ -56,7 +57,7 @@ export function PairingCodePanel ({ qr, checkCode, failure, refresh }: { qr: str
             {!!qr && !!checkCode && (
               <View accessibilityRole='summary' style={{ marginTop: 4, padding: 16, borderRadius: 16, backgroundColor: t.surface, gap: 6 }}>
                 <Text style={{ color: t.text2, fontSize: 13 }}>{tr('e2ee.pairCheckCode')}</Text>
-                <Text selectable style={{ color: t.text, fontSize: 32, lineHeight: 40, fontWeight: '600', fontFamily: 'Menlo', letterSpacing: 2 }}>{checkCode}</Text>
+                <Text selectable style={{ color: t.text, fontSize: 32, lineHeight: 40, fontWeight: '600', fontFamily: Fonts.mono, letterSpacing: 2 }}>{checkCode}</Text>
                 <Text style={{ color: t.text2, fontSize: 13, lineHeight: 18 }}>{tr('e2ee.pairCheckCodeHint')}</Text>
               </View>
             )}
@@ -71,7 +72,7 @@ export function PairingCodePanel ({ qr, checkCode, failure, refresh }: { qr: str
       </ProductInset>
       {!!qr && showPayload && (
         <ProductInset>
-          <Text selectable style={{ marginTop: 12, padding: 16, borderRadius: 16, backgroundColor: t.surface, color: t.text, fontSize: 13, lineHeight: 19, fontFamily: 'Menlo' }}>{qr}</Text>
+          <Text selectable style={{ marginTop: 12, padding: 16, borderRadius: 16, backgroundColor: t.surface, color: t.text, fontSize: 13, lineHeight: 19, fontFamily: Fonts.mono }}>{qr}</Text>
         </ProductInset>
       )}
       <ProductHint>{tr('e2ee.pairReceiveHint')}</ProductHint>

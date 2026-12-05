@@ -45,7 +45,8 @@ export interface IMMessage {
   encryptedControl?: { target: string, type: 'edit' | 'revoke', text?: string, at: number }
   encryptedPending?: true
   encryptedForward?: true
-  encryptedUnavailable?: true
+  /** Could not be opened: `unverified` when it failed its signature or decryption check, which no retry fixes. */
+  encryptedUnavailable?: true | 'unverified'
   encryptedAttachment?: EncryptedAttachmentDescriptor
   protectedUpload?: MediaInput
   atTextElem?: { text: string, atUserList: string[], atUsersInfo?: { atUserID: string, groupNickname: string }[] }
@@ -135,6 +136,8 @@ export interface IMClient {
   /** An edit chat keeps sealed for `source`, opened and verified as its author's. */
   openProtectedEdit?: (conversationID: string, source: Pick<IMMessage, 'clientMsgID' | 'sendID'>, sealed: string, at: number) => Promise<string>
   createProtectedText?: (text: string, quote?: IMMessage, forward?: boolean) => Promise<IMMessage>
+  /** Opens again messages that could not be opened when they came (`encryptedUnavailable`). */
+  reopenProtected?: (messages: IMMessage[], conversationID: string) => Promise<IMMessage[]>
   synchronizeProtectedConversation?: (conversation: Conversation, membershipChanged: boolean) => Promise<void>
   protectedPendingMessages?: (conversation: Conversation) => Promise<IMMessage[]>
   stageProtectedMessage?: (message: IMMessage, conversation: Conversation) => Promise<void>

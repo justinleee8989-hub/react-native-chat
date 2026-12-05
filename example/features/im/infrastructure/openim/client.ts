@@ -186,6 +186,15 @@ export const client: IMClient = {
     const oldest = [...(result.messageList ?? [])].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.sendTime - b.sendTime)[0]
     return { ...result, messageList, cursor: oldest?.clientMsgID }
   },
+  async reopenProtected (messages, conversationID) {
+    const owner = inUse()
+    if (!owner)
+      return messages
+    const opened = await owner.events.messages(messages, conversationID)
+    if (owner !== inUse())
+      throw new ProductError('session.changedResend')
+    return opened
+  },
   createMedia: media => createNativeMedia(media),
   async createLocation(location) {
     const message = await SDK.createCustomMessage({ data: '{}', extension: '', description: '' })

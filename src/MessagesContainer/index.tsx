@@ -1,4 +1,4 @@
-import React, { useContext, useMemo } from 'react'
+import React, { useContext, useEffect, useMemo, useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { KeyboardAwareLegendList } from '@legendapp/list/keyboard'
 import { AnimatedLegendList } from '@legendapp/list/reanimated'
@@ -202,6 +202,17 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
   // change or a reaction, which keep the data's identity - does not walk the list's rows.
   const keyboardOffset = keyboard?.offset
   const keyboardEndAdjustment = keyboard?.endAdjustment
+  const isEmpty = orderedData.length === 0
+  // Legend List says it is ready once it has laid out its rows, which an empty list never does: it
+  // is ready once the list itself is laid out, or a screen waiting on it waits for good.
+  const onReady = listProps?.onReady
+  const hasSaidEmptyReady = useRef(false)
+  useEffect(() => {
+    if (!isEmpty || !isListLaidOut || hasSaidEmptyReady.current)
+      return
+    hasSaidEmptyReady.current = true
+    onReady?.()
+  }, [isEmpty, isListLaidOut, onReady])
   const listEngine = useMemo(() => (
     <ListEngine
       ref={forwardRef}
@@ -209,7 +220,10 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       // scrolled, as they did when the list shrank.
       {...(keyboardOffset !== undefined && {
         keyboardOffset,
-        keyboardLiftBehavior: 'always' as const,
+        // An empty chat is not lifted: lifted with nothing in it, Legend List never worked out that
+        // its first message is on screen and left it hidden, until the chat was opened again. Sent,
+        // that message is scrolled to above the keyboard (see `useSendScroll`).
+        keyboardLiftBehavior: isEmpty ? 'never' as const : 'always' as const,
         contentInsetEndAdjustment: keyboardEndAdjustment,
       })}
       keyExtractor={keyExtractor}
@@ -250,7 +264,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       viewabilityConfigCallbackPairs={viewabilityPairs}
       onLayout={onLayoutList}
     />
-  ), [ListEngine, keyboardOffset, keyboardEndAdjustment, forwardRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, isLayoutAnimated, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, onLayoutList])
+  ), [ListEngine, keyboardOffset, keyboardEndAdjustment, isEmpty, forwardRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, isLayoutAnimated, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, onLayoutList])
 
   const list = (
     <View

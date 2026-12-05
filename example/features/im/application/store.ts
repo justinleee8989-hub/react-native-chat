@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { authenticate, requestIMToken } from '../auth/api'
+import { normalizeAccount, normalizeEmail } from '../auth/email'
 import { isInvalidSDKLoginError } from '../auth/sdk-login-error'
 import { callAuthority } from '../calls/authority-api'
 import { assertJoinableInvitation, parseCallInvitation } from '../calls/invitation.ts'
@@ -402,9 +403,11 @@ export async function recoverMissingConversation (conversationID: string) {
   await messaging.openConversation(source.sourceID, source.sessionType)
 }
 /** Signs in to the servers the app was built for (`defaultConfig`); there is no choosing one. */
-export async function login (account: string, password: string, twoStep: { password?: string, resetCode?: string } = {}) {
+export async function login (typed: string, password: string, twoStep: { password?: string, resetCode?: string } = {}) {
   if (runtime.state.busy)
     return
+  // As the server keeps it, so the accounts kept here are found by it too, however it was typed.
+  const account = normalizeAccount(typed)
   const config = defaultConfig
   // Adding an account (多账号) keeps the one in use, and its chats, until the new one signs in.
   const adding = !!runtime.state.session
@@ -418,9 +421,10 @@ export async function login (account: string, password: string, twoStep: { passw
   runtime.update({ busy: true, error: '', syncError: '', ...(adding ? {} : { startupSnapshot: undefined, conversations: [], conversationsLoaded: false }) })
   try {
     // Checked before signing in as well: signing in calls off a pending deletion and trusts this
-    // device for two-step verification, which a refused account should not get.
+    // device for two-step verification, which a refused account should not get. One saved before
+    // emails were kept in lower case is still the same account.
     const saved = runtime.state.accounts || []
-    if (accountsFull(saved, saved.find(item => item.account === account)?.session.userID || ''))
+    if (accountsFull(saved, saved.find(item => normalizeAccount(item.account) === account)?.session.userID || ''))
       throw new ProductError('accounts.full')
     const { deletionCanceled, ...session } = await authenticate(account, password, config.chat, platformID, fetch, {
       deviceID: await deviceID(),
@@ -548,7 +552,7 @@ export async function resetDeviceApproval (email: string, code: string) {
   if (!pending)
     return
   const owner = await pendingEncryption(pending.session, runtime.generation)
-  await owner.actions.reset({ email, code })
+  await owner.actions.reset({ email: normalizeEmail(email), code })
   if (runtime.state.deviceApproval === pending)
     await finishDeviceApproval()
 }

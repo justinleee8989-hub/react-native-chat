@@ -160,3 +160,14 @@ test('a cached encrypted chat keeps its place by time, with no preview and no se
   const live = toChat({ conversationID: 'sg_a', groupID: 'a', conversationType: 3, showName: 'G', unreadCount: 0 }, zhT)
   assert.equal(live.lastMessage, undefined)
 })
+
+test('a message read again keeps its attachment descriptor while it names the same file', () => {
+  const media = { url: 'https://files.test/a', key: 'k', noncePrefix: 'n', name: 'a.jpg', mime: 'image/jpeg', size: 1, width: 1, height: 1, duration: 0, kind: 'image' }
+  const first = { clientMsgID: 'm', sendTime: 1, status: 2, contentType: 102, encryptedAttachment: media }
+  const [same] = mergeMessages([first], [{ ...first, seq: 5, encryptedAttachment: { ...media } }])
+  assert.equal(same.encryptedAttachment, media)
+  assert.equal(same.seq, 5)
+  const [other] = mergeMessages([first], [{ ...first, encryptedAttachment: { ...media, url: 'https://files.test/b' } }])
+  assert.notEqual(other.encryptedAttachment, media)
+  assert.equal(other.encryptedAttachment.url, 'https://files.test/b')
+})

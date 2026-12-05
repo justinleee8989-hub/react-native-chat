@@ -11,9 +11,11 @@ const mockFocus = jest.fn()
 let mockBlur: (() => void) | undefined
 const mockLogin = jest.fn()
 const mockDismissError = jest.fn()
+const mockSwitchAccount = jest.fn()
 jest.mock('../application/store', () => ({
   dismissError: () => mockDismissError(),
   login: (...args: unknown[]) => mockLogin(...args),
+  switchAccount: (...args: unknown[]) => mockSwitchAccount(...args),
   useOpenIM: () => mockState,
 }))
 jest.mock('./DeviceApprovalStep', () => {
@@ -73,7 +75,7 @@ jest.mock('./AuthForm', () => {
       )
     },
     AuthButton: ({ title, onPress }: { title: string, onPress: () => void }) => <Pressable accessibilityRole='button' onPress={onPress}><Text>{title}</Text></Pressable>,
-    AuthLink: ({ title }: { title: string }) => <Text>{title}</Text>,
+    AuthLink: ({ title, onPress }: { title: string, onPress?: () => void }) => <Text onPress={onPress}>{title}</Text>,
     AuthNotice: ({ children }: React.PropsWithChildren) => <Text>{children}</Text>,
     AuthPrompt: ({ text, children }: React.PropsWithChildren<{ text: string }>) => <View><Text>{text}</Text>{children}</View>,
   }
@@ -88,6 +90,7 @@ beforeEach(() => {
   mockFocus.mockClear()
   mockLogin.mockClear()
   mockDismissError.mockClear()
+  mockSwitchAccount.mockClear()
   mockState = { busy: false, error: '', config: servers }
 })
 
@@ -98,6 +101,27 @@ it('fills in the last account after an expired login, asking only the password',
   expect(view.getByLabelText('密码').props.autoFocus).toBe(true)
   expect(view.getByText('登录已失效，请重新登录')).toBeTruthy()
   expect(view.queryByText('重试恢复上次登录')).toBeNull()
+})
+
+it('offers the accounts still signed in here after one of them was signed out', async () => {
+  const session = (userID: string) => ({ userID, imToken: 'im', chatToken: 'chat' })
+  mockState = { ...mockState, lastAccount: last, error: new ProductError('session.expired'), accounts: [
+    { session: session('u1'), account: 'one@example.com', name: 'QA_Android' },
+    { session: session('u2'), account: 'two@example.com' },
+  ] }
+  const view = await render(<LoginScreen />)
+  expect(view.getByText('这台设备上还登录着：')).toBeTruthy()
+  await fireEvent.press(view.getByText('two@example.com'))
+  await fireEvent.press(view.getByText('QA_Android'))
+  expect(mockSwitchAccount.mock.calls).toEqual([['u2'], ['u1']])
+})
+
+it('offers no accounts when none is signed in here, nor while adding one', async () => {
+  const view = await render(<LoginScreen />)
+  expect(view.queryByText('这台设备上还登录着：')).toBeNull()
+  mockState = { ...mockState, accounts: [{ session: { userID: 'u1', imToken: 'im', chatToken: 'chat' }, account: 'one@example.com' }] }
+  const adding = await render(<LoginScreen adding />)
+  expect(adding.queryByText('这台设备上还登录着：')).toBeNull()
 })
 
 it('fills in the last account when it is read after the page mounted', async () => {

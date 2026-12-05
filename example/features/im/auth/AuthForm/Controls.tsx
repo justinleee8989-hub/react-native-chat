@@ -87,7 +87,13 @@ export function AuthPrompt ({ text, children }: React.PropsWithChildren<{ text: 
   return (
     <View style={styles.prompt}>
       <Text style={[styles.promptText, { color: t.text2 }]}>{text}</Text>
-      {children}
+      {/* Several links (the accounts still signed in) are told apart by a dot between them. */}
+      {React.Children.toArray(children).map((child, index) => (
+        <React.Fragment key={index}>
+          {index > 0 && <Text style={[styles.promptText, { color: t.text3 }]}>·</Text>}
+          {child}
+        </React.Fragment>
+      ))}
     </View>
   )
 }

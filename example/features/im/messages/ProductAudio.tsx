@@ -14,13 +14,14 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { ProductPulse } from './ProductMotion'
 
-function AudioControls ({
+/** A voice note's play button, waveform and length; also drawn for encrypted voice notes. */
+export function AudioControls ({
   isPlaying,
   isDisabled,
   duration,
   onToggle,
   color,
-}: AudioPlayerRenderProps & { color: string }) {
+}: Pick<AudioPlayerRenderProps, 'isPlaying' | 'isDisabled' | 'duration' | 'onToggle'> & { color: string }) {
   const tr = useT()
   const gesture = useTapGesture({
     runOnJS: true,
@@ -56,7 +57,7 @@ function AudioControls ({
             <ProductPulse key={index} index={index} active={isPlaying} wave color={color} />
           ))}
         </View>
-        <Text style={{ color, fontSize: 13 }}>{formatCallDuration(duration)}</Text>
+        <Text style={{ color, fontSize: 13 }}>{formatCallDuration(Math.round(duration))}</Text>
       </View>
     </GestureDetector>
   )

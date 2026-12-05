@@ -55,6 +55,11 @@ export function useMessageRows<TMessage extends IMessage> (
   // A chat with unread messages opens on its "Unread Messages" bar, at the top of the screen,
   // and one without them at the newest message. Decided once, when the list first renders.
   const [initialScroll] = useState(() => {
+    // An empty chat has nowhere to start, and its first messages follow the end like any new ones.
+    // Given the scroll to the end, Legend List held back the first message until that scroll was
+    // done, which it never was with the keyboard up: the message stayed hidden.
+    if (!orderedData.length)
+      return {}
     const index = firstUnreadMessageId != null
       ? orderedData.findIndex(message => message._id === firstUnreadMessageId)
       : -1

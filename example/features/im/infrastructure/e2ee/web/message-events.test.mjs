@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { UnverifiedMessageError } from '../group-keys/group-keys.ts'
 import { createWebMessageEvents } from './message-events.ts'
 
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done }); return { promise, resolve } }
@@ -58,4 +59,10 @@ test('a throwing UI listener does not replay a successfully decrypted batch', as
   events.deliver('onRecvNewMessage', message('once'), () => { deliveries++; throw new Error('UI failed') })
   await tick()
   assert.equal(deliveries, 1)
+})
+test('a message that failed its check is marked so, apart from one that may open later', async () => {
+  const events = createWebMessageEvents({ receive: async row => { throw row.clientMsgID === 'forged' ? new UnverifiedMessageError() : new Error('network') } }, () => true)
+  const [forged, later] = await events.messages([message('forged', 1), message('later', 2)])
+  assert.equal(forged.encryptedUnavailable, 'unverified')
+  assert.equal(later.encryptedUnavailable, true)
 })

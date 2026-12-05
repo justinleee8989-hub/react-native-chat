@@ -2,6 +2,8 @@ package com.forgelab.xim.media
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import androidx.media3.common.MediaItem
@@ -25,6 +27,15 @@ class ProtectedMediaView(context: Context, appContext: AppContext) : ExpoView(co
   val onRead by EventDispatcher<Map<String, Any>>()
   val onCancel by EventDispatcher<Map<String, Any>>()
   val onFailure by EventDispatcher<Map<String, Any>>()
+  val onStatus by EventDispatcher<Map<String, Any>>()
+  val onClose by EventDispatcher<Map<String, Any>>()
+  private val ticker = Handler(Looper.getMainLooper())
+  private val tick = object : Runnable {
+    override fun run() {
+      report()
+      if (player?.isPlaying == true) ticker.postDelayed(this, 250)
+    }
+  }
   init {
     playerView.useController = true
     addView(playerView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -53,24 +64,56 @@ class ProtectedMediaView(context: Context, appContext: AppContext) : ExpoView(co
       override fun onPlayerError(error: PlaybackException) {
         if (lease == token) { close(); onFailure(emptyMap()) }
       }
+      override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (lease != token) return
+        ticker.removeCallbacks(tick)
+        tick.run()
+      }
+      override fun onPlaybackStateChanged(state: Int) {
+        if (lease != token) return
+        // Back to the start once it has played through, ready to play again.
+        if (state == Player.STATE_ENDED) { instance.pause(); instance.seekTo(0) }
+        report()
+      }
     })
     playerView.player = instance
-    instance.playWhenReady = false
+    instance.playWhenReady = source.autoPlay
     instance.setMediaSource(media)
     instance.prepare()
   }
   fun respond(token: String, request: String, bytes: String?) {
     if (lease == token) mailbox?.respond(request, bytes)
   }
+  fun setControls(shown: Boolean) { playerView.useController = shown }
+  fun play() { if (lease != null) player?.play() }
+  fun pause() { player?.pause() }
+  private fun report() {
+    val current = player ?: return
+    if (lease == null) return
+    val length = current.duration
+    onStatus(mapOf(
+      "playing" to current.isPlaying,
+      "position" to current.currentPosition.coerceAtLeast(0) / 1000.0,
+      "duration" to (if (length > 0) length / 1000.0 else 0.0),
+    ))
+  }
+  /** Closed by the view itself (off screen, hidden), which its owner must hear of: the source it
+   * gave is spent, and the same one would not play again. */
+  private fun closeByItself() {
+    if (lease == null) return
+    close()
+    onClose(emptyMap())
+  }
   fun close() {
     lease = null
+    ticker.removeCallbacks(tick)
     mailbox?.close(); mailbox = null
     playerView.player = null
     player?.release(); player = null
   }
-  override fun onDetachedFromWindow() { close(); super.onDetachedFromWindow() }
+  override fun onDetachedFromWindow() { closeByItself(); super.onDetachedFromWindow() }
   override fun onWindowVisibilityChanged(visibility: Int) {
     super.onWindowVisibilityChanged(visibility)
-    if (visibility != View.VISIBLE) close()
+    if (visibility != View.VISIBLE) closeByItself()
   }
 }

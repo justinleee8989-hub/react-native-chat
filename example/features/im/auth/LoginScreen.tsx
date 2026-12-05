@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { TextInput } from 'react-native'
 import { useLocalSearchParams, useNavigation, useRouter, type Href } from 'expo-router'
-import { dismissError, login, useOpenIM } from '../application/store'
+import { dismissError, login, switchAccount, useOpenIM } from '../application/store'
 import { platformID } from '../config'
 import { useT } from '../i18n'
 import { sendAccountCode } from '../infrastructure/openim/account-settings-api'
@@ -18,6 +18,7 @@ import {
   AuthPrompt,
 } from './AuthForm'
 import { DeviceApprovalStep } from './DeviceApprovalStep'
+import { normalizeAccount } from './email'
 
 /**
  * `adding`: 多账号's 添加账号, opened while signed in. The page starts empty and goes back to the
@@ -136,7 +137,7 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
     if (!account.trim() || !password || state.busy)
       return
     setRefused(true)
-    void login(account.trim(), password)
+    void login(account, password)
   }
   if (state.deviceApproval)
     return <DeviceApprovalStep session={state.deviceApproval.session} covered={covered} />
@@ -157,7 +158,7 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
         return
       setTwoStep(step)
       setRefused(true)
-      void login(account.trim(), password, step.reset ? { resetCode: code } : { password: extra })
+      void login(account, password, step.reset ? { resetCode: code } : { password: extra })
     }
     return (
       <AuthPage
@@ -193,7 +194,7 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
               onPress={() => {
                 stay()
                 setWait(60)
-                sendAccountCode(state.config.chat, account.trim(), 5, platformID).catch(error => {
+                sendAccountCode(state.config.chat, normalizeAccount(account), 5, platformID).catch(error => {
                   setWait(0)
                   setSendError(error)
                 })
@@ -302,6 +303,20 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
       {/* Under the button, where the page has room: above it, it pushed the button down as it came
           and back up as the user typed again. */}
       {!!notice && <AuthNotice error>{errorMessage(notice, tr)}</AuthNotice>}
+      {/* Signed out of one account (expired or kicked) while others stay signed in here: they
+          are a tap away, not behind this account's password. */}
+      {!adding && !!state.accounts?.length && (
+        <AuthPrompt text={tr('accounts.stillSignedIn')}>
+          {state.accounts.map(item => (
+            <AuthLink
+              key={item.session.userID}
+              title={item.name || item.account || item.session.userID}
+              disabled={state.busy}
+              onPress={() => void switchAccount(item.session.userID)}
+            />
+          ))}
+        </AuthPrompt>
+      )}
     </AuthPage>
   )
 }

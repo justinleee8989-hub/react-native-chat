@@ -49,6 +49,9 @@ export function createPairingLifecycle (options: PairingCallbacks & {
   let timer: ReturnType<typeof setTimeout> | undefined
   let offers: ReturnType<typeof setInterval> | undefined
   let partner: string | undefined
+  // What the offers committed to, once sent: a withdraw repeats it so trusted devices can match it.
+  let offered: { code: PairingCode, commitment: Uint8Array } | undefined
+  let completed = false
   const handshake = options.handshake
   const current = () => !disposed && options.current()
   const operations = options.create(current)
@@ -75,6 +78,7 @@ export function createPairingLifecycle (options: PairingCallbacks & {
       return
     busy = true
     void operations.finish(response).then(() => {
+      completed = true
       if (current())
         options.onComplete()
       dispose()
@@ -94,6 +98,7 @@ export function createPairingLifecycle (options: PairingCallbacks & {
   })
   async function start () {
     if (await operations.resume()) {
+      completed = true
       if (current())
         options.onComplete()
       dispose()
@@ -134,6 +139,7 @@ export function createPairingLifecycle (options: PairingCallbacks & {
     }
     if (!current())
       return
+    offered = { code, commitment }
     send()
     if (offers)
       clearInterval(offers)
@@ -192,6 +198,17 @@ export function createPairingLifecycle (options: PairingCallbacks & {
       clearInterval(offers)
     if (pending)
       void operations.cancel(pending.request).catch(() => {})
+    withdraw()
+  }
+  // Best effort, as the app may be on its way to the background: a trusted device still showing
+  // this request (its offer, or the field for its code) closes it rather than wait on a dead one.
+  function withdraw () {
+    const sent = offered
+    offered = undefined
+    if (!handshake || !sent || completed)
+      return
+    void handshake.send({ deviceID: handshake.deviceID, toDeviceID: '', sessionID: sent.code.requestID, kind: 'withdraw', payload: sent.commitment.slice() })
+      .catch(() => {})
   }
   void start().catch(error => {
     report(error)

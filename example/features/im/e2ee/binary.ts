@@ -25,3 +25,7 @@ export function encodeHex (value: ArrayBufferLike | ArrayLike<number>): string {
 
 /** A device ID is `xd_` and 16 random bytes in hex; the local validators expect exactly this. */
 export const deviceIDFrom = (random: ArrayLike<number>) => `xd_${encodeHex(random)}`
+
+/** Whether two byte strings hold the same bytes. */
+export const sameBytes = (a: ArrayLike<number>, b: ArrayLike<number>) =>
+  a.length === b.length && Array.prototype.every.call(a, (value: number, index: number) => value === b[index])

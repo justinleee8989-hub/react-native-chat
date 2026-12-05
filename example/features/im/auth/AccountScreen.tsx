@@ -10,6 +10,7 @@ import { useResendCooldown } from '../shared/useResendCooldown'
 import { useTask } from '../shared/useTask'
 import { createAccountService, emailVerificationEnabled as emailEnabled, isValidEmail, type AccountMode } from './account-api'
 import { AuthButton, AuthConsent, AuthField, AuthLink, AuthNotice, AuthPage } from './AuthForm'
+import { normalizeEmail } from './email'
 
 export default function AccountScreen ({ mode: requestedMode }: { mode?: AccountMode }) {
   const tr = useT()
@@ -44,7 +45,7 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
   const backToLogin = () =>
     router.replace({
       pathname: '/auth/login',
-      params: { email: email.trim() },
+      params: { email: normalizeEmail(email) },
     } as Href)
   const submit = () => {
     if (
@@ -74,7 +75,7 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
           setCreated(true)
       }
       if (registering) {
-        await login(email.trim(), password)
+        await login(email, password)
       } else if (current()) {
         setPassword('')
         setRepeat('')

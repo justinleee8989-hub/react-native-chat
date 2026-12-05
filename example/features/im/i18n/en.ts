@@ -56,7 +56,7 @@ export const en: Record<MessageKey, Entry> = {
   'session.changed': 'Your sign-in changed.',
   'session.changedReload': 'Your sign-in or chat changed. Please reload.',
   'session.expired': 'Your session has expired. Please sign in again.',
-  'session.kicked': 'This account signed in on another device or browser tab, so you\'ve been signed out here.',
+  'session.kicked': 'You\'ve been signed out here: this account signed in on another device or browser tab, or another signed-in device removed this one.',
   'session.savedUnreadable': 'Couldn\'t read your saved sign-in. Please sign in again.',
   'session.restoreFailed': 'Couldn\'t restore. Please try again.',
   'sync.failedRefresh': 'Sync failed. Refresh your chats to try again.',
@@ -266,6 +266,7 @@ export const en: Record<MessageKey, Entry> = {
   'e2ee.pairRequestApprove': 'Allow sign-in',
   'e2ee.pairRequestDecline': 'Not me',
   'e2ee.pairRequestInvalid': 'This request could not be checked and was ignored. Refresh on the new device and try again.',
+  'e2ee.pairRequestWithdrawn': 'The new device left its confirm page, so this request is void. Go back to that page on the new device and it will ask again.',
   'deviceApproval.title': 'Confirm new device sign-in',
   'deviceApproval.subtitle': 'Confirm on another signed-in device. It stays signed in until you do.',
   'deviceApproval.goingOn': 'Finishing sign-in…',
@@ -1271,6 +1272,7 @@ export const en: Record<MessageKey, Entry> = {
   'accounts.hint': 'You can be signed in to up to {count} accounts. Tap one to switch to it; its messages sync after you switch.',
   'accounts.addTitle': 'Add account',
   'accounts.addSubtitle': 'Sign in to another account. You switch to it once you\'re signed in.',
+  'accounts.stillSignedIn': 'Still signed in here:',
   'accounts.full': 'You can be signed in to at most 3 accounts. Sign out of one first.',
 
   // Development-only encryption diagnostics

@@ -1,9 +1,11 @@
 import type { Conversation, IMMessage } from '../../../domain/types.ts'
+import { UnverifiedMessageError } from '../group-keys/group-keys.ts'
 
 const messageEvents = new Set(['onRecvNewMessage', 'onRecvNewMessages', 'onRecvOfflineNewMessage', 'onRecvOfflineNewMessages'])
 const conversationEvents = new Set(['onConversationChanged', 'onNewConversation'])
 interface Receiver { receive: (message: IMMessage, conversationID?: string) => Promise<IMMessage> }
-const unavailable = (message: IMMessage): IMMessage => ({ ...message, encryptedUnavailable: true })
+const unavailable = (message: IMMessage, error?: unknown): IMMessage =>
+  ({ ...message, encryptedUnavailable: error instanceof UnverifiedMessageError ? 'unverified' : true })
 
 export function createWebMessageEvents (chat: Receiver, current: () => boolean) {
   let active = true
@@ -17,8 +19,8 @@ export function createWebMessageEvents (chat: Receiver, current: () => boolean) 
     let value: IMMessage
     try {
       value = await chat.receive(message, id)
-    } catch {
-      value = unavailable(message)
+    } catch (error) {
+      value = unavailable(message, error)
     }
     if (!alive())
       throw new Error('The signed-in account changed')

@@ -59,7 +59,7 @@ export const zh = {
   'session.changed': '登录已改变',
   'session.changedReload': '登录或会话已变化，请重新加载',
   'session.expired': '登录已失效，请重新登录',
-  'session.kicked': '该账号已在其他设备或浏览器标签页登录，当前登录已退出。',
+  'session.kicked': '这里的登录已退出：该账号在其他设备或浏览器标签页登录了，或被另一台已登录的设备移出。',
   'session.savedUnreadable': '无法读取已保存的登录信息，请重新登录',
   'session.restoreFailed': '恢复失败，请重试',
   'sync.failedRefresh': '同步失败，请刷新会话重试',
@@ -269,6 +269,7 @@ export const zh = {
   'e2ee.pairRequestApprove': '允许登录',
   'e2ee.pairRequestDecline': '不是我',
   'e2ee.pairRequestInvalid': '无法核对这次请求，已忽略。请在新设备上刷新后重试。',
+  'e2ee.pairRequestWithdrawn': '新设备已离开确认页面，这次请求已作废。请回到新设备的确认页面，它会重新发起请求。',
   'deviceApproval.title': '确认新设备登录',
   'deviceApproval.subtitle': '需要在另一台已登录的设备上确认。确认前，那台设备不会退出登录。',
   'deviceApproval.goingOn': '正在完成登录…',
@@ -1274,6 +1275,7 @@ export const zh = {
   'accounts.hint': '最多同时登录 {count} 个账号，点按即可切换。切换后同步该账号的消息。',
   'accounts.addTitle': '添加账号',
   'accounts.addSubtitle': '登录另一个账号，登录后切换到新账号。',
+  'accounts.stillSignedIn': '这台设备上还登录着：',
   'accounts.full': '最多同时登录 3 个账号，请先退出一个',
 
   // Development-only encryption diagnostics

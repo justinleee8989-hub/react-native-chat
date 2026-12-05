@@ -1,4 +1,5 @@
 import * as encryptionSync from '../application/encryption-sync.ts'
+import * as unavailableRetry from '../application/unavailable-retry.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -385,7 +386,7 @@ for (const stale of [false, true])
   })
 
 const eventsExports = {}
-runInNewContext(ts.transpileModule(readFileSync(new URL('../application/events.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: eventsExports, require: withI18n(path => path.includes('in-app-notice') ? { announceMessages: () => {} } : path.includes('encryption-sync') ? encryptionSync : path.includes('connect-catch-up') ? { createConnectCatchUp: () => ({ connected () {}, cancel () {} }) } : ({ mergeMessages: (_old, incoming) => incoming })) })
+runInNewContext(ts.transpileModule(readFileSync(new URL('../application/events.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: eventsExports, setTimeout, clearTimeout, require: withI18n(path => path.includes('in-app-notice') ? { announceMessages: () => {} } : path.includes('encryption-sync') ? encryptionSync : path.includes('connect-catch-up') ? { createConnectCatchUp: () => ({ connected () {}, cancel () {} }), createSyncRetry: () => ({ failed () {}, finished () {}, cancel () {} }) } : path.includes('unavailable-retry') ? unavailableRetry : ({ mergeMessages: (_old, incoming) => incoming })) })
 for (const stale of [false, true])
   test(`incoming message read failure is ${stale ? 'ignored after account change' : 'reported for current account'}`, async () => {
     const h = setup()

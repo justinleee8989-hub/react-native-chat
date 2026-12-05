@@ -20,6 +20,7 @@ const closedMessages: Record<ClosedPairingStep, MessageKey> = {
   invalid: 'e2ee.pairRequestInvalid',
   refused: 'e2ee.pairRequestRefused',
   declined: 'e2ee.pairRequestDeclined',
+  withdrawn: 'e2ee.pairRequestWithdrawn',
 }
 
 /**
@@ -108,7 +109,9 @@ export function PairingRequestPrompt () {
 function RequestingDevice ({ deviceID, from }: { deviceID: string, from?: PairRequester }) {
   const tr = useT()
   const t = useProductTheme()
-  const name = [from?.model, from?.os].filter(Boolean).join(' · ') || tr('e2ee.pairRequestUnknownDevice')
+  const name = from?.model || from?.os || tr('e2ee.pairRequestUnknownDevice')
+  // Under the model, as one line of its own: joined to a long model it was the part cut off.
+  const system = from?.model ? from.os : undefined
   const place = [from?.location, from?.ip].filter(Boolean).join(' · ') || tr('e2ee.pairRequestDeviceID', { id: shortDeviceID(deviceID) })
   return (
     <View testID='pairing-request-device' style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: t.bg }}>
@@ -116,8 +119,10 @@ function RequestingDevice ({ deviceID, from }: { deviceID: string, from?: PairRe
         <ProductIcon name='device' size={20} color={t.accent} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={1} style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: t.text }}>{name}</Text>
-        <Text numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18, color: t.text2 }}>{place}</Text>
+        {/* The model, the system and the place each get their room: cut short, they hide what tells devices apart. */}
+        <Text numberOfLines={2} style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: t.text }}>{name}</Text>
+        {!!system && <Text numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18, color: t.text2 }}>{system}</Text>}
+        <Text numberOfLines={2} style={{ fontSize: 12.5, lineHeight: 18, color: t.text2 }}>{place}</Text>
       </View>
     </View>
   )
@@ -156,6 +161,8 @@ function PairingCodeEntry ({ wrong, from, approver, approve }: {
       busy={task.busy}
       error={task.error || (wrong ? tr('e2ee.pairRequestWrongCode', { left: pairingCodeAttempts - wrong }) : undefined)}
       onCancel={() => approver.current?.decline()}
+      // Back (or swiping it away) is not saying the device is someone else's: it only sets it aside.
+      onDismiss={() => approver.current?.dismiss()}
       onConfirm={submit}
     >
       <ProductPromptField

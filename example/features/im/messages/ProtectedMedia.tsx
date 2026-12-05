@@ -7,6 +7,7 @@ import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { useT } from '../i18n'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { useProductTheme } from '../ui/theme'
+import { AudioControls } from './ProductAudio'
 import { ProtectedMediaPlayer } from './ProtectedMediaPlayer'
 import { useProtectedMedia } from './useProtectedMedia'
 
@@ -36,8 +37,19 @@ export function ProtectedMedia ({ media, position }: {
         open()
     },
   })
+  // The tap that opened it asked to play it. A player that closed itself (off screen, app
+  // inactive) is spent: back to tap-to-open.
+  const player = <ProtectedMediaPlayer media={media} position={position} autoPlay onClosed={() => setOpened(false)} />
+  if (media.kind === 'voice')
+    return opened ? player : <AudioControls isPlaying={false} isDisabled={false} duration={media.duration || 0} onToggle={open} color={color} />
+  // A video plays where its preview was, under the same name, in the same bubble.
   if (streaming && opened)
-    return <ProtectedMediaPlayer media={media} position={position} />
+    return (
+      <View style={{ width: 240, padding: 12, gap: 8 }}>
+        <View style={{ width: 216, height: 162, borderRadius: 8, overflow: 'hidden' }}>{player}</View>
+        <Text numberOfLines={1} style={{ color }}>{media.name}</Text>
+      </View>
+    )
   if (original.uri)
     return <Image source={{ uri: original.uri }} cachePolicy='none' contentFit='contain' accessibilityLabel={media.name} style={{ width: 240, height: 200 }} />
 

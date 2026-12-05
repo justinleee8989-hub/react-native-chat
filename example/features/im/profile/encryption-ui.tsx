@@ -1,5 +1,6 @@
 import React from 'react'
 import { Text, View } from 'react-native'
+import { Fonts } from '@/constants/theme'
 import { useT } from '../i18n'
 import { ProductCard, ProductRow } from '../ui/primitives'
 import { ProductButton } from '../ui/ProductControls'
@@ -109,7 +110,7 @@ export function RecoveryCodeBox ({ code }: { code: string }) {
       <View accessible={false} importantForAccessibility='no-hide-descendants' style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {groups.map((group, index) => (
           <View key={index} style={{ minWidth: 64, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: t.surface2, alignItems: 'center' }}>
-            <Text style={{ color: t.text, fontSize: 17, lineHeight: 22, fontWeight: '600', fontFamily: 'Menlo', letterSpacing: 1 }}>{group}</Text>
+            <Text style={{ color: t.text, fontSize: 17, lineHeight: 22, fontWeight: '600', fontFamily: Fonts.mono, letterSpacing: 1 }}>{group}</Text>
           </View>
         ))}
       </View>

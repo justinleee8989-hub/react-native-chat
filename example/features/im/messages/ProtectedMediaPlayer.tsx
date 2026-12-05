@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, type ComponentType } from 'react'
+import React, { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { AppState, Text, View, type NativeSyntheticEvent, type ViewProps } from 'react-native'
 import { requireNativeView, requireOptionalNativeModule } from 'expo'
 import { randomUUID } from 'expo-crypto'
@@ -11,14 +11,33 @@ import { createNativeMediaReadLease, type NativeMediaRequest } from '../infrastr
 import { ProductButton } from '../ui/primitives'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { useProductTheme } from '../ui/theme'
+import { AudioControls } from './ProductAudio'
 
-type Handle = { respond: (lease: string, request: string, bytes: string | null) => Promise<void>, close: () => Promise<void> }
+type Handle = {
+  respond: (lease: string, request: string, bytes: string | null) => Promise<void>
+  play: () => Promise<void>
+  pause: () => Promise<void>
+  close: () => Promise<void>
+}
+type Status = { playing: boolean, position: number, duration: number }
+const idle: Status = { playing: false, position: 0, duration: 0 }
+/**
+ * The player says where it is four times a second; the controls show whole seconds, and the length
+ * until it has moved at all (paused in its first half second, it shows 0:00, not the length).
+ */
+const sameShown = (a: Status, b: Status) => a.playing === b.playing && (a.position > 0) === (b.position > 0)
+  && Math.round(a.position) === Math.round(b.position) && Math.round(a.duration) === Math.round(b.duration)
 interface Props extends ViewProps {
   ref: React.Ref<Handle>
-  source: { lease: string, size: number, mime: string }
+  source: { lease: string, size: number, mime: string, autoPlay: boolean }
+  /** The system player's own controls; a voice note draws its own instead. */
+  controls: boolean
   onRead: (event: NativeSyntheticEvent<NativeMediaRequest>) => void
   onCancel: (event: NativeSyntheticEvent<Pick<NativeMediaRequest, 'lease' | 'request'>>) => void
   onFailure: () => void
+  onStatus: (event: NativeSyntheticEvent<Status>) => void
+  /** The view closed itself (off screen, app inactive): its source is spent. */
+  onClose: () => void
 }
 type Binding = { View: ComponentType<Props>, props: Props }
 function loadView () {
@@ -26,7 +45,19 @@ function loadView () {
     throw new Error('Authenticated media requires a rebuilt native app')
   return requireNativeView('XimProtectedMedia') as ComponentType<Props>
 }
-export function ProtectedMediaPlayer ({ media, position }: { media: EncryptedAttachmentDescriptor, position?: 'left' | 'right' }) {
+/**
+ * Plays an encrypted video or voice note from ranges read and opened in JS, with no plaintext file.
+ * A video gets the system player, filling the frame it is given; a voice note gets the chat's own voice controls over a hidden
+ * one. When the native view closes itself (off screen, app inactive) onClosed hands the media back
+ * to its tap-to-open state rather than leaving a dead player.
+ */
+export function ProtectedMediaPlayer ({ media, position, autoPlay = false, onClosed }: {
+  media: EncryptedAttachmentDescriptor
+  position?: 'left' | 'right'
+  /** Start once it can, as a tapped voice note does. */
+  autoPlay?: boolean
+  onClosed?: () => void
+}) {
   const tr = useT()
   const theme = useProductTheme()
   const sent = useSentPartColor()
@@ -36,6 +67,15 @@ export function ProtectedMediaPlayer ({ media, position }: { media: EncryptedAtt
   const [attempt, setAttempt] = useState(0)
   const [binding, setBinding] = useState<Binding>()
   const [failed, setFailed] = useState(false)
+  const voice = media.kind === 'voice'
+  const [status, setStatus] = useState<Status>(idle)
+  const player = useRef<Handle>(undefined)
+  const closed = useRef(onClosed)
+  useEffect(() => {
+    closed.current = onClosed
+  })
+  // Only the tap that opened it plays it: a player made again (back from the background) waits.
+  const startOnce = useRef(autoPlay)
   useFocusEffect(useCallback(() => {
     setActive(AppState.currentState === 'active')
     const subscription = AppState.addEventListener('change', state => setActive(state === 'active'))
@@ -53,6 +93,7 @@ export function ProtectedMediaPlayer ({ media, position }: { media: EncryptedAtt
     const closeHandle = () => {
       const previous = handle
       handle = undefined
+      player.current = undefined
       void previous?.close().catch(() => {})
     }
     const currentSession = captureOpenIMSession(session.userID)
@@ -66,6 +107,9 @@ export function ProtectedMediaPlayer ({ media, position }: { media: EncryptedAtt
       }
     }
     setFailed(false)
+    setStatus(idle)
+    const start = startOnce.current
+    startOnce.current = false
     try {
       const View = loadView()
       const lease = randomUUID().replace(/-/g, '')
@@ -77,15 +121,18 @@ export function ProtectedMediaPlayer ({ media, position }: { media: EncryptedAtt
         },
       })
       setBinding({ View, props: {
-        source: { lease, size: media.size, mime: media.mime },
+        source: { lease, size: media.size, mime: media.mime, autoPlay: start },
+        controls: media.kind !== 'voice',
         ref: value => {
           if (value === handle)
             return
           closeHandle()
-          if (current())
+          if (current()) {
             handle = value ?? undefined
-          else
+            player.current = handle
+          } else {
             void value?.close().catch(() => {})
+          }
         },
         onRead: event => {
           if (current())
@@ -96,6 +143,20 @@ export function ProtectedMediaPlayer ({ media, position }: { media: EncryptedAtt
             owned?.cancel(event.nativeEvent)
         },
         onFailure: fail,
+        onStatus: event => {
+          if (current()) {
+            const next = event.nativeEvent
+            setStatus(previous => sameShown(previous, next) ? previous : next)
+          }
+        },
+        onClose: () => {
+          if (!alive)
+            return
+          owned?.close()
+          closeHandle()
+          setBinding(undefined)
+          closed.current?.()
+        },
       } })
     } catch {
       fail()
@@ -108,8 +169,30 @@ export function ProtectedMediaPlayer ({ media, position }: { media: EncryptedAtt
     }
   }, [active, session, config.api, config.chat, media, attempt])
   const NativeView = binding?.View
-  return <View style={{ width: 240, height: media.kind === 'voice' ? 80 : 180 }}>
-    {active && binding && NativeView && <NativeView key={binding.props.source.lease} {...binding.props} style={{ width: '100%', height: '100%' }} />}
+  const native = active && binding && NativeView
+    ? <NativeView key={binding.props.source.lease} {...binding.props} style={voice ? { position: 'absolute', width: 1, height: 1, opacity: 0 } : { width: '100%', height: '100%' }} />
+    : null
+  if (voice && !failed) {
+    const toggle = () => {
+      const handle = player.current
+      if (!handle)
+        return
+      void (status.playing ? handle.pause() : handle.play()).catch(() => {})
+    }
+    return <View>
+      {native}
+      <AudioControls
+        isPlaying={status.playing}
+        isDisabled={!binding}
+        duration={status.playing || status.position > 0 ? status.position : status.duration || media.duration || 0}
+        onToggle={toggle}
+        color={own ? sent : theme.text}
+      />
+    </View>
+  }
+  // A video fills the frame its bubble gives it; a voice note that failed stands alone.
+  return <View style={voice ? { width: 240, height: 80 } : { width: '100%', height: '100%' }}>
+    {native}
     {failed && <>
       <Text accessibilityRole='alert' style={{ color: own ? sent : theme.text2 }}>{tr('file.openFailed')}</Text>
       <ProductButton title={tr('assets.retry')} onPress={() => setAttempt(value => value + 1)} variant={own ? 'plain' : 'primary'} />

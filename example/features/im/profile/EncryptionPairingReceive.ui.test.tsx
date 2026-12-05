@@ -5,6 +5,15 @@ import { act, render } from '@testing-library/react-native'
 import EncryptionPairingReceive from './EncryptionPairingReceive'
 
 jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => (() => void) | undefined) => require('react').useEffect(effect, [effect]) }))
+const mockKeepAwake: { activated: (string | undefined)[], deactivated: (string | undefined)[] } = { activated: [], deactivated: [] }
+jest.mock('expo-keep-awake', () => ({
+  activateKeepAwakeAsync: async (tag?: string) => {
+    mockKeepAwake.activated.push(tag)
+  },
+  deactivateKeepAwake: async (tag?: string) => {
+    mockKeepAwake.deactivated.push(tag)
+  },
+}))
 jest.mock('../application/store', () => ({ captureDeviceApproval: () => () => true, captureOpenIMSession: () => () => true }))
 const mockReceivers: { dispose: jest.Mock }[] = []
 jest.mock('../infrastructure/openim/client', () => ({
@@ -29,6 +38,8 @@ let appState = 'active'
 
 beforeEach(() => {
   mockReceivers.length = 0
+  mockKeepAwake.activated.length = 0
+  mockKeepAwake.deactivated.length = 0
   appState = 'active'
   Object.defineProperty(AppState, 'currentState', { configurable: true, get: () => appState })
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, listener: (state: string) => void) => {
@@ -65,4 +76,19 @@ it('waits for the app to come back from the background before it starts a reques
   expect(view.getByText('waiting')).toBeTruthy()
   await act(async () => changed('active'))
   expect(view.getByText('xim-pair:1')).toBeTruthy()
+})
+
+it('keeps the screen on while the page is open, across refreshed requests, and lets it sleep after', async () => {
+  const view = await render(<EncryptionPairingReceive session={session} chatURL='https://chat.test' onComplete={() => {}} />)
+  await act(async () => {})
+  expect(mockKeepAwake.activated).toHaveLength(1)
+  const tag = mockKeepAwake.activated[0]
+  await act(async () => changed('background'))
+  await act(async () => changed('active'))
+  // A new request is the same page: the screen stays on without asking again.
+  expect(mockReceivers).toHaveLength(2)
+  expect(mockKeepAwake.activated).toHaveLength(1)
+  expect(mockKeepAwake.deactivated).toHaveLength(0)
+  await view.unmount()
+  expect(mockKeepAwake.deactivated).toEqual([tag])
 })

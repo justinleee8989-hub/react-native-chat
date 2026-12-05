@@ -230,6 +230,13 @@ export const client: IMClient = {
     const oldest = [...(page.messageList ?? [])].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.sendTime - b.sendTime)[0]
     return { ...page, messageList, cursor: oldest?.clientMsgID }
   },
+  async reopenProtected(messages, conversationID) {
+    const owner = protectedSession()
+    const opened = await owner.events.messages(messages, conversationID)
+    if (inUse() !== owner)
+      throw new ProductError('session.changedResend')
+    return opened
+  },
   createMedia: async media => protectedSession().messages.media(media),
   createLocation: async location => protectedSession().messages.location(location),
   createCard: async card => protectedSession().messages.card(card),

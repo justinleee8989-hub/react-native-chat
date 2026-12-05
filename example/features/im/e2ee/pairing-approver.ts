@@ -1,3 +1,4 @@
+import { sameBytes } from './binary.ts'
 import { closePayload, type PairCloseReason, pairingCheckCode, parsePairSignal, sameCommitment, type PairSignal, type Sha256 } from './pairing-signal.ts'
 import { parsePairingQR } from './pairing-wire.ts'
 
@@ -29,11 +30,14 @@ export type PairingRequestState =
   | { step: 'refused' }
   /** The user said the new device is not theirs. */
   | { step: 'declined' }
+  /** The new device left its confirm page after this device answered: its code is gone. */
+  | { step: 'withdrawn' }
 
 /** Steps that end a request with something to say; the next offer may replace them. */
-export type ClosedPairingStep = 'invalid' | 'refused' | 'declined'
+const closedSteps = ['invalid', 'refused', 'declined', 'withdrawn'] as const
+export type ClosedPairingStep = typeof closedSteps[number]
 export const isClosedPairingRequest = (state: PairingRequestState): state is Extract<PairingRequestState, { step: ClosedPairingStep }> =>
-  state.step === 'invalid' || state.step === 'refused' || state.step === 'declined'
+  (closedSteps as readonly string[]).includes(state.step)
 
 const offerLifetime = 5 * 60 * 1000
 const revealTimeout = 60 * 1000
@@ -109,6 +113,18 @@ export function createPairingApprover (options: {
       expireAfter(offerLifetime, { step: 'idle' })
       set({ step: 'offered', deviceID: signal.deviceID })
       void describe(offer)
+      return
+    }
+    if (signal.kind === 'withdraw') {
+      // Only the device that made the shown request, repeating what it committed to, can end it.
+      if (!offer || signal.deviceID !== offer.deviceID || signal.sessionID !== offer.sessionID
+        || !sameBytes(signal.payload, offer.commitment))
+        return
+      ignored.add(offer.sessionID)
+      // Untouched, the offer just goes; once answered, the user is told why the field went away.
+      const answered = state.step === 'waiting' || state.step === 'enter'
+      clear()
+      set(answered ? { step: 'withdrawn' } : { step: 'idle' })
       return
     }
     if (signal.kind === 'reveal' && state.step === 'waiting' && offer && nonce
