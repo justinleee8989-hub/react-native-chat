@@ -33,7 +33,9 @@ const adminURL = (process.env.XIM_ADMIN_URL || 'http://127.0.0.1:10009').replace
 const keyPath = resolve(process.env.XIM_UPDATES_PRIVATE_KEY || join(home, 'code-signing', 'private-key.pem'))
 const certPath = join(project, 'certs', 'certificate.pem')
 const keyID = 'main'
-const assetPath = '/app_update/assets/'
+// Relative to the manifest URL, as chat pkg/appupdate requires: chat-api can sit under a path
+// prefix (https://host/chat-api/) that an absolute path would drop.
+const assetPath = 'assets/'
 
 const mime = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
@@ -269,7 +271,8 @@ async function login () {
   const response = await fetch(`${adminURL}/account/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', operationID: `app-update-login-${Date.now()}` },
-    body: JSON.stringify({ account, password: createHash('md5').update(password).digest('hex'), version: 'app-update-script' }),
+    // As the admin web sends it: the server compares the password as given.
+    body: JSON.stringify({ account, password, version: 'app-update-script' }),
   })
   const result = await response.json()
   if (!response.ok || result.errCode || !result.data?.adminToken)
