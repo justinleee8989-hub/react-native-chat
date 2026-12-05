@@ -1,0 +1,38 @@
+diff --git a/keyboard.js b/keyboard.js
+index 2c92fc689789d5813ea98b92bc6d479d6970fc7d..9e11d2c1b1983045256e9f1db6454ef9b1d8f11e 100644
+--- a/keyboard.js
++++ b/keyboard.js
+@@ -229,9 +229,13 @@ var KeyboardAwareLegendList = typedForwardRef(function KeyboardAwareLegendList2(
+       }
+       reportedInsets.current = insets;
+       const list = refLegendList.current;
++      // The keyboard is in the inset when it reaches past the closed keyboard's. A transition's inset
++      // can come before its start has set keyboardTarget, and following the end then scrolls to an
++      // end measured with the keyboard's first height, which iOS changes right after.
++      const keyboardInInset = (insets.bottom || 0) > getEndInset() + 0.5;
+       if ((endScrollFreeze == null ? void 0 : endScrollFreeze.value) === "animated") {
+         (_i = list == null ? void 0 : list.reportContentInsetForScrollInternal) == null ? void 0 : _i.call(list, { ...insets, bottom: getEndInset() });
+-      } else if ((keyboardTarget.value > 0 || keyboard.value.height > 0) && (list == null ? void 0 : list.reportContentInsetForScrollInternal)) {
++      } else if ((keyboardTarget.value > 0 || keyboard.value.height > 0 || keyboardInInset) && (list == null ? void 0 : list.reportContentInsetForScrollInternal)) {
+         list.reportContentInsetForScrollInternal(insets);
+       } else {
+         list == null ? void 0 : list.reportContentInset(insets);
+diff --git a/keyboard.mjs b/keyboard.mjs
+index 78942837d2405f2f3a037e7d89e708378c2cb54e..5586e906cf331f31d4fff98ccbe189fe34ff4c2a 100644
+--- a/keyboard.mjs
++++ b/keyboard.mjs
+@@ -208,9 +208,13 @@ var KeyboardAwareLegendList = typedForwardRef(function KeyboardAwareLegendList2(
+       }
+       reportedInsets.current = insets;
+       const list = refLegendList.current;
++      // The keyboard is in the inset when it reaches past the closed keyboard's. A transition's inset
++      // can come before its start has set keyboardTarget, and following the end then scrolls to an
++      // end measured with the keyboard's first height, which iOS changes right after.
++      const keyboardInInset = (insets.bottom || 0) > getEndInset() + 0.5;
+       if ((endScrollFreeze == null ? void 0 : endScrollFreeze.value) === "animated") {
+         (_i = list == null ? void 0 : list.reportContentInsetForScrollInternal) == null ? void 0 : _i.call(list, { ...insets, bottom: getEndInset() });
+-      } else if ((keyboardTarget.value > 0 || keyboard.value.height > 0) && (list == null ? void 0 : list.reportContentInsetForScrollInternal)) {
++      } else if ((keyboardTarget.value > 0 || keyboard.value.height > 0 || keyboardInInset) && (list == null ? void 0 : list.reportContentInsetForScrollInternal)) {
+         list.reportContentInsetForScrollInternal(insets);
+       } else {
+         list == null ? void 0 : list.reportContentInset(insets);

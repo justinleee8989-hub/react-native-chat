@@ -1,8 +1,9 @@
 import React from 'react'
-import { View } from 'react-native'
+import { AppState, Keyboard, Platform, TextInput, View } from 'react-native'
 import { act, fireEvent, render, renderHook } from '@testing-library/react-native'
 import { State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
+import { KeyboardController } from 'react-native-keyboard-controller'
 
 import { Chat, IMessage, MessageMenuItem, getChatCapabilities, toggleReaction, useChatMessages } from '..'
 import { buildDefaultMessageActions, DEFAULT_MESSAGE_ACTION_KEYS } from '../components/defaultMessageActions'
@@ -275,6 +276,135 @@ describe('Chat defaults', () => {
     expect(getByDisplayValue('draft')).toBeTruthy()
   })
 
+  describe('the keyboard after an edit', () => {
+    const isFocused = (TextInput as unknown as { prototype: { isFocused: jest.Mock } }).prototype.isFocused
+    let dismiss: jest.SpyInstance
+    beforeEach(() => {
+      dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {})
+    })
+    afterEach(() => {
+      dismiss.mockRestore()
+      isFocused.mockReset()
+    })
+    const saveEdit = async (onEditMessage: jest.Mock = jest.fn()) => {
+      const utils = await mountChat(
+        <Chat messages={[message(1, ME, 'typo')]} user={ME} onEditMessage={onEditMessage} isMultiline={false} />
+      )
+      await longPress()
+      await fireEvent.press(utils.getByText('Edit'))
+      await settle()
+      await fireEvent.changeText(utils.getByDisplayValue('typo'), 'fixed')
+      await fireEvent(utils.getByDisplayValue('fixed'), 'submitEditing')
+      await settle()
+      return utils
+    }
+
+    it('closes it again when the edit started while reading', async () => {
+      await saveEdit()
+      expect(dismiss).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps it up when the edit started while typing', async () => {
+      isFocused.mockReturnValue(true)
+      await saveEdit()
+      expect(dismiss).not.toHaveBeenCalled()
+    })
+
+    it('keeps it up while a failed save waits for a retry', async () => {
+      const onEditMessage = jest.fn(() => Promise.reject(new Error('offline')))
+      const { getByText } = await saveEdit(onEditMessage)
+      expect(getByText('Editing')).toBeTruthy()
+      expect(dismiss).not.toHaveBeenCalled()
+    })
+
+    it('keeps it up when a reply takes the edit\'s place', async () => {
+      const { getByText } = await mountChat(
+        <Chat messages={[message(1, ME, 'typo')]} user={ME} onEditMessage={jest.fn()} isMultiline={false} />
+      )
+      await longPress()
+      await fireEvent.press(getByText('Edit'))
+      await settle()
+      await longPress()
+      await fireEvent.press(getByText('Reply'))
+      await settle()
+      expect(dismiss).not.toHaveBeenCalled()
+    })
+  })
+
+  // Android shows the keyboard only for the window that has the focus, which the menu (a Modal) has
+  // until it is gone, and the input kept its focus under it, so focusing it again did nothing; a
+  // reply or edit from the menu left the input with its cursor but no keyboard.
+  describe('the keyboard on Android', () => {
+    const input = (TextInput as unknown as { prototype: Record<'isFocused' | 'focus' | 'blur', jest.Mock> }).prototype
+    let addListener: jest.SpyInstance
+    const lastListener = (type: string): () => void => addListener.mock.calls.filter(call => call[0] === type).at(-1)[1]
+    let os: typeof Platform.OS
+    beforeEach(() => {
+      os = Platform.OS
+      Platform.OS = 'android'
+      addListener = jest.spyOn(AppState, 'addEventListener').mockImplementation(() => ({ remove: jest.fn() }))
+    })
+    afterEach(() => {
+      Platform.OS = os
+      addListener.mockRestore()
+      input.isFocused.mockReset()
+    })
+    const reply = async (isWindowFocused: boolean) => {
+      const { getByText } = await mountChat(
+        <Chat messages={[message(1, ME, 'hi')]} user={ME} isMultiline={false} />
+      )
+      await longPress()
+      if (!isWindowFocused)
+        await act(() => lastListener('blur')())
+      // Focused under the menu, which put its keyboard away.
+      input.isFocused.mockReturnValue(true)
+      input.focus.mockClear()
+      input.blur.mockClear()
+      await fireEvent.press(getByText('Reply'))
+      await settle()
+    }
+
+    it('asks for it once the menu has given the window back', async () => {
+      await reply(false)
+      expect(input.focus).not.toHaveBeenCalled()
+      await act(() => lastListener('focus')())
+      expect(input.blur).toHaveBeenCalledTimes(1)
+      expect(input.focus).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks for it at once when the window already has its focus', async () => {
+      await reply(true)
+      expect(input.blur).toHaveBeenCalledTimes(1)
+      expect(input.focus).toHaveBeenCalledTimes(1)
+    })
+
+    // Back puts the keyboard away but leaves the input focused, so only the keyboard tells whether
+    // someone was typing when the menu opened.
+    it.each([
+      ['closes it again after an edit started with the keyboard put away by Back', false, 1],
+      ['keeps it up after an edit started while typing', true, 0],
+    ])('%s', async (_, wasKeyboardUp, dismissals) => {
+      const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {})
+      const isVisible = jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(wasKeyboardUp)
+      input.isFocused.mockReturnValue(true)
+      const utils = await mountChat(
+        <Chat messages={[message(1, ME, 'typo')]} user={ME} onEditMessage={jest.fn()} isMultiline={false} />
+      )
+      await longPress()
+      await act(() => lastListener('blur')())
+      isVisible.mockReturnValue(false)
+      await fireEvent.press(utils.getByText('Edit'))
+      await settle()
+      await act(() => lastListener('focus')())
+      await fireEvent.changeText(utils.getByDisplayValue('typo'), 'fixed')
+      await fireEvent(utils.getByDisplayValue('fixed'), 'submitEditing')
+      await settle()
+      expect(dismiss).toHaveBeenCalledTimes(dismissals)
+      dismiss.mockRestore()
+      isVisible.mockRestore()
+    })
+  })
+
   it('sets the draft aside while editing and brings it back, reporting only the draft', async () => {
     const onDraftChange = jest.fn()
     const { getByText, getByDisplayValue } = await mountChat(
@@ -319,6 +449,29 @@ describe('Chat defaults', () => {
     expect(queryByText('Editing')).toBeNull()
     expect(getByDisplayValue('my draft')).toBeTruthy()
     expect(onDraftChange).not.toHaveBeenCalledWith('fixed')
+  })
+
+  // The composer's own text only follows the app's while editing, so after a cancelled edit it
+  // still held that edit, and cancelling the next one put it back as the draft.
+  it('restores the controlled draft when a second edit is given up too', async () => {
+    const onDraftChange = jest.fn()
+    const { getByText, getByDisplayValue } = await mountChat(
+      <Chat messages={[message(1, ME, 'typo')]} onSend={jest.fn()} user={ME} text='my draft' onDraftChange={onDraftChange} onEditMessage={jest.fn()} isMultiline={false} />
+    )
+
+    for (let i = 0; i < 2; i++) {
+      await longPress()
+      await fireEvent.press(getByText('Edit'))
+      await settle()
+      expect(getByDisplayValue('typo')).toBeTruthy()
+      // A reply taking the edit's place cancels it.
+      await longPress()
+      await fireEvent.press(getByText('Reply'))
+      await settle()
+    }
+
+    expect(getByDisplayValue('my draft')).toBeTruthy()
+    expect(onDraftChange).not.toHaveBeenCalled()
   })
 
   it('reports clearing a restored controlled draft', async () => {

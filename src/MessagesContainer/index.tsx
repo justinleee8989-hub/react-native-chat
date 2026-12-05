@@ -192,9 +192,14 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
   // the keyboard starts opening and gives back only once the keyboard has closed, so a short chat
   // lagged the closing keyboard and dropped by it at the end. The list's own height never changes
   // with the keyboard, so the keyboard only scrolls the list.
+  // The minimum also tells the list how tall its content is; it comes from the measured height, a
+  // render late, so the content grows to the list in the same layout as well: when the list grew
+  // (the composer losing its editing banner with the keyboard up), Android otherwise clamped the
+  // scroll to the shorter content meanwhile and kept it there, the newest message sliding under
+  // the composer.
   const contentMinHeight = keyboard && alignItemsAtEnd && listLayoutHeight > 0 ? listLayoutHeight : undefined
   const contentContainerStyle = useMemo(
-    () => [styles.messagesContainer, listContentStyle, contentMinHeight !== undefined && { minHeight: contentMinHeight }],
+    () => [styles.messagesContainer, listContentStyle, contentMinHeight !== undefined && [styles.grownContent, { minHeight: contentMinHeight }]],
     [listContentStyle, contentMinHeight]
   )
 

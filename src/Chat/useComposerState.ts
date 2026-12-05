@@ -1,8 +1,9 @@
 import React, { RefObject, useCallback, useInsertionEffect, useRef, useState } from 'react'
-import { TextInput } from 'react-native'
+import { Keyboard, TextInput } from 'react-native'
 import { IMessage, ReplyMessage } from '../Models'
 import { createStore } from '../store'
 import { ChatProps } from './types'
+import { useComposerFocus } from './useComposerFocus'
 
 /**
  * What the composer holds: the typed text, the reply, the message being edited and the draft set
@@ -52,10 +53,7 @@ export function useComposerState<TMessage extends IMessage> (
     onReplyRef.current = onReply
   })
 
-  const focusComposer = useCallback(() => {
-    // After the menu's exit, so the keyboard does not fight the lifted bubble flying back.
-    requestAnimationFrame(() => textInputRef.current?.focus())
-  }, [textInputRef])
+  const { focusComposer, isTyping } = useComposerFocus(textInputRef)
 
   // A reply replaces an edit in progress.
   const cancelEdit = useRef<() => void>(() => {})
@@ -105,6 +103,10 @@ export function useComposerState<TMessage extends IMessage> (
   // put back when the edit is saved or cancelled, and reported through `onDraftChange`.
   const isEditingRef = useRef(false)
   const stashedDraftRef = useRef('')
+  // Whether the composer was being typed in when the edit started. Edit focuses it; once the edit
+  // is over, the keyboard is put back as it was: still up for someone in the middle of a chat,
+  // closed again for someone who was only reading.
+  const wasTypingRef = useRef(false)
   const draftRef = useRef(props.initialText ?? '')
   const onDraftChange = props.onDraftChange
   const onDraftChangeRef = useRef(onDraftChange)
@@ -122,31 +124,45 @@ export function useComposerState<TMessage extends IMessage> (
 
   const startEdit = useCallback((message: TMessage) => {
     clearReplyRef.current()
-    if (!isEditingRef.current)
-      stashedDraftRef.current = textStore.get()
+    if (!isEditingRef.current) {
+      // The app's text when it controls the composer: the store only follows it while editing, so
+      // it still held the last edit, which cancelling the next one put back as the draft.
+      stashedDraftRef.current = getTextFromProp(textStore.get())
+      wasTypingRef.current = isTyping()
+    }
     isEditingRef.current = true
     editStore.set(message)
     changeTextRef.current(message.text ?? '')
     focusComposer()
-  }, [focusComposer, textStore, editStore])
+  }, [focusComposer, getTextFromProp, isTyping, textStore, editStore])
 
-  /** Leaves edit mode and gives the composer back the draft from before it. */
-  const restoreDraft = useCallback(() => {
+  /**
+   * Leaves edit mode and gives the composer back the draft from before it, and the keyboard as it
+   * was: unless `keepsKeyboard` (something that types next, such as a reply taking the edit's place).
+   */
+  const restoreDraft = useCallback((keepsKeyboard = false) => {
     isEditingRef.current = false
     const draft = stashedDraftRef.current
     stashedDraftRef.current = ''
     changeTextRef.current(draft)
+    if (!keepsKeyboard && !wasTypingRef.current)
+      Keyboard.dismiss()
   }, [])
 
-  const stopEdit = useCallback(() => {
+  const leaveEdit = useCallback((keepsKeyboard: boolean) => {
     editStore.set(null)
-    restoreDraft()
+    restoreDraft(keepsKeyboard)
   }, [restoreDraft, editStore])
 
+  // Takes no argument: it is also the composer's `onCancelEdit`, which may be wired straight to a
+  // press handler and so be called with its event.
+  const stopEdit = useCallback(() => leaveEdit(false), [leaveEdit])
+
   useInsertionEffect(() => {
+    // The reply taking the edit's place focuses the composer itself.
     cancelEdit.current = () => {
       if (editStore.get())
-        stopEdit()
+        leaveEdit(true)
     }
   })
 

@@ -44,6 +44,10 @@ export default StyleSheet.create({
   messagesContainer: {
     paddingBottom: 10,
   },
+  // At least as tall as the list (see `MessagesContainer`).
+  grownContent: {
+    flexGrow: 1,
+  },
   // The scroll-to-bottom button: a 44pt glass circle about 7 from the screen edge and 10
   // above the composer island.
   scrollToBottom: {

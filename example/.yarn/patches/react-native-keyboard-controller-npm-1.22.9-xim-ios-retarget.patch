@@ -1,0 +1,127 @@
+diff --git a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
+index f67fc0d1706bc7ab9169da533514a961799a5551..6c5d99c5bbad8ab9bb070b997ce992717911a9b7 100644
+--- a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
++++ b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
+@@ -53,6 +53,10 @@ function useChatKeyboard(
+   const isInteractiveDismissal = useSharedValue(false);
+   // Set by a transition that ran while frozen and so applied no content shift.
+   const lastTransitionFrozen = useSharedValue(false);
++  // Set from a transition's start until its end. iOS can start a second transition before the
++  // first ends (keyboardWillShow again once the QuickType bar is added), and the offset the first
++  // one set reaches `scroll` only with the next onScroll, so the second one must start from it.
++  const inTransition = useSharedValue(false);
+ 
+   const {
+     layout,
+@@ -74,6 +78,10 @@ function useChatKeyboard(
+           return;
+         }
+ 
++        // Where the content is now: the offset a transition still under way set, which `scroll`
++        // may not show yet, or else what the scroll view last reported.
++        const current = inTransition.value ? contentOffsetY.value : scroll.value;
++
+         if (e.height > 0) {
+           targetKeyboardHeight.value = e.height;
+         }
+@@ -91,7 +99,7 @@ function useChatKeyboard(
+         );
+ 
+         const atEnd = isScrollAtEnd(
+-          scroll.value,
++          current,
+           layout.value.height,
+           size.value.height,
+           inverted,
+@@ -100,7 +108,7 @@ function useChatKeyboard(
+         // Scale minimum padding absorption by how much of it is visible.
+         // Fully visible → full absorption; fully off-screen → no absorption.
+         const visibleFraction = getVisibleMinimumPaddingFraction(
+-          scroll.value,
++          current,
+           layout.value.height,
+           size.value.height,
+           blankSpace.value,
+@@ -131,6 +139,8 @@ function useChatKeyboard(
+           return;
+         }
+ 
++        inTransition.value = true;
++
+         // persistent mode: when keyboard shrinks, clamp to valid range
+         if (
+           keyboardLiftBehavior === "persistent" &&
+@@ -147,7 +157,7 @@ function useChatKeyboard(
+ 
+             contentOffsetY.value = Math.max(
+               -actualTotalPadding,
+-              Math.min(scroll.value, maxScroll),
++              Math.min(current, maxScroll),
+             );
+           } else {
+             const maxScroll = Math.max(
+@@ -157,7 +167,7 @@ function useChatKeyboard(
+ 
+             contentOffsetY.value = Math.max(
+               0,
+-              Math.min(scroll.value, maxScroll),
++              Math.min(current, maxScroll),
+             );
+           }
+ 
+@@ -182,7 +192,7 @@ function useChatKeyboard(
+ 
+             contentOffsetY.value = Math.max(
+               -actualTotalPadding,
+-              Math.min(scroll.value, maxScroll),
++              Math.min(current, maxScroll),
+             );
+           } else {
+             const maxScroll = Math.max(
+@@ -192,7 +202,7 @@ function useChatKeyboard(
+ 
+             contentOffsetY.value = Math.max(
+               0,
+-              Math.min(scroll.value, maxScroll),
++              Math.min(current, maxScroll),
+             );
+           }
+ 
+@@ -208,8 +218,8 @@ function useChatKeyboard(
+           prevAbsorption.value,
+         );
+         const relativeScroll = inverted
+-          ? scroll.value + prevScrollEffective
+-          : scroll.value - prevScrollEffective;
++          ? current + prevScrollEffective
++          : current - prevScrollEffective;
+ 
+         padding.value = effective;
+         prevAbsorption.value = minimumPaddingAbsorbed;
+@@ -217,7 +227,7 @@ function useChatKeyboard(
+         if (!shouldShiftContent(keyboardLiftBehavior, atEnd)) {
+           // Preserve current scroll position so animated props
+           // don't re-apply a stale contentOffset when padding changes
+-          contentOffsetY.value = scroll.value;
++          contentOffsetY.value = current;
+ 
+           return;
+         }
+@@ -229,7 +239,7 @@ function useChatKeyboard(
+           minimumPaddingAbsorbed > 0 &&
+           effective > 0
+         ) {
+-          contentOffsetY.value = scroll.value;
++          contentOffsetY.value = current;
+ 
+           return;
+         }
+@@ -256,6 +266,8 @@ function useChatKeyboard(
+       onEnd: (e) => {
+         "worklet";
+ 
++        inTransition.value = false;
++
+         if (freeze.value) {
+           return;
+         }

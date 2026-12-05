@@ -57,7 +57,7 @@ export function useComposerHandlers<TMessage extends IMessage> ({
   getTextFromProp: (fallback: string) => string
   clearReply: () => void
   notifyDraft: (draft: string) => void
-  restoreDraft: () => void
+  restoreDraft: (keepsKeyboard?: boolean) => void
   stopEdit: () => void
   changeTextRef: RefObject<(text: string) => void>
   clearReplyRef: RefObject<() => void>

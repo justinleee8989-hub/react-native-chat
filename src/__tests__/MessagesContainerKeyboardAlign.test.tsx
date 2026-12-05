@@ -31,9 +31,12 @@ const layOut = (list: any, height: number) =>
   })
 
 const minHeightOf = (list: any) => StyleSheet.flatten(list.props.contentContainerStyle)?.minHeight
+const flexGrowOf = (list: any) => StyleSheet.flatten(list.props.contentContainerStyle)?.flexGrow
 
 // The keyboard pads the list from inside; the space holding a short conversation at the bottom
-// must not depend on it, or the conversation drops by it once the keyboard has closed.
+// must not depend on it, or the conversation drops by it once the keyboard has closed. The content
+// also grows to the list in the list's own layout: the measured minimum came a render late, and
+// Android clamped the scroll to the shorter content meanwhile.
 it('holds a short conversation at the bottom by the list height, with the keyboard handled', async () => {
   const { toJSON } = await render(
     <ChatKeyboardContext.Provider value={keyboard}>
@@ -44,6 +47,7 @@ it('holds a short conversation at the bottom by the list height, with the keyboa
   expect(minHeightOf(findList(toJSON()))).toBeUndefined()
   await layOut(findList(toJSON()), 700)
   expect(minHeightOf(findList(toJSON()))).toBe(700)
+  expect(flexGrowOf(findList(toJSON()))).toBe(1)
 })
 
 it('leaves the content height alone without keyboard handling', async () => {
