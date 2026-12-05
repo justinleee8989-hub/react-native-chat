@@ -28,7 +28,9 @@ jest.mock('../shared/shared', () => {
 jest.mock('./AuthForm', () => {
   const { Pressable, Text, TextInput, View } = jest.requireActual<typeof import('react-native')>('react-native')
   return {
-    AuthPage: ({ children, title, end }: React.PropsWithChildren<{ title: string, end?: React.ReactNode }>) => <View><Text>{title}</Text>{children}{end}</View>,
+    AuthPage: ({ children, title, end, onBack }: React.PropsWithChildren<{ title: string, end?: React.ReactNode, onBack?: () => void }>) => (
+      <View>{onBack && <Pressable onPress={onBack}><Text>返回</Text></Pressable>}<Text>{title}</Text>{children}{end}</View>
+    ),
     AuthField: ({ label, value, onChangeText }: { label: string, value: string, onChangeText: (value: string) => void }) => <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} />,
     AuthLink: ({ title, onPress }: { title: string, onPress: () => void }) => <Pressable onPress={onPress}><Text>{title}</Text></Pressable>,
     AuthButton: ({ title, onPress }: { title: string, onPress: () => void }) => <Pressable onPress={onPress}><Text>{title}</Text></Pressable>,

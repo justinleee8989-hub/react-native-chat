@@ -19,9 +19,11 @@ export function AuthPage ({
   covered,
   end,
   onBack,
+  bar = false,
 }: React.PropsWithChildren<{
   title: string
-  subtitle: string
+  /** Under the large title; not shown with `bar`. */
+  subtitle?: string
   brand?: boolean
   /** What the form is doing, for the sprite in the brand mark to act out. */
   mood?: AuthMood
@@ -32,16 +34,20 @@ export function AuthPage ({
   /** Below the form, at the bottom of a phone's screen: the way to another page. */
   end?: React.ReactNode
   onBack?: () => void
+  /** The title in the header bar instead of large above the form: for a page whose content needs the room. */
+  bar?: boolean
 }>) {
   const tr = useT()
   const colors = useChatListColors()
   const t = useProductTheme()
   const { desktop } = useProductLayout()
+  // A bar page is laid out like the app's own pages: cards on the grey ground.
+  const background = bar ? t.bg : t.page
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: t.page }]}>
-      {onBack && (
+    <SafeAreaView style={[styles.safe, { backgroundColor: background }]}>
+      {(onBack || bar) && (
         <View style={{ width: '100%', maxWidth: desktop ? 440 : undefined, alignSelf: 'center' }}>
-          <ProductHeader detail title='' onBack={onBack} backgroundColor={t.page} />
+          <ProductHeader detail title={bar ? title : ''} onBack={onBack} backgroundColor={background} />
         </View>
       )}
       <KeyboardAvoidingView
@@ -55,8 +61,8 @@ export function AuthPage ({
         >
           <View style={styles.form}>
             {brand && <AuthMascot mood={mood} typed={typed} paused={covered} />}
-            <Text style={[styles.title, { color: colors.name }]}>{title}</Text>
-            <Text style={[styles.subtitle, { color: colors.message }]}>{subtitle}</Text>
+            {!bar && <Text style={[styles.title, { color: colors.name }]}>{title}</Text>}
+            {!bar && <Text style={[styles.subtitle, { color: colors.message }]}>{subtitle}</Text>}
             <View style={styles.fields}>{children}</View>
             {!!end && (
               <>

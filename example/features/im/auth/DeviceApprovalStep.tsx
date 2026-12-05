@@ -83,7 +83,7 @@ export function DeviceApprovalStep ({ session, covered }: { session: Session, co
       </AuthPage>
     )
   return (
-    <AuthPage title={tr('deviceApproval.title')} subtitle={tr('deviceApproval.subtitle')} brand={false} mood={busy ? 'busy' : 'idle'} typed={0} covered={covered} end={back}>
+    <AuthPage title={tr('deviceApproval.title')} bar brand={false} mood={busy ? 'busy' : 'idle'} typed={0} covered={covered} onBack={cancelDeviceApproval}>
       <EncryptionPairingReceive session={session} chatURL={state.config.chat} onComplete={goOn} signingIn />
       {!!notice && <AuthNotice error>{notice}</AuthNotice>}
       <AuthLink title={tr('e2ee.useRecoveryCode')} disabled={busy} onPress={() => setView('recovery')} />

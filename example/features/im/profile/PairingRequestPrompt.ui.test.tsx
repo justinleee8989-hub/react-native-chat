@@ -93,7 +93,7 @@ it('asks about a new device, takes the code it shows after Check, and approves i
   // The code is never shown here: only typing what the new device shows approves.
   expect(view.queryByText(/^\d{3} \d{3}$/)).toBeNull()
   await typeCode(view, wrong)
-  expect(view.getByText('确认码不正确，还可以试 2 次')).toBeTruthy()
+  expect(view.getByText('验证码不正确，还可以试 2 次')).toBeTruthy()
   expect(approve).not.toHaveBeenCalled()
   await typeCode(view, code)
   expect(approve).toHaveBeenCalledWith(request)
@@ -105,7 +105,7 @@ it('voids the request after three wrong codes', async () => {
   const { wrong } = await reachCodeEntry(view)
   for (let i = 0; i < 3; i++)
     await typeCode(view, wrong)
-  expect(view.getByText('确认码多次不正确，这次请求已作废。')).toBeTruthy()
+  expect(view.getByText('验证码多次不正确，这次请求已作废。')).toBeTruthy()
   expect(approve).not.toHaveBeenCalled()
 })
 
@@ -144,7 +144,7 @@ it('shows which device is asking and from where, as the server filed it', async 
   const view = await render(<PairingRequestPrompt />)
   await reachCodeEntry(view)
   expect(pairOfferDetails).toHaveBeenCalledWith(expect.anything(), requestID, 'xd_newdevice')
-  expect(view.getByText('输入确认码')).toBeTruthy()
+  expect(view.getByText('输入验证码')).toBeTruthy()
   expect(view.getByText('输入 iPhone 15 上显示的 6 位数字。不是你本人在登录，请选「不是我」。')).toBeTruthy()
 })
 
@@ -152,7 +152,7 @@ it('names the device and its address on the request, and falls back to its ID', 
   const view = await render(<PairingRequestPrompt />)
   await act(async () => {})
   await emit(signal('offer', new Uint8Array(32)))
-  expect(view.getByText('有设备正在登录你的账号。如果是你本人，点「核对」并输入新设备上的确认码。')).toBeTruthy()
+  expect(view.getByText('有设备正在登录你的账号。如果是你本人，点「核对」并输入新设备上的验证码。')).toBeTruthy()
   // Nothing filed: the short ID stands in.
   expect(view.getByText('设备 ID newdevic')).toBeTruthy()
   await fireEvent.press(view.getByText('忽略'))

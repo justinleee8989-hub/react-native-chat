@@ -9,8 +9,8 @@ jest.mock('../ui/theme', () => ({ useProductTheme: () => ({ page: '#fff', bg: '#
 jest.mock('../shared/ProductToast', () => ({ ProductToast: () => null }))
 jest.mock('../ui/primitives', () => {
   const React = jest.requireActual<typeof import('react')>('react')
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native')
-  return { ProductHeader: ({ detail }: { detail?: boolean }) => React.createElement(View, { testID: 'auth-header', accessibilityLabel: String(detail) }) }
+  const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native')
+  return { ProductHeader: ({ detail, title }: { detail?: boolean, title: string }) => React.createElement(View, { testID: 'auth-header', accessibilityLabel: String(detail) }, React.createElement(Text, null, title)) }
 })
 jest.mock('../ui/ProductIcon', () => ({ ProductIcon: () => null }))
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: require('react-native').View }))
@@ -32,4 +32,10 @@ it('hides the auth scroll indicator so desktop forms stay centered at the protot
   while (scroll && scroll.props.keyboardShouldPersistTaps !== 'handled')
     scroll = scroll.parent
   expect(scroll?.props.showsVerticalScrollIndicator).toBe(false)
+})
+
+it('a bar page puts its title in the header and leaves out the large one', async () => {
+  const view = await render(<AuthPage brand={false} bar title='确认新设备登录' />)
+  expect(view.getByTestId('auth-header')).toBeTruthy()
+  expect(view.getAllByText('确认新设备登录')).toHaveLength(1)
 })
