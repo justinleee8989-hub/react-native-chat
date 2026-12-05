@@ -421,10 +421,9 @@ export async function login (typed: string, password: string, twoStep: { passwor
   runtime.update({ busy: true, error: '', syncError: '', ...(adding ? {} : { startupSnapshot: undefined, conversations: [], conversationsLoaded: false }) })
   try {
     // Checked before signing in as well: signing in calls off a pending deletion and trusts this
-    // device for two-step verification, which a refused account should not get. One saved before
-    // emails were kept in lower case is still the same account.
+    // device for two-step verification, which a refused account should not get.
     const saved = runtime.state.accounts || []
-    if (accountsFull(saved, saved.find(item => normalizeAccount(item.account) === account)?.session.userID || ''))
+    if (accountsFull(saved, saved.find(item => item.account === account)?.session.userID || ''))
       throw new ProductError('accounts.full')
     const { deletionCanceled, ...session } = await authenticate(account, password, config.chat, platformID, fetch, {
       deviceID: await deviceID(),
