@@ -230,7 +230,7 @@ test('only the device that made the request, with what it committed to, can with
   assert.equal(last().step, 'enter')
 })
 
-test('a new device let in does not withdraw the request that let it in', async t => {
+test('a new device let in withdraws its request, so the account\'s other devices close their prompt', async t => {
   const bus = relay()
   const listeners = new Set()
   const done = { key: 'test.pair.done' }
@@ -250,7 +250,29 @@ test('a new device let in does not withdraw the request that let it in', async t
   await flush()
   listeners.forEach(listener => listener(done))
   await flush()
-  assert.deepEqual(bus.sent, ['offer'])
+  assert.deepEqual(bus.sent, ['offer', 'withdraw'])
+})
+
+test('the device that let the new one in closes its field quietly when the request ends', async t => {
+  const bus = relay()
+  const { trace, approver, lifecycle, last } = devices(t, bus)
+  const bystander = []
+  const other = createPairingApprover({
+    userID: 'alice', deviceID: 'xd_tablet', server, sha256, random, send: bus.send, subscribe: bus.subscribe,
+    onChange: state => bystander.push(state),
+  })
+  t.after(() => other.dispose())
+  await flush()
+  assert.equal(bystander.at(-1).step, 'offered')
+  await approver.check()
+  await flush()
+  assert.ok(approver.enter(trace.newCode))
+  // Let in, the new device leaves its page: no "it left" notice where it was approved, and the
+  // offer the other device still shows goes away.
+  lifecycle.dispose()
+  await flush()
+  assert.deepEqual(last(), { step: 'idle' })
+  assert.deepEqual(bystander.at(-1), { step: 'idle' })
 })
 
 test('a reveal delivered after its request timed out still lets the code be typed', async t => {

@@ -65,6 +65,8 @@ export function createPairingApprover (options: {
   let offer: { deviceID: string, sessionID: string, commitment: Uint8Array, expires: number, from?: PairRequester } | undefined
   let nonce: Uint8Array | undefined
   let expected: { checkCode: string, qr: string } | undefined
+  /** The right code was typed here: this device is letting the new one in. */
+  let approving = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let describeTimer: ReturnType<typeof setTimeout> | undefined
   const ignored = new Set<string>()
@@ -80,6 +82,7 @@ export function createPairingApprover (options: {
     nonce?.fill(0)
     nonce = undefined
     expected = undefined
+    approving = false
     offer = undefined
   }
   // Best effort: the new device learns its request is void instead of showing a dead code.
@@ -121,8 +124,9 @@ export function createPairingApprover (options: {
         || !sameBytes(signal.payload, offer.commitment))
         return
       ignored.add(offer.sessionID)
-      // Untouched, the offer just goes; once answered, the user is told why the field went away.
-      const answered = state.step === 'waiting' || state.step === 'enter'
+      // Untouched, the offer just goes, as does one this device is letting in (the new device
+      // withdraws once in); once answered otherwise, the user is told why the field went away.
+      const answered = !approving && (state.step === 'waiting' || state.step === 'enter')
       clear()
       set(answered ? { step: 'withdrawn' } : { step: 'idle' })
       return
@@ -195,8 +199,10 @@ export function createPairingApprover (options: {
     enter (code: string): string | undefined {
       if (state.step !== 'enter' || !expected || !offer || codeDigits(code).length !== expected.checkCode.length)
         return undefined
-      if (codeDigits(code) === expected.checkCode)
+      if (codeDigits(code) === expected.checkCode) {
+        approving = true
         return expected.qr
+      }
       const wrong = state.wrong + 1
       if (wrong < pairingCodeAttempts) {
         set({ ...state, wrong })

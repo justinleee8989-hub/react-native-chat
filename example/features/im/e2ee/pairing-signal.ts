@@ -11,9 +11,9 @@ import { decodeBytes, sameBytes } from './binary.ts'
  *
  * 4. close: the trusted device tells the new device the request is void (too many wrong codes,
  *    or "not me"), so it stops showing a code nobody can use. Payload byte 0 is the reason.
- * 5. withdraw: the new device left its confirm page (background, screen off, refresh), so its
- *    request is void; broadcast like the offer, with the same commitment, so a trusted device
- *    closes the prompt it shows for it instead of asking for a code that can no longer match.
+ * 5. withdraw: the new device left its confirm page (background, screen off, refresh, or let in),
+ *    so its request is void; broadcast like the offer, with the same commitment, so a trusted
+ *    device closes the prompt it shows for it instead of asking for a code that can no longer match.
  *
  * Both devices then derive the code from the request and the nonce. A server that swaps the
  * request must commit to its own before it sees the nonce, and the new device has committed
