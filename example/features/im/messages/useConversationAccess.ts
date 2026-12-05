@@ -50,8 +50,10 @@ export function useConversationAccess (conversation: Conversation | undefined, u
       if (alive.current && version === revision.current)
         setState({ notice, count, error: '' })
     } catch (failure) {
+      // A re-check that fails keeps the last answer: access confirmed once stays open (the server
+      // still refuses a send it should), so a poor network does not lock a chat that worked.
       if (alive.current && version === revision.current)
-        setState(previous => ({ ...previous, notice: previous.notice && previous.notice !== 'access.syncing' ? previous.notice : 'access.unconfirmed', error: failure || new ProductError('error.generic') }))
+        setState(previous => previous.notice === '' ? previous : { ...previous, notice: previous.notice !== 'access.syncing' ? previous.notice : 'access.unconfirmed', error: failure || new ProductError('error.generic') })
     }
   }, [groupID, peer, userID])
   useEffect(() => {

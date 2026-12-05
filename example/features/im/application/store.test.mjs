@@ -227,6 +227,23 @@ test('what failed in a chat is cleared on leaving it', async () => {
   assert.match(errorMessage(store.useOpenIM().syncError, zhT), /会话同步暂时失败/)
 })
 
+test('a failed sync is said in the header instead of 同步中, until the next sync finishes', async () => {
+  const { store, events } = harness()
+  await store.login('me', 'password', { chat: 'http://test' })
+  events.get('onSyncServerStart')()
+  assert.equal(store.useOpenIM().status, 'syncing')
+  events.get('onSyncServerFailed')()
+  assert.equal(store.useOpenIM().status, 'syncFailed')
+  events.get('onSyncServerStart')()
+  assert.equal(store.useOpenIM().status, 'syncing')
+  events.get('onSyncServerFinish')()
+  assert.equal(store.useOpenIM().status, 'connected')
+  // Found lost before the SDK said the sync failed: still 未连接.
+  events.get('onConnectFailed')()
+  events.get('onSyncServerFailed')()
+  assert.equal(store.useOpenIM().status, 'offline')
+})
+
 test('background failures are said on the chat list, not while offline, and go once connected again', async () => {
   const { store, events } = harness()
   await store.login('me', 'password', { chat: 'http://test' })

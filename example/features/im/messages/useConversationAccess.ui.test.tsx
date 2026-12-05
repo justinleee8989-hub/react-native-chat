@@ -71,15 +71,20 @@ it('hides SDK diagnostics and keeps sending blocked after a permission failure u
   expect(view.result.current.error).toBe('')
 })
 
-it('blocks sending when a previously successful permission refresh later fails', async () => {
+it('keeps sending open when a re-check of access confirmed before fails', async () => {
   mockGroup.mockResolvedValueOnce({ status: 0, memberCount: 5 })
     .mockRejectedValueOnce(new Error('rpc error: code = Internal desc = /workspace/private.go:20'))
-  mockMember.mockResolvedValue({ roleLevel: 60 })
+    .mockResolvedValueOnce({ status: 3, memberCount: 5 })
+  mockMember.mockResolvedValue({ roleLevel: 20 })
   const view = await renderHook(() => useConversationAccess(conversation, 'self'))
   await waitFor(() => expect(view.result.current.notice).toBe(''))
   await act(async () => view.result.current.refresh())
-  expect(errorMessage(view.result.current.error, zhT)).toBe('操作失败，请稍后重试')
-  expect(view.result.current.notice).not.toBe('')
+  expect(view.result.current.notice).toBe('')
+  expect(view.result.current.error).toBe('')
+  expect(view.result.current.count).toBe(5)
+  // A re-check that works still says what changed.
+  await act(async () => view.result.current.refresh())
+  expect(zhT(view.result.current.notice || 'error.generic')).toBe('全员禁言中')
 })
 
 it('blocks sending for a group unavailable state', async () => {

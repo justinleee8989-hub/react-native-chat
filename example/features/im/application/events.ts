@@ -185,7 +185,11 @@ export function subscribeEvents (
           runtime.reportSyncError(error)
       })
   })
+  // The header said 同步中 from the start until the next sync finished, which a poor network
+  // with every retry failing never brings: it says the sync failed, and the next start says 同步中.
   on('onSyncServerFailed', () => {
+    if (runtime.state.status === 'syncing')
+      runtime.update({ status: 'syncFailed' })
     runtime.reportSyncError(new ProductError('sync.failedRefresh'))
     syncRetry.failed()
   })
