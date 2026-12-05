@@ -1,5 +1,5 @@
 const { randomBytes } = require('node:crypto')
-const { isLocalAppURL } = require('../origin.cjs')
+const { isLocalAppURL, isTrustedAppFrame } = require('../origin.cjs')
 const { allowedTypes, mediaResponse } = require('./media-response.cjs')
 
 const openChannel = 'xim:e2ee:media-open'
@@ -18,8 +18,7 @@ function installEncryptedMedia ({ ipcMain, isTrustedWebContents }) {
   let sequence = 0
   const leases = new Map()
   const pending = new Map()
-  const authorized = (sender, frame) => active && !!sender && !sender.isDestroyed() && isTrustedWebContents(sender)
-    && !!frame && frame === sender.mainFrame && isLocalAppURL(frame.url)
+  const authorized = (sender, frame) => active && isTrustedAppFrame(sender, frame, isTrustedWebContents)
   const validToken = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token)
   const revoke = token => {
     const lease = leases.get(token)

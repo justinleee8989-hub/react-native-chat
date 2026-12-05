@@ -45,8 +45,8 @@ export function openKeysWorker (worker: Port) {
   return {
     keys: port,
     /** Decrypt part of an attachment whose URL is already authorized. */
-    async readMedia (media: EncryptedAttachmentDescriptor, start: number, length: number, role: 'original' | 'thumbnail' = 'original', signal?: AbortSignal) {
-      const value: unknown = await send(readMediaMethod, [media, start, length, role], signal)
+    async readMedia (media: EncryptedAttachmentDescriptor, start: number, length: number, role: 'original' | 'thumbnail' = 'original', signal?: AbortSignal, previewKey?: string) {
+      const value: unknown = await send(readMediaMethod, [media, start, length, role, previewKey], signal)
       if (!(value instanceof ArrayBuffer))
         throw new Error('Invalid media response')
       return new Uint8Array(value)

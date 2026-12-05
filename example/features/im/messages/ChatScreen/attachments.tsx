@@ -45,8 +45,8 @@ export function chatAttachments ({ id, group, activeReply, batchSession, session
         const sourceID = sendingReply ? String(sendingReply._id) : undefined
         if (batchSession.current !== session)
           throw new ProductError('attachments.signInChangedResend')
-        // A batch that was made and then failed is said by its tray (with 继续发送) and on its
-        // message: said again here, the same failure stood above the chat a second time.
+        // Each attachment that fails is marked on its own message, with its retry; the batch's
+        // first reason is said once, as for a text message (`reportSendError`).
         const batch = await createAttachmentBatch(
           id,
           attachments
@@ -59,7 +59,7 @@ export function chatAttachments ({ id, group, activeReply, batchSession, session
           sourceID
         )
         sent(sendingReply)
-        await runAttachmentBatch(batch.id).catch(() => {})
+        await runAttachmentBatch(batch.id)
       } catch (error) {
         reportSendError(error)
       }

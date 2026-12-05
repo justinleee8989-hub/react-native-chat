@@ -90,3 +90,24 @@ contextBridge.exposeInMainWorld('ximEncryptedMedia', {
   },
   release: releaseMedia,
 })
+
+// 打开 a received file in its default app: the page writes the decrypted bytes by parts, then
+// asks to open them. It never names a path; the shell keeps the file in its own temporary folder.
+contextBridge.exposeInMainWorld('ximDesktopFiles', {
+  version: 1,
+  async create (name, size) {
+    if (typeof name !== 'string' || !Number.isSafeInteger(size) || size < 0)
+      throw new Error('Invalid desktop file request')
+    const token = await ipcRenderer.invoke('xim:file:create', { name, size })
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token))
+      throw new Error('Invalid desktop file response')
+    return token
+  },
+  write: (token, bytes) => {
+    if (!(bytes instanceof Uint8Array))
+      return Promise.reject(new Error('Invalid desktop file data'))
+    return ipcRenderer.invoke('xim:file:write', { token, bytes })
+  },
+  open: token => ipcRenderer.invoke('xim:file:open', token),
+  discard: token => ipcRenderer.invoke('xim:file:discard', token),
+})

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { isProductError, ProductError } from '../shared/product-error.ts'
 
 /** Where the connection to the IM server stands; the chat list and a chat say it in their header (`useConnectionNotice`). */
@@ -23,6 +23,27 @@ export function provideConnectionStatus (next: Source) {
 /** The connection status alone: a component reading only it is not re-rendered by every update. */
 export function useConnectionStatus () {
   return useSyncExternalStore(source?.subscribe ?? unsubscribed, source?.status ?? unknown, source?.status ?? unknown)
+}
+
+/** Whether the server can be reached: connected, or catching up with it. */
+export function isReachable (status: ConnectionStatus) {
+  return status !== offlineStatus && status !== 'connecting' && status !== 'signedOut'
+}
+
+/**
+ * What `failed` while the server could not be reached is tried again (`retry`) once it can: nothing
+ * else would try it until the app next came back to the foreground.
+ */
+export function useRetryWhenReachable (failed: boolean, retry: () => void) {
+  const reachable = isReachable(useConnectionStatus())
+  const latest = useRef({ failed, retry })
+  useLayoutEffect(() => {
+    latest.current = { failed, retry }
+  })
+  useEffect(() => {
+    if (reachable && latest.current.failed)
+      latest.current.retry()
+  }, [reachable])
 }
 
 /** The connection status now, outside React: what a failure is put down to when it happens (`useTask`). */

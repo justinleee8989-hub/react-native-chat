@@ -37,10 +37,10 @@ export function serveKeys (scope: Scope, init: () => Promise<unknown>, wasm: Was
     ready ??= init().then(() => ({ port: wasmKeys(wasm), media: createWebMediaReader(wasm) }))
     let work: Promise<unknown>
     if (request.method === readMediaMethod) {
-      const [media, start, length, role] = args as [EncryptedAttachmentDescriptor, number, number, 'original' | 'thumbnail']
+      const [media, start, length, role, previewKey] = args as [EncryptedAttachmentDescriptor, number, number, 'original' | 'thumbnail', string | undefined]
       const controller = new AbortController()
       reads.set(id, controller)
-      work = ready.then(({ media: read }) => read(media, start, length, () => !controller.signal.aborted, controller.signal, role))
+      work = ready.then(({ media: read }) => read(media, start, length, () => !controller.signal.aborted, controller.signal, role, typeof previewKey === 'string' ? previewKey : undefined))
         .finally(() => reads.delete(id))
     } else if (request.method === sealMediaMethod) {
       const [total, index, plaintext, key, nonce, purpose] = args as [number, number, Uint8Array, Uint8Array, Uint8Array, number]

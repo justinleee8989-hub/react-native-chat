@@ -69,6 +69,7 @@ function harness (overrides = {}) {
         if (/shared\/(product-error|error-message)|i18n\/translate/.test(name)) return withI18n()(name)
         if (name === '../../config') return { platformID: 5 }
         if (name === '../e2ee/group-keys/owner') return { createProductOwner }
+        if (name === '../e2ee/web/preview-cache') return { clearPreviewCache: async () => {} }
         if (name === '../e2ee/web/product-session') return { createWebProductSession: (auth, _sdk, _notification, apiURL) => (overrides.createEncryptedSession ?? passThroughSession)(auth, apiURL) }
         if (name === './web-database') return { installWebDatabaseClose }
         if (name === './web-session') return { endWebSession: async () => {} }

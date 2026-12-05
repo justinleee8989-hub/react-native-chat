@@ -10,7 +10,8 @@ export interface AttachmentPreview {
   dispose: () => void
 }
 
-const bounds = { maxWidth: 320, maxHeight: 320 }
+// Shown as the photo itself in its message (`ProtectedMedia`): sharp on a phone screen at that size.
+const bounds = { maxWidth: 720, maxHeight: 720 }
 
 export async function createAttachmentPreview (media: MediaInput): Promise<AttachmentPreview | undefined> {
   if (media.type !== 'image' && media.type !== 'video')

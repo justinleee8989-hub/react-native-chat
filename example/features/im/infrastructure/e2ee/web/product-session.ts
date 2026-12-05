@@ -1,7 +1,9 @@
 import type { EncryptedAttachmentDescriptor } from '../../../domain/types.ts'
 import { deviceIDFrom } from '../../../e2ee/binary.ts'
+import { isDesktopApp } from '../../../shared/desktop-app'
 import { diagnostic } from '../../../shared/diagnostics'
 import type { E2EETransport } from '../api-transport.ts'
+import { ciphertextSize } from '../attachment-object.ts'
 import type { DeliverySDK } from '../group-keys/chat.ts'
 import { createGroupKeySession, type EncryptionDevice, type EncryptionStatus } from '../group-keys/session.ts'
 import { createMediaObjectAccess } from '../media-object-access.ts'
@@ -15,6 +17,7 @@ import { openKeysWorker } from './keys-client.ts'
 import { mountProtectedMediaPlayer } from './media-player.ts'
 import { createWebMessageDrafts } from './message-drafts.ts'
 import { createWebMessageEvents } from './message-events.ts'
+import { keptPreview } from './preview-cache.ts'
 import { createSessionInvalidation } from './session-invalidation.ts'
 
 const keysWorkerPath = '/xim-e2ee/v9/keys-worker.js'
@@ -33,7 +36,7 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
   const alive = () => auth.current() && !leaving
   const self = auth.session.userID
   const invalidation = createSessionInvalidation(alive, () => diagnostic('E2EELifecycle', { phase: 'consumer-close-failed' }))
-  const desktop = navigator.userAgent?.includes('XIM-Desktop/')
+  const desktop = isDesktopApp
   const platform = desktop ? 'macOS' : 'Web'
   const mediaBridge = (window as Window & { ximEncryptedMedia?: DesktopMediaBridge }).ximEncryptedMedia
   const resolveMedia = createMediaObjectAccess({ apiURL: objectAPIURL, token: auth.session.imToken, current: auth.current })
@@ -111,10 +114,14 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
       if (desktop && mediaBridge?.version !== 2)
         throw new Error('Desktop media bridge is unavailable')
       const display = role === 'thumbnail' ? { ...media, kind: 'image' as const, mime: 'image/jpeg', url: media.thumb!, size: media.thumbSize! } : media
+      // A thumbnail kept on this device opens with no network at all: not even its access URL.
+      const previewKey = role === 'thumbnail' ? media.thumb : undefined
+      let kept: Promise<boolean> | undefined
       const release = mountProtectedMediaPlayer(frame, display, async (start, length, signal) => {
-        const resolved = await resolveMedia(media, role, signal)
+        kept ??= previewKey ? keptPreview(previewKey, ciphertextSize(media.thumbSize!)).then(Boolean) : Promise.resolve(false)
+        const resolved = await kept ? media : await resolveMedia(media, role, signal)
         check()
-        return worker.readMedia(resolved, start, length, role, signal)
+        return worker.readMedia(resolved, start, length, role, signal, previewKey)
       }, alive, failed, desktop ? mediaBridge : undefined)
       const close = () => {
         release(); players.delete(close)

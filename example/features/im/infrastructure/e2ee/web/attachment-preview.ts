@@ -55,7 +55,7 @@ export async function createWebAttachmentPreview (source: Blob, kind: 'image' | 
     check()
     if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width * height > 80000000)
       throw new Error('Attachment preview dimensions are unavailable')
-    const scale = Math.min(1, 480 / Math.max(width, height))
+    const scale = Math.min(1, 720 / Math.max(width, height))
     canvas.width = Math.max(1, Math.round(width * scale))
     canvas.height = Math.max(1, Math.round(height * scale))
     const context = canvas.getContext('2d')

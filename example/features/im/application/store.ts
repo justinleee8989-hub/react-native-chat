@@ -265,9 +265,6 @@ export const {
   getAttachmentBatch,
   listAttachmentBatches,
   runAttachmentBatch,
-  cancelAttachmentBatch,
-  subscribeAttachmentBatches,
-  getAttachmentBatchesSnapshot,
 } = messaging
 
 /** `quiet`: a reconnect while the user is already in the app, which keeps the offline status up. */

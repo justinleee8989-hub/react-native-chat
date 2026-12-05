@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Linking, Platform, Text, View } from 'react-native'
+import { ActivityIndicator, Linking, Platform, Text, View } from 'react-native'
 import {
   formatFileSize,
   MessageFile,
@@ -8,13 +8,12 @@ import {
 } from '@kesha-antonov/react-native-chat'
 import * as Sharing from 'expo-sharing'
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
-import { openProtectedChatFile } from '../application/store'
 import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { useT } from '../i18n'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
-import { ProtectedFileExport } from './ProtectedFileExport'
+import { isUserCancel, openChatFile } from './chat-file'
 import { ProtectedMedia } from './ProtectedMedia'
 
 export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encryptedAttachment?: EncryptedAttachmentDescriptor }) {
@@ -32,7 +31,7 @@ export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encr
     setError(false)
     if (props.encryptedAttachment) {
       setOpening(true)
-      void shareProtectedFile(props.encryptedAttachment).catch(() => setError(true)).finally(() => setOpening(false))
+      void openChatFile(props.encryptedAttachment).catch(failure => setError(!isUserCancel(failure))).finally(() => setOpening(false))
       return
     }
     if (props.onPress)
@@ -48,8 +47,6 @@ export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encr
         open()
     },
   })
-  if (Platform.OS === 'web' && props.encryptedAttachment?.kind === 'file')
-    return <ProtectedFileExport key={String(props.currentMessage?._id)} media={props.encryptedAttachment} />
   // Transfer controls stay with the SDK until a file is ready to open.
   if (props.currentMessage?.transfer || props.currentMessage?.isDownloadRequired)
     return <MessageFile {...props} />
@@ -78,7 +75,10 @@ export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encr
               backgroundColor: own ? '#ffffff33' : t.accentWeak,
             }}
           >
-            <ProductIcon name='file' size={22} color={own ? sent : t.accent} />
+            {/* Downloading and opening it: saving it elsewhere is in its menu (`chatFileMenu`). */}
+            {opening
+              ? <ActivityIndicator color={own ? sent : t.accent} />
+              : <ProductIcon name='file' size={22} color={own ? sent : t.accent} />}
           </View>
           <View style={{ flexShrink: 1 }}>
             <Text
@@ -100,17 +100,6 @@ export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encr
       </View>
     </GestureDetector>
   )
-}
-
-async function shareProtectedFile (media: EncryptedAttachmentDescriptor) {
-  if (!await Sharing.isAvailableAsync())
-    throw new Error('File sharing is unavailable')
-  const file = await openProtectedChatFile(media)
-  try {
-    await Sharing.shareAsync(file.uri, { mimeType: media.mime, dialogTitle: media.name })
-  } finally {
-    file.dispose()
-  }
 }
 
 async function openProductFile (file: NonNullable<IMessage['file']>) {

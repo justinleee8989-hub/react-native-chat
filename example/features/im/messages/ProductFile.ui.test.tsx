@@ -2,7 +2,6 @@ import React from 'react'
 import { Linking } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
-import { openProtectedChatFile } from '../application/store'
 import { ProductFile } from './ProductFile'
 jest.mock('./ProtectedMediaPlayer', () => ({ ProtectedMediaPlayer: () => null }))
 jest.mock('expo-image', () => ({ Image: jest.requireActual<typeof import('react-native')>('react-native').Image }))
@@ -11,6 +10,7 @@ jest.mock('expo-localization', () => ({
   useLocales: () => [{ languageTag: 'zh-CN' }],
 }))
 jest.mock('../application/store', () => ({ openProtectedChatFile: jest.fn() }))
+jest.mock('./chat-file', () => ({ openChatFile: jest.fn(), isUserCancel: jest.fn() }))
 
 jest.mock('../ui/theme', () => ({ useProductTheme: () => ({ text: '#111', onAccent: '#fff', accent: '#06f', accentWeak: '#eef', danger: '#f00' }) }))
 jest.mock('../ui/ProductIcon', () => ({ ProductIcon: () => null }))
@@ -33,26 +33,25 @@ it('uses the native share sheet for an on-device attachment', async () => {
   await waitFor(() => expect(shareAsync).toHaveBeenCalledWith('file:///local/qa.txt', { mimeType: 'text/plain', dialogTitle: 'qa.txt' }))
 })
 
-it('opens an encrypted attachment using only the authenticated local file and disposes it', async () => {
-  const { isAvailableAsync, shareAsync } = require('expo-sharing')
-  isAvailableAsync.mockResolvedValue(true)
-  shareAsync.mockResolvedValue(undefined)
-  const dispose = jest.fn()
-  jest.mocked(openProtectedChatFile).mockResolvedValue({ uri: 'file:///private/opened-file', dispose })
+it('opens an encrypted attachment through the chat file actions, and a closed picker is no failure', async () => {
+  const { isUserCancel, openChatFile } = jest.requireMock<typeof import('./chat-file')>('./chat-file')
+  jest.mocked(isUserCancel).mockReturnValue(true)
+  jest.mocked(openChatFile).mockRejectedValue(new Error('cancelled'))
   const media = {
     url: 'https://files.example.test/ciphertext',
     mime: 'text/plain',
     name: 'encrypted.txt',
     size: 32, width: 0, height: 0, duration: 0,
-    key: 'test-key', noncePrefix: 'test-nonce',
+    key: 'test-key', noncePrefix: 'test-nonce', kind: 'file' as const,
   }
   const view = await render(<ProductFile encryptedAttachment={media} currentMessage={{
     _id: 'encrypted-file', text: '', createdAt: new Date(), user: { _id: 'me' },
     file: { uri: '', name: media.name, size: media.size },
   }}
   />)
+  expect(view.queryByText('保存文件')).toBeNull()
   await fireEvent(view.getByRole('button'), 'accessibilityTap')
-  await waitFor(() => expect(dispose).toHaveBeenCalledTimes(1))
-  expect(openProtectedChatFile).toHaveBeenCalledWith(media)
-  expect(shareAsync).toHaveBeenCalledWith('file:///private/opened-file', { mimeType: media.mime, dialogTitle: media.name })
+  await waitFor(() => expect(openChatFile).toHaveBeenCalledWith(media))
+  await waitFor(() => expect(view.getByRole('button').props.accessibilityState).toEqual({ busy: false }))
+  expect(view.queryByText('文件暂时无法打开，请重试')).toBeNull()
 })

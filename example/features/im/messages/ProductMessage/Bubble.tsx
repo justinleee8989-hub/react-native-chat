@@ -84,6 +84,8 @@ export function ProductBubble (props: BubbleProps<IMessage>) {
     borderBottomLeftRadius: last && props.position === 'left' ? corner : radius,
     borderBottomRightRadius: last && props.position === 'right' ? corner : radius,
     maxWidth: width ? width * (desktop ? 0.62 : 0.76) : undefined,
+    // A photo or video fills its bubble (`ProtectedMedia`): the bubble's corners cut it.
+    ...(raw?.encryptedAttachment?.kind === 'image' || raw?.encryptedAttachment?.kind === 'video' ? { overflow: 'hidden' as const } : {}),
   }
   const bubble = (
     <Bubble

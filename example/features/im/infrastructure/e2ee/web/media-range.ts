@@ -1,6 +1,8 @@
 import type { EncryptedAttachmentDescriptor } from '../../../domain/types.ts'
-import { readAuthenticatedMediaRange, type MediaRangePlan } from '../media-range-reader.ts'
+import { ciphertextSize } from '../attachment-object.ts'
+import { readAuthenticatedMediaRange, type MediaRangeFetch, type MediaRangePlan } from '../media-range-reader.ts'
 import { authenticatedMediaResponse } from './media-stream.ts'
+import { dropPreview, previewFetch } from './preview-cache.ts'
 
 /** Supplied by the initialized wasm-bindgen module in the encryption worker. */
 export interface WasmMediaBindings {
@@ -13,7 +15,9 @@ export function createWebMediaReader (bindings: WasmMediaBindings) {
     throw new Error('Encrypted media requires a secure browser worker')
   return (
     media: EncryptedAttachmentDescriptor, start: number, length: number,
-    current: () => boolean, signal?: AbortSignal, role: 'original' | 'thumbnail' = 'original'
+    current: () => boolean, signal?: AbortSignal, role: 'original' | 'thumbnail' = 'original',
+    /** A thumbnail's URL as its message names it: its ciphertext is kept under it (`previewFetch`). */
+    previewKey?: string
   ): Promise<ArrayBuffer> => {
     if (role !== 'original' && role !== 'thumbnail')
       throw new Error('Invalid media purpose')
@@ -21,8 +25,10 @@ export function createWebMediaReader (bindings: WasmMediaBindings) {
       throw new Error('Invalid thumbnail descriptor')
     const selected = role === 'thumbnail' ? { ...media, url: media.thumb!, size: media.thumbSize! } : media
     const purpose = role === 'original' ? 0 : media.thumbPurpose === 'cover' ? 2 : 1
+    const network: MediaRangeFetch = (url, options) => fetch(url, { ...options, cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' })
+    const kept = role === 'thumbnail' && previewKey ? previewKey : undefined
     return readAuthenticatedMediaRange({
-      fetch: (url, options) => fetch(url, { ...options, cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' }),
+      fetch: kept ? previewFetch(kept, ciphertextSize(selected.size), network) : network,
       cipher: async () => ({
         plan: (total, offset, size) => {
           const plan = bindings.planAttachmentRange(total, offset, size)
@@ -44,7 +50,11 @@ export function createWebMediaReader (bindings: WasmMediaBindings) {
           }
         },
       }),
-    }, selected, start, length, current, signal)
+    }, selected, start, length, current, signal).catch(async error => {
+      if (kept && current() && !signal?.aborted)
+        await dropPreview(kept)
+      throw error
+    })
   }
 }
 

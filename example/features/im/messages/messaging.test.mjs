@@ -85,7 +85,7 @@ test('quotes and forwards use projected content without mutating the SDK source'
   assert.equal(h.original.textElem.content, 'before edit')
 })
 
-test('media send failure rejects and attachment batch does not send caption', async () => {
+test('a media send failure rejects the batch once all of it is tried, the caption still sent', async () => {
   const h = setup()
   h.client.send = async message => {
     h.calls.push(['send', message.clientMsgID])
@@ -94,7 +94,8 @@ test('media send failure rejects and attachment batch does not send caption', as
   }
   const messaging = exports.createMessaging(h.runtime, h.client)
   await assert.rejects(messaging.sendAttachmentBatchChecked('chat', [{ type: 'file', uri: '/tmp/file' }], 'caption'), /upload failed/)
-  assert.deepEqual(h.calls.filter(call => call[0] === 'send').map(call => call[1]), ['media'])
+  assert.deepEqual(h.calls.filter(call => call[0] === 'send').map(call => call[1]), ['media', 'caption'])
+  assert.equal(h.runtime.state.messages.chat.find(item => item.clientMsgID === 'media').status, 3)
 })
 
 test('caption failure is reported even after selected media was sent', async () => {
@@ -189,7 +190,7 @@ test('quote failures reject so the composer retains its draft', async () => {
   assert.equal(h.runtime.state.messages.chat.find(item => item.clientMsgID === 'new').status, 3)
 })
 
-test('attachment batch retries a failed send with the same prepared message and keeps later items', async () => {
+test('attachment batch sends the items after a failed one, and retries that one with the same prepared message', async () => {
   let attempts = 0
   let creates = 0
   const sent = []
@@ -205,11 +206,12 @@ test('attachment batch retries a failed send with the same prepared message and 
   })
   const batch = manager.create('chat', [{ uri: 'a' }, { uri: 'b' }], 'caption')
   await assert.rejects(manager.run(batch.id), /temporary send failure/)
-  assert.deepEqual(manager.get(batch.id).items.map(item => item.status), ['failed', 'queued', 'queued'])
+  assert.deepEqual(manager.get(batch.id).items.map(item => item.status), ['failed', 'sent', 'sent'])
+  assert.equal(manager.get(batch.id).status, 'failed')
   assert.equal(manager.get(batch.id).items[0].prepared.clientMsgID, 'prepared-1')
   assert.equal(manager.get(batch.id).items[0].media, undefined)
   await manager.run(batch.id)
-  assert.deepEqual(sent, ['prepared-1', 'prepared-2', 'caption-caption'])
+  assert.deepEqual(sent, ['prepared-2', 'caption-caption', 'prepared-1'])
   assert.equal(creates, 2)
   assert.deepEqual(manager.get(batch.id).items.map(item => item.status), ['sent', 'sent', 'sent'])
 })
@@ -304,7 +306,7 @@ test('attachment created for an old account is never sent after account switch',
   finishCreate({ clientMsgID: 'old-account-message' })
   await assert.rejects(running, /登录已改变/)
   assert.equal(sends, 0)
-  assert.equal(manager.getSnapshot().length, 0)
+  assert.equal(manager.list().length, 0)
 })
 
 test('cancelling while media preparation is pending prevents its send and releases the native URI', async () => {

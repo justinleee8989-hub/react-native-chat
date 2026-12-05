@@ -6,12 +6,10 @@ import { startWithDefaultAutoDelete } from '../../application/auto-delete'
 import { offlineStatus } from '../../application/connection-status'
 import { useLastSeen } from '../../application/last-seen'
 import {
-  cancelAttachmentBatch,
   dismissError,
   reportError,
   retryMessage,
   revokeMessage,
-  runAttachmentBatch,
   useOpenIM,
 } from '../../application/store'
 import LoginScreen from '../../auth/LoginScreen'
@@ -37,14 +35,13 @@ import { usePhotoWallpaperRender } from '../../ui/ChatWallpaperView'
 import { useProductLayout, useProductScheme } from '../../ui/preferences'
 import { productChatLabels } from '../../ui/ProductChatLabels'
 import { productChatIcons, useProductChatTheme } from '../../ui/ProductChatTheme'
-import { AttachmentBatchTray } from '../AttachmentBatchTray'
 import { useComposerEnhancements } from '../ComposerEnhancements'
+import { FileExportNotice } from '../file-export-notice'
 import ForwardPicker from '../ForwardPicker'
 import { MentionPicker } from '../MentionPicker'
 import { lastSeenText } from '../presentation'
 import { ProductChatHeader } from '../ProductChatHeader'
 import { ProductTyping } from '../ProductMotion'
-import { useAttachmentBatches } from '../useAttachmentBatches'
 import { useChatRows } from '../useChatRows'
 import { accessRefusal, useConversationAccess } from '../useConversationAccess'
 import { useMessageExtras } from '../useMessageExtras'
@@ -103,7 +100,6 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const saved = !!conversation && isSavedConversation(conversation, sessionID)
   const access = useConversationAccess(conversation, state.session?.userID || '')
   const encryption = useEncryptionReadiness()
-  const batches = useAttachmentBatches().filter(batch => batch.conversationID === id)
   // Past the conversation's auto-delete time a message is hidden, until the server removes it.
   const autoDelete = conversationAutoDelete(conversation)
   const now = useMinute(autoDelete > 0)
@@ -283,12 +279,6 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
             storeError={errorMessage(chatStoreError(state.error, encryption === 'setup'), tr)}
             locating={locating}
           />
-          <AttachmentBatchTray
-            batches={batches}
-            // A failure is said by the tray itself (and on the message): not again above the chat.
-            onRetry={batchID => runAttachmentBatch(batchID).catch(() => {})}
-            onCancel={cancelAttachmentBatch}
-          />
         </View>
         <Chat
           deferMessageListMount={false}
@@ -396,6 +386,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
         />
       </View>
       {/* Last, so it draws over the chat. Only while in front, as the chat list does. */}
+      {front && <FileExportNotice />}
       {front && <ProductToast />}
     </View>
   )

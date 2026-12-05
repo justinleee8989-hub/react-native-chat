@@ -732,9 +732,6 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
   async function runAttachmentBatch (batchID: string) {
     return attachmentBatches.run(batchID)
   }
-  function cancelAttachmentBatch (batchID: string) {
-    return attachmentBatches.cancel(batchID)
-  }
   async function retryMessage (id: string, message: IMMessage) {
     const conversation = runtime.state.conversations.find(item => item.conversationID === id)
     if (!conversation || sending.has(message.clientMsgID))
@@ -797,11 +794,8 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     getAttachmentBatch,
     listAttachmentBatches,
     runAttachmentBatch,
-    cancelAttachmentBatch,
     restoreAttachmentBatches: attachmentBatches.restore,
     restoreHeldMessages,
-    subscribeAttachmentBatches: attachmentBatches.subscribe,
-    getAttachmentBatchesSnapshot: attachmentBatches.getSnapshot,
     ensureMessageLoaded,
     retryMessage,
     reset: () => {

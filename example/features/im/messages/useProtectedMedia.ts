@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AppState } from 'react-native'
+import { useRetryWhenReachable } from '../application/connection-status'
 import { openProtectedChatFile } from '../application/store'
 import type { EncryptedAttachmentDescriptor } from '../domain/types'
 
@@ -37,5 +38,7 @@ export function useProtectedMedia (media: EncryptedAttachmentDescriptor, role: '
     }
   }, [active, enabled, media, role, attempt])
   const current = active && enabled && result?.media === media && result.role === role && result.attempt === attempt ? result : undefined
-  return { uri: current?.uri, error: current?.error, retry: () => setAttempt(value => value + 1) }
+  const retry = () => setAttempt(value => value + 1)
+  useRetryWhenReachable(!!current?.error, retry)
+  return { uri: current?.uri, error: current?.error, retry }
 }

@@ -67,16 +67,7 @@ function releasePayload (item: AttachmentBatchItem) {
 export function createAttachmentBatchManager (dependencies: AttachmentBatchDependencies) {
   const batches = new Map<string, AttachmentBatch>()
   const running = new Map<string, Promise<void>>()
-  const listeners = new Set<() => void>()
-  let snapshot: AttachmentBatch[] = []
-  let snapshotEpoch = dependencies.getEpoch()
   let nextID = 0
-
-  function notify () {
-    snapshotEpoch = dependencies.getEpoch()
-    snapshot = [...batches.values()].filter(batch => batch.epoch === snapshotEpoch).map(copyBatch)
-    listeners.forEach(listener => listener())
-  }
 
   function noteProtection (batch: AttachmentBatch) {
     const available = dependencies.requiresProtection?.(batch.conversationID) === true
@@ -91,7 +82,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
     if (batch.requiresProtection && !available) {
       batch.status = 'blocked'
       batch.error = 'e2ee.messageUnsupported'
-      notify()
       throw new ProductError(batch.error)
     }
   }
@@ -116,7 +106,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
       cancelled: false,
     }
     batches.set(batch.id, batch)
-    notify()
     return copyBatch(batch)
   }
 
@@ -159,7 +148,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
     if (epoch !== dependencies.getEpoch() || scope !== dependencies.getScope?.())
       throw new ProductError('attachments.savedSignInAgain')
     batches.set(id, batch)
-    notify()
     return copyBatch(batch)
   }
 
@@ -182,7 +170,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
       batch.error = 'attachments.restored'
       batches.set(batch.id, batch)
     }
-    notify()
   }
 
   function get (id: string) {
@@ -193,20 +180,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
   function list () {
     const epoch = dependencies.getEpoch()
     return [...batches.values()].filter(batch => batch.epoch === epoch).map(copyBatch)
-  }
-
-  function subscribe (listener: () => void) {
-    listeners.add(listener)
-    return () => listeners.delete(listener)
-  }
-
-  function getSnapshot () {
-    const epoch = dependencies.getEpoch()
-    if (epoch !== snapshotEpoch) {
-      snapshotEpoch = epoch
-      snapshot = [...batches.values()].filter(batch => batch.epoch === epoch).map(copyBatch)
-    }
-    return snapshot
   }
 
   async function cancel (id: string) {
@@ -223,7 +196,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
       if (item.status !== 'preparing' && item.status !== 'sending')
         releasePayload(item)
     })
-    notify()
     return copyBatch(batch)
   }
 
@@ -233,13 +205,14 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
     if (batch.epoch !== dependencies.getEpoch()) {
       batch.status = 'blocked'
       batch.error = 'attachments.oldAccount'
-      notify()
       throw new ProductError(batch.error)
     }
     checkProtection(batch)
     batch.status = 'sending'
     batch.error = undefined
-    notify()
+    // One attachment that fails does not hold back the rest: each is said failed on its own message,
+    // with its own retry (`retryMessage`), and the batch fails with the first reason once all are tried.
+    let failure: unknown
     for (const item of batch.items) {
       if (item.status === 'sent')
         continue
@@ -248,7 +221,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
       if (batch.epoch !== dependencies.getEpoch()) {
         batch.status = 'blocked'
         batch.error = 'attachments.oldAccount'
-        notify()
         throw new ProductError(batch.error)
       }
       checkProtection(batch)
@@ -261,13 +233,11 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
           item.error = undefined
           await persist(batch)
           releasePayload(item)
-          notify()
           continue
         }
       }
       if (!item.prepared || item.recovered) {
         item.status = 'preparing'
-        notify()
         try {
           const previousID = item.prepared?.clientMsgID
           const media = item.media && batch.scope && dependencies.persistence?.resolve ? await dependencies.persistence.resolve(item.media) : item.media
@@ -285,39 +255,32 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
           }
           item.status = 'ready'
           await persist(batch)
-          notify()
         } catch (error) {
           if (batch.cancelled) {
             batch.status = 'cancelled'
             batch.items.forEach(releasePayload)
-            notify()
             throw new ProductError('attachments.canceled')
           }
           item.status = 'failed'
           item.error = errorKey(error)
-          batch.status = 'failed'
-          batch.error = item.error
-          notify()
-          throw error
+          failure ??= error
+          continue
         }
       }
       if (batch.epoch !== dependencies.getEpoch()) {
         batch.status = 'blocked'
         batch.error = 'attachments.oldAccount'
-        notify()
         throw new ProductError(batch.error)
       }
       if (batch.cancelled) {
         batch.status = 'cancelled'
         batch.items.forEach(releasePayload)
-        notify()
         throw new ProductError('attachments.canceled')
       }
       item.status = 'sending'
       await persist(batch)
       if (batch.cancelled || batch.epoch !== dependencies.getEpoch())
         throw new ProductError('attachments.changedOrCanceled')
-      notify()
       try {
         checkProtection(batch)
         await dependencies.send(batch.conversationID, item.prepared)
@@ -325,22 +288,23 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
         item.error = undefined
         await persist(batch)
         releasePayload(item)
-        notify()
       } catch (error) {
         if (batch.cancelled) {
           batch.status = 'cancelled'
           batch.items.forEach(releasePayload)
-          notify()
           throw new ProductError('attachments.canceled')
         }
         if (item.status !== 'sent')
           item.status = 'failed'
         item.error = errorKey(error)
-        batch.status = 'failed'
-        batch.error = item.error
-        notify()
-        throw error
+        failure ??= error
       }
+    }
+    if (failure !== undefined && !batch.cancelled) {
+      batch.status = 'failed'
+      batch.error = errorKey(failure)
+      await persist(batch)
+      throw failure
     }
     batch.status = batch.cancelled ? 'cancelled' : 'completed'
     if (batch.cancelled)
@@ -348,7 +312,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
     await persist(batch)
     if (batch.scope)
       await dependencies.persistence?.remove(batch.scope, batch.id)
-    notify()
     if (batch.cancelled)
       throw new ProductError('attachments.canceled')
   }
@@ -364,7 +327,6 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
       if (!batch.cancelled && batch.status !== 'blocked') {
         batch.status = 'failed'
         batch.error = errorKey(error)
-        notify()
       }
       throw error
     }).finally(() => {
@@ -378,8 +340,7 @@ export function createAttachmentBatchManager (dependencies: AttachmentBatchDepen
   function reset () {
     batches.clear()
     dependencies.persistence?.releaseResources?.()
-    notify()
   }
 
-  return { create, enqueue, restore, get, list, subscribe, getSnapshot, run, cancel, reset }
+  return { create, enqueue, restore, get, list, run, cancel, reset }
 }

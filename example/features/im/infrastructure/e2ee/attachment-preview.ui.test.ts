@@ -50,7 +50,7 @@ beforeEach(() => {
 
 it('chooses an owned directory before saving and keeps it until the encrypted upload disposes it', async () => {
   const preview = await createAttachmentPreview({ type: 'image', uri: 'file:///picker/photo' })
-  expect(ImageManipulator.manipulate).toHaveBeenCalledWith('file:///picker/photo', { maxWidth: 320, maxHeight: 320 })
+  expect(ImageManipulator.manipulate).toHaveBeenCalledWith('file:///picker/photo', { maxWidth: 720, maxHeight: 720 })
   expect(saveAsync).toHaveBeenCalledWith({ format: 'jpeg', compress: 0.65, cacheSubdirectory: 'xim-e2ee/unique' })
   expect(directory.delete).not.toHaveBeenCalled()
   expect(image.release).toHaveBeenCalledTimes(1)
@@ -70,7 +70,7 @@ it('rejects an old binary before it writes into the common image cache', async (
 it('removes partial saves and releases all video and image references on failure', async () => {
   saveAsync.mockRejectedValueOnce(new Error('disk full'))
   await expect(createAttachmentPreview({ type: 'video', uri: 'file:///picker/movie' })).rejects.toThrow('disk full')
-  expect(generateThumbnailsAsync).toHaveBeenCalledWith(0, { maxWidth: 320, maxHeight: 320 })
+  expect(generateThumbnailsAsync).toHaveBeenCalledWith(0, { maxWidth: 720, maxHeight: 720 })
   expect(directory.delete).toHaveBeenCalledTimes(1)
   for (const resource of [image, context, thumbnail, player])
     expect(resource.release).toHaveBeenCalledTimes(1)

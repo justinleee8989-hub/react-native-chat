@@ -5,6 +5,7 @@ import type { MessageKey } from '../../i18n'
 import { ProductError } from '../../shared/product-error.ts'
 import type { E2EETransport } from '../e2ee/api-transport'
 import { createProductOwner } from '../e2ee/group-keys/owner'
+import { clearPreviewCache } from '../e2ee/web/preview-cache'
 import { createWebProductSession } from '../e2ee/web/product-session'
 import { installWebDatabaseClose } from './web-database'
 import { endWebSession } from './web-session'
@@ -188,6 +189,7 @@ export const client: IMClient = {
     state.generation = (state.generation ?? 0) + 1
     const pending = state.login?.promise
     await state.encryption?.close()
+    await clearPreviewCache()
     await pending?.catch(() => {})
     if (state.sdk)
       await endWebSession(

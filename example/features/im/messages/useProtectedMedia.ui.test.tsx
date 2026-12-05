@@ -1,6 +1,7 @@
 import { AppState, type AppStateStatus } from 'react-native'
 import { beforeEach, expect, it, jest } from '@jest/globals'
 import { act, renderHook } from '@testing-library/react-native'
+import { provideConnectionStatus } from '../application/connection-status'
 import { openProtectedChatFile } from '../application/store'
 import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { useProtectedMedia } from './useProtectedMedia'
@@ -56,4 +57,22 @@ it('clears decrypted files in the background and obtains a new URI on foreground
   expect(view.result.current.uri).toBe(second.uri)
   await view.unmount()
   expect(second.dispose).toHaveBeenCalledTimes(1)
+})
+
+it('loads a preview again once the server can be reached after it failed', async () => {
+  let now: 'offline' | 'connected' = 'offline'
+  const listeners = new Set<() => void>()
+  provideConnectionStatus({ status: () => now, subscribe: listener => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  } })
+  open.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ uri: 'file:///thumb', dispose: jest.fn() })
+  const view = await renderHook(() => useProtectedMedia(media, 'thumbnail', true))
+  await act(async () => {})
+  expect(view.result.current.error).toBe(true)
+  now = 'connected'
+  await act(async () => listeners.forEach(listener => listener()))
+  expect(open).toHaveBeenCalledTimes(2)
+  expect(view.result.current.uri).toBe('file:///thumb')
+  await view.unmount()
 })

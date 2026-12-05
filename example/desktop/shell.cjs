@@ -1,4 +1,5 @@
 const path = require('node:path')
+const { installFileOpen } = require('./e2ee/file-open-ipc.cjs')
 const { installEncryptedMedia } = require('./e2ee/media-ipc.cjs')
 const { installEncryptionKeyring } = require('./e2ee/ipc.cjs')
 const { externalURL, isLocalAppURL } = require('./origin.cjs')
@@ -11,6 +12,7 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
   const windows = new Set()
   let media
   let disposeKeyring
+  let files
   let quitting = false
   const trusted = contents => !!contents && !contents.isDestroyed() && [...windows].some(win => !win.isDestroyed() && win.webContents === contents)
   const openExternal = value => {
@@ -66,6 +68,7 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     media = installEncryptedMedia({ ipcMain, isTrustedWebContents: trusted })
     protocol.handle('app', request => media?.handle(request) ?? handler(request))
     disposeKeyring = installEncryptionKeyring({ app, ipcMain, safeStorage, isTrustedWebContents: trusted, platform })
+    files = installFileOpen({ app, ipcMain, shell, isTrustedWebContents: trusted })
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
       callback(permissionAllowed(contents, permission, details?.requestingUrl, details))
     })
@@ -85,6 +88,8 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     media = undefined
     disposeKeyring?.()
     disposeKeyring = undefined
+    void files?.dispose()
+    files = undefined
   })
   app.on('window-all-closed', () => {
     if (platform !== 'darwin')

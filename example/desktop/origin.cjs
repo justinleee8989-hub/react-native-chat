@@ -16,4 +16,10 @@ function externalURL (value) {
   }
 }
 
-module.exports = { externalURL, isLocalAppURL }
+/** An IPC call from the app's own page: the trusted window's main frame, showing the local app. */
+function isTrustedAppFrame (sender, frame, isTrustedWebContents) {
+  return !!sender && !sender.isDestroyed() && isTrustedWebContents(sender)
+    && !!frame && frame === sender.mainFrame && isLocalAppURL(frame.url)
+}
+
+module.exports = { externalURL, isLocalAppURL, isTrustedAppFrame }

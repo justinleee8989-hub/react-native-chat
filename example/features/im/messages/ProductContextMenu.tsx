@@ -17,6 +17,10 @@ const icons = {
   readers: 'eye',
   revoke: 'undo',
   retry: 'retry',
+  'file.open': 'file',
+  'file.openWith': 'external',
+  'file.saveToPhone': 'download',
+  'file.saveAs': 'download',
 } as const
 export function ProductContextMenu (props: ContextMenuProps) {
   const tr = useT()

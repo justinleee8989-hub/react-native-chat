@@ -6,10 +6,10 @@ import type { EncryptedAttachmentDescriptor, MediaInput } from '../../domain/typ
 import { encodeBytes } from '../../e2ee/binary'
 import { getSDKClient } from '../openim/client'
 import { attachmentFileName, exportedFileName, voiceMimeType } from './attachment-name'
-import { encryptedAttachmentCause } from './attachment-object'
+import { ciphertextSize, encryptedAttachmentCause } from './attachment-object'
 import { createAttachmentPreview } from './attachment-preview.native'
 import { runNativeMediaWork } from './native-media-work'
-import { newAttachmentDirectory } from './temporary-media.native'
+import { newAttachmentDirectory, previewCacheFile, prunePreviewCache } from './temporary-media.native'
 
 export interface AttachmentSecret {
   fileKey: Uint8Array
@@ -112,7 +112,7 @@ export async function uploadEncryptedAttachment (
 }
 
 async function downloadCiphertext (url: string, file: File, plaintextBytes: number, current: () => boolean): Promise<void> {
-  const expectedSize = plaintextBytes + Math.max(1, Math.ceil(plaintextBytes / (64 * 1024))) * 16
+  const expectedSize = ciphertextSize(plaintextBytes)
   if (!Number.isSafeInteger(expectedSize))
     throw new Error('Encrypted attachment size exceeds local storage limits')
   const controller = new AbortController()
@@ -170,15 +170,33 @@ export async function downloadEncryptedAttachment (
   try {
     if (exported !== dir)
       exported.create()
-    await downloadCiphertext(input.url, encrypted, input.size, current)
+    // A preview shown before is opened from its kept ciphertext: no network, so it shows offline too.
+    const cached = input.role !== 'original' ? await previewCacheFile(input.url) : undefined
+    const reused = !!cached?.exists && cached.size === ciphertextSize(input.size)
+    if (reused)
+      await cached!.copy(encrypted)
+    else
+      await downloadCiphertext(input.url, encrypted, input.size, current)
     requireCurrent(current)
     const { bindings, request, fileKey } = await attachmentCommand(encrypted, staging, output, input.size, secret, input.role)
     try {
       await runNativeMediaWork(() => bindings.openAttachmentFile(request), current)
+    } catch (error) {
+      // A kept copy that does not open is not kept: the next showing downloads it again.
+      if (reused && cached!.exists)
+        cached!.delete()
+      throw error
     } finally {
       fileKey.fill(0)
     }
     requireCurrent(current)
+    if (cached && !reused)
+      try {
+        if (cached.exists)
+          cached.delete()
+        await encrypted.copy(cached)
+        prunePreviewCache(cached.size)
+      } catch { /* Not kept: it is downloaded again the next time. */ }
     encrypted.delete()
     return {
       uri: output.uri,

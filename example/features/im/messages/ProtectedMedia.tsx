@@ -1,16 +1,26 @@
-import React, { useState } from 'react'
-import { Text, View } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { type IMessage } from '@kesha-antonov/react-native-chat'
 import { Image } from 'expo-image'
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
+import { formatCallDuration } from '../calls/terminal-metadata'
 import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { useT } from '../i18n'
+import { showProductToast } from '../shared/ProductToast'
+import { useProductLayout } from '../ui/preferences'
 import { useSentPartColor } from '../ui/ProductChatTheme'
+import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { AudioControls } from './ProductAudio'
+import { ProductImagePreview } from './ProductImagePreview'
+import { mediaTileSize } from './ProductMessageParts'
 import { ProtectedMediaPlayer } from './ProtectedMediaPlayer'
 import { useProtectedMedia } from './useProtectedMedia'
 
+/**
+ * A photo or video shows as itself, its preview filling the bubble, with no name: a tap opens the
+ * photo full screen, or plays the video there. A voice note is its play control.
+ */
 export function ProtectedMedia ({ media, position }: {
   media: EncryptedAttachmentDescriptor
   message: IMessage
@@ -18,6 +28,7 @@ export function ProtectedMedia ({ media, position }: {
 }) {
   const tr = useT()
   const theme = useProductTheme()
+  const { desktop } = useProductLayout()
   // Inside a sent bubble the theme's secondary gray all but vanishes on the bubble color.
   const sent = useSentPartColor()
   const color = position === 'right' ? sent : theme.text
@@ -25,10 +36,19 @@ export function ProtectedMedia ({ media, position }: {
   const preview = useProtectedMedia(media, 'thumbnail', !!media.thumb && media.thumbSize !== undefined)
   const streaming = media.kind === 'voice' || media.kind === 'video'
   const original = useProtectedMedia(media, 'original', opened && !streaming)
+  useEffect(() => {
+    if (!original.error)
+      return
+    setOpened(false)
+    showProductToast(tr('file.openFailed'))
+  }, [original.error, tr])
   const open = () => {
+    if (preview.error)
+      preview.retry()
+    // Each opening loads the original again: the last one's file went when it closed, and a
+    // failure is tried again rather than said again.
+    original.retry()
     setOpened(true)
-    if (original.error)
-      original.retry()
   }
   const gesture = useTapGesture({
     runOnJS: true,
@@ -42,32 +62,41 @@ export function ProtectedMedia ({ media, position }: {
   const player = <ProtectedMediaPlayer media={media} position={position} autoPlay onClosed={() => setOpened(false)} />
   if (media.kind === 'voice')
     return opened ? player : <AudioControls isPlaying={false} isDisabled={false} duration={media.duration || 0} onToggle={open} color={color} />
-  // A video plays where its preview was, under the same name, in the same bubble.
+  const size = mediaTileSize(media.width, media.height, desktop)
+  // A video plays where its cover was, in the same bubble.
   if (streaming && opened)
-    return (
-      <View style={{ width: 240, padding: 12, gap: 8 }}>
-        <View style={{ width: 216, height: 162, borderRadius: 8, overflow: 'hidden' }}>{player}</View>
-        <Text numberOfLines={1} style={{ color }}>{media.name}</Text>
-      </View>
-    )
-  if (original.uri)
-    return <Image source={{ uri: original.uri }} cachePolicy='none' contentFit='contain' accessibilityLabel={media.name} style={{ width: 240, height: 200 }} />
+    return <View style={size}>{player}</View>
 
+  const loading = (!!media.thumb && !preview.uri && !preview.error) || (opened && !original.uri)
   return (
     <GestureDetector gesture={gesture}>
       <View
         accessible
-        accessibilityRole='button'
+        accessibilityRole={media.kind === 'video' ? 'button' : 'image'}
         accessibilityLabel={media.name}
-        accessibilityState={{ busy: opened && !original.error }}
+        accessibilityState={{ busy: loading }}
         onAccessibilityTap={open}
-        style={{ width: 240, padding: 12, gap: 8 }}
+        style={[size, { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface2 }]}
       >
-        {preview.uri && <Image source={{ uri: preview.uri }} cachePolicy='none' contentFit='cover' style={{ width: 216, height: 144, borderRadius: 8 }} />}
-        <Text numberOfLines={1} style={{ color }}>{media.name}</Text>
-        <Text accessibilityRole={original.error ? 'alert' : undefined} style={{ color: position === 'right' ? sent : theme.text2, opacity: position === 'right' ? 0.8 : 1, fontSize: 12 }}>
-          {original.error ? tr('file.openFailed') : opened ? tr('e2ee.loadingMedia') : tr('e2ee.openMedia')}
-        </Text>
+        {preview.uri && <Image source={{ uri: preview.uri }} cachePolicy='none' contentFit='cover' style={StyleSheet.absoluteFill} />}
+        {loading
+          ? <ActivityIndicator color={preview.uri ? '#fff' : theme.text2} />
+          : preview.error
+            // It could not be loaded: a tap tries again.
+            ? <ProductIcon name='retry' size={26} color={theme.text2} />
+            : media.kind === 'video'
+              ? (
+                <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#00000066', alignItems: 'center', justifyContent: 'center' }}>
+                  <ProductIcon name='play' size={22} color='#fff' />
+                </View>
+              )
+              : !preview.uri && <ProductIcon name='image' size={28} color={theme.text2} />}
+        {media.kind === 'video' && !!media.duration && (
+          <Text style={{ position: 'absolute', right: 8, bottom: 6, color: '#fff', fontSize: 12, textShadowColor: '#0008', textShadowRadius: 3 }}>
+            {formatCallDuration(Math.round(media.duration))}
+          </Text>
+        )}
+        {original.uri && <ProductImagePreview uri={original.uri} onClose={() => setOpened(false)} />}
       </View>
     </GestureDetector>
   )

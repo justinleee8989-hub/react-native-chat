@@ -10,6 +10,7 @@ import { messageCallSignal, projectCallMessages } from '../calls/message-project
 import { parseGroupInvitation } from '../domain/group-invitation'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
+import { chatFileMenu, isUserCancel, runChatFileAction } from './chat-file'
 import { resolveExtraSequence } from './extras'
 import { MessageCustomContent } from './MessageCustomContent'
 import { groupReadCount } from './presentation'
@@ -162,6 +163,22 @@ export function useChatRows ({
           !messageCallSignal(raw) &&
           action.key === 'edit')
     )
+    // A file is opened with a tap; saving it outside XIM is here, first (`chatFileMenu`).
+    const file = raw.status === 2 && raw.encryptedAttachment?.kind === 'file' ? raw.encryptedAttachment : undefined
+    if (file)
+      actions.unshift(...chatFileMenu.map(action => ({
+        key: `file.${action}`,
+        label: tr(`file.${action}`),
+        onPress: () => {
+          void runChatFileAction(action, file).then(done => {
+            if (done === 'saved')
+              showProductToast(tr('file.saved'))
+          }, error => {
+            if (!isUserCancel(error))
+              reportError(error)
+          })
+        },
+      })))
     // 收藏: a copy in the chat with oneself, saying whom it came from. Not offered there itself.
     const inSaved = !raw.groupID && raw.sendID === selfID && raw.recvID === selfID
     if (raw.status === 2 && !inSaved && !messageCallSignal(raw) && !parseCallInvitation(raw.textElem?.content || ''))

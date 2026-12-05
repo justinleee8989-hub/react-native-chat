@@ -39,11 +39,18 @@ export function ProductMessageText (props: RenderMessageTextProps<IMessage>) {
   )
 }
 
+/** How large a photo or video shows in a message: by its shape, larger on desktop. */
+export function mediaTileSize (width: number | undefined, height: number | undefined, desktop: boolean) {
+  const portrait = (height || 0) > (width || Infinity)
+  return portrait
+    ? { width: desktop ? 220 : 170, height: desktop ? 290 : 220 }
+    : { width: desktop ? 280 : 210, height: desktop ? 200 : 150 }
+}
+
 export function ProductMessageImage (props: RenderMessageImageProps<IMessage>) {
   const [preview, setPreview] = useState<string>()
   const { desktop } = useProductLayout()
   const image = props.currentMessage as IMessage & { imageWidth?: number, imageHeight?: number }
-  const portrait = (image.imageHeight || 0) > (image.imageWidth || Infinity)
   const next = props.nextMessage
   const last =
     !next?.user ||
@@ -64,8 +71,7 @@ export function ProductMessageImage (props: RenderMessageImageProps<IMessage>) {
         }}
         imageStyle={{
           minWidth: 0,
-          width: portrait ? (desktop ? 220 : 170) : desktop ? 280 : 210,
-          height: portrait ? (desktop ? 290 : 220) : desktop ? 200 : 150,
+          ...mediaTileSize(image.imageWidth, image.imageHeight, desktop),
           maxWidth: '100%',
           borderRadius: 0,
         }}

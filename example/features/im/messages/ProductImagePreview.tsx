@@ -6,12 +6,13 @@ import { useProductLayout } from '../ui/preferences'
 import { ProductIcon } from '../ui/ProductIcon'
 import { ProductModal } from '../ui/ProductModal'
 
-export function ProductImagePreview ({ uri, onClose }: { uri?: string, onClose: () => void }) {
+/** `children`: what shows in place of an image at `uri` (the web build's protected media frame). */
+export function ProductImagePreview ({ uri, children, onClose }: { uri?: string, children?: React.ReactNode, onClose: () => void }) {
   const tr = useT()
   const { desktop } = useProductLayout()
   const insets = useSafeAreaInsets()
   const [failed, setFailed] = useState<string>()
-  if (!uri)
+  if (!uri && !children)
     return null
   return (
     <ProductModal onRequestClose={onClose}>
@@ -22,7 +23,7 @@ export function ProductImagePreview ({ uri, onClose }: { uri?: string, onClose: 
           accessibilityRole='button'
           accessibilityLabel={tr('imagePreview.closeBackdrop')}
         >
-          {failed === uri ? (
+          {children ?? (failed === uri ? (
             <Text style={{ color: '#fff', padding: 24 }}>{tr('imagePreview.failed')}</Text>
           ) : (
             <Image
@@ -36,7 +37,7 @@ export function ProductImagePreview ({ uri, onClose }: { uri?: string, onClose: 
                 borderRadius: desktop ? 14 : 0,
               }}
             />
-          )}
+          ))}
         </Pressable>
         <View style={{ position: 'absolute', top: (desktop ? 0 : insets.top) + 4, right: 8 }}>
           <Pressable

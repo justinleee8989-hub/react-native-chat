@@ -6,6 +6,7 @@ const mockFiles = new Map<string, Uint8Array>()
 const mockDirectories = new Set<string>()
 let mockFailure = false
 let mockSequence = 0
+let mockFetches = 0
 const mockPlaintext = Uint8Array.of(1, 2, 3, 4)
 const mockCiphertext = new Uint8Array(20).fill(7)
 
@@ -45,6 +46,12 @@ jest.mock('expo-file-system', () => {
       get exists () {
         return mockFiles.has(this.uri)
       }
+      get size () {
+        return mockFiles.get(this.uri)?.byteLength ?? 0
+      }
+      async copy (destination: { uri: string }) {
+        mockFiles.set(destination.uri, mockFiles.get(this.uri)!.slice())
+      }
       create () {
         mockFiles.set(this.uri, new Uint8Array())
       }
@@ -66,9 +73,15 @@ jest.mock('./temporary-media.native', () => ({
     dir.create()
     return dir
   },
+  previewCacheFile: async (url: string) => {
+    const { File } = jest.requireMock('expo-file-system') as { File: new (uri: string) => unknown }
+    return new File(`file:///cache/previews/${encodeURIComponent(url)}`)
+  },
+  prunePreviewCache: () => {},
 }))
 jest.mock('expo/fetch', () => ({
   fetch: async () => {
+    mockFetches++
     let consumed = false
     return { ok: true, body: { getReader: () => ({
       read: async () => {
@@ -99,7 +112,7 @@ const media = {
   size: 4, width: 0, height: 0, duration: 0, key: btoa(String.fromCharCode(...new Uint8Array(32))), noncePrefix: btoa(String.fromCharCode(...new Uint8Array(8))),
 }
 beforeEach(() => {
-  mockFiles.clear(); mockDirectories.clear(); mockFailure = false
+  mockFiles.clear(); mockDirectories.clear(); mockFailure = false; mockFetches = 0
 })
 
 it('keeps the original Unicode filename for sharing and removes all temporary files on dispose', async () => {
@@ -126,4 +139,26 @@ it('never leaves an export behind when authentication fails', async () => {
   await expect(openEncryptedAttachment(media, () => true)).rejects.toThrow('Authentication failed')
   expect(mockFiles.size).toBe(0)
   expect(mockDirectories.size).toBe(0)
+})
+
+const thumbnail = { ...media, kind: 'image' as const, thumb: 'https://objects.example.test/thumb', thumbSize: 4 }
+const kept = `file:///cache/previews/${encodeURIComponent(thumbnail.thumb)}`
+it('opens a thumbnail shown before from its kept ciphertext, without downloading it again', async () => {
+  const first = await openEncryptedAttachment(thumbnail, () => true, 'thumbnail')
+  first.dispose()
+  const second = await openEncryptedAttachment(thumbnail, () => true, 'thumbnail')
+  expect(mockFetches).toBe(1)
+  expect(mockFiles.get(second.uri)).toEqual(mockPlaintext)
+  second.dispose()
+  // Only the ciphertext stays.
+  expect([...mockFiles.entries()]).toEqual([[kept, mockCiphertext]])
+})
+
+it('keeps no original, and drops a kept thumbnail that no longer opens', async () => {
+  ;(await openEncryptedAttachment(media, () => true)).dispose()
+  expect(mockFiles.size).toBe(0)
+  ;(await openEncryptedAttachment(thumbnail, () => true, 'thumbnail')).dispose()
+  mockFailure = true
+  await expect(openEncryptedAttachment(thumbnail, () => true, 'thumbnail')).rejects.toThrow('Authentication failed')
+  expect(mockFiles.has(kept)).toBe(false)
 })

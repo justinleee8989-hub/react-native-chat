@@ -1,5 +1,5 @@
 const path = require('node:path')
-const { isLocalAppURL } = require('../origin.cjs')
+const { isTrustedAppFrame } = require('../origin.cjs')
 const { createKeyring, validScope } = require('./keyring.cjs')
 
 const channel = 'xim:e2ee:device-key'
@@ -11,8 +11,7 @@ function installEncryptionKeyring ({ app, ipcMain, safeStorage, isTrustedWebCont
   const keyring = createKeyring({ directory: path.join(app.getPath('userData'), 'xim-e2ee-keyring'), safeStorage })
   let active = true
   const validateSender = event => {
-    if (!active || !event.sender || event.sender.isDestroyed() || !isTrustedWebContents(event.sender)
-      || !event.senderFrame || event.senderFrame !== event.sender.mainFrame || !isLocalAppURL(event.senderFrame.url))
+    if (!active || !isTrustedAppFrame(event.sender, event.senderFrame, isTrustedWebContents))
       throw new Error('Untrusted desktop encryption caller')
   }
   ipcMain.handle(channel, async (event, request) => {
