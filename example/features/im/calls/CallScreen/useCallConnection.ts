@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { RoomEvent, type Room } from 'livekit-client'
 import { calls } from '../../application/store'
+import { callRelayServers } from '../../config'
 import { directConversationID } from '../../domain/conversation-id'
 import type { Session } from '../../domain/types'
 import type { MessageKey, Translate } from '../../i18n'
@@ -149,7 +150,9 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
           return
         }
         try {
-          await room.connect(credentials.serverUrl, credentials.token)
+          await room.connect(credentials.serverUrl, credentials.token, callRelayServers
+            ? { rtcConfig: { iceServers: callRelayServers, iceTransportPolicy: 'relay' } }
+            : undefined)
         } catch (error) {
           const failure = callConnectError(error)
           if (giveUp(translate.current(failure.key)))

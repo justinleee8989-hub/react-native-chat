@@ -33,3 +33,11 @@ for (const [name, os, userAgent, expected] of [
     assert.equal(configuration(os, userAgent).platformID, expected)
   })
 }
+
+test('calls relay only through ICE servers a QA build names, and ignore anything else', () => {
+  const { parseRelayServers } = configuration('ios')
+  const relay = [{ urls: 'turn:192.168.2.108:3478', username: 'qa', credential: 'qa' }]
+  assert.equal(JSON.stringify(parseRelayServers(JSON.stringify(relay))), JSON.stringify(relay))
+  for (const value of [undefined, '', '[]', '{}', 'not json'])
+    assert.equal(parseRelayServers(value), undefined)
+})
