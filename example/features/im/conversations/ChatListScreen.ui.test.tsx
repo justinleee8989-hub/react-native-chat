@@ -39,11 +39,11 @@ jest.mock('../ui/primitives', () => ({
   ProductSheet: ({ children, items }: any) => <MockView>{children}{items?.map((item: any) => <MockPressable key={item.title} onPress={item.onPress}><MockText>{item.title}</MockText></MockPressable>)}</MockView>,
   ProductRow: ({ title, onPress }: { title: string, onPress: () => void }) => <MockPressable onPress={onPress}><MockText>{title}</MockText></MockPressable>,
 }))
-jest.mock('./ProductChatRow', () => ({ ProductChatRow: ({ chat, testID, onPress, onMenu, onSwipe }: { chat: { title: string }, testID?: string, onPress: () => void, onMenu: () => void, onSwipe: () => void }) => <MockView><MockPressable testID={testID} onPress={onPress} onLongPress={onMenu}><MockText>{chat.title}</MockText></MockPressable><MockPressable onPress={onSwipe}><MockText>swipe {chat.title}</MockText></MockPressable></MockView> }))
+jest.mock('./ProductChatRow', () => ({ ProductChatRow: ({ chat, testID, onPress, onMenu, onArchive, onDelete }: { chat: { title: string }, testID?: string, onPress: () => void, onMenu: () => void, onArchive: () => void, onDelete: () => void }) => <MockView><MockPressable testID={testID} onPress={onPress} onLongPress={onMenu}><MockText>{chat.title}</MockText></MockPressable><MockPressable onPress={onArchive}><MockText>swipe archive {chat.title}</MockText></MockPressable><MockPressable onPress={onDelete}><MockText>swipe delete {chat.title}</MockText></MockPressable></MockView> }))
 jest.mock('@kesha-antonov/react-native-chat', () => ({ ChatList: (props: any) => {
   mockListProps = props
-  const { chats, renderChat, onArchiveChats } = props
-  return <MockView>{chats.map((chat: any) => <MockView key={chat.id}>{renderChat({ chat, onSwipe: () => onArchiveChats([chat], true) })}</MockView>)}</MockView>
+  const { chats, renderChat } = props
+  return <MockView>{chats.map((chat: any) => <MockView key={chat.id}>{renderChat({ chat })}</MockView>)}</MockView>
 } }))
 jest.mock('../shared/shared', () => ({ Confirm: ({ onConfirm, onCancel }: { onConfirm: () => void, onCancel: () => void }) => <MockView><MockPressable onPress={onConfirm}><MockText>确认删除</MockText></MockPressable><MockPressable onPress={onCancel}><MockText>取消删除</MockText></MockPressable></MockView> }))
 
@@ -80,14 +80,21 @@ it('runs batch pin using real conversation IDs after menu selection', async () =
   await fireEvent.press(view.getByText('置顶'))
   expect(mockPin).toHaveBeenCalledWith(['one', 'two'], true)
 })
-it('requires confirmation before removal and preserves SDK swipe action', async () => {
+it('requires confirmation before removal, from the menu and from the swipe', async () => {
   const view = await render(<ChatListScreen autoRefresh={false} />)
   await fireEvent(view.getByText('Alice'), 'longPress')
   await fireEvent.press(view.getByText('删除会话'))
   expect(mockRemove).not.toHaveBeenCalled()
   await fireEvent.press(view.getByText('确认删除'))
   expect(mockRemove).toHaveBeenCalledWith(['one'])
-  await fireEvent.press(view.getByText('swipe Bob'))
+  await fireEvent.press(view.getByText('swipe delete Bob'))
+  expect(mockRemove).toHaveBeenCalledTimes(1)
+  await fireEvent.press(view.getByText('确认删除'))
+  expect(mockRemove).toHaveBeenLastCalledWith(['two'])
+})
+it('archives from the swipe', async () => {
+  const view = await render(<ChatListScreen autoRefresh={false} />)
+  await fireEvent.press(view.getByText('swipe archive Bob'))
   expect(mockArchive).toHaveBeenCalledWith(['two'], true)
 })
 it('compose menu retains real secondary destinations', async () => {

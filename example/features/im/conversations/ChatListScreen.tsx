@@ -38,6 +38,7 @@ import { ProductEmpty } from '../ui/ProductPage'
 import { ProductIconButton } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
 import { isChatRouteActive } from './chat-route'
+import { ChatRowSwipeContext, useChatRowSwipeGroup } from './chat-row-swipe'
 import { ProductArchiveRow } from './ProductArchiveRow'
 import { ProductChatRow } from './ProductChatRow'
 
@@ -85,6 +86,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<string[] | null>(null)
   const [deleting, setDeleting] = useState<string[]>([])
+  const swipeGroup = useChatRowSwipeGroup()
   const refreshing = useRef(false)
   // A chat opened over this list shows its own toasts.
   const front = useInFront()
@@ -231,7 +233,8 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
     ]
   }
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.page }}>
+    // A touch anywhere on the page closes a chat row left open by a swipe, but in that row.
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.page }} onTouchStart={swipeGroup.touchStart}>
       <View
         testID={diagnosticsEnabled && startupEligible ? 'xim-startup-list' : undefined}
         style={{
@@ -304,100 +307,97 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
             onPress={() => open('/chats/archived')}
           />
         )}
-        <ChatList
-          chats={shown}
-          colorScheme={scheme}
-          theme={theme}
-          darkTheme={theme}
-          user={{ _id: state.session.userID }}
-          locale={tr.locale}
-          labels={{ chatListArchived: tr('chats.archived') }}
-          isHeaderVisible={false}
-          isArchiveOpen={archived}
-          isLoading={initialLoading}
-          onArchiveOpenChange={expanded => {
-            if (expanded)
-              open('/chats/archived' as Href)
-            else if (archived)
-              leaveArchive()
-          }}
-          onArchiveChats={(items, value) =>
-            run(() =>
-              setArchived(
-                items.map(item => String(item.id)),
-                value
-              )
-            )
-          }
-          renderChat={({ chat, onSwipe, isLast }) => (
-            <ProductChatRow
-              testID={diagnosticsEnabled && startupEligible && shown[0]?.id === chat.id ? 'xim-startup-first-chat' : undefined}
-              // The list's own order (pinned first, then newest), not `shown`'s: a chat just added
-              // is at the end of `shown` and was drawn as the last row, without its line.
-              last={isLast}
-              archived={archived}
-              user={{ _id: state.session!.userID }}
-              offline={state.offline}
-              mentioned={state.mentioned?.[String(chat.id)]}
-              onSwipe={onSwipe ? () => onSwipe(chat) : undefined}
-              chat={chat}
-              selecting={!!selected}
-              selected={!!selected?.includes(String(chat.id))}
-              active={isChatRouteActive(pathname, String(chat.id))}
-              onPressIn={() => {
-                if (!selected) {
-                  traceChatEntry(`${state.session?.userID}:${state.session?.imToken}`, String(chat.id), 'press-in')
-                  if (!state.messages[String(chat.id)]?.length)
-                    void prefetchConversationHistory(String(chat.id))
-                  chatEntry.prepare(String(chat.id))
-                }
-              }}
-              onPress={() => {
-                if (selected) {
-                  toggle(String(chat.id))
-                  return
-                }
-                if (!archived)
-                  startupDiagnostics.press(sessionKey(state.session), String(chat.id), startupEligible)
-                // The search field lets go: on iOS it took focus back, keyboard and all, when the
-                // list showed again after the chat. What was typed stays.
-                if (Keyboard.isVisible())
-                  Keyboard.dismiss()
-                chatEntry.open(String(chat.id))
-              }}
-              onMenu={() => (selected ? toggle(String(chat.id)) : setMenu(chat))}
-            />
-          )}
-          renderEmpty={() => <View onLayout={homeLaidOut}>{!state.conversationsLoaded && !!failure ? (
-            <View style={{ padding: 24, alignItems: 'center' }}>
-              <Text style={{ color: t.text2 }}>{tr('chats.loadFailed')}</Text>
-              <Pressable accessibilityRole='button' accessibilityLabel={tr('chats.reload')} disabled={state.busy} onPress={() => {
-                void refresh().catch(reportError)
-              }} style={{ padding: 16 }}
-              >
-                <Text style={{ color: t.accent }}>{tr('common.reload')}</Text>
-              </Pressable>
-            </View>
-          ) : offlineEmpty && !query ? (
-            <ProductEmpty title={tr('status.offline')} subtitle={tr('chats.reconnectHint')} />
-          ) : (
-            <ProductEmpty
-              title={query ? tr('chats.noMatch') : archived ? tr('chats.noArchived') : tr('chats.none')}
-              subtitle={query ? undefined : archived ? tr('chats.archiveHint') : tr('chats.startHint')}
-            />
-          )}</View>}
-          listProps={{
-            onContentSizeChange: (_width, height) => {
-              if (height > 0)
-                homeLaidOut()
-            },
-            refreshing: pullRefreshing,
-            onRefresh: () => {
-              setPullRefreshing(true)
-              void refresh().catch(reportError).finally(() => setPullRefreshing(false))
-            },
-          }}
-        />
+        <ChatRowSwipeContext value={swipeGroup}>
+          <ChatList
+            chats={shown}
+            colorScheme={scheme}
+            theme={theme}
+            darkTheme={theme}
+            user={{ _id: state.session.userID }}
+            locale={tr.locale}
+            labels={{ chatListArchived: tr('chats.archived') }}
+            isHeaderVisible={false}
+            isArchiveOpen={archived}
+            isLoading={initialLoading}
+            onArchiveOpenChange={expanded => {
+              if (expanded)
+                open('/chats/archived' as Href)
+              else if (archived)
+                leaveArchive()
+            }}
+            renderChat={({ chat, isLast }) => (
+              <ProductChatRow
+                testID={diagnosticsEnabled && startupEligible && shown[0]?.id === chat.id ? 'xim-startup-first-chat' : undefined}
+                // The list's own order (pinned first, then newest), not `shown`'s: a chat just added
+                // is at the end of `shown` and was drawn as the last row, without its line.
+                last={isLast}
+                archived={archived}
+                user={{ _id: state.session!.userID }}
+                offline={state.offline}
+                mentioned={state.mentioned?.[String(chat.id)]}
+                onArchive={() => run(() => setArchived([String(chat.id)], !archived))}
+                onDelete={() => setDeleting([String(chat.id)])}
+                chat={chat}
+                selecting={!!selected}
+                selected={!!selected?.includes(String(chat.id))}
+                active={isChatRouteActive(pathname, String(chat.id))}
+                onPressIn={() => {
+                  if (!selected) {
+                    traceChatEntry(`${state.session?.userID}:${state.session?.imToken}`, String(chat.id), 'press-in')
+                    if (!state.messages[String(chat.id)]?.length)
+                      void prefetchConversationHistory(String(chat.id))
+                    chatEntry.prepare(String(chat.id))
+                  }
+                }}
+                onPress={() => {
+                  if (selected) {
+                    toggle(String(chat.id))
+                    return
+                  }
+                  if (!archived)
+                    startupDiagnostics.press(sessionKey(state.session), String(chat.id), startupEligible)
+                  // The search field lets go: on iOS it took focus back, keyboard and all, when the
+                  // list showed again after the chat. What was typed stays.
+                  if (Keyboard.isVisible())
+                    Keyboard.dismiss()
+                  chatEntry.open(String(chat.id))
+                }}
+                onMenu={() => (selected ? toggle(String(chat.id)) : setMenu(chat))}
+              />
+            )}
+            renderEmpty={() => <View onLayout={homeLaidOut}>{!state.conversationsLoaded && !!failure ? (
+              <View style={{ padding: 24, alignItems: 'center' }}>
+                <Text style={{ color: t.text2 }}>{tr('chats.loadFailed')}</Text>
+                <Pressable accessibilityRole='button' accessibilityLabel={tr('chats.reload')} disabled={state.busy} onPress={() => {
+                  void refresh().catch(reportError)
+                }} style={{ padding: 16 }}
+                >
+                  <Text style={{ color: t.accent }}>{tr('common.reload')}</Text>
+                </Pressable>
+              </View>
+            ) : offlineEmpty && !query ? (
+              <ProductEmpty title={tr('status.offline')} subtitle={tr('chats.reconnectHint')} />
+            ) : (
+              <ProductEmpty
+                title={query ? tr('chats.noMatch') : archived ? tr('chats.noArchived') : tr('chats.none')}
+                subtitle={query ? undefined : archived ? tr('chats.archiveHint') : tr('chats.startHint')}
+              />
+            )}</View>}
+            listProps={{
+              // An open swipe row closes as the list moves.
+              onScrollBeginDrag: () => swipeGroup.close(),
+              onContentSizeChange: (_width, height) => {
+                if (height > 0)
+                  homeLaidOut()
+              },
+              refreshing: pullRefreshing,
+              onRefresh: () => {
+                setPullRefreshing(true)
+                void refresh().catch(reportError).finally(() => setPullRefreshing(false))
+              },
+            }}
+          />
+        </ChatRowSwipeContext>
         {selected && (
           <View
             style={{

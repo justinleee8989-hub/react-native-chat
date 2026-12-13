@@ -12,5 +12,6 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/example/$1',
     '^expo-localization$': '<rootDir>/example/features/im/i18n/expo-localization.jest.ts',
     '^expo-image$': '<rootDir>/example/features/im/ui/expo-image.jest.tsx',
+    '^react-native-gesture-handler/ReanimatedSwipeable$': '<rootDir>/example/features/im/ui/reanimated-swipeable.jest.tsx',
   },
 }
