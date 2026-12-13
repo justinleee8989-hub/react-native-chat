@@ -1443,7 +1443,7 @@ iPhone 连拍（每 0.1 秒一张）看到的过渡动画：
 ### 后续工作
 - CallKit。
 - 提交代码（只在用户要求时）。
-- OTA v27 热更包。安卓语音一次读完（`ProtectedMediaView.kt`）和深色模式系统栏（配置插件）是原生改动，需要新安装包。
+- OTA v27 热更包。安卓语音一次读完（`ProtectedMediaView.kt`）和深色模式系统栏（配置插件）是原生改动，需要新安装包。 ✅ 2026-12-13 已发布，见文末「提交、测试环境包和热更 v27」。
 
 ## 13 项收尾（2026-12-13，小米 xim-clean-fix10/fix11、iPhone 干净包）
 
@@ -1488,3 +1488,61 @@ iPhone 连拍（每 0.1 秒一张）看到的过渡动画：
 - **A：进过「已归档会话」后，每进出一次聊天泄漏约 900 个 View、约 45 MB**，重启前不会恢复。1 小时混合测试中内存涨到 2.7–3.4 GB，进页面要 0.75–1.2 s，小米因 `OutOfMemoryError` 崩溃一次。**已用调试包确认（1b）**：`src/ChatList` 的系统返回键处理用 `useEffect` 注册，页面被压到下面后仍然有效。在归档页里，它把返回键当成「关闭归档」，App 随后执行 `router.push('/(tabs)/chats')`，压入一份新的首页。归档页留在栈里，所以之后每次在聊天里按返回键，都会再压入一份。归档页左上角返回箭头的 `router.replace('/(tabs)/chats')` 也会多留一份首页。
 - **B：在首页按返回键退出 App 再打开，旧的 MainActivity 和它的整套页面不释放**（每次约 930 个 View）。**已确认（1b）**：引用链是 `FabricUIManager.mListeners → MaintainVisibleScrollPositionHelper → ReactScrollView → MainActivity`。消息列表用了 `maintainVisibleContentPosition`，React Native 一设上这个属性就注册监听，要等列表从窗口上拿下来才注销；而首页后台预加载的聊天页从来没有显示到窗口上，所以监听永远不会注销。
 - 修复方案见 `LEAK_FIX_PLAN_2026-12-13.md`（A1–A3、B1–B3，还没有改代码）。
+
+## 提交、测试环境包和热更 v27（2026-12-13）
+
+### 提交
+- `6235a72`「fix(im): stable chat list, keyboard and offline pages; review fixes」，已推送到 `origin/main`。共 251 个文件，包括：
+  - `CODE_REVIEW_FULL_2026-12-13.md` 的第 1–13 条修复；
+  - 其中提到的 4 个文件的 lint 修复；
+  - `CODE_REVIEW_UNCOMMITTED_2026-12-13.md` 的修复；
+  - 本轮新增的文件和文档。
+- 按约定没有提交、留在工作区的 QA 本地文件：`example/features/im/config.ts`、`config.test.mjs`、`calls/CallScreen/useCallConnection.ts`。
+
+### 为什么要新安装包
+这次有原生改动，热更带不过去：
+- `ProtectedMediaView.kt`：安卓长语音一次读完；
+- 新增两个配置插件：`withBackKeepsAppAlive.cjs`（返回键退到后台、不关闭）、`withSystemBarsFollowNightMode.cjs`（系统栏跟随深浅色）。
+
+这两个插件文件也算进 iOS 的 fingerprint，所以 **iOS 和安卓的运行时版本都变了**。旧安装包收不到 v27，要先装下面的测试环境包。
+
+### 测试环境安装包
+构建环境：
+- 环境变量：`.artifacts/test-device-20261208/env.sh`，渠道 `test`，服务器 `im.deepseekr2.ac`；
+- 构建脚本：`/Volumes/E/forge/cache/tmp/build-test-env.sh`；
+- 产物：`.artifacts/test-device-20261213/`。
+
+| 平台 | 包 | runtimeVersion（fingerprint） | 安装 |
+|---|---|---|---|
+| Android | `XIM-android-test-arm64.apk`，`com.anonymous.example`，versionCode 15 / 1.0.0，arm64 | `fcbcb4e6f5982cd9a3fe2ac4c0cb17dfdcfa2482` | 小米 729eb7b6，覆盖安装原来的 beta.5（versionCode 6），登录保留 |
+| iOS | `XIM.app`（Release，derived data `/Volumes/E/forge/cache/xcode-derived/xim`） | `b2c384ab7dda3e42e4bd1e10bb57dc1dba29c2bd` | iPhone 00008120-000C60C40190A01E，devicectl 安装，登录保留 |
+
+安装前已核对两个包：
+- 内嵌的 fingerprint 等于 `runtimeversion:resolve` 在同一环境下算出的值；
+- 渠道请求头是 `expo-channel-name: test`；
+- 更新地址是 `https://im.deepseekr2.ac/chat-api/app_update/manifest`；
+- 内嵌证书的 sha256 是 `E86D5CC75BD99459…`。
+
+### 测试环境热更证书（用户决定：以后测试环境都用这张）
+- 证书：`~/.xim-release/test-env/certificate.pem`，和仓库里的 `example/certs/certificate.pem` 是同一个文件。CN「XIM App Updates」，2026-11-27 生成，sha256 `E86D5CC75BD99459…`。
+- 私钥：`XIM_UPDATES_PRIVATE_KEY=~/.xim-release/code-signing-qa-20261203/private-key.pem`，已核对和这张证书配对。**不要用**脚本默认的 `~/.xim-release/code-signing/private-key.pem`，它配的是另一张证书 `2A9FC640…`。
+- 核对方法：用这张证书验服务器上已发布的 test 清单签名，iOS 和安卓都通过；用 `2A9FC640…` 那张验，都失败。
+- 其他环境的证书由用户另外提供。
+
+### 热更 v27（test 渠道）
+| 平台 | 更新 ID | runtimeVersion | 启动统计 |
+|---|---|---|---|
+| iOS | `0b7d63d1-5f33-439b-8b73-a5ea3f55a225` | `b2c384ab…` | 成功 1 / 失败 0 |
+| Android | `406678ce-8bfc-4d46-97ca-2d2f0eed40c1` | `fcbcb4e6…` | 成功 1 / 失败 0 |
+
+- 说明：「v27: 第 1–13 条修复、lint、聊天列表/键盘/断网页面稳定 (6235a72)」。
+- 发布命令：`app-update publish --platform all --channel test`，环境变量同安装包。管理后台是 `https://im-admin.deepseekr2.ac/backend/admin`，token 用 `HOME=/Volumes/E/forge/cache/xim-release-test` 下保存的那份。先登记为草稿，再用 `status <id> published` 发布。
+- **不含 QA 本地文件**：
+  - 导出前，把 `config.ts`、`useCallConnection.ts` 临时换成 HEAD 版本；
+  - 导出后换回，并逐字节核对和原来一致；
+  - 备份和发布日志在 `.artifacts/ota-v27-20261213/`；
+  - `config.test.mjs` 是测试文件，不进打包。
+- 发布后：
+  - 从服务器拉回线上清单，用测试环境证书验签，iOS 和安卓都通过；
+  - 两台手机各冷启动两次（第一次下载，第二次生效），服务器各记到 1 次成功、0 次失败；
+  - 会话列表显示正常。

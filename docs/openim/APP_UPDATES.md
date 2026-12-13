@@ -36,6 +36,9 @@ XIM 是端到端加密的 IM，热更新会替换处理明文和密钥的 JavaSc
 
   换密钥等于换证书，必须整包发版；旧包只认旧证书。证书到期前要整包发版换新证书。
 - 现在仓库里的证书是本地开发和 QA 用的，正式发版前要在发布机重新生成一套，替换 `certs/certificate.pem`。
+- 测试环境（`im.deepseekr2.ac`，渠道 `test`）用的就是仓库里这张证书（sha256 `E86D5CC75BD99459…`，副本在 `~/.xim-release/test-env/certificate.pem`）。签名私钥是 `~/.xim-release/code-signing-qa-20261203/private-key.pem`，发布时必须设置 `XIM_UPDATES_PRIVATE_KEY` 指向它。
+  - 默认路径 `~/.xim-release/code-signing/private-key.pem` 配的是另一张证书，签出来的热更测试服务器会拒绝。
+  - 2026-12-13 已核对：服务器上已发布的 test 清单都能用这张证书验签通过。
 
 ## 3. 渠道和版本
 
