@@ -211,3 +211,46 @@ else if (isArchiveOpen && isArchiveOpenProp === undefined)
 - 先看 `ReactScrollView` 的这两处有没有改。如果改成「只在显示到窗口上时才 start」或「回收时先 stop」，就不需要 B2。
 - 如果没改，又确实遇到窗口重建后变卡，再做 B2。
 - 怎么检查：用可调试包按上面任一方式让窗口重建几次，抓内存快照，用 `.xim-build-tmp/ui-remote/hprof.py path com.anonymous.example.MainActivity 3 mDestroyed=1` 看已销毁的窗口还在不在。
+
+## 复测：测试环境正式包 + 热更 v27（2026-12-13 晚）
+
+**测试对象**
+- 提交 `6235a72` 打的测试环境包：小米 `com.anonymous.example` versionCode 15，iPhone Release；
+- 两台都已加载热更 v27。
+- 测前把 nox 临时归档，测完已取消归档，账号恢复原样。
+- 脚本和原来相同。`sx.sh` 的包名改成可用 `XP` 指定，本次用 `XP=com.anonymous.example`。原始记录在 `.artifacts/stress-20261213/soak.log`。
+
+**小米**
+
+| 测试 | 结果 |
+|---|---|
+| `arch.sh`：进出归档 10 次，再进出收藏夹 10 次、群聊 10 次 | View 485 → 1,424，Activity 始终 1。修复前同样操作超过 1 万。 |
+| `exitloop.sh`：Home 切后台再打开 10 次，返回键退出再打开 10 次 | View 一直是 621，Activity 1。系统日志里没有 `app-request` 的 `wm_finish_activity`，只有测试开始时强制停止留下的记录。 |
+| `mix.sh 12`：1 小时混合测试 | 见下 |
+
+`mix.sh 12` 的结果（19:33–20:10）：
+- 内存（PSS）：428 → 595 MB，中间在 465–559 之间上下波动。修复前是从 1.2 GB 涨到 2.7 GB，还崩溃一次。
+- View：795–2,604 之间来回，不会一直涨。
+- Activity：始终 1。
+- 进页面：100–150 ms。
+- 没有崩溃，crash 日志里也没有记录。
+- 其中两轮的读数是 0，是 MIUI 的 meminfo 偶尔返回空值，不是 App 的问题。
+- 脚本里「idle CPU」一栏这次全是 0.0%：测试包的包名在 `top` 输出里被截断，脚本匹配不到，这一栏无效。测完手动采样一次 CPU 是 12.6%，当时 App 刚结束操作，还在前台。
+
+**iPhone**（`iarch.sh`，Instruments Activity Monitor）
+
+| 操作 | 内存 |
+|---|---|
+| 开始 | 107 MB |
+| 进归档后点返回箭头 5 次 | 141 MB |
+| 再进出群聊 10 次 | 163 MB |
+| 进归档后侧滑返回 5 次 | 178 MB |
+| 再进出群聊 10 次 | 193 MB |
+| 返回箭头 5 次，再进出群聊 10 次 | 188 MB |
+
+- 前几轮内存在涨，最后一轮回落，和下午那次测试的走势一样。CPU 在 1–2%。
+- 测完回到的是原来的首页，没有多出一份。
+
+**结论**
+- 测试环境包和热更 v27 上，A、B 两个泄漏都没有再出现。
+- iPhone 这次只测了约 7 分钟（19:30–19:37），没有做 1 小时长测。
