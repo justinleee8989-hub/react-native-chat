@@ -5,8 +5,10 @@ import { calls, sendTextChecked, useOpenIM } from '../application/store'
 import { ProductHint } from '../groups/group-ui'
 import type { MessageKey } from '../i18n'
 import { useT } from '../i18n'
+import { storage } from '../infrastructure/storage/storage'
 import { errorMessage } from '../shared/error-message'
-import { ProductError } from '../shared/product-error'
+import { isProductError, ProductError } from '../shared/product-error'
+import { rememberedByKey } from '../shared/remembered'
 import { Action } from '../shared/shared'
 import { useTask } from '../shared/useTask'
 import { ProductIcon } from '../ui/ProductIcon'
@@ -69,48 +71,97 @@ export function StartCall ({ conversationID }: { conversationID: string }) {
     </>
   )
 }
+/** What an invitation's join button says - a text's key, or the failure that stopped the check - and whether it joins. */
+type InvitationStatus = { label: MessageKey | Error, available: boolean }
+const CHECKING: InvitationStatus = { label: 'call.checking', available: false }
+/**
+ * The last status of each invitation seen in this run, by account and room. A card shown again (the
+ * chat reopened, the card scrolled back into view) starts from it, not from 检查通话状态 again.
+ */
+const invitationStatuses = new Map<string, InvitationStatus>()
+type SettledKey = 'call.endedDontResend' | 'call.invitationTimedOut'
+/**
+ * A call that is over or past its time never becomes joinable again: it is not asked about again,
+ * in this run or after a restart. Kept on the device by account, the newest 500; signing out
+ * forgets them (`forgetRemembered`).
+ */
+const settledInvitations = rememberedByKey<SettledKey>(500, { name: 'call-invitations-ended', storage })
+const settledKey = (status: InvitationStatus): SettledKey | undefined =>
+  isProductError(status.label) && (status.label.key === 'call.endedDontResend' || status.label.key === 'call.invitationTimedOut')
+    ? status.label.key
+    : undefined
+const RECHECK_MS = 10000
+
+function useInvitationStatus (room: string | undefined) {
+  const { session, config } = useOpenIM('session', 'config')
+  const account = session ? `${session.userID}:${session.imToken}` : ''
+  const key = room && session ? `${session.userID}:${room}` : ''
+  const known = () => {
+    const ended = room && account ? settledInvitations.get(account, room) : undefined
+    return invitationStatuses.get(key) || (ended ? { label: new ProductError(ended), available: false } : CHECKING)
+  }
+  const [status, setStatus] = useState(known)
+  // A card whose message now holds another invitation starts from that one's status.
+  const [shownKey, setShownKey] = useState(key)
+  if (shownKey !== key) {
+    setShownKey(key)
+    setStatus(known())
+  }
+  useEffect(() => {
+    if (!room || !session || settledKey(invitationStatuses.get(key) || CHECKING))
+      return
+    let current = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const show = (next: InvitationStatus) => {
+      // Kept even when the card has gone meanwhile: it is shown again from this.
+      invitationStatuses.set(key, next)
+      if (current)
+        setStatus(next)
+    }
+    const check = async () => {
+      let next: InvitationStatus
+      try {
+        const result = await callAuthority(session, config.chat, { action: 'inspect', room })
+        assertJoinableInvitation(result[0])
+        next = { label: 'call.join', available: true }
+      } catch (error) {
+        next = { label: error instanceof Error ? error : new ProductError('call.failed'), available: false }
+      }
+      const ended = settledKey(next)
+      if (ended)
+        settledInvitations.set(account, room, ended)
+      show(next)
+      if (current && !ended)
+        timer = setTimeout(check, RECHECK_MS)
+    }
+    void (async () => {
+      // Found over on an earlier run: shown as it was, and not asked about.
+      const ended = await settledInvitations.load(account, room)
+      if (ended)
+        show({ label: new ProductError(ended), available: false })
+      else if (current)
+        void check()
+    })()
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [account, key, room, session, config.chat])
+  return status
+}
 export function JoinCall ({ text, own }: { text: string, own?: boolean }) {
   const tr = useT()
   const t = useProductTheme()
   const task = useTask()
   const { session, config } = useOpenIM('session', 'config')
   const invite = parseCallInvitation(text)
-  const room = invite?.room
-  // What the join button says: a text's key, or the failure that stopped the check.
-  const [label, setLabel] = useState<MessageKey | Error>('call.checking')
-  const [available, setAvailable] = useState(false)
-  useEffect(() => {
-    if (!room || !session)
-      return
-    let current = true
-    const check = async () => {
-      try {
-        const result = await callAuthority(session, config.chat, { action: 'inspect', room })
-        assertJoinableInvitation(result[0])
-        if (current) {
-          setLabel('call.join')
-          setAvailable(true)
-        }
-      } catch (error) {
-        if (current) {
-          setLabel(error instanceof Error ? error : new ProductError('call.failed'))
-          setAvailable(false)
-        }
-      }
-    }
-    void check()
-    const timer = setInterval(check, 10000)
-    return () => {
-      current = false
-      clearInterval(timer)
-    }
-  }, [room, session, config.chat])
+  const { label, available } = useInvitationStatus(invite?.room)
   if (!invite)
     return null
   const color = own ? t.onAccent : t.text
   const labelText = typeof label === 'string' ? tr(label) : errorMessage(label, tr)
   return (
-    <View style={{ minWidth: 230, maxWidth: 280 }}>
+    <View style={{ width: 260 }}>
       <View style={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View
           style={{
@@ -154,7 +205,13 @@ export function JoinCall ({ text, own }: { text: string, own?: boolean }) {
             opacity: task.busy || !available ? 0.6 : 1,
           }}
         >
-          <Text style={{ color, textAlign: 'center', fontSize: 14 }}>{labelText}</Text>
+          {/* Always two lines tall, whatever it says and at any text size: the status changes after
+              the card is shown (检查通话状态, then the answer), and a card that grew pushed the whole
+              history above it up. The card's width is fixed for the same reason. */}
+          <Text style={{ fontSize: 14, lineHeight: 20 }}>{' \n '}</Text>
+          <View style={{ position: 'absolute', top: 0, bottom: 0, left: 14, right: 14, justifyContent: 'center' }}>
+            <Text numberOfLines={2} style={{ color, textAlign: 'center', fontSize: 14, lineHeight: 20 }}>{labelText}</Text>
+          </View>
         </View>
       </CallMessageAction>
       {!!task.error && (
