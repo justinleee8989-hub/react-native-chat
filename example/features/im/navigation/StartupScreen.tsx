@@ -1,16 +1,38 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import { useT } from '../i18n'
 import { useProductTheme } from '../ui/theme'
+
+/**
+ * How long the system's launch screen (the mark alone) stays over this page before this page, with
+ * its notice, takes over. A start ready sooner goes from the launch screen straight to the chats
+ * (`SessionGuard` hides it then, after its minimum in `launch-screen.ts`): this page, shown for a
+ * moment between the two, made the first screen change twice. Long enough that only a start that
+ * is really slow shows it, short enough that the mark alone does not look stuck.
+ */
+export const STARTUP_NOTICE_AFTER_MS = 3000
 
 /** Product UI only: authentication and native splash timing stay in their existing owners. */
 /** `leaving`: signed out, and this account's teardown is still running before the login page. */
 export function StartupScreen ({ onContinue, leaving = false }: { onContinue?: () => void, leaving?: boolean }) {
   const tr = useT()
   const t = useProductTheme()
+  const [laidOut, setLaidOut] = useState(false)
+  // What this page says is needed now: signing out, or the button to go on.
+  const urgent = leaving || !!onContinue
+  useEffect(() => {
+    if (!laidOut)
+      return
+    if (urgent) {
+      SplashScreen.hide()
+      return
+    }
+    const timer = setTimeout(SplashScreen.hide, STARTUP_NOTICE_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [laidOut, urgent])
   return (
-    <View testID='product-startup' style={[StyleSheet.absoluteFill, styles.page, { backgroundColor: t.bg }]} accessibilityViewIsModal onLayout={SplashScreen.hide}>
+    <View testID='product-startup' style={[StyleSheet.absoluteFill, styles.page, { backgroundColor: t.bg }]} accessibilityViewIsModal onLayout={() => setLaidOut(true)}>
       <Image source={require('../../../assets/images/product-startup.png')} style={styles.mark} accessibilityLabel={tr('tab.chats')} />
       <View style={styles.caption}>
         <Text style={[styles.title, { color: t.text }]}>{tr('tab.chats')}</Text>

@@ -3,6 +3,7 @@ import { Href, useRootNavigationState, useRouter, useSegments } from 'expo-route
 import * as SplashScreen from 'expo-splash-screen'
 import { subscribeForeground } from '../application/foreground'
 import { resumeConnection, useOpenIM } from '../application/store'
+import { launchScreenMinLeft } from './launch-screen'
 import { startupDiagnostics } from './startup-diagnostics'
 import { sessionKey, useStartupReadiness } from './StartupReadiness'
 import { StartupScreen } from './StartupScreen'
@@ -59,14 +60,21 @@ export default function SessionGuard () {
     if (!ready)
       return
     // A fast restore can skip the RN startup view entirely. Let the resolved route
-    // commit its first frame before removing the native surface above it.
+    // commit its first frame before removing the native surface above it, and the launch screen
+    // stay its minimum (`launch-screen.ts`).
+    let timer: ReturnType<typeof setTimeout> | undefined
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        SplashScreen.hide()
-        startupDiagnostics.splashRequested()
+        timer = setTimeout(() => {
+          SplashScreen.hide()
+          startupDiagnostics.splashRequested()
+        }, launchScreenMinLeft())
       })
     })
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+    }
   }, [ready])
   if (ready)
     return null
