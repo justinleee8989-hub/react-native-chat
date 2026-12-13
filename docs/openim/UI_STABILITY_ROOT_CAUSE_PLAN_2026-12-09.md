@@ -1701,3 +1701,21 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
   - 记住「已结束」：小米先联网进一次群，然后断网冷启动再进群，卡片直接显示「通话已结束」，没有出现网络错误，说明没有发请求（`off-remembered.png`）。iPhone 重启 App 后进群，显示正常（`ios-card2.png`）。
   - 新增测试：模拟 App 重启后，已结束的邀请不再请求。
   - 截图：`.artifacts/swipe-delete-20261213/enterjump/offon.png`、`n1-end.png`、`ios-card.png`。
+
+## 热更 v28（test 渠道，2026-12-13）
+| 平台 | 更新 ID | runtimeVersion | 启动统计 |
+|---|---|---|---|
+| iOS | `ec5ab74d-8997-46ff-9cfc-b0237f035f94` | `b2c384ab…` | 成功 1 / 失败 0 |
+| Android | `3bf84d86-f9b2-49b0-8b1b-877c7ed5ede4` | `fcbcb4e6…` | 成功 1 / 失败 0 |
+
+- 说明：「v28: 左滑归档/删除、多选拖动、会话行颜色、通话邀请卡片 (5a43767)」。包含 `4a9178c`、`ef2485d`、`5a43767` 三个提交。
+- v27 之后没有原生改动，两个平台的 runtimeVersion 和 v27 一样，已经装了测试环境包（v27 那批）的手机直接就能收到。
+- 签名：测试环境证书 `~/.xim-release/test-env/certificate.pem`，私钥 `code-signing-qa-20261203`。发布前已核对 `example/certs/certificate.pem` 和这张证书相同。
+- 流程同 v27：
+  - 导出前把 `config.ts`、`useCallConnection.ts` 临时换成 HEAD 版本，导出后换回，并逐字节核对；
+  - 先登记成草稿，再改为 published；
+  - 备份和日志在 `.artifacts/ota-v28-20261213/`。
+- 发布后：
+  - 从服务器拉回 iOS 和安卓的 test 清单，更新 ID 对得上，用测试环境证书验签都通过（`/Volumes/E/forge/cache/tmp/otaverify/verify.mjs`）。
+  - 小米测试环境 App（`com.anonymous.example`，原来跑 v27）冷启动两次后，左滑出现「归档 / 删除」，点空白处收起。v27 没有这个功能，说明已经在跑 v28。
+  - iPhone 冷启动两次。服务器上两个平台各记到成功 1、失败 0。
