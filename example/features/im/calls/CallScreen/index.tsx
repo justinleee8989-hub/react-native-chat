@@ -33,7 +33,7 @@ export default function CallScreen () {
     expires,
     managed,
   } = useLocalSearchParams<{ room: string, expires: string, managed?: string }>()
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const statusBarReady = useLightStatusBar()
   if (!statusBarReady)
     return null
@@ -65,7 +65,7 @@ function Call ({
 }) {
   const tr = useT()
   const router = useRouter()
-  const { conversations } = useOpenIM()
+  const { conversations } = useOpenIM('conversations')
   const callState = useSyncExternalStore(calls.subscribe, calls.snapshot, calls.snapshot)
   const task = useTask()
   const { run } = task
@@ -176,7 +176,8 @@ function Call ({
     void room.disconnect().catch(() => {})
   }
   return (
-    <ProductModal onRequestClose={dropped ? () => router.back() : hangUp}>
+    // Opened from a ringing call, it shows at once: what it looks like is already on screen.
+    <ProductModal animationType={managed ? 'none' : 'fade'} onShow={callPage.markShown} onRequestClose={dropped ? () => router.back() : hangUp}>
       <CallPresentation
         group={!!shown?.groupID}
         name={name}
@@ -244,7 +245,7 @@ function Call ({
           </View>
         }
       >
-        <CallMediaControls room={room} encryption={encryption} task={task} mediaActive={mediaActive} active={active} roomID={roomID} managed={managed} snapshot={snapshot} setRevision={setRevision} hangUp={hangUp} dropped={dropped} />
+        <CallMediaControls room={room} encryption={encryption} task={task} mediaActive={mediaActive} active={active} roomID={roomID} managed={managed} snapshot={snapshot} setRevision={setRevision} hangUp={hangUp} dropped={dropped} mediaSet={mediaSet} />
       </CallPresentation>
       {/* A failed call says why at once, here: this modal covers every other page's toast, and it
           can stay up for seconds after the failure, until the server ends the call. The pages

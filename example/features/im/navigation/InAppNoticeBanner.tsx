@@ -2,13 +2,13 @@ import React, { useEffect, useRef } from 'react'
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native'
 import { createAudioPlayer } from 'expo-audio'
 import * as Haptics from 'expo-haptics'
-import { type Href, useRouter } from 'expo-router'
+import { type Href } from 'expo-router'
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppLock } from '../application/app-lock'
 import { dismissInAppNotice, type InAppNotice, setNoticeGlobalMuted, useInAppNotice } from '../application/in-app-notice'
 import { profile } from '../application/profile'
-import { deletionCancelNoticeShown, useOpenIM } from '../application/store'
+import { deletionCancelNoticeShown, prefetchConversationHistory, useOpenIM, useOpenIMSelector } from '../application/store'
 import { toMessage } from '../domain/model'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
@@ -17,6 +17,8 @@ import { ProductAvatar } from '../ui/primitives'
 import { ProductPressable as Pressable } from '../ui/ProductPressable'
 import { useProductTheme } from '../ui/theme'
 import { TopLayer } from '../ui/TopLayer'
+import { useMasterNavigation } from './DesktopNavigation'
+import { HISTORY_WAIT } from './useChatEntry'
 
 let chime: ReturnType<typeof createAudioPlayer> | undefined
 function playChime () {
@@ -28,7 +30,7 @@ function playChime () {
 
 /** 消息通知 → App 内提醒: the top banner for a message that arrives while its chat is not open. */
 export default function InAppNoticeBanner () {
-  const { session, deletionCanceled } = useOpenIM()
+  const { session, deletionCanceled } = useOpenIM('session', 'deletionCanceled')
   const tr = useT()
   const notice = useInAppNotice()
   const lock = useAppLock()
@@ -53,8 +55,10 @@ export default function InAppNoticeBanner () {
 function Banner ({ notice }: { notice: InAppNotice }) {
   const tr = useT()
   const t = useProductTheme()
-  const router = useRouter()
+  const openMaster = useMasterNavigation()
   const insets = useSafeAreaInsets()
+  const cachedID = notice.conversation.conversationID
+  const cached = useOpenIMSelector(state => !!state.messages[cachedID]?.length, [cachedID])
   const { desktop } = useProductLayout()
   const alerted = useRef(false)
   const { conversation, message } = notice
@@ -82,8 +86,19 @@ function Banner ({ notice }: { notice: InAppNotice }) {
           onPress={() => {
             dismissInAppNotice()
             // The sample from 消息通知 → 试一下 has no chat behind it.
-            if (conversation.conversationID)
-              router.push(`/chats/${encodeURIComponent(conversation.conversationID)}` as Href)
+            const id = conversation.conversationID
+            if (!id)
+              return
+            const href = `/chats/${encodeURIComponent(id)}` as Href
+            // As from the list (`useChatEntry`): a chat not read yet waits a moment for its history,
+            // or it slid in empty for a frame before the messages came.
+            if (cached) {
+              openMaster(href)
+              return
+            }
+            void Promise.race([prefetchConversationHistory(id), new Promise(resolve => setTimeout(resolve, HISTORY_WAIT))])
+              .catch(() => {})
+              .then(() => openMaster(href))
           }}
           style={[styles.card, { backgroundColor: t.surface, boxShadow: t.shadow, borderColor: t.line }]}
         >

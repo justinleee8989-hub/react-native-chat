@@ -132,3 +132,59 @@ it('queues simultaneous authenticated ranges for the single native media worker'
   expect(settled.map(result => result.status)).toEqual(['fulfilled', 'fulfilled'])
   expect(open).toHaveBeenCalledTimes(2)
 })
+
+/** A range body handing out `chunks` bytes at a time, each after `delays[i]` ms; stops on abort. */
+function trickle (chunks: number[], delays: number[]): Awaited<ReturnType<typeof fetch>> {
+  let index = 0
+  return {
+    status: 206,
+    headers: { get: (name: string) => name === 'Content-Range' ? 'bytes 0-19/20' : null },
+    body: { getReader: () => ({
+      read: () => new Promise(resolve => {
+        if (index >= chunks.length)
+          return resolve({ done: true })
+        const bytes = chunks[index]
+        setTimeout(() => resolve({ done: false, value: new Uint8Array(bytes) }), delays[index])
+        index++
+      }),
+      releaseLock: released,
+    }) },
+  } as unknown as Awaited<ReturnType<typeof fetch>>
+}
+
+it('keeps reading a range that arrives slowly, past what a fixed limit allowed', async () => {
+  jest.useFakeTimers()
+  try {
+    // 45 s in all, a piece every 15 s: the 30 s limit there used to be gave this up.
+    fetchRange.mockResolvedValue(trickle([5, 5, 5, 5], [15000, 15000, 15000, 0]))
+    const read = readEncryptedMediaRange(media, 1, 1, () => true)
+    await jest.advanceTimersByTimeAsync(46000)
+    expect(new Uint8Array(await read)).toEqual(Uint8Array.of(2))
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
+it('gives up a range when nothing arrives for 20 seconds', async () => {
+  jest.useFakeTimers()
+  try {
+    let aborted = false
+    fetchRange.mockImplementation(async (_url, init) => {
+      init?.signal?.addEventListener('abort', () => {
+        aborted = true
+      })
+      return trickle([5, 5], [1000, 600000])
+    })
+    const read = readEncryptedMediaRange(media, 1, 1, () => true)
+    const outcome = expect(read).rejects.toThrow()
+    await jest.advanceTimersByTimeAsync(19000)
+    expect(aborted).toBe(false)
+    await jest.advanceTimersByTimeAsync(3000)
+    expect(aborted).toBe(true)
+    await jest.advanceTimersByTimeAsync(600000)
+    await outcome
+    expect(open).not.toHaveBeenCalled()
+  } finally {
+    jest.useRealTimers()
+  }
+})

@@ -63,7 +63,7 @@ test('a call record failure says the call is saved, without the SDK wording', as
  })
  c.reset('me')
  await c.start('peer', 'Peer', 'id')
- assert.match(errorMessage(c.snapshot().error, zhT), /通话状态已保存/)
+ assert.match(errorMessage(c.snapshot().error, zhT), /^通话记录发送失败，请检查网络$/)
  assert.doesNotMatch(errorMessage(c.snapshot().error, zhT), /policy/)
  // Why it failed is kept on the error for logs.
  assert.match(c.snapshot().error.cause.message, /policy/)
@@ -200,6 +200,27 @@ test('the other side ending the call is kept as its outcome when polling sees it
  await c.poll()
  assert.equal(c.snapshot().outcomes[room]?.kind, 'reject')
 })
+test('hanging up a connected call shows it ended with its length at once, then takes the server\'s answer', async () => {
+ let clock = 1000; let answer
+ const accepted = { ...call, room, status: 'accepted', connectedAt: 2000, members: { me: { lease: 90000 }, peer: { lease: 90000 } } }
+ const c = createServerCallController({ request: async req => req.action === 'end' ? new Promise(r => { answer = r }) : [accepted], record: async () => assert.fail('the server records it'), now: () => clock })
+ c.reset('me'); await c.start('peer', 'Peer', 'id'); await c.poll()
+ assert.equal(c.snapshot().active?.phase, 'connected')
+ clock = 65500
+ const ending = c.finish()
+ assert.equal(c.snapshot().active, undefined)
+ assert.deepEqual({ kind: c.snapshot().outcomes[room]?.kind, durationSeconds: c.snapshot().outcomes[room]?.durationSeconds }, { kind: 'end', durationSeconds: 63 })
+ answer([{ ...accepted, status: 'ended', ended: 65000, durationSeconds: 62, serverRecordDelivery: true }]); await ending
+ assert.equal(c.snapshot().outcomes[room]?.durationSeconds, 62)
+})
+test('a duration guessed at hanging up goes when the server records no such ending', async () => {
+ let clock = 1000
+ const accepted = { ...call, room, status: 'accepted', connectedAt: 2000, members: { me: { lease: 90000 }, peer: { lease: 90000 } } }
+ const c = createServerCallController({ request: async req => req.action === 'end' ? [{ ...accepted, status: 'ended', ended: 5000 }] : [accepted], record: async () => {}, now: () => clock })
+ c.reset('me'); await c.start('peer', 'Peer', 'id'); await c.poll(); clock = 5000
+ await c.finish()
+ assert.deepEqual(c.snapshot().outcomes, {})
+})
 test('no outcome for a call the server does not record, or a group call', async () => {
  const ringing = { ...call, room }
  const c = createServerCallController({ request: async req => req.action === 'cancel' ? [{ ...ringing, status: 'canceled', ended: 3000 }] : [ringing], record: async () => {}, now: () => 1000 })
@@ -290,4 +311,19 @@ test('a message this device cannot open has the server asked, so a call it could
  c.receive({ sendID: 'peer', recvID: 'me', groupID: 'g', contentType: 1700, encryptedUnavailable: true })
  c.tick(); await new Promise(r => setTimeout(r, 0))
  assert.deepEqual(actions, [])
+})
+test('the callee gets the connect time while its answer is still being recorded in the chat', async () => {
+ const incoming = { ...call, caller: 'peer', callee: 'me' }
+ const answered = { ...incoming, status: 'accepted' }
+ let clock = 1000; let data = [incoming]; let sent
+ const c = createServerCallController({ request: async req => req.action === 'accept' ? [answered] : data,
+  record: () => new Promise(resolve => { sent = resolve }), now: () => clock })
+ c.reset('me'); await c.poll()
+ const accepting = c.accept(); await flush()
+ assert.equal(c.snapshot().active.phase, 'connected')
+ c.mediaReady(call.room, true)
+ data = [{ ...answered, connectedAt: 1500 }]
+ c.peerJoined(call.room); await flush()
+ assert.equal(c.snapshot().active.connectedAt, 1500)
+ sent(); await accepting
 })

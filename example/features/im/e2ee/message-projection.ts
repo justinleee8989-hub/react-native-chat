@@ -1,7 +1,7 @@
 import { withForwardOrigin } from '../domain/forward-origin.ts'
 import type { IMMessage } from '../domain/types'
 import { attachReply, readReply } from '../messages/composer.ts'
-import { projectEncryptedReply } from './encrypted-reply.ts'
+import { encryptedReplySnapshot, projectEncryptedReply } from './encrypted-reply.ts'
 import type { parseEncryptedContent } from './message-content'
 import { projectStructuredContent } from './structured-content.ts'
 
@@ -33,10 +33,7 @@ function projectBody (message: IMMessage, content: ReturnType<typeof parseEncryp
   const edited = content.editedAt ? { projection: { editedAt: content.editedAt, revision: content.editedAt } } : {}
   if (content.type !== 'quote')
     return { ...projected, ...edited, contentType: 101, textElem: { content: content.text }, ...(content.type === 'forward' ? { encryptedForward: true } : {}) }
-  return { ...projected, ...edited, contentType: 114, quoteElem: { text: content.text, quoteMessage: {
-    clientMsgID: content.quote.id, sendID: content.quote.sender, sendTime: message.sendTime, status: 2,
-    contentType: 101, textElem: { content: content.quote.snippet }, encryptedText: true,
-  } } }
+  return { ...projected, ...edited, contentType: 114, quoteElem: { text: content.text, quoteMessage: encryptedReplySnapshot(content.quote, message.sendTime) } }
 }
 
 /** Metadata of the target stays its own; a control's time, sender and sequence

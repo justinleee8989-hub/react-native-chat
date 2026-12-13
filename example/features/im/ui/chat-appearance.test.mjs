@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chatThemeOf, chatThemes, parseChatTheme, sentFillStyle } from './chat-theme.ts'
+import { chatThemeOf, chatThemes, parseChatTheme, SENT_GRADIENT_ENABLED, sentFillStyle, sentGradient } from './chat-theme.ts'
 import { chatWallpaperOf, chatWallpapers, chatWallpapersOf, parseChatWallpaper, resolveChatWallpaper } from './chat-wallpaper.ts'
 
 const color = /^#[0-9A-F]{6}([0-9A-F]{2})?$/i
@@ -37,11 +37,13 @@ test('经典 keeps the library colors: dark text on a light sent bubble by day',
   assert.equal(classic.dark.text, '#FFFFFF')
 })
 
-test('a sent bubble preview draws its gradient over the plain color', () => {
+test('sent bubbles and their previews are one plain color while gradients are off', () => {
+  assert.equal(SENT_GRADIENT_ENABLED, false)
   assert.deepEqual(sentFillStyle(chatThemeOf('graphite').light), { backgroundColor: '#2B2B30' })
-  const style = sentFillStyle(chatThemeOf('default').light)
-  assert.equal(style.backgroundColor, '#3366FF')
-  assert.equal(style.experimental_backgroundImage, 'linear-gradient(to bottom, #6E6BF2, #0087F2)')
+  assert.deepEqual(sentFillStyle(chatThemeOf('default').light), { backgroundColor: '#3366FF' })
+  for (const theme of chatThemes)
+    for (const look of [theme.light, theme.dark])
+      assert.equal(sentGradient(look), null)
 })
 
 test('every wallpaper resolves to what it draws, in both schemes', () => {

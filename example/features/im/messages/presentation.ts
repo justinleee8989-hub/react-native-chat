@@ -1,6 +1,19 @@
 import type { Translate } from '../i18n/translate.ts'
+
+// One formatter per locale and style, made once: every message row formats its time, and building
+// a new Intl.DateTimeFormat each time showed up in the profile of opening a chat (Xiaomi, 2026-12-12).
+const formatters = new Map<string, Intl.DateTimeFormat>()
+const formatter = (locale: string, options: Intl.DateTimeFormatOptions) => {
+  const key = `${locale}|${JSON.stringify(options)}`
+  let found = formatters.get(key)
+  if (!found) {
+    found = new Intl.DateTimeFormat(locale, options)
+    formatters.set(key, found)
+  }
+  return found
+}
 const clock = (date: Date, locale: string) =>
-  new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
+  formatter(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
 
 /** A list's time: the time today, then 昨天, a weekday within the week, else the day (3/12). */
 export function shortTime (time: number, tr: Translate, now = Date.now()) {
@@ -12,8 +25,8 @@ export function shortTime (time: number, tr: Translate, now = Date.now()) {
   if (date.toDateString() === new Date(now - 86400000).toDateString())
     return tr('time.yesterday')
   if (now - time < 6 * 86400000)
-    return new Intl.DateTimeFormat(tr.locale, { weekday: 'short' }).format(date)
-  return new Intl.DateTimeFormat(tr.locale, { month: 'numeric', day: 'numeric' }).format(date)
+    return formatter(tr.locale, { weekday: 'short' }).format(date)
+  return formatter(tr.locale, { month: 'numeric', day: 'numeric' }).format(date)
 }
 export function groupReadCount (message: unknown, authoritativeCount?: number): number | undefined {
   if (typeof authoritativeCount === 'number' && Number.isSafeInteger(authoritativeCount) && authoritativeCount >= 0)
@@ -36,7 +49,7 @@ export function messageTimestamp (date: Date, tr: Translate, now = Date.now()) {
     return time
   if (date.toDateString() === yesterday.toDateString())
     return tr('time.yesterdayAt', { time })
-  return `${new Intl.DateTimeFormat(tr.locale, { month: 'long', day: 'numeric' }).format(date)} ${time}`
+  return `${formatter(tr.locale, { month: 'long', day: 'numeric' }).format(date)} ${time}`
 }
 
 /** 最后在线时间 in words: 在线, minutes ago, the time, or only roughly when that is all that is shown. */

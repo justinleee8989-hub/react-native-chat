@@ -13,7 +13,7 @@ import { shortTime } from './presentation'
 import { useHistorySearch } from './useHistorySearch'
 
 export default function HistorySearchScreen ({ id }: { id: string }) {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   if (!session)
     return <LoginScreen />
   return <SessionHistorySearch key={`${session.userID}:${session.imToken}:${id}`} id={id} />
@@ -21,7 +21,7 @@ export default function HistorySearchScreen ({ id }: { id: string }) {
 
 function SessionHistorySearch ({ id }: { id: string }) {
   const tr = useT()
-  const state = useOpenIM()
+  const state = useOpenIM('conversations')
   const t = useProductTheme()
   const router = useRouter()
   const task = useHistorySearch(id)

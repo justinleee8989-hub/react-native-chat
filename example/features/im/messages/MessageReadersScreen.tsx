@@ -6,10 +6,17 @@ import LoginScreen from '../auth/LoginScreen'
 import type { Person } from '../domain/directory'
 import { HeaderAction, ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
+import { storage } from '../infrastructure/storage/storage'
+import { rememberedByKey } from '../shared/remembered'
 import { useTask } from '../shared/useTask'
 import { ProductSegment, ProductAvatar, ProductListRow } from '../ui/primitives'
 import { ProductEmpty, ProductPage } from '../ui/ProductPage'
 import { fetchMessageReaders, type ReadersResult } from './readers'
+
+// The readers each message showed last, saved on the device: the page waited on its spinner for the
+// chat server every time (over 1.2s on the iPhone), and offline showed only 网络异常 (2026-12-12).
+// It opens on them and refreshes.
+const remembered = rememberedByKey<ReadersResult>(50, { name: 'readers', storage })
 
 interface Props {
   id: string
@@ -17,7 +24,7 @@ interface Props {
   seq: number
 }
 export default function MessageReadersScreen (props: Props) {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   if (!session)
     return <LoginScreen />
   return (
@@ -29,20 +36,33 @@ export default function MessageReadersScreen (props: Props) {
 }
 function SessionReaders ({ id, messageID, seq }: Props) {
   const tr = useT()
-  const { session, config, conversations } = useOpenIM()
+  const { session, config, conversations } = useOpenIM('session', 'config', 'conversations')
   const groupID = conversations.find(item => item.conversationID === id)?.groupID
   const [roles, setRoles] = useState<Person[]>([])
   const { busy, error, run } = useTask()
-  const [result, setResult] = useState<ReadersResult>()
+  const account = `${session!.userID}:${session!.imToken}`
+  const key = `${id}:${messageID}`
+  const [result, setResult] = useState<ReadersResult | undefined>(() => remembered.get(account, key))
   const [read, setRead] = useState(true)
   const router = useRouter()
   const [limit, setLimit] = useState(50)
+  useEffect(() => {
+    let mounted = true
+    void remembered.load(account, key).then(kept => {
+      if (mounted && kept)
+        setResult(shown => shown ?? kept)
+    })
+    return () => {
+      mounted = false
+    }
+  }, [account, key])
   const refresh = useCallback(() => {
     void run(async current => {
       const value = await fetchMessageReaders(session!, config.chat, id, messageID, seq)
       if (!current())
         return
       syncMessageReaders(id, messageID, value.readCount, value.unreadCount)
+      remembered.set(account, key, value)
       setResult(value)
       if (groupID) {
         setRoles([])
@@ -59,7 +79,7 @@ function SessionReaders ({ id, messageID, seq }: Props) {
           setRoles(people)
       }
     })
-  }, [config.chat, id, messageID, run, seq, session, groupID])
+  }, [config.chat, id, messageID, run, seq, session, groupID, account, key])
   useEffect(() => {
     refresh()
   }, [refresh])
@@ -68,8 +88,9 @@ function SessionReaders ({ id, messageID, seq }: Props) {
     <ProductPage
       title={tr('readers.title')}
       white
-      busy={busy}
-      error={error}
+      // A list already shown stays without the spinner or the failure over it; the header says offline.
+      busy={busy && !result}
+      error={result ? '' : error}
       backHref='/chats'
       right={<HeaderAction title={tr('common.refresh')} disabled={busy} onPress={refresh} />}
       headerContent={

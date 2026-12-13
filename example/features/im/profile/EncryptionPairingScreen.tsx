@@ -9,7 +9,7 @@ import EncryptionPairingReceive from './EncryptionPairingReceive'
 import EncryptionPairingScan from './EncryptionPairingScan'
 
 export default function EncryptionPairingScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const { mode } = useLocalSearchParams<{ mode?: string }>()
   const tr = useT()
   const scope = JSON.stringify([session?.userID, config.chat, mode])

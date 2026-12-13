@@ -30,7 +30,7 @@
     "@expo/react-native-action-sheet": "^4.1.1",
     "@expo/vector-icons": "^15.1.1",
     "@kesha-antonov/react-native-chat": "link:..",
-    "@legendapp/list": "patch:@legendapp/list@npm%3A3.7.1#~/.yarn/patches/@legendapp-list-npm-3.7.1-xim-keyboard-follow.patch",
+    "@legendapp/list": "patch:@legendapp/list@npm%3A3.7.1#~/.yarn/patches/@legendapp-list-npm-3.7.1-xim.patch",
     "@livekit/react-native": "patch:@livekit/react-native@npm%3A3.1.0#~/.yarn/patches/@livekit-react-native-npm-3.1.0-d58b7ddac3.patch",
     "@livekit/react-native-expo-plugin": "^1.1.0",
     "@livekit/react-native-webrtc": "patch:@livekit/react-native-webrtc@npm%3A150.1.1#~/.yarn/patches/@livekit-react-native-webrtc-npm-150.1.1-xim-sender-init.patch",

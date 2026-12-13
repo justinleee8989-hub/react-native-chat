@@ -6,7 +6,7 @@ import { emojis } from './constants'
 import { styles } from './styles'
 import type { EmojiPanelProps } from './types'
 
-export function EmojiPanel ({ panelWidth, setPanelWidth, text, onChangeText }: EmojiPanelProps) {
+export function EmojiPanel ({ panelWidth, setPanelWidth, height, text, onChangeText }: EmojiPanelProps) {
   const t = useProductTheme()
   const { desktop } = useProductLayout()
   const emojiColumns = desktop ? Math.max(1, Math.floor((panelWidth - 48 + 2) / 46)) : 8
@@ -15,7 +15,7 @@ export function EmojiPanel ({ panelWidth, setPanelWidth, text, onChangeText }: E
     <ScrollView
       onLayout={event => setPanelWidth(Math.min(920, event.nativeEvent.layout.width))}
       keyboardShouldPersistTaps='handled'
-      style={[styles.emojiPanel, { borderColor: t.line }]}
+      style={[styles.emojiPanel, { borderColor: t.line }, height ? { height, maxHeight: height } : null]}
       contentContainerStyle={[styles.emojiContent, {
         paddingTop: desktop ? 12 : 10,
         paddingHorizontal: desktop ? 24 : 10,

@@ -58,7 +58,7 @@ export function ensureEncryption (session: Session, chatURL: string): Promise<En
  * stale, so every screen that shows it and every return to the app checks again.
  */
 export function useEncryptionReadiness (): EncryptionReadiness | undefined {
-  const { session, config, deviceApproval } = useOpenIM()
+  const { session, config, deviceApproval } = useOpenIM('session', 'config', 'deviceApproval')
   // While another account is being added the key session is that account's (see store `login`).
   const waiting = !!deviceApproval
   const key = session ? signInKey(config.chat, session) : ''

@@ -93,6 +93,7 @@ export const setNoticePreview = (on: boolean) => noticePreview.set(on ? 'on' : '
 export const useNoticePreview = () => useStored(noticePreview) === 'on'
 export const setProductAppearance = appearance.set
 export const useProductAppearance = () => useStored(appearance)
+export const getProductAppearance = appearance.get
 export function setPhonePreview (value: boolean) {
   phonePreview = value; emit()
 }

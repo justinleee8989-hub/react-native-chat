@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Href, useRouter, useLocalSearchParams } from 'expo-router'
 import { directory, groupDirectoryEvents } from '../application/directory'
@@ -35,7 +35,7 @@ type Pending = {
 }
 export default function GroupManagementScreen ({ membersPage = false }: { membersPage?: boolean }) {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   return session ? (
     <Management
       key={`${session.userID}:${session.imToken}:${id}`}
@@ -59,7 +59,7 @@ function Management ({
   const tr = useT()
   const router = useRouter()
   const t = useProductTheme()
-  const { manage } = useLocalSearchParams<{ manage?: string }>()
+  const { manage, edit: editParam } = useLocalSearchParams<{ manage?: string, edit?: string }>()
   const [selected, setSelected] = useState<Person>()
   const [edit, setEdit] = useState<'name' | 'notice'>()
   const [draft, setDraft] = useState('')
@@ -71,6 +71,25 @@ function Management ({
   const [members, setMembers] = useState<Person[]>([])
   const unavailable = group?.status === 1 || group?.status === 2
   const managesMembers = !!manage && groupManagementPermissions(self).manage
+  // Opened from the announcement page (`edit=notice`): straight into the notice editor, once.
+  const editOpened = useRef(false)
+  useEffect(() => {
+    if (editParam !== 'notice' || editOpened.current || !group || unavailable || !groupManagementPermissions(self).manage)
+      return
+    editOpened.current = true
+    setDraft(group.notification || '')
+    setEdit('notice')
+  }, [editParam, group, self, unavailable])
+  // Opened only to edit the notice (from the announcement page): done or cancelled, back there.
+  // Says whether it went back.
+  const closeEdit = () => {
+    setEdit(undefined)
+    if (editParam === 'notice' && editOpened.current && router.canGoBack()) {
+      router.back()
+      return true
+    }
+    return false
+  }
   const [offset, setOffset] = useState(0)
   const [more, setMore] = useState(false)
   const setNotice = showProductToast
@@ -393,7 +412,7 @@ function Management ({
           danger={false}
           busy={task.busy}
           error={task.error}
-          onCancel={() => setEdit(undefined)}
+          onCancel={closeEdit}
           onConfirm={() => {
             void run(async current => {
               if (edit === 'name' && !draft.trim())
@@ -408,9 +427,10 @@ function Management ({
                 throw new ProductError('group.notFound')
               await directory.update(groupID, edit === 'name' ? { groupName: draft.trim() } : { notification: draft })
               if (current()) {
-                setEdit(undefined)
-                await reload(current)
                 setNotice(tr('notice.groupInfoUpdated'))
+                if (closeEdit())
+                  return
+                await reload(current)
               }
             })
           }}

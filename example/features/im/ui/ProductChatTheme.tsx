@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import { defaultLightTheme, mergeTheme, type ChatIcons } from '@kesha-antonov/react-native-chat'
-import { chatThemeOf } from './chat-theme'
+import { chatThemeOf, sentGradient } from './chat-theme'
 import { resolveChatWallpaper } from './chat-wallpaper'
 import { useChatTheme, useChatWallpaper, useChatWallpaperPhoto, useProductLayout, useProductScheme } from './preferences'
 import { ProductIcon } from './ProductIcon'
@@ -64,7 +64,7 @@ export function useProductChatTheme () {
       // The product bubble draws its own corners (`ProductBubble`), from the theme's shape.
       hasTail: false,
       isTimeInline: false,
-      outgoingGradient: look.gradient,
+      outgoingGradient: sentGradient(look),
       outgoingGradientMode: 'window',
     },
     radii: { bubble: theme.radius, bubbleGrouped: 6, inputField: 20, sendButton: 20 },

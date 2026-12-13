@@ -34,14 +34,33 @@ export function ProductMessage ({
   const message = props.currentMessage
   const date = new Date(message.createdAt)
   const previous = props.previousMessage
-  const separated =
-    !previous?.createdAt || date.getTime() - new Date(previous.createdAt).getTime() > 15 * 60 * 1000
-  const first =
-    !previous?.user ||
-    previous.system ||
-    previous.user._id !== message.user._id ||
-    date.getTime() - new Date(previous.createdAt).getTime() > 5 * 60 * 1000
   const next = props.nextMessage
+  // What separates two messages (the newer one's time, the space above it) is drawn under the
+  // older one. Drawn above the newer one, the row at the top of the loaded history changed height
+  // when the next older page came (until then it had no message before it), and as the row the
+  // list holds still, everything under it jumped. The oldest message has its time over it once
+  // the whole history is here.
+  const before = !previous?.createdAt && (message as IMessage & { imHistoryStart?: boolean }).imHistoryStart
+    ? boundary(undefined, message)
+    : undefined
+  const after = next?.createdAt ? boundary(message, next) : undefined
+  const timeLabel = (at: IMessage['createdAt']) => (
+    <Text
+      style={[
+        {
+          color: t.text3,
+          fontSize: 12,
+          textAlign: 'center',
+          lineHeight: 16,
+          marginTop: 14,
+          marginBottom: 8,
+        },
+        pill && { ...pill, alignSelf: 'center', overflow: 'hidden', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2 },
+      ]}
+    >
+      {messageTimestamp(new Date(at), tr)}
+    </Text>
+  )
   const last =
     !next?.user ||
     next.system ||
@@ -66,23 +85,8 @@ export function ProductMessage ({
       onLayout={containerWidth === undefined ? event => setWidth(event.nativeEvent.layout.width - edge * 2) : undefined}
     >
       <MessageWidth.Provider value={width}>
-        {separated && (
-          <Text
-            style={[
-              {
-                color: t.text3,
-                fontSize: 12,
-                textAlign: 'center',
-                lineHeight: 16,
-                marginTop: 14,
-                marginBottom: 8,
-              },
-              pill && { ...pill, alignSelf: 'center', overflow: 'hidden', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2 },
-            ]}
-          >
-            {messageTimestamp(date, tr)}
-          </Text>
-        )}
+        {before?.time && timeLabel(message.createdAt)}
+        {!!before?.space && <View style={{ height: before.space }} />}
         <View
           style={{
             flexDirection: props.position === 'right' ? 'row-reverse' : 'row',
@@ -124,13 +128,13 @@ export function ProductMessage ({
                     ...props.containerStyle?.left,
                     marginHorizontal: 0,
                     marginBottom: 0,
-                    marginTop: first ? 10 : 2,
+                    marginTop: 0,
                   },
                   right: {
                     ...props.containerStyle?.right,
                     marginHorizontal: 0,
                     marginBottom: 0,
-                    marginTop: first ? 10 : 2,
+                    marginTop: 0,
                   },
                 }}
                 renderSystemMessage={({ currentMessage }) => (
@@ -176,7 +180,24 @@ export function ProductMessage ({
             </Text>
           </Pressable>
         )}
+        {after?.time && timeLabel(next!.createdAt)}
+        {!!after?.space && <View style={{ height: after.space }} />}
       </MessageWidth.Provider>
     </View>
   )
+}
+
+const MINUTE = 60 * 1000
+
+/**
+ * What sits between two neighbouring messages: the newer one's time when more than 15 minutes
+ * passed, then the space above the newer one - 10 where it opens a sender's run (another sender,
+ * a notice before it, or 5 minutes apart), 2 within one, none above a notice, which keeps its own.
+ */
+function boundary (older: IMessage | undefined, newer: IMessage) {
+  const gap = older?.createdAt
+    ? new Date(newer.createdAt).getTime() - new Date(older.createdAt).getTime()
+    : Infinity
+  const opensRun = !older?.user || !!older.system || older.user._id !== newer.user?._id || gap > 5 * MINUTE
+  return { time: gap > 15 * MINUTE, space: newer.system ? 0 : opensRun ? 10 : 2 }
 }

@@ -1,4 +1,5 @@
-import { LogBox, StyleSheet } from 'react-native'
+import { useEffect } from 'react'
+import { Appearance, LogBox, Platform, StyleSheet } from 'react-native'
 import { Stack } from 'expo-router'
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation'
 import * as SplashScreen from 'expo-splash-screen'
@@ -19,8 +20,7 @@ import { ProductFrame } from '@/features/im/navigation/ProductShell'
 import SessionGuard from '@/features/im/navigation/SessionGuard'
 import { StartupReadinessProvider } from '@/features/im/navigation/StartupReadiness'
 import { PairingRequestPrompt } from '@/features/im/profile/PairingRequestPrompt'
-import { useProductScheme } from '@/features/im/ui/preferences'
-import { useColorScheme } from '@/hooks/use-color-scheme'
+import { useProductAppearance, useProductScheme } from '@/features/im/ui/preferences'
 
 // Hand off to the first laid-out app frame without a white fade covering ready content.
 SplashScreen.setOptions({ fade: false, duration: 0 })
@@ -41,17 +41,25 @@ startAppUpdates()
 startVersionChecks()
 
 export default function RootLayout () {
-  const colorScheme = useColorScheme()
   // The app's own light or dark (外观 can differ from the system's): 'auto' followed the system,
   // and a dark app on a light phone had dark clock and icons on its dark pages.
   const productScheme = useProductScheme()
+  // The app's own 外观 choice goes to the native side too: Android drew the status bar icons and the
+  // navigation bar for the phone's mode (dark icons on a dark app, a light bar under it).
+  const appearance = useProductAppearance()
+  useEffect(() => {
+    if (Platform.OS !== 'web')
+      Appearance.setColorScheme(appearance === 'auto' ? 'unspecified' : appearance)
+  }, [appearance])
 
   return (
     <GestureHandlerRootView style={styles.container}>
       {/* Apps are expected to mount KeyboardProvider once, at the root.
           Chat detects it and does not mount a second one. */}
       <KeyboardProvider>
-        <StartupReadinessProvider><ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        {/* The navigation's colours (the page behind a sliding screen) follow the app's 外观 too, not
+            the system's: a dark app on a light phone flashed white behind every push. */}
+        <StartupReadinessProvider><ThemeProvider value={productScheme === 'dark' ? DarkTheme : DefaultTheme}>
           {/* A screen covered by another stops rendering but keeps its state (React Activity):
               the tabs, and the chat list in them, do no work while a chat is open on top. */}
           <ProductFrame><Stack screenOptions={{ headerShown: false }} activityEnabled>

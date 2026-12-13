@@ -13,7 +13,7 @@ import { ProductCard } from '../ui/primitives'
 import { ProductPage, ProductSection, ProductInset } from '../ui/ProductPage'
 import { HeaderAction, SettingField } from './group-ui'
 export default function CreateGroupScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? <CreateGroup key={`${session.userID}:${session.imToken}`} session={session} chatURL={config.chat} /> : <LoginScreen />
 }
 function CreateGroup ({ session, chatURL }: { session: NonNullable<ReturnType<typeof useOpenIM>['session']>, chatURL: string }) {

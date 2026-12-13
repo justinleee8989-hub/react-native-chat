@@ -15,6 +15,8 @@ export interface MediaRangeCipher {
 export type MediaRangeFetch = (url: string, init: { headers: Record<string, string>, credentials: 'omit', signal: AbortSignal }) => Promise<Pick<Response, 'status' | 'headers' | 'body'>>
 
 const maximumRange = 1024 * 1024
+const idleLimitMs = 20000
+const totalLimitMs = 120000
 
 function requireCurrent (current: () => boolean, signal: AbortSignal) {
   if (!current() || signal.aborted)
@@ -23,7 +25,7 @@ function requireCurrent (current: () => boolean, signal: AbortSignal) {
 
 async function downloadRange (
   fetch: MediaRangeFetch, url: string, range: MediaRangePlan,
-  current: () => boolean, signal: AbortSignal
+  current: () => boolean, signal: AbortSignal, progressed: () => void
 ): Promise<ArrayBuffer> {
   const expected = Number(range.end - range.start + 1n)
   if (range.start < 0n || range.end < range.start || range.end >= range.total
@@ -31,6 +33,7 @@ async function downloadRange (
     throw new Error('Invalid encrypted media range')
   const response = await fetch(url, { headers: { Range: `bytes=${range.start}-${range.end}`, 'Accept-Encoding': 'identity' }, credentials: 'omit', signal })
   requireCurrent(current, signal)
+  progressed()
   if (response.status !== 206 || response.headers.get('Content-Range') !== `bytes ${range.start}-${range.end}/${range.total}`
     || !response.body || ![null, 'identity'].includes(response.headers.get('Content-Encoding')))
     throw new Error('Object storage did not return the requested encrypted range')
@@ -50,6 +53,7 @@ async function downloadRange (
         throw new Error('Encrypted range exceeds its authenticated size')
       bytes.set(value, received)
       received += value.byteLength
+      progressed()
     }
     if (received !== expected)
       throw new Error('Encrypted range is truncated')
@@ -76,7 +80,15 @@ export async function readAuthenticatedMediaRange (
   signal?.addEventListener('abort', abort)
   if (signal?.aborted)
     abort()
-  const timer = setTimeout(abort, 30000)
+  // Given up when nothing arrives for a while, not after a fixed total: on a slow network a range
+  // that keeps arriving is still read. A hard limit still ends one that only trickles.
+  let idle: ReturnType<typeof setTimeout> | undefined
+  const progressed = () => {
+    clearTimeout(idle)
+    idle = setTimeout(abort, idleLimitMs)
+  }
+  progressed()
+  const timer = setTimeout(abort, totalLimitMs)
   let key: ArrayBuffer | undefined
   let plaintext: ArrayBuffer | undefined
   try {
@@ -84,7 +96,7 @@ export async function readAuthenticatedMediaRange (
     const cipher = await dependencies.cipher()
     requireCurrent(current, controller.signal)
     const plan = cipher.plan(BigInt(media.size), BigInt(start), BigInt(length))
-    const ciphertext = await downloadRange(dependencies.fetch, media.url, plan, current, controller.signal)
+    const ciphertext = await downloadRange(dependencies.fetch, media.url, plan, current, controller.signal, progressed)
     requireCurrent(current, controller.signal)
     key = decodeBytes(media.key, 32)
     plaintext = await cipher.open({
@@ -103,6 +115,7 @@ export async function readAuthenticatedMediaRange (
     if (key)
       new Uint8Array(key).fill(0)
     clearTimeout(timer)
+    clearTimeout(idle)
     signal?.removeEventListener('abort', abort)
     controller.abort()
   }

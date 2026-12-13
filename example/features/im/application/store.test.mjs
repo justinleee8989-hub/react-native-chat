@@ -69,7 +69,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
         : ({ ok: true, json: async () => await loginResponse(url) }),
       require: name => {
         if (/shared\/(product-error|error-message)|i18n\/translate/.test(name)) return withI18n()(name)
-        if (name === 'react') return { useEffect: effect => effects.push(effect), useSyncExternalStore: (_subscribe, snapshot) => snapshot() }
+        if (name === 'react') return { useEffect: effect => effects.push(effect), useRef: value => ({ current: value }), useSyncExternalStore: (_subscribe, snapshot) => snapshot() }
         if (name === 'md5') return () => 'test-only'
         if (name === 'expo-crypto') return { randomUUID: () => 'test-device' }
         if (name.endsWith('/openim/client')) return { client, getEncryptionSession: options.encryption || (async () => { throw new Error('no encryption here') }) }
@@ -83,9 +83,11 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
           }
           return []
         }, save: async () => {}, remove: async () => {}, retain: async (_scope, _id, media) => media } }
-        if (name.endsWith('/storage/message-outbox')) return { messageOutbox: { load: async () => [], save: async () => {}, remove: async () => {} } }
+        if (name.endsWith('/storage/message-outbox')) return { messageOutbox: { load: async () => options.held || [], save: async () => {}, remove: async () => {} } }
         if (name.endsWith('/openim/composer-storage')) return { setDraftStorageScope: () => {} }
         if (name.endsWith('/storage/storage')) return { storage }
+        // Sealed on the device; the test keeps the home snapshot in the same map.
+        if (name.endsWith('/storage/sealed-storage')) return { sealedStorage: storage }
         if (name.startsWith('.')) return load(new URL(name.endsWith('.ts') ? name : name + '.ts', url))
         throw new Error(`Unexpected dependency ${name}`)
       },
@@ -360,6 +362,25 @@ test('media upload failure keeps one retryable message and progress events updat
   assert.equal(store.useOpenIM().messages['chat-bob'].length, 1)
   assert.equal(store.useOpenIM().messages['chat-bob'][0].status, 2)
   assert.equal(store.useOpenIM().messages['chat-bob'][0].fileElem.sourceUrl, 'https://storage/report.pdf')
+})
+
+test('a failed send said while connected is taken down by the next send that succeeds, and nothing else is', async () => {
+  const { store, client } = harness()
+  await store.login('me', 'password', { chat: 'http://test' })
+  let fail = true
+  client.send = async outgoing => {
+    if (fail) throw new Error('connection dropped')
+    return { ...outgoing, status: 2 }
+  }
+  await store.retryMessage('chat-bob', message)
+  assert.equal(store.useOpenIM().error.message, 'connection dropped')
+  fail = false
+  await store.retryMessage('chat-bob', { ...message, status: 3 })
+  assert.equal(store.useOpenIM().error, '')
+  // Another failure on the banner is not the send's to take down.
+  store.reportError(new Error('profile save failed'))
+  await store.retryMessage('chat-bob', { ...message, status: 3 })
+  assert.equal(store.useOpenIM().error.message, 'profile save failed')
 })
 
 test('duplicate retry taps do not issue concurrent SDK sends', async () => {
@@ -1359,4 +1380,102 @@ test('a device the account has not let in yet is told why before any way into a 
   urls.length = 0
   await h.store.calls.start('bob', 'Bob', 'imcall-3').catch(() => {})
   assert.equal(reachedServer(), true)
+})
+
+test('a chat the SDK no longer lists leaves the list after a whole read, unless it is on screen or changed meanwhile', async () => {
+  // The SDK lists only chats with a message: 收藏夹 opened from 我的 and left empty is not one.
+  const saved = { ...conversation, conversationID: 'si_me_me', userID: 'me', showName: 'me' }
+  const h = harness(undefined, { conversations: [conversation], lookup: async () => saved })
+  const ids = () => Array.from(h.store.useOpenIM().conversations, item => item.conversationID)
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  await h.store.openConversation('me')
+  assert.deepEqual(ids(), ['chat-bob', 'si_me_me'])
+  const leave = h.store.focusConversation('si_me_me')
+  await h.store.refresh()
+  assert.deepEqual(ids(), ['chat-bob', 'si_me_me'])
+  // Read while it was on screen: leaving it drops it at once, not at the next read.
+  leave()
+  assert.deepEqual(ids(), ['chat-bob'])
+  // Opened again and changed while on screen (a message saved there), leaving it keeps it.
+  await h.store.openConversation('me')
+  const again = h.store.focusConversation('si_me_me')
+  await h.store.refresh()
+  h.events.get('onConversationChanged')([{ ...saved, unreadCount: 1 }])
+  await settle()
+  again()
+  assert.deepEqual(ids(), ['chat-bob', 'si_me_me'])
+  await h.store.refresh()
+  assert.deepEqual(ids(), ['chat-bob'])
+
+  // A chat an event brings while the list is read was not in the pages already read: it stays.
+  let release
+  h.client.conversations = async () => {
+    await new Promise(resolve => { release = resolve })
+    return [conversation]
+  }
+  const reading = h.store.refresh()
+  await settle()
+  h.events.get('onNewConversation')([{ ...conversation, conversationID: 'si_me_carol', userID: 'carol' }])
+  await settle()
+  release()
+  await reading
+  assert.deepEqual(ids(), ['chat-bob', 'si_me_carol'])
+  await h.store.logout()
+})
+
+test('a chat holding a message waiting to send stays in the list though the SDK does not list it', async () => {
+  // Written offline in a chat opened empty: the SDK has no message there, the device has one.
+  const dave = { ...conversation, conversationID: 'si_me_dave', userID: 'dave', showName: 'Dave' }
+  const waiting = { clientMsgID: 'held-1', sendID: 'me', recvID: 'dave', sendTime: 200, status: 3, contentType: 101, textElem: { content: 'written offline' } }
+  const h = harness(undefined, { conversations: [conversation], lookup: async () => dave, held: [{ conversationID: 'si_me_dave', message: waiting }] })
+  const ids = () => Array.from(h.store.useOpenIM().conversations, item => item.conversationID)
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  await h.store.openConversation('dave')
+  await h.store.refresh()
+  assert.equal(h.store.useOpenIM().heldMessages.si_me_dave.clientMsgID, 'held-1')
+  assert.deepEqual(ids(), ['chat-bob', 'si_me_dave'])
+  await h.store.logout()
+})
+
+test('reading the newest page again keeps where reading back got to, and that it reached the start', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  const at = (n) => ({ ...message, clientMsgID: `m${n}`, seq: n, sendTime: 1000 + n, status: 2, textElem: { content: `m${n}` } })
+  const all = Array.from({ length: 9 }, (_, i) => at(i + 1))
+  const asked = []
+  // Three pages of three, newest first, as the SDK reads them: the cursor is the page's oldest.
+  h.client.history = async (_id, cursor) => {
+    asked.push(cursor)
+    const end = cursor ? Number(cursor.slice(1)) - 1 : 9
+    const page = all.slice(Math.max(0, end - 3), end).reverse()
+    return { messageList: page, isEnd: end - 3 <= 0, cursor: page.at(-1)?.clientMsgID }
+  }
+  const state = () => h.store.useOpenIM()
+  await h.store.loadHistory('chat-bob')
+  await h.store.loadHistory('chat-bob', true)
+  await h.store.loadHistory('chat-bob', true)
+  assert.equal(state().messages['chat-bob'].length, 9)
+  assert.equal(state().historyEnd['chat-bob'], true)
+  // Reconnected: the newest page again. It does not bring "Load earlier" back.
+  await h.store.loadHistory('chat-bob')
+  assert.equal(state().historyEnd['chat-bob'], true)
+  // Nor does reading back restart from the newest page's oldest message.
+  await h.store.loadHistory('chat-bob', true)
+  assert.deepEqual(asked, ['', 'm7', 'm4', '', 'm1'])
+  await h.store.logout()
+})
+
+test('the newest page read again still sets where reading back starts when the chat holds nothing older', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  const at = (n) => ({ ...message, clientMsgID: `m${n}`, seq: n, sendTime: 1000 + n, status: 2, textElem: { content: `m${n}` } })
+  let isEnd = true
+  h.client.history = async () => ({ messageList: [at(3), at(2)], isEnd, cursor: 'm2' })
+  await h.store.loadHistory('chat-bob')
+  assert.equal(h.store.useOpenIM().historyEnd['chat-bob'], true)
+  // Older messages arrived on the server meanwhile (another device): the page says so, and the chat holds nothing older.
+  isEnd = false
+  await h.store.loadHistory('chat-bob')
+  assert.equal(h.store.useOpenIM().historyEnd['chat-bob'], false)
+  await h.store.logout()
 })

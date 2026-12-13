@@ -34,3 +34,22 @@ it.each(['a'.repeat(129), '\u{1f680}'.repeat(129), ' bob', 'bob ', 'bob#device',
     expect(() => parseEncryptedReply({ id: 'source', sender, snippet: '' })).toThrow('Invalid encrypted reply')
   }
 )
+
+it('says what a quoted photo is, and who sent it, to a reader who has not loaded it', () => {
+  const photo: IMMessage = { clientMsgID: 'photo', sendID: 'bob', senderNickname: 'Bob', contentType: 105, sendTime: 12, status: 2, encryptedText: true,
+    fileElem: { fileName: 'photo.png', fileSize: 2048 },
+    encryptedAttachment: { kind: 'image', url: 'https://cdn.example/x', key: 'k', noncePrefix: 'n', name: 'photo.png', size: 2048, mime: 'image/png' } as IMMessage['encryptedAttachment'] }
+  const reply = encryptedReplyOf(attachReply(target, photo))
+  expect(reply).toEqual({ id: 'photo', sender: 'bob', snippet: 'photo.png', name: 'Bob', kind: 'image' })
+  // The reader: no file's address or key, only what it was.
+  const quoted = readReply(projectEncryptedReply(target, parseEncryptedReply(JSON.parse(JSON.stringify(reply)))))
+  expect(quoted).toMatchObject({ clientMsgID: 'photo', sendID: 'bob', senderNickname: 'Bob', contentType: 105, quotedAttachmentKind: 'image', fileElem: { fileName: 'photo.png' } })
+  expect(quoted?.encryptedAttachment).toBeUndefined()
+  // Quoted again from there, it still says what it is.
+  expect(encryptedReplyOf(attachReply(target, quoted!))).toEqual(reply)
+})
+
+it('rejects a reply naming an unknown kind or an oversized name', () => {
+  for (const value of [{ id: 'id', sender: 'bob', snippet: 'a', kind: 'sticker' }, { id: 'id', sender: 'bob', snippet: 'a', name: 'x'.repeat(257) }, { id: 'id', sender: 'bob', snippet: 'a', name: 7 }])
+    expect(() => parseEncryptedReply(value)).toThrow('Invalid encrypted reply')
+})

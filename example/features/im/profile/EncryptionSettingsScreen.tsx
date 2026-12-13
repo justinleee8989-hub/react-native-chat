@@ -13,7 +13,7 @@ import Settings from './encryption/Settings'
 
 export default function EncryptionSettingsScreen () {
   const tr = useT()
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   if (!session)
     return <LoginScreen />
   // Browsers expose WebCrypto and protected storage only to secure origins.

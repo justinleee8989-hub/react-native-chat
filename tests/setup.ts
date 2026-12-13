@@ -43,6 +43,12 @@ jest.mock('react-native-reanimated', () => {
     return ref.current
   }
 
+  // The message list finds the row under a finger by measuring the rows on the UI thread
+  // (`useListMessageGestures`). The stock mock measures everything as 0 by 0 at the origin, where
+  // no point falls inside a row; 1pt tall, the first row takes a gesture fired at the origin, as
+  // the gesture-handler test utilities fire them.
+  mock.measure = () => ({ x: 0, y: 0, width: 0, height: 1, pageX: 0, pageY: 0 })
+
   return mock
 })
 

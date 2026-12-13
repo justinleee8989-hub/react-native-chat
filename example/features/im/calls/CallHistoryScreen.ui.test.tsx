@@ -1,4 +1,5 @@
 import React from 'react'
+import { BackHandler } from 'react-native'
 import { beforeEach, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { callAuthority } from './authority-api'
@@ -43,9 +44,9 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('../auth/LoginScreen', () => ({ __esModule: true, default: () => null }))
 jest.mock('../groups/group-ui', () => ({
-  HeaderAction: ({ title }: { title: string }) => {
+  HeaderAction: ({ title, onPress }: { title: string, onPress?: () => void }) => {
     const Native = require('react-native')
-    return <Native.Text>{title}</Native.Text>
+    return <Native.Text onPress={onPress}>{title}</Native.Text>
   },
   ProductHint: ({ children }: { children: React.ReactNode }) => {
     const Native = require('react-native')
@@ -178,4 +179,28 @@ it('refreshes by pulling the list, with no 刷新 button in the header', async (
     await fireEvent.press(view.getByLabelText('下拉刷新'))
   })
   await waitFor(() => expect(callAuthority).toHaveBeenCalledTimes(2))
+})
+
+it('leaves the edit mode on Android\'s back key before leaving the tab', async () => {
+  const listeners: (() => boolean)[] = []
+  const add = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
+    listeners.push(listener as () => boolean)
+    return { remove: () => listeners.splice(listeners.indexOf(listener as () => boolean), 1) }
+  })
+  const view = await render(<CallHistoryScreen />)
+  await focusHistory()
+  await waitFor(() => expect(view.getByText('编辑')).toBeTruthy())
+  await fireEvent.press(view.getByText('编辑'))
+  expect(view.getByText('完成')).toBeTruthy()
+  // The back-key effect is the one before the visit's reload.
+  await act(async () => {
+    mockFocusCallbacks.at(-2)?.()
+  })
+  let handled = false
+  await act(async () => {
+    handled = listeners.at(-1)?.() ?? false
+  })
+  expect(handled).toBe(true)
+  expect(view.getByText('编辑')).toBeTruthy()
+  add.mockRestore()
 })

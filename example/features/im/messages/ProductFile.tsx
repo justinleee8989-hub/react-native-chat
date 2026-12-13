@@ -8,15 +8,16 @@ import {
 } from '@kesha-antonov/react-native-chat'
 import * as Sharing from 'expo-sharing'
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
-import type { EncryptedAttachmentDescriptor } from '../domain/types'
+import type { EncryptedAttachmentDescriptor, MediaInput } from '../domain/types'
 import { useT } from '../i18n'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { isUserCancel, openChatFile } from './chat-file'
+import { AudioControls } from './ProductAudio'
 import { ProtectedMedia } from './ProtectedMedia'
 
-export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encryptedAttachment?: EncryptedAttachmentDescriptor }) {
+export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encryptedAttachment?: EncryptedAttachmentDescriptor, upload?: MediaInput }) {
   const tr = useT()
   const t = useProductTheme()
   const sent = useSentPartColor()
@@ -47,6 +48,10 @@ export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encr
         open()
     },
   })
+  // A voice note for an encrypted chat travels as a file until it is uploaded: it shows as the
+  // voice note it is meanwhile, its length known and its play button waiting.
+  if (props.upload?.type === 'audio' && !props.encryptedAttachment && !props.currentMessage?.isFailed)
+    return <AudioControls isPlaying={false} isDisabled duration={props.upload.duration ?? 0} onToggle={() => {}} color={own ? sent : t.text} loading />
   // Transfer controls stay with the SDK until a file is ready to open.
   if (props.currentMessage?.transfer || props.currentMessage?.isDownloadRequired)
     return <MessageFile {...props} />

@@ -13,3 +13,7 @@ export function ciphertextSize (plaintextBytes: number) {
 export const previewCacheFolder = 'xim-e2ee-previews'
 /** Past this, the previews kept longest are removed first. */
 export const previewCacheLimit = 64 * 1024 * 1024
+// Photos' full images, kept the same way but apart: in the previews' folder a few large photos
+// removed every thumbnail, and offline the chat's photos showed blank.
+export const originalCacheFolder = 'xim-e2ee-originals'
+export const originalCacheLimit = 64 * 1024 * 1024

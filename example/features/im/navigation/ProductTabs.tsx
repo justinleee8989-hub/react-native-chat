@@ -30,7 +30,7 @@ export default function ProductTabs () {
   const { fontScale } = useWindowDimensions()
   const colors = useProductColors()
   const updateDeferred = useUpdateDeferred()
-  const { session, conversations } = useOpenIM()
+  const { session, conversations } = useOpenIM('session', 'conversations')
   const unread = conversations.reduce(
     (total, conversation) => total + (conversation.unreadCount || 0),
     0
@@ -43,6 +43,9 @@ export default function ProductTabs () {
         backBehavior='initialRoute'
         screenOptions={{
           headerShown: false,
+          // A tab not shown does no work: it re-rendered on every store change (a message, a status)
+          // while another tab or a chat was in front, and the switch back waited on that work.
+          freezeOnBlur: true,
           tabBarPosition: 'bottom',
           tabBarActiveTintColor: colors.badge,
           tabBarInactiveTintColor: colors.date,

@@ -1,14 +1,17 @@
 import React, { useCallback, useState } from 'react'
 import { Text } from 'react-native'
 import { type Href, useFocusEffect } from 'expo-router'
-import { fetchAccountProfile } from '../application/account-profile'
+import { fetchAccountProfile, keptAccountProfile, useKeptAccountProfile } from '../application/account-profile'
 import { useAppLock } from '../application/app-lock'
 import { profile } from '../application/profile'
 import { useOpenIM } from '../application/store'
 import type { AccountProfile } from '../domain/account-profile'
 import { ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
+import { storage } from '../infrastructure/storage/storage'
 import { useMasterNavigation } from '../navigation/DesktopNavigation'
+import { rememberedValue } from '../shared/remembered'
+import { useRememberedLoad } from '../shared/useRemembered'
 import { useTask } from '../shared/useTask'
 import { ProductCard, ProductRow } from '../ui/primitives'
 import { ProductInset, ProductPage, ProductSection } from '../ui/ProductPage'
@@ -19,11 +22,16 @@ import { audienceLabel, autoDeleteLabel } from './profile-format'
 
 /** 我的 → 隐私与安全: what was 隐私与黑名单 and 账户安全, with the passcode lock. */
 export default function PrivacySecurityScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? <PrivacySecurity key={`${session.userID}:${session.imToken}`} session={session} chatURL={config.chat} /> : null
 }
 
 const settings: PrivacySetting[] = ['lastSeen', 'birth', 'addFriend', 'call', 'groupInvite']
+
+// The blocklist count shown last, saved on the device with the account's choices
+// (`keptAccountProfile`), so the page opens with its values: they came about 1s after it on every
+// visit, and offline never (2026-12-12). This visit's reads replace them.
+const rememberedBlocked = rememberedValue<number>({ name: 'blocked-count', storage })
 
 function PrivacySecurity ({ session, chatURL }: { session: NonNullable<ReturnType<typeof useOpenIM>['session']>, chatURL: string }) {
   const tr = useT()
@@ -32,19 +40,25 @@ function PrivacySecurity ({ session, chatURL }: { session: NonNullable<ReturnTyp
   const lock = useAppLock()
   const task = useTask()
   const { run } = task
-  const [blocked, setBlocked] = useState<number>()
+  const keptKey = `${session.userID}:${session.imToken}`
+  const [blocked, setBlocked] = useState<number | undefined>(() => rememberedBlocked.get(keptKey))
+  useRememberedLoad(rememberedBlocked, keptKey, kept => setBlocked(shown => shown ?? kept))
   // The privacy choices live on the chat server; without it 黑名单 still works.
-  const [account, setAccount] = useState<AccountProfile>()
+  const [account, setAccount] = useState<AccountProfile | undefined>(() => keptAccountProfile(session))
+  useKeptAccountProfile(session, kept => setAccount(shown => shown ?? kept))
   const refresh = useCallback((quiet = false) => run(async current => {
-    const [list, found] = await Promise.all([
-      profile.blacklist(),
-      fetchAccountProfile(session, chatURL).catch(() => undefined),
-    ])
+    // Each as it comes: the blocklist is the SDK's own, and it waited for the chat server. A read
+    // that fails keeps what the page shows.
+    void fetchAccountProfile(session, chatURL).then(found => {
+      if (current())
+        setAccount(found)
+    }, () => {})
+    const list = await profile.blacklist()
     if (current()) {
       setBlocked(list.length)
-      setAccount(found)
+      rememberedBlocked.set(keptKey, list.length)
     }
-  }, { quiet }), [run, session, chatURL])
+  }, { quiet }), [run, session, chatURL, keptKey])
   // Again on every visit: 黑名单 and each privacy choice are changed on their own pages.
   useFocusEffect(useCallback(() => {
     void refresh(true)

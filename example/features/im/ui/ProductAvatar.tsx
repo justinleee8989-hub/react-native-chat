@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Image, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
+import { Image } from 'expo-image'
 
 const colors = [
   '#5B7CFA',
@@ -43,8 +44,13 @@ export function ProductAvatar ({
       }}
     >
       {uri && uri !== failed ? (
+        // Cached in memory and on disk, and shown at once: React Native's image faded in (300ms on
+        // Android) every time a row or page drew it again, so avatars flashed on every visit.
         <Image
           source={{ uri }}
+          cachePolicy='memory-disk'
+          transition={0}
+          recyclingKey={uri}
           onError={() => setFailed(uri)}
           style={{ width: size, height: size }}
         />

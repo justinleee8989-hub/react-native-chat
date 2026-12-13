@@ -18,7 +18,7 @@ export default function AccountScreen ({ mode: requestedMode }: { mode?: Account
   const router = useRouter()
   const mode = requestedMode || (params.mode === 'reset' ? 'reset' : 'register')
   const registering = mode === 'register'
-  const { session, error: loginError, busy: loginBusy } = useOpenIM()
+  const { session, error: loginError, busy: loginBusy } = useOpenIM('session', 'error', 'busy')
   const task = useTask()
   const [email, setEmail] = useState(params.email || '')
   const [nickname, setNickname] = useState('')

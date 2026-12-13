@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Image, Pressable, Text, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useT } from '../i18n'
 import { useProductLayout } from '../ui/preferences'
@@ -7,12 +7,12 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { ProductModal } from '../ui/ProductModal'
 
 /** `children`: what shows in place of an image at `uri` (the web build's protected media frame). */
-export function ProductImagePreview ({ uri, children, onClose }: { uri?: string, children?: React.ReactNode, onClose: () => void }) {
+/** `loading`: `uri` is a stand-in (the thumbnail) while the full image is still coming. */
+export function ProductImagePreview ({ uri, children, loading = false, onClose }: { uri?: string, children?: React.ReactNode, loading?: boolean, onClose: () => void }) {
   const tr = useT()
   const { desktop } = useProductLayout()
-  const insets = useSafeAreaInsets()
   const [failed, setFailed] = useState<string>()
-  if (!uri && !children)
+  if (!uri && !children && !loading)
     return null
   return (
     <ProductModal onRequestClose={onClose}>
@@ -23,7 +23,7 @@ export function ProductImagePreview ({ uri, children, onClose }: { uri?: string,
           accessibilityRole='button'
           accessibilityLabel={tr('imagePreview.closeBackdrop')}
         >
-          {children ?? (failed === uri ? (
+          {children ?? (!uri ? null : failed === uri ? (
             <Text style={{ color: '#fff', padding: 24 }}>{tr('imagePreview.failed')}</Text>
           ) : (
             <Image
@@ -38,18 +38,31 @@ export function ProductImagePreview ({ uri, children, onClose }: { uri?: string,
               }}
             />
           ))}
+          {loading && !children && (
+            <View pointerEvents='none' style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: '#0008', alignItems: 'center', justifyContent: 'center' }}>
+              <ActivityIndicator color='#fff' size='large' />
+            </View>
+          )}
         </Pressable>
-        <View style={{ position: 'absolute', top: (desktop ? 0 : insets.top) + 4, right: 8 }}>
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={tr('imagePreview.close')}
-            onPress={onClose}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <ProductIcon name='close' color='#fff' size={24} />
-          </Pressable>
-        </View>
+        <CloseButton desktop={desktop} label={tr('imagePreview.close')} onPress={onClose} />
       </View>
     </ProductModal>
+  )
+}
+
+/** Inside the modal, so it reads the modal's own insets: the chat it opened from has no top inset. */
+function CloseButton ({ desktop, label, onPress }: { desktop: boolean, label: string, onPress: () => void }) {
+  const insets = useSafeAreaInsets()
+  return (
+    <View style={{ position: 'absolute', top: (desktop ? 0 : insets.top) + 4, right: 8 }}>
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel={label}
+        onPress={onPress}
+        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <ProductIcon name='close' color='#fff' size={24} />
+      </Pressable>
+    </View>
   )
 }

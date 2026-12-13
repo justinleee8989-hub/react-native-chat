@@ -10,7 +10,7 @@ import { useStartupCoverDiagnostics } from './useStartupDiagnostics'
 
 /** Keep the root navigator mounted while saved credentials are restored. */
 export default function SessionGuard () {
-  const { initialized, session, busy } = useOpenIM()
+  const { initialized, session, busy } = useOpenIM('initialized', 'session', 'busy')
   const segments = useSegments()
   // Back in the front, a connection that was lost is tried again at once.
   useEffect(() => subscribeForeground(resumeConnection), [])

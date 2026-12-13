@@ -56,8 +56,17 @@ class ProtectedMediaView(context: Context, appContext: AppContext) : ExpoView(co
     val uri = Uri.parse("xim-e2ee://$token")
     val factory = androidx.media3.datasource.DataSource.Factory { AuthenticatedRangeSource(uri, source.size.toLong(), reader) }
     val item = MediaItem.Builder().setUri(uri).setMimeType(source.mime).build()
-    val media = ProgressiveMediaSource.Factory(factory).createMediaSource(item)
-    val control = DefaultLoadControl.Builder().setBufferDurationsMs(1000, 3000, 250, 500).setTargetBufferBytes(4 * 1024 * 1024).build()
+    // A voice note is a few MB at most: read whole at once, while its download address is fresh. With
+    // a video's small buffer its last part was asked for only a second before the end, after a
+    // minute idle, and one failed read there ended a long note with 文件暂时无法打开.
+    val audio = source.mime.startsWith("audio/")
+    val media = ProgressiveMediaSource.Factory(factory)
+      .apply { if (audio) setContinueLoadingCheckIntervalBytes(64 * 1024) }
+      .createMediaSource(item)
+    val control = if (audio)
+      DefaultLoadControl.Builder().setBufferDurationsMs(2000, 15 * 60 * 1000, 250, 500).setTargetBufferBytes(16 * 1024 * 1024).build()
+    else
+      DefaultLoadControl.Builder().setBufferDurationsMs(1000, 3000, 250, 500).setTargetBufferBytes(4 * 1024 * 1024).build()
     val instance = ExoPlayer.Builder(context).setLoadControl(control).build()
     player = instance
     instance.addListener(object : Player.Listener {

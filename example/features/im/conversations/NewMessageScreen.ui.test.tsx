@@ -12,7 +12,7 @@ const mockBack = jest.fn()
 let mockRouterCanGoBack = false
 let mockDesktop = false
 let mockCanGoBackInSection = true
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, back: mockBack, canGoBack: () => mockRouterCanGoBack }) }))
+jest.mock('expo-router', () => ({ useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }), useRouter: () => ({ replace: mockReplace, back: mockBack, canGoBack: () => mockRouterCanGoBack }) }))
 jest.mock('../application/store', () => ({ openConversation: jest.fn(), useOpenIM: () => ({ session: { userID: 'self', imToken: 'token' } }) }))
 jest.mock('../auth/LoginScreen', () => () => null)
 jest.mock('../application/directory', () => ({ directory: { users: jest.fn() } }))

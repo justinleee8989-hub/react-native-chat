@@ -8,7 +8,7 @@ const events = [...new Set([...contactDirectoryEvents, ...groupApplicationEvents
 
 /** Count the full incoming inbox; an SDK event invalidates any older in-flight count. */
 export function usePendingRequests (enabled = true) {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   const userID = session?.userID
   const token = session?.imToken
   const [result, setResult] = useState({ userID, token, count: 0 })

@@ -1,7 +1,7 @@
 import React from 'react'
 import { StyleSheet } from 'react-native'
-import { expect, it, jest } from '@jest/globals'
-import { render } from '@testing-library/react-native'
+import { beforeEach, expect, it, jest } from '@jest/globals'
+import { fireEvent, render } from '@testing-library/react-native'
 import ChatListScreen from './ChatListScreen'
 
 const archivedEx = JSON.stringify({
@@ -14,7 +14,7 @@ const mockConversations = [
 ]
 const mockRenderedChatIDs: string[] = []
 const mockPalette = { page: '#F8F9FC', bg: '#FFFFFF', surface: '#FFFFFF', surface2: '#EEF1F6', text: '#162033', text2: '#586174', text3: '#788194', accent: '#2864D7', accentWeak: '#E7EEFF', onAccent: '#FFFFFF', line: '#DDE2EA', danger: '#D33B49', scrim: '#00000066' }
-const mockRouter = { push: jest.fn(), replace: jest.fn() }
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) }
 
 jest.mock('../../../modules/xim-startup-clock', () => ({ readStartupClock: () => undefined }))
 jest.mock('../application/store', () => ({
@@ -77,6 +77,12 @@ function ancestorWithStyle (instance: any, matches: (style: any) => boolean) {
   return undefined
 }
 
+// Each test starts from a router with something under the page, whatever the test before it set.
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockRouter.canGoBack.mockReturnValue(true)
+})
+
 it('renders an archive summary with the product icon and keeps archived rows out of the main SDK list', async () => {
   mockRenderedChatIDs.length = 0
   const view = await render(<ChatListScreen autoRefresh={false} />)
@@ -102,4 +108,20 @@ it('constrains desktop archive details to 680px and renders the 60px detail head
   expect(view.getByText('Archived Alex')).toBeTruthy()
   expect(view.getByText('Archived Bea')).toBeTruthy()
   expect(view.queryByText('Active Eva')).toBeNull()
+})
+
+it('goes back from 已归档 to the list it was opened from, instead of putting a new list over it', async () => {
+  const view = await render(<ChatListScreen archived autoRefresh={false} />)
+  await fireEvent.press(view.getByLabelText('返回'))
+  expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  expect(mockRouter.replace).not.toHaveBeenCalled()
+  expect(mockRouter.push).not.toHaveBeenCalled()
+})
+
+it('opens the chat list in place of 已归档 when nothing is under it', async () => {
+  mockRouter.canGoBack.mockReturnValue(false)
+  const view = await render(<ChatListScreen archived autoRefresh={false} />)
+  await fireEvent.press(view.getByLabelText('返回'))
+  expect(mockRouter.back).not.toHaveBeenCalled()
+  expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/chats')
 })

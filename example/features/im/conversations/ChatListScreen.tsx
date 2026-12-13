@@ -1,8 +1,9 @@
-import React, { useCallback, useRef, useState } from 'react'
-import { Platform, Pressable, Text, View } from 'react-native'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Keyboard, Platform, Pressable, Text, View } from 'react-native'
 import { ChatList, type ChatListItem } from '@kesha-antonov/react-native-chat'
 import { type Href, useFocusEffect, usePathname, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { subscribeForeground } from '../application/foreground'
 import {
   refresh,
   prefetchConversationHistory,
@@ -40,6 +41,8 @@ import { isChatRouteActive } from './chat-route'
 import { ProductArchiveRow } from './ProductArchiveRow'
 import { ProductChatRow } from './ProductChatRow'
 
+const SAFETY_REFRESH_MS = 30000
+
 export default function ChatListScreen ({
   archived = false,
   autoRefresh = true,
@@ -47,7 +50,7 @@ export default function ChatListScreen ({
   archived?: boolean
   autoRefresh?: boolean
 }) {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   return session ? (
     <SessionChatList
       key={`${session.userID}:${session.imToken}`}
@@ -64,7 +67,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   const open = archived ? (href: Href) => router.push(href) : openMaster
   const pathname = usePathname()
   const task = useTask()
-  const state = useOpenIM()
+  const state = useOpenIM('attachmentsUnrestored', 'busy', 'conversations', 'conversationsLoaded', 'error', 'heldMessages', 'mentioned', 'messages', 'offline', 'session', 'status', 'syncError')
   const chatEntry = useChatEntry(
     `${state.session?.userID}:${state.session?.imToken}`,
     open,
@@ -105,30 +108,59 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
         }
       }
       void sync()
+      // New messages and syncs refresh the list themselves (the SDK's events); this catches what they
+      // missed, and coming back to the app catches up at once. Every 5s it re-fetched every chat's
+      // edits, on a list that rarely changed.
       const timer = setInterval(() => {
         void sync()
-      }, 5000)
+      }, SAFETY_REFRESH_MS)
+      const unsubscribe = subscribeForeground(() => {
+        void sync()
+      })
       return () => {
         focused = false
         clearInterval(timer)
+        unsubscribe()
       }
     }, [state.session, state.busy, autoRefresh])
   )
-  if (!state.session)
-    return null
-  const chats = state.conversations.map(conversation => {
-    const chat = toChat(conversation, tr, state.session?.userID, state.heldMessages?.[conversation.conversationID])
+  // A chat's row keeps its object while its conversation does (the store keeps unchanged ones), so
+  // the list redraws only the rows that changed, not every row on every update.
+  const rowCache = useRef(new WeakMap<object, { tr: unknown, userID?: string, held?: object, chat: ReturnType<typeof toChat> }>())
+  const userID = state.session?.userID
+  const chats = useMemo(() => state.conversations.map(conversation => {
+    const held = state.heldMessages?.[conversation.conversationID]
+    const cached = rowCache.current.get(conversation)
+    if (cached && cached.tr === tr && cached.userID === userID && cached.held === held)
+      return cached.chat
+    const chat = toChat(conversation, tr, userID, held)
     if (chat.lastMessage && parseCallInvitation(chat.lastMessage.text))
       chat.lastMessage = { ...chat.lastMessage, text: tr('chats.callInvitation') }
+    rowCache.current.set(conversation, { tr, userID, held, chat })
     return chat
-  })
-  const shown = chats.filter(
+  }), [state.conversations, state.heldMessages, tr, userID])
+  const shown = useMemo(() => chats.filter(
     chat =>
       !!chat.isArchived === archived &&
-      `${chat.title} ${chat.lastMessage?.text || ''} ${(state.messages[String(chat.id)] || []).map(message => message.projection?.text ?? message.textElem?.content ?? message.atTextElem?.text ?? message.quoteElem?.text ?? '').join(' ')}`
+      (!query.trim() || `${chat.title} ${chat.lastMessage?.text || ''} ${(state.messages[String(chat.id)] || []).map(message => message.projection?.text ?? message.textElem?.content ?? message.atTextElem?.text ?? message.quoteElem?.text ?? '').join(' ')}`
         .toLowerCase()
-        .includes(query.trim().toLowerCase())
-  )
+        .includes(query.trim().toLowerCase()))
+  ), [chats, archived, query, state.messages])
+  // The chat at the top of the list, read ahead a moment after the list shows, so it is the one laid
+  // out off-screen (`useChatEntry`) and opens at once: after a cold start no chat had history in
+  // memory, none was laid out, and the first one opened waited about 0.3s (Xiaomi, 2026-12-12).
+  const topChat = !archived && !query.trim() && state.conversationsLoaded ? shown[0]?.id : undefined
+  const topRead = topChat !== undefined && !!state.messages[String(topChat)]?.length
+  useEffect(() => {
+    if (topChat === undefined || topRead)
+      return
+    const timer = setTimeout(() => {
+      void prefetchConversationHistory(String(topChat))
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [topChat, topRead])
+  if (!state.session)
+    return null
   // Offline with nothing cached: say so instead of a skeleton that would never resolve.
   const offlineEmpty = !state.conversationsLoaded && !!state.offline
   // The page's own failures and its background ones (`syncError`) are both said here.
@@ -143,14 +175,25 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
       markReady(state.session)
   }
   const archivedChats = chats.filter(chat => chat.isArchived)
+  // 已归档 goes back to the list it was opened from. Replacing it with /(tabs)/chats (or pushing
+  // that) put a second chat list over the first, which stayed mounted under it for the rest of the
+  // run: about 900 views and 45 MB more for every chat opened after (Xiaomi, 2026-12-13). The web
+  // still replaces, as it always did: the change was measured and checked on the phones only.
+  const leaveArchive = () => {
+    if (Platform.OS !== 'web' && router.canGoBack())
+      router.back()
+    else
+      router.replace('/(tabs)/chats')
+  }
   const picked = chats.filter(chat => selected?.includes(String(chat.id)))
+  // The menu closes on the tap, as the row moves (archive, pin, mute) once the server agrees; it
+  // waited for the server before and stayed up about 0.6 s. A failure shows below the list.
   const run = (action: () => Promise<unknown>) => {
+    setMenu(undefined)
     void task.run(async current => {
       await action()
-      if (current()) {
-        setMenu(undefined)
+      if (current())
         setSelected(null)
-      }
     })
   }
   const toggle = (id: string) =>
@@ -236,7 +279,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
             backgroundColor={t.page}
             onBack={
               archived && navigation?.canGoBackInSection !== false
-                ? () => router.replace('/(tabs)/chats')
+                ? leaveArchive
                 : undefined
             }
             right={
@@ -272,9 +315,12 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
           isHeaderVisible={false}
           isArchiveOpen={archived}
           isLoading={initialLoading}
-          onArchiveOpenChange={expanded =>
-            open((expanded ? '/chats/archived' : '/(tabs)/chats') as Href)
-          }
+          onArchiveOpenChange={expanded => {
+            if (expanded)
+              open('/chats/archived' as Href)
+            else if (archived)
+              leaveArchive()
+          }}
           onArchiveChats={(items, value) =>
             run(() =>
               setArchived(
@@ -291,6 +337,8 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
               last={isLast}
               archived={archived}
               user={{ _id: state.session!.userID }}
+              offline={state.offline}
+              mentioned={state.mentioned?.[String(chat.id)]}
               onSwipe={onSwipe ? () => onSwipe(chat) : undefined}
               chat={chat}
               selecting={!!selected}
@@ -311,6 +359,10 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
                 }
                 if (!archived)
                   startupDiagnostics.press(sessionKey(state.session), String(chat.id), startupEligible)
+                // The search field lets go: on iOS it took focus back, keyboard and all, when the
+                // list showed again after the chat. What was typed stays.
+                if (Keyboard.isVisible())
+                  Keyboard.dismiss()
                 chatEntry.open(String(chat.id))
               }}
               onMenu={() => (selected ? toggle(String(chat.id)) : setMenu(chat))}

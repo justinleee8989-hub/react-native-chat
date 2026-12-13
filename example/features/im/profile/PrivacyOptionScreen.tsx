@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { type Href, useLocalSearchParams } from 'expo-router'
-import { fetchAccountProfile, updateAccountProfile } from '../application/account-profile'
+import { fetchAccountProfile, keptAccountProfile, updateAccountProfile, useKeptAccountProfile } from '../application/account-profile'
 import { useOpenIM } from '../application/store'
 import { audiences, type AccountProfile, type AccountProfilePatch, type Audience } from '../domain/account-profile'
 import { ProductHint } from '../groups/group-ui'
@@ -74,7 +74,7 @@ export function isPrivacySetting (value: unknown): value is PrivacySetting {
 
 /** 隐私与安全 → one privacy setting: pick who it lets in; the choice is saved at once. */
 export default function PrivacyOptionScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const { setting } = useLocalSearchParams<{ setting?: string }>()
   if (!session || !isPrivacySetting(setting))
     return null
@@ -91,7 +91,9 @@ function PrivacyOption ({ session, chatURL, setting }: {
   const task = useTask()
   const { run } = task
   const option = privacyOptions[setting]
-  const [account, setAccount] = useState<AccountProfile>()
+  // The choice last read opens with the page: the ✓ came up to 0.8s after it (2026-12-12).
+  const [account, setAccount] = useState<AccountProfile | undefined>(() => keptAccountProfile(session))
+  useKeptAccountProfile(session, kept => setAccount(shown => shown ?? kept))
   const refresh = useCallback((quiet = false) => run(async current => {
     const found = await fetchAccountProfile(session, chatURL)
     if (current())

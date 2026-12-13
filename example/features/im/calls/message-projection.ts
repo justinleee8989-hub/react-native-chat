@@ -76,6 +76,12 @@ function withOutcomes (messages: IMMessage[], outcomes: Record<string, CallSigna
       : message
   })
 }
+const unanswered = new Set(['cancel', 'reject', 'missed', 'busy'])
+// A call that never connected, so its record can stand out.
+export function callUnanswered (message: IMMessage) {
+  const signal = messageCallSignal(message)
+  return !!signal && unanswered.has(signal.kind) && !signal.connectedAt
+}
 export function callMessageLabel (message: IMMessage, self: string, tr: Translate) {
   const signal = messageCallSignal(message)
   if (!signal)
@@ -83,10 +89,10 @@ export function callMessageLabel (message: IMMessage, self: string, tr: Translat
   switch (signal.kind) {
     case 'invite': return tr('call.title')
     case 'accept': return tr('call.answered')
-    case 'cancel': return tr('call.canceledShort')
+    case 'cancel': return (signal.version === 2 ? signal.caller === self : message.sendID === self) ? tr('call.canceledShort') : tr('call.peerCanceled')
     case 'reject': return (signal.version === 2 ? signal.callee === self : message.sendID === self) ? tr('call.youRejected') : tr('call.theyRejected')
     case 'busy': return tr('call.peerBusy')
-    case 'missed': return tr('call.missed')
+    case 'missed': return signal.version === 2 ? tr(signal.caller === self ? 'call.peerNoAnswer' : 'call.missedIncoming') : tr('call.missed')
     case 'end': return tr('call.title')
     case 'disconnected': return tr('call.interrupted')
   }

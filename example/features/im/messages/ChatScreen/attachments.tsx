@@ -20,22 +20,35 @@ export function chatAttachments ({ id, group, activeReply, batchSession, session
 }): AttachmentsProps {
   const sent = (sendingReply: ReplyMessage | null) =>
     setReply(current => (current === sendingReply ? null : current))
+  const replyID = () => (activeReply.current ? String(activeReply.current._id) : undefined)
+  // A picker's send is done once the message is in the chat: the picker closes, and a later failure
+  // stays on that message with its own retry (and is said once). Sending again from the picker made
+  // a second, identical message.
+  const untilShown = (send: (shown: () => void) => Promise<void>) => new Promise<void>((resolve, reject) => {
+    const sendingReply = activeReply.current
+    let inChat = false
+    const shown = () => {
+      if (inChat)
+        return
+      inChat = true
+      sent(sendingReply)
+      resolve()
+    }
+    send(shown).then(shown, error => {
+      if (inChat)
+        reportSendError(error)
+      else
+        reject(error)
+    })
+  })
   return {
     tabs: ['gallery', 'camera', 'file'],
     renderAttachmentMenu: props => (
       <ProductComposerMenu
         {...props}
         onMention={group ? onMention : undefined}
-        onLocation={async location => {
-          const sendingReply = activeReply.current
-          await sendLocation(id, location, sendingReply ? String(sendingReply._id) : undefined)
-          sent(sendingReply)
-        }}
-        onCard={async card => {
-          const sendingReply = activeReply.current
-          await sendCard(id, card, sendingReply ? String(sendingReply._id) : undefined)
-          sent(sendingReply)
-        }}
+        onLocation={location => untilShown(shown => sendLocation(id, location, replyID(), shown))}
+        onCard={card => untilShown(shown => sendCard(id, card, replyID(), shown))}
       />
     ),
     isGalleryGridEnabled: false,

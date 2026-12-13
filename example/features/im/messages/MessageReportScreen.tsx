@@ -13,14 +13,14 @@ import { ProductInset, ProductPage } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
 
 export default function MessageReportScreen ({ id, messageID }: { id: string, messageID: string }) {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   if (!session)
     return <LoginScreen />
   return <ReportSession key={`${config.chat}:${session.userID}:${id}:${messageID}`} id={id} messageID={messageID} />
 }
 
 function ReportSession ({ id, messageID }: { id: string, messageID: string }) {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const tr = useT()
   const theme = useProductTheme()
   const { run, busy, error } = useTask()

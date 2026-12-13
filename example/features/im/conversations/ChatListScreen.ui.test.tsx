@@ -25,7 +25,7 @@ let mockSyncError: unknown = ''
 jest.mock('../navigation/StartupReadiness', () => ({ sessionKey: (session: { userID: string, imToken: string } | undefined) => session ? `${session.userID}:${session.imToken}` : '', useStartupReadiness: () => ({ markReady: mockReady }) }))
 let mockStatus = '已连接'
 jest.mock('../application/store', () => ({ prefetchConversationHistory: (id: string) => mockHistory(id), useOpenIM: () => ({ session: { userID: 'me', imToken: 'token' }, conversations: mockConversations, messages: { one: [{ clientMsgID: 'old', contentType: 101, textElem: { content: 'older unique text' } }] }, busy: mockBusy, conversationsLoaded: mockLoaded, error: mockError, syncError: mockSyncError, status: mockStatus }), setPinned: (...args: unknown[]) => mockPin(...args as []), setArchived: (...args: unknown[]) => mockArchive(...args as []), removeConversations: (...args: unknown[]) => mockRemove(...args as []), setMuted: jest.fn(), refresh: jest.fn(), reportError: jest.fn(), reportSyncError: jest.fn() }))
-jest.mock('expo-router', () => ({ usePathname: () => '/chats/one', useFocusEffect: () => {}, useRouter: () => ({ push: mockPush, prefetch: (href: string) => {
+jest.mock('expo-router', () => ({ usePathname: () => '/chats/one', useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }), useRouter: () => ({ push: mockPush, prefetch: (href: string) => {
   const { notifyChatEntryReady } = require('../navigation/chat-entry'); notifyChatEntryReady('me:token', decodeURIComponent(href.split('/').at(-1) || ''))
 } }) }))
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProductScheme: () => 'light', useProductLayout: () => ({ desktop: false }) }))

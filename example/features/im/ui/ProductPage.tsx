@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { type Href, useRouter } from 'expo-router'
+import { ActivityIndicator, BackHandler, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { type Href, useFocusEffect, useRouter } from 'expo-router'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useT } from '../i18n'
@@ -126,6 +126,32 @@ export function ProductPage ({
     failedAwaiting.current = false
     reconnect()
   }, [awaiting, quietFailure])
+  const back = onBack ?? (
+    !alwaysShowBack && (root || (desktop && navigation?.canGoBackInSection === false))
+      ? undefined
+      : () => {
+        if (router.canGoBack())
+          router.back()
+        else
+          router.replace(backHref)
+      })
+  // Android's back key does what the page's back arrow does. Left to the system, a page opened from
+  // 我的 with nothing under it in its stack closed the app's window, which came back on 消息.
+  // A ref, not useEffectEvent: the listener runs from the focus effect's callback, which the hooks
+  // lint rule does not count as an effect.
+  const backKey = useRef(back)
+  useEffect(() => {
+    backKey.current = back
+  })
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'android' || headerHidden)
+      return
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      backKey.current?.()
+      return !!backKey.current
+    })
+    return () => subscription.remove()
+  }, [headerHidden]))
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: white ? t.page : t.bg }}>
       <View
@@ -143,16 +169,7 @@ export function ProductPage ({
           subtitle={unreachable ? tr('status.offlineShort') : subtitle}
           large={root}
           right={right}
-          onBack={onBack ?? (
-            !alwaysShowBack && (root || (desktop && navigation?.canGoBackInSection === false))
-              ? undefined
-              : () => {
-                if (router.canGoBack())
-                  router.back()
-                else
-                  router.replace(backHref)
-              })
-          }
+          onBack={back}
         />}
         {headerContent}
         <View style={{ flex: 1 }}>

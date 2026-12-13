@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { type TextInput, View } from 'react-native'
+import { Keyboard, Platform, type TextInput, View } from 'react-native'
 import { Chat, ReplyMessage } from '@kesha-antonov/react-native-chat'
 import { useRouter } from 'expo-router'
 import { startWithDefaultAutoDelete } from '../../application/auto-delete'
@@ -11,6 +11,7 @@ import {
   retryMessage,
   revokeMessage,
   useOpenIM,
+  useOpenIMSelector,
 } from '../../application/store'
 import LoginScreen from '../../auth/LoginScreen'
 import { CallConfirm } from '../../calls/CallConfirm'
@@ -44,6 +45,7 @@ import { ProductChatHeader } from '../ProductChatHeader'
 import { ProductTyping } from '../ProductMotion'
 import { useChatRows } from '../useChatRows'
 import { accessRefusal, useConversationAccess } from '../useConversationAccess'
+import { useKeepChatAtEnd } from '../useKeepChatAtEnd'
 import { useMessageExtras } from '../useMessageExtras'
 import { useMessageListLayout } from '../useMessageListLayout'
 import { useMessageLocation } from '../useMessageLocation'
@@ -61,7 +63,7 @@ import { useOpeningTransition } from './useOpeningTransition'
 import { reportVoiceRecordingError } from './voice-errors'
 
 export default function ChatScreen ({ id, messageID }: { id: string, messageID?: string }) {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   if (!session)
     return <LoginScreen />
   return (
@@ -73,11 +75,28 @@ const EMPTY_MESSAGES: IMMessage[] = []
 
 function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const tr = useT()
-  const state = useOpenIM()
+  // Kept while the language is the same: a new set each render re-rendered every message row (the
+  // labels build the rows' long-press menu).
+  const labels = useMemo(() => productChatLabels(tr), [tr])
+  // This chat's part of the store only: a message or a read count in another chat re-renders nothing here.
+  const state = useOpenIMSelector(all => ({
+    config: all.config,
+    error: all.error,
+    session: all.session,
+    status: all.status,
+    conversation: all.conversations.find(item => item.conversationID === id),
+    messages: all.messages[id],
+    historyEnd: all.historyEnd[id],
+    historyLoading: all.historyLoading?.[id],
+    historyPaging: all.historyPaging?.[id],
+    messageReadInfo: all.messageReadInfo[id],
+    savedReadInfo: all.savedReadInfo?.[id],
+    readersChanged: all.readersChanged?.[id],
+  }), [id])
   // What failed in this chat is said here only: leaving it (or switching to another on PC) clears it.
   useEffect(() => dismissError, [id])
   const entryAccount = `${state.session?.userID}:${state.session?.imToken}`
-  const { chatRef, locating, requestLocation } = useMessageLocation(id, messageID)
+  const { chatRef, locating, isLocatingMessage, requestLocation } = useMessageLocation(id, messageID)
   const messageListLayout = useMessageListLayout()
 
   const router = useRouter()
@@ -96,20 +115,24 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const background = theme.colors.background
   const renderWallpaper = usePhotoWallpaperRender()
   const sessionID = state.session?.userID
-  const conversation = savedConversation(state.conversations.find(item => item.conversationID === id), sessionID, tr)
+  const conversation = savedConversation(state.conversation, sessionID, tr)
   const saved = !!conversation && isSavedConversation(conversation, sessionID)
   const access = useConversationAccess(conversation, state.session?.userID || '')
   const encryption = useEncryptionReadiness()
   // Past the conversation's auto-delete time a message is hidden, until the server removes it.
   const autoDelete = conversationAutoDelete(conversation)
   const now = useMinute(autoDelete > 0)
-  const allMessages = state.messages[id] || EMPTY_MESSAGES
+  const allMessages = state.messages || EMPTY_MESSAGES
   const rawMessages = useMemo(() => unexpiredMessages(allMessages, autoDelete, now), [allMessages, autoDelete, now])
+  // Its history has been read (`historyEnd` set; a trimmed cache keeps it, at false). Messages alone
+  // are not it: received while the chat was closed, they were all it had. It opened on them drawn
+  // at the top, and its history came in above them a moment later (iPhone, 2026-12-11).
   const onEntryReady = useChatEntryReady(
     entryAccount,
     id,
-    rawMessages.length > 0 || state.historyEnd[id] !== undefined
+    state.historyEnd !== undefined
   )
+  useKeepChatAtEnd(messageListLayout.messagesContainerRef, !messageID)
   const onLayoutReady = messageListLayout.onReady
   const onListReady = useCallback(() => {
     onEntryReady()
@@ -121,8 +144,8 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
     session: state.session,
     chatURL: state.config.chat,
     rawMessages,
-    readInfo: state.messageReadInfo[id],
-    refreshToken: readerRefreshToken + (state.readersChanged?.[id] || 0),
+    readInfo: state.messageReadInfo,
+    refreshToken: readerRefreshToken + (state.readersChanged || 0),
   })
   // Move the status slot when the optimistic row appears, not again on its acknowledgement.
   const lastOwnMessageID = rawMessages.find(
@@ -130,8 +153,27 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
       (message.status === 1 || message.status === 2) && message.contentType < 1000
   )?.clientMsgID
   const extras = useMessageExtras(id, rawMessages)
+  // Saving an edit seals and stores it, which takes a while on a slow network: the composer says so.
+  const [savingEdit, setSavingEdit] = useState(false)
+  const extrasEdit = extras.edit
+  const saveEdit = useCallback(async (message: Parameters<typeof extrasEdit>[0], text: string) => {
+    setSavingEdit(true)
+    try {
+      return await extrasEdit(message, text)
+    } finally {
+      setSavingEdit(false)
+    }
+  }, [extrasEdit])
   const startupTestID = useOpeningTransition(entryAccount, id, messageListLayout.onTransitionEnd)
+  const latestIncoming = useMemo(() => {
+    let latest: IMMessage | undefined
+    for (const message of rawMessages)
+      if (message.sendID !== sessionID && (!latest || (message.sendTime || message.createTime || 0) > (latest.sendTime || latest.createTime || 0)))
+        latest = message
+    return latest && { id: latest.clientMsgID, from: latest.sendID || '' }
+  }, [rawMessages, sessionID])
   const composer = useComposerEnhancements({
+    latestIncoming,
     userID: state.session?.userID || '',
     conversation: conversation || {
       conversationID: id,
@@ -190,13 +232,19 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   // 在线 or when the other user was last online, as far as they let this user see.
   const seen = useLastSeen(conversation && !conversation.groupID && !saved ? conversation.userID : undefined)
 
+  // The counts the chat server gave this run, else those kept from the last (offline, a restart).
+  const shownReadInfo = useMemo(
+    () => state.savedReadInfo ? { ...state.savedReadInfo, ...state.messageReadInfo } : state.messageReadInfo,
+    [state.messageReadInfo, state.savedReadInfo]
+  )
   // Everything the message rows render with, kept still across this page's frequent re-renders.
   const rows = useChatRows({
     id,
     messageID,
     rawMessages,
+    historyEnd: state.historyEnd,
     extras,
-    readInfo: state.messageReadInfo[id],
+    readInfo: shownReadInfo,
     selfID: state.session?.userID || '',
     isGroup: !!conversation?.groupID,
     rowWidth: messageListLayout.width,
@@ -204,6 +252,13 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
     requestCall: askCall,
     onRevoke: setRevoke,
   })
+  // The menu and this dialog are windows of their own and took the keyboard away; the composer
+  // kept its focus, and showed a cursor with no keyboard. Without one it lets the focus go too.
+  const closeRevoke = () => {
+    setRevoke(undefined)
+    if (!Keyboard.isVisible())
+      composerRef.current?.blur()
+  }
 
   if (!state.session)
     return <LoginScreen />
@@ -222,7 +277,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
         conversation={conversation}
         memberCount={access.count}
         notice={notice}
-        presence={seen ? lastSeenText(seen, tr) : undefined}
+        presence={seen ? lastSeenText(seen, tr) : seen === null ? ' ' : undefined}
         online={!!seen?.online}
         typing={
           composer.typingUsers.length
@@ -254,12 +309,12 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           danger
           message={tr('revoke.hint')}
           busy={task.busy}
-          onCancel={() => setRevoke(undefined)}
+          onCancel={() => closeRevoke()}
           onConfirm={() => {
             void task.run(async () => {
               await revokeMessage(id, revoke)
               if (batchSession.current === state.session)
-                setRevoke(undefined)
+                closeRevoke()
             })
           }}
         />
@@ -290,18 +345,18 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           darkTheme={theme}
           renderWallpaper={renderWallpaper}
           icons={productChatIcons}
-          labels={productChatLabels(tr)}
+          labels={labels}
           renderChatEmpty={rows.renderChatEmpty}
           renderDay={rows.renderDay}
           renderBubble={rows.renderBubble}
           renderMessage={rows.renderMessage}
-          renderInputToolbar={renderChatInputToolbar({ accessNotice: access.notice, encryptionOff: encryption === 'setup', onSetUpEncryption: () => router.push('/chats/encryption'), selfID: sessionID, theme, tr })}
+          renderInputToolbar={renderChatInputToolbar({ savingEdit, accessNotice: access.notice, encryptionOff: encryption === 'setup', onSetUpEncryption: () => router.push('/chats/encryption'), selfID: sessionID, theme, tr })}
           {...chatHistoryProps({
             tr,
             id,
-            available: rawMessages.length > 0 && !state.historyEnd[id],
-            loading: !!state.historyLoading?.[id],
-            paging: !!state.historyPaging?.[id],
+            available: rawMessages.length > 0 && !state.historyEnd,
+            loading: !!state.historyLoading,
+            paging: !!state.historyPaging,
             theme,
           })}
           onPressAvatar={user => router.push(`/chats/people/${encodeURIComponent(user._id)}`)}
@@ -318,10 +373,18 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
             // immediately; animating their positions creates gaps during native flings.
             itemLayoutAnimation: undefined,
             onStartReachedThreshold: 1,
+            // What a row not yet built counts as. Most rows are 42-60 tall (a bubble in a run, one
+            // with its sender's name), about 50 on average; at the library's 64, the rows above the
+            // screen came out ~14 too tall each, and building them after the page opened (its buffer,
+            // `useMessageListLayout`) took ~400 back off the scroll position: on the iPhone the chat
+            // showed older messages for a frame and jumped back (2026-12-12).
+            estimatedItemSize: 50,
             showsVerticalScrollIndicator: false,
             contentContainerStyle: { paddingTop: desktop ? 16 : 8, paddingBottom: desktop ? 18 : 12 },
           }}
           chatRef={chatRef}
+          // Kept off its end while a quoted or found message's history loads (`useMessageLocation`).
+          isLocatingMessage={isLocatingMessage}
           mediaPlayback={{ isNowPlayingBarEnabled: false, isAutoPlayNextEnabled: false }}
           locale={tr.locale}
           text={composer.text}
@@ -333,7 +396,9 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           }}
           textInputProps={{
             ref: composerRef,
-            numberOfLines: 1,
+            // Android starts the field at one line. iOS takes it as a limit (one line tall, the rest
+            // scrolled inside): there the field grows with its text, up to the composer's max.
+            ...(Platform.OS === 'android' ? { numberOfLines: 1 } : null),
             placeholder: tr('composer.placeholder'),
             onFocus: composer.onFocus,
             onBlur: composer.onBlur,
@@ -345,7 +410,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           messages={rows.messages}
           renderCustomView={rows.renderCustomView}
           onSend={onSend}
-          onEditMessage={extras.edit}
+          onEditMessage={saveEdit}
           reactions={rows.reactions}
           user={{ _id: state.session.userID }}
           isGroupChat={!!conversation.groupID}

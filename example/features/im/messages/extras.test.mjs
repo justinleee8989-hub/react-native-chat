@@ -48,7 +48,7 @@ test('extra mutations reject a target with no positive server sequence',async()=
  await assert.rejects(resolveExtraSequence({clientMsgID:'target',seq:0},async()=>({messages:[{clientMsgID:'target',seq:0}],hasMore:false,cursor:''})),/同步/)
 })
 test('extra sequence pagination rejects a non-advancing cursor',async()=>{
- await assert.rejects(resolveExtraSequence({clientMsgID:'target',seq:0},async()=>({messages:[],hasMore:true,cursor:''})),/分页未前进|游标.*前进/)
+ await assert.rejects(resolveExtraSequence({clientMsgID:'target',seq:0},async()=>({messages:[],hasMore:true,cursor:''})),/历史消息加载失败/)
 })
 test('known positive extra sequence avoids a history read',async()=>{
  let calls=0
@@ -74,7 +74,7 @@ test('extra sequence resolution rejects a repeated cursor cycle',async()=>{
  await assert.rejects(resolveExtraSequence({clientMsgID:'target',seq:0},async cursor=>{
   calls++
   return {messages:[],hasMore:true,cursor:cursor ? 'first' : 'first'}
- }),/分页未前进|游标.*前进/)
+ }),/历史消息加载失败/)
  assert.equal(calls,2)
 })
 test('an encrypted message takes server reactions but never server text or an edit mark',()=>{

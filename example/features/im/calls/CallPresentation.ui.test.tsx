@@ -2,7 +2,7 @@ import React from 'react'
 import { expect, it, jest } from '@jest/globals'
 import { fireEvent, render } from '@testing-library/react-native'
 import { translatorFor } from '../i18n/translate'
-import { CallControl, CallPresentation, callConnectionLabel } from './CallPresentation'
+import { CallControl, CallMediaRow, CallPresentation, callConnectionLabel } from './CallPresentation'
 
 const zhT = translatorFor('zh')
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProductLayout: () => ({ desktop: true }) }))
@@ -68,3 +68,22 @@ it.each([
 })
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+
+it('draws the media row from the call\'s media and routes each button', async () => {
+  const microphone = jest.fn(), speaker = jest.fn(), camera = jest.fn()
+  const view = await render(<CallMediaRow microphone={false} camera onMicrophone={microphone} onSpeaker={speaker} onCamera={camera} />)
+  // Muted, the speaker on unless switched off, the camera on.
+  expect(view.getByLabelText('已静音').props.accessibilityState).toEqual({ disabled: undefined, selected: false })
+  expect(view.getByLabelText('扬声器').props.accessibilityState.selected).toBe(true)
+  expect(view.getByLabelText('摄像头').props.accessibilityState.selected).toBe(true)
+  await fireEvent.press(view.getByLabelText('已静音'))
+  await fireEvent.press(view.getByLabelText('扬声器'))
+  await fireEvent.press(view.getByLabelText('摄像头'))
+  expect([microphone, speaker, camera].map(handler => handler.mock.calls.length)).toEqual([1, 1, 1])
+
+  await view.rerender(<CallMediaRow microphone speaker={false} camera={false} disabled onMicrophone={microphone} />)
+  expect(view.getByLabelText('麦克风').props.accessibilityState).toEqual({ disabled: true, selected: true })
+  expect(view.getByLabelText('扬声器').props.accessibilityState.selected).toBe(false)
+  await fireEvent.press(view.getByLabelText('麦克风'))
+  expect(microphone).toHaveBeenCalledTimes(1)
+})

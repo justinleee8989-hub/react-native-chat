@@ -19,7 +19,7 @@ runInNewContext(ts.transpileModule(readFileSync(new URL('./attachment-batch.ts',
 runInNewContext(ts.transpileModule(readFileSync(new URL('../application/messaging.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, Set, Map, Error, setTimeout: (action, ms) => { const timer = { action, ms }; timers.add(timer); return timer }, clearTimeout: timer => timers.delete(timer), require: withI18n(path => path.includes('protected-message') ? protectionExports : path.includes('message-projection') ? encryptedProjectionExports : path.includes('connection-status') ? { offlineStatus: 'offline' } : path.includes('attachment-batch') ? batchExports : path.includes('composer') ? composerExports : projectionExports) })
 function setup () {
   const original = { clientMsgID: 'one', status: 2, sendID: 'me', contentType: 101 }
-  const runtime = { touchMessageCache: () => {}, pruneMessageCache: () => {}, generation: 1, historyRevision: {}, state: { config: { api: 'https://api', ws: 'wss://ws' }, session: { userID: 'me' }, conversations: [{ conversationID: 'chat' }], messages: { chat: [original] } }, addMessages: (_id, list) => { const map = new Map(runtime.state.messages.chat.map(item => [item.clientMsgID, item])); list.forEach(item => map.set(item.clientMsgID, item)); runtime.state.messages.chat = [...map.values()]; runtime.listeners.forEach(listener => listener()) }, mergeConversations: list => { runtime.state.conversations = list }, update: patch => { runtime.state = { ...runtime.state, ...patch }; runtime.listeners.forEach(listener => listener()) }, reportError: () => {}, reportSyncError: () => {}, reportSendError: () => {}, subscribe: listener => { runtime.listeners.add(listener); return () => runtime.listeners.delete(listener) }, listeners: new Set() }
+  const runtime = { touchMessageCache: () => {}, pruneMessageCache: () => {}, generation: 1, historyRevision: {}, state: { config: { api: 'https://api', ws: 'wss://ws' }, session: { userID: 'me' }, conversations: [{ conversationID: 'chat' }], messages: { chat: [original] } }, addMessages: (_id, list) => { const map = new Map(runtime.state.messages.chat.map(item => [item.clientMsgID, item])); list.forEach(item => map.set(item.clientMsgID, item)); runtime.state.messages.chat = [...map.values()]; runtime.listeners.forEach(listener => listener()) }, mergeConversations: list => { runtime.state.conversations = list }, update: patch => { runtime.state = { ...runtime.state, ...patch }; runtime.listeners.forEach(listener => listener()) }, reportError: () => {}, reportSyncError: () => {}, reportSendError: () => {}, sendSucceeded: () => {}, subscribe: listener => { runtime.listeners.add(listener); return () => runtime.listeners.delete(listener) }, listeners: new Set() }
   const calls = []
   const client = { stageProtectedMessage: async () => {}, createMedia: async () => ({ clientMsgID: 'media', contentType: 102 }), createText: async text => ({ clientMsgID: 'caption', text, contentType: 101 }), createQuote: async (text, message) => { calls.push(['quote', text, message]); return { ...message, clientMsgID: 'new' } }, createForward: async message => ({ ...message, clientMsgID: 'forward' }), send: async message => ({ ...message, status: 2 }), revoke: async (...args) => calls.push(args), history: async (_id, cursor) => { calls.push(['history', cursor]); return { messageList: [original], isEnd: true } } }
   const projection = { load: async (_id, ids) => { calls.push(['projection', ids]); return {} } }
@@ -126,6 +126,20 @@ test('ensureMessageLoaded pages older history without marking it read', async ()
   assert.deepEqual(h.calls.filter(call => call[0] === 'history').map(call => call[1]), ['', 'recent'])
   assert.equal(h.calls.some(call => call[0] === 'read'), false)
   assert.ok(h.runtime.state.messages.chat.some(item => item.clientMsgID === 'target'))
+})
+
+test('ensureMessageLoaded stops when the page asking has closed, without reading on', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = []
+  let open = true
+  h.client.history = async (_id, cursor) => {
+    h.calls.push(['history', cursor])
+    open = false
+    return { messageList: [{ ...h.original, clientMsgID: 'recent', sendTime: 20 }], isEnd: false }
+  }
+  h.runtime.update = patch => { h.runtime.state = { ...h.runtime.state, ...patch } }
+  await assert.rejects(h.ensureMessageLoaded('chat', 'target', () => open), /页面或会话已变化/)
+  assert.deepEqual(h.calls.filter(call => call[0] === 'history').map(call => call[1]), [''])
 })
 
 test('concurrent history waiters receive the original page failure', async () => {
@@ -1140,6 +1154,8 @@ test('successful SDK history replaces a durable pending placeholder', async () =
 
 test('a delayed failed history row cannot undo a completed durable retry', async () => {
   const h = pendingHistorySetup()
+  // History already shown reaches the pending message's time, so it shows before the read ends.
+  h.runtime.state.messages.chat = [{ clientMsgID: 'older', sendID: 'peer', recvID: 'me', sendTime: 5, seq: 1, status: 2, contentType: 101 }]
   let finish
   h.client.history = () => new Promise(resolve => { finish = resolve })
   const loading = h.messaging.loadHistory('chat')
@@ -1166,4 +1182,186 @@ test('history refresh preserves a durable retry that is still sending', async ()
   finish()
   await retry
   assert.equal(h.runtime.state.messages.chat[0].status, 2)
+})
+test('a burst of refreshes runs the one under way and one after it, not one each', async () => {
+  const h = setup()
+  let reads = 0
+  let release
+  h.client.conversations = async () => {
+    reads++
+    if (reads === 1)
+      await new Promise(resolve => { release = resolve })
+    return []
+  }
+  h.runtime.mergeConversations = () => {}
+  const first = h.refresh()
+  const burst = [h.refresh(), h.refresh(), h.refresh()]
+  await Promise.resolve()
+  assert.equal(reads, 1)
+  release()
+  await Promise.all([first, ...burst])
+  assert.equal(reads, 2)
+  // An earlier session's refresh, which may never finish, is not waited for.
+  h.client.conversations = () => new Promise(() => {})
+  void h.refresh()
+  h.runtime.generation++
+  h.client.conversations = async () => { reads++; return [] }
+  await h.refresh()
+  assert.equal(reads, 3)
+})
+
+test('an unsent message older than the history read so far waits until the history reaches it', async () => {
+  const h = pendingHistorySetup()
+  const old = { ...h.pending, clientMsgID: 'old-pending', sendTime: 15 }
+  const recent = { ...h.pending, clientMsgID: 'recent-pending', sendTime: 60 }
+  h.client.protectedPendingMessages = async () => [old, recent]
+  const row = (id, sendTime, seq) => ({ clientMsgID: id, sendID: 'peer', recvID: 'me', sendTime, seq, status: 2, contentType: 101 })
+  h.client.history = async () => ({ messageList: [row('b', 50, 2), row('c', 55, 3)], isEnd: false })
+  await h.messaging.loadHistory('chat')
+  assert.deepEqual(h.runtime.state.messages.chat.map(message => message.clientMsgID).sort(), ['b', 'c', 'recent-pending'])
+  h.client.history = async () => ({ messageList: [row('a', 10, 1)], isEnd: false })
+  await h.messaging.loadHistory('chat', true)
+  assert.deepEqual(h.runtime.state.messages.chat.map(message => message.clientMsgID).sort(), ['a', 'b', 'c', 'old-pending', 'recent-pending'])
+})
+
+test('an unsent message older than all history shows once the history is read to its start', async () => {
+  const h = pendingHistorySetup()
+  const old = { ...h.pending, clientMsgID: 'old-pending', sendTime: 1 }
+  h.client.protectedPendingMessages = async () => [old]
+  const row = (id, sendTime, seq) => ({ clientMsgID: id, sendID: 'peer', recvID: 'me', sendTime, seq, status: 2, contentType: 101 })
+  h.client.history = async () => ({ messageList: [row('b', 50, 2)], isEnd: false })
+  await h.messaging.loadHistory('chat')
+  assert.equal(h.runtime.state.messages.chat.some(message => message.clientMsgID === 'old-pending'), false)
+  h.client.history = async () => ({ messageList: [row('a', 10, 1)], isEnd: true })
+  await h.messaging.loadHistory('chat', true)
+  assert.equal(h.runtime.state.messages.chat.some(message => message.clientMsgID === 'old-pending'), true)
+})
+
+test('unsent messages show when the history cannot be read and none is shown', async () => {
+  const h = pendingHistorySetup()
+  h.client.history = async () => { throw new Error('offline') }
+  await assert.rejects(h.messaging.loadHistory('chat'))
+  assert.deepEqual(h.runtime.state.messages.chat.map(message => message.clientMsgID), ['retained-pending'])
+})
+
+test('an earlier page the SDK reads after the wait is given up is not shown, and reading back goes on from where it was', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = [{ ...h.original, clientMsgID: 'shown', sendTime: 20 }]
+  const reads = []
+  let answer
+  h.client.history = (_id, cursor) => { reads.push(cursor); return new Promise(resolve => { answer = resolve }) }
+  const loading = h.loadHistory('chat', true)
+  const timer = [...timers].find(item => item.ms === exports.HISTORY_TIMEOUT)
+  timers.delete(timer)
+  timer.action()
+  await assert.rejects(loading, error => error === exports.historyTimedOut)
+  answer({ messageList: [{ ...h.original, clientMsgID: 'late', sendTime: 5 }], isEnd: false, cursor: 'late' })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(h.runtime.state.messages.chat.some(item => item.clientMsgID === 'late'), false)
+  h.client.history = async (_id, cursor) => { reads.push(cursor); return { messageList: [], isEnd: true } }
+  await h.loadHistory('chat', true)
+  assert.deepEqual(reads, ['shown', 'shown'])
+})
+
+test('a jump whose reading back stops short reads once more from the newest page', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = [{ ...h.original, clientMsgID: 'a', sendTime: 30 }, { ...h.original, clientMsgID: 'b', sendTime: 20 }]
+  h.runtime.update = patch => { h.runtime.state = { ...h.runtime.state, ...patch } }
+  h.runtime.state.historyEnd = { chat: true }
+  const reads = []
+  const answers = { '': { messageList: [{ ...h.original, clientMsgID: 'a', sendTime: 30 }], isEnd: false, cursor: 'a' }, a: { messageList: [{ ...h.original, clientMsgID: 'b', sendTime: 20 }], isEnd: false, cursor: 'b' }, b: { messageList: [{ ...h.original, clientMsgID: 'target', sendTime: 10 }], isEnd: true, cursor: 'target' } }
+  h.client.history = async (_id, cursor) => { reads.push(cursor); return answers[cursor] }
+  await h.ensureMessageLoaded('chat', 'target')
+  assert.deepEqual(reads, ['', 'a', 'b'])
+  assert.ok(h.runtime.state.messages.chat.some(item => item.clientMsgID === 'target'))
+})
+
+test('a jump to a message not in the history still says so after reading once more', async () => {
+  const h = setup()
+  h.runtime.state.status = 'connected'
+  h.runtime.state.messages.chat = [{ ...h.original, clientMsgID: 'a', sendTime: 30 }]
+  h.runtime.update = patch => { h.runtime.state = { ...h.runtime.state, ...patch } }
+  const reads = []
+  h.client.history = async (_id, cursor) => { reads.push(cursor); return { messageList: cursor === '' ? [{ ...h.original, clientMsgID: 'a', sendTime: 30 }] : [], isEnd: cursor !== '', cursor: cursor === '' ? 'a' : undefined } }
+  await assert.rejects(h.ensureMessageLoaded('chat', 'missing'), /未能在本机同步记录中找到该消息/)
+  assert.deepEqual(reads, ['a', '', 'a'])
+})
+
+test('an earlier page with nothing in it is the start only when read while connected', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = [{ ...h.original, clientMsgID: 'shown', sendTime: 20 }]
+  const reads = []
+  h.client.history = async (_id, cursor) => { reads.push(cursor); return { messageList: [], isEnd: true } }
+  for (const status of ['connecting', 'syncing', 'offline']) {
+    h.runtime.state.status = status
+    await h.loadHistory('chat', true)
+    assert.equal(h.runtime.state.historyEnd.chat, false, status)
+  }
+  h.runtime.state.status = 'connected'
+  await h.loadHistory('chat', true)
+  assert.equal(h.runtime.state.historyEnd.chat, true)
+  assert.deepEqual(reads, ['shown', 'shown', 'shown', 'shown'])
+})
+
+test('an earlier page given up on is not asked for again until the SDK has done with it', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = [{ ...h.original, clientMsgID: 'shown', sendTime: 20 }]
+  const reads = []
+  let answer
+  h.client.history = (_id, cursor) => { reads.push(cursor); return new Promise(resolve => { answer = resolve }) }
+  const giveUp = () => {
+    const timer = [...timers].find(item => item.ms === exports.HISTORY_TIMEOUT)
+    timers.delete(timer)
+    timer.action()
+  }
+  const first = h.loadHistory('chat', true)
+  giveUp()
+  await assert.rejects(first, error => error === exports.historyTimedOut)
+  const second = h.loadHistory('chat', true)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(reads, ['shown'])
+  giveUp()
+  await assert.rejects(second, error => error === exports.historyTimedOut)
+  answer({ messageList: [], isEnd: false })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(reads, ['shown'])
+  h.client.history = async (_id, cursor) => { reads.push(cursor); return { messageList: [{ ...h.original, clientMsgID: 'older', sendTime: 10 }], isEnd: true } }
+  await h.loadHistory('chat', true)
+  assert.deepEqual(reads, ['shown', 'shown'])
+  assert.ok(h.runtime.state.messages.chat.some(item => item.clientMsgID === 'older'))
+})
+
+test('a jump tapped while the connection comes up reads once it is up', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = [{ ...h.original, clientMsgID: 'a', sendTime: 30 }]
+  h.runtime.state.status = 'connecting'
+  const reads = []
+  h.client.history = async (_id, cursor) => { reads.push(cursor); return { messageList: [{ ...h.original, clientMsgID: 'target', sendTime: 10 }], isEnd: true } }
+  const jump = h.ensureMessageLoaded('chat', 'target')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(reads, [])
+  h.runtime.update({ status: 'connected' })
+  await jump
+  assert.deepEqual(reads, ['a'])
+  assert.ok(![...timers].some(item => item.ms === 15000), 'the wait is cleared')
+})
+
+test('a jump whose page timed out reads it once more when the connection is up, and offline says the server is wanted', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = [{ ...h.original, clientMsgID: 'a', sendTime: 30 }]
+  h.runtime.state.status = 'connected'
+  let calls = 0
+  h.client.history = async () => {
+    calls++
+    if (calls === 1)
+      throw exports.historyTimedOut
+    return { messageList: [{ ...h.original, clientMsgID: 'target', sendTime: 10 }], isEnd: true }
+  }
+  await h.ensureMessageLoaded('chat', 'target')
+  assert.equal(calls, 2)
+  const offline = setup()
+  offline.runtime.state.messages.chat = [{ ...offline.original, clientMsgID: 'a', sendTime: 30 }]
+  offline.runtime.state.status = 'offline'
+  offline.client.history = async () => ({ messageList: [], isEnd: true })
+  await assert.rejects(offline.ensureMessageLoaded('chat', 'missing'), /网络/)
 })

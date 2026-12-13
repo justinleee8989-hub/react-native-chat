@@ -7,6 +7,7 @@ import type { ContactCard, LocationInput } from '../domain/types'
 import { SettingField as ProductField } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { ProductError } from '../shared/product-error'
+import { Confirm } from '../shared/shared'
 import { useTask } from '../shared/useTask'
 import { ProductAvatar, ProductButton, ProductCard } from '../ui/primitives'
 import { ProductListRow } from '../ui/ProductListRow'
@@ -21,7 +22,7 @@ type Props = {
   onCard: (card: ContactCard) => Promise<void>
 }
 export function RichComposer (props: Props) {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   return <SessionRichComposer key={`${session?.userID}:${session?.imToken}`} {...props} />
 }
 function SessionRichComposer ({ renderTrigger, onLocation, onCard }: Props) {
@@ -116,6 +117,7 @@ function CardPicker ({ onClose, onSend }: { onClose: () => void, onSend: Props['
         task = useTask(),
         load = useTask()
   const [people, setPeople] = useState<Person[]>([])
+  const [target, setTarget] = useState<Person>()
   const [offset, setOffset] = useState(0),
         [more, setMore] = useState(true)
   const { run } = load
@@ -148,17 +150,10 @@ function CardPicker ({ onClose, onSend }: { onClose: () => void, onSend: Props['
                 size={44}
               />
             }
+            // Asked first, as forwarding is: a tap that sent at once could not be taken back.
             onPress={() => {
-              void task.run(async current => {
-                await onSend({
-                  userID: person.userID,
-                  nickname: person.nickname || person.userID,
-                  faceURL: person.faceURL || '',
-                  ex: '',
-                })
-                if (current())
-                  onClose()
-              })
+              if (!task.busy)
+                setTarget(person)
             }}
           />
         ))}
@@ -192,6 +187,29 @@ function CardPicker ({ onClose, onSend }: { onClose: () => void, onSend: Props['
           </Pressable>
         )}
       </ScrollView>
+      {target && (
+        <Confirm
+          error={task.error}
+          danger={false}
+          confirmLabel={tr('card.send')}
+          title={tr('card.confirmTitle', { name: target.remark || target.nickname || target.userID })}
+          message=''
+          busy={task.busy}
+          onCancel={() => setTarget(undefined)}
+          onConfirm={() => {
+            void task.run(async current => {
+              await onSend({
+                userID: target.userID,
+                nickname: target.nickname || target.userID,
+                faceURL: target.faceURL || '',
+                ex: '',
+              })
+              if (current())
+                onClose()
+            })
+          }}
+        />
+      )}
     </ProductPickerModal>
   )
 }

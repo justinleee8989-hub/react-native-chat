@@ -12,13 +12,15 @@ export interface ContactSafetyStore {
 }
 
 const hex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
-const digest = async (algorithm: 'SHA-256' | 'SHA-512', bytes: Uint8Array) => new Uint8Array(await crypto.subtle.digest(algorithm, new Uint8Array(bytes)))
+/** The platform's digests: React Native has no `crypto.subtle`, and calling it there failed the page
+ * with 操作失败 on both phones (2026-12-12). */
+export interface SafetyDigests { sha256: (bytes: Uint8Array) => Promise<Uint8Array>, sha512: (bytes: Uint8Array) => Promise<Uint8Array> }
 
 /** 60 digits from both account signing keys, the same on both sides (order-independent). */
-async function safetyNumber (self: string, selfSSK: Uint8Array, peer: string, peerSSK: Uint8Array) {
+async function safetyNumber (digests: SafetyDigests, self: string, selfSSK: Uint8Array, peer: string, peerSSK: Uint8Array) {
   const sides = [[self, hex(selfSSK)], [peer, hex(peerSSK)]].sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0)
   const input = new TextEncoder().encode(['xim/safety/v2', ...sides.flat()].join('\n'))
-  const wide = await digest('SHA-512', input)
+  const wide = await digests.sha512(input)
   let decimal = ''
   for (let index = 0; index < 12; index++) {
     let chunk = 0
@@ -26,11 +28,11 @@ async function safetyNumber (self: string, selfSSK: Uint8Array, peer: string, pe
       chunk = chunk * 256 + wide[index * 5 + offset]
     decimal += String(chunk % 100000).padStart(5, '0')
   }
-  return { decimal, qrPayload: `xim://safety/2/${hex(await digest('SHA-256', input))}` }
+  return { decimal, qrPayload: `xim://safety/2/${hex(await digests.sha256(input))}` }
 }
 
 /** Contact verification on group keys: the identity is the account signing key (SSK). */
-export async function inspectContactSafety (api: KeyAPI, store: ContactSafetyStore, self: string, peer: string, proof?: string): Promise<ContactSafetyState> {
+export async function inspectContactSafety (api: KeyAPI, store: ContactSafetyStore, digests: SafetyDigests, self: string, peer: string, proof?: string): Promise<ContactSafetyState> {
   if (!peer || peer === self)
     throw new ProductError('e2ee.peerNotEnrolled')
   const accounts = await api.accountPublic([self, peer])
@@ -40,7 +42,7 @@ export async function inspectContactSafety (api: KeyAPI, store: ContactSafetySto
     throw new ProductError('e2ee.deviceSetupRequired')
   if (!theirs)
     throw new ProductError('e2ee.peerNotEnrolled')
-  const number = await safetyNumber(self, mine.sskPublic, peer, theirs.sskPublic)
+  const number = await safetyNumber(digests, self, mine.sskPublic, peer, theirs.sskPublic)
   const ssk = hex(theirs.sskPublic)
   let record = await store.read(peer)
   if (!record) {

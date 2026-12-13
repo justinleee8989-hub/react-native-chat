@@ -1,3 +1,4 @@
+import { connectionStatus, isReachable } from '../../../application/connection-status'
 import type { EncryptedAttachmentDescriptor, IMMessage } from '../../../domain/types.ts'
 import { publishContactSecurity } from '../../../e2ee/contact-security.ts'
 import { createPairingLifecycle, type PairingCallbacks } from '../../../e2ee/pairing-lifecycle.ts'
@@ -10,7 +11,7 @@ import { pollPairingInbox, sendPairSignal } from '../pairing-api.ts'
 import { createAccountKeys, type AccountStore, type StoredAccount } from './account-keys.ts'
 import { createGroupKeyChat, type DeliverySDK, type OutboxStore } from './chat.ts'
 import { inspectContactSafety, type ContactSafetyStore } from './contact-safety.ts'
-import { createDeviceDirectory } from './device-directory.ts'
+import { createDeviceDirectory, type DirectoryStore } from './device-directory.ts'
 import { createGroupKeys, type GroupKeyStore } from './group-keys.ts'
 import { createKeyAPI, type ResetProof } from './key-api.ts'
 import type { KeysPort } from './keys-port.ts'
@@ -26,7 +27,7 @@ export type EncryptionStatus =
 
 export interface EncryptionDevice { deviceID: string, status: number, platform: string }
 
-export interface KeyStores { account: AccountStore, groups: GroupKeyStore, outbox: OutboxStore, contacts: ContactSafetyStore }
+export interface KeyStores { account: AccountStore, groups: GroupKeyStore, outbox: OutboxStore, contacts: ContactSafetyStore, directory: DirectoryStore }
 
 interface Options {
   /** The account transport; its current() turns false on sign-out. */
@@ -42,13 +43,18 @@ interface Options {
   notification: string
   upload: (message: IMMessage) => Promise<EncryptedAttachmentDescriptor>
   sha256: (bytes: Uint8Array) => Promise<Uint8Array>
+  sha512: (bytes: Uint8Array) => Promise<Uint8Array>
 }
 
 /** One signed-in account on group keys (design 2026-12-02), shared by Web and native. */
-export function createGroupKeySession ({ auth, alive, keys, stores, platform, draftDevice, sdk, notification, upload, sha256 }: Options) {
+export function createGroupKeySession ({ auth, alive, keys, stores, platform, draftDevice, sdk, notification, upload, sha256, sha512 }: Options) {
   const self = auth.session.userID
   const api = createKeyAPI(auth)
-  const directory = createDeviceDirectory(api, keys)
+  // Offline (the IM connection is down) the devices last read are used without asking the server.
+  const directory = createDeviceDirectory(api, keys, {
+    store: () => stores.then(store => store.directory),
+    offline: () => !isReachable(connectionStatus()),
+  })
   const accountKeys = stores.then(store => createAccountKeys({ keys, api, store: store.account, userID: self, platform }))
   const local = async (): Promise<StoredAccount> => {
     const account = await (await accountKeys).read()
@@ -161,7 +167,7 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
     /** The safety number with a contact, from both account signing keys. */
     async contactSafety (peer: string, proof?: string, current: () => boolean = () => true) {
       await local()
-      const state = await inspectContactSafety(api, (await stores).contacts, self, peer, proof)
+      const state = await inspectContactSafety(api, (await stores).contacts, { sha256, sha512 }, self, peer, proof)
       if (!alive() || !current())
         throw new Error('The signed-in account changed')
       publishContactSecurity(auth, peer, state.changed, state.previouslyVerified)

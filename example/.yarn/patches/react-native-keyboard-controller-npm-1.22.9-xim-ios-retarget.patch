@@ -1,5 +1,5 @@
 diff --git a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
-index f67fc0d1706bc7ab9169da533514a961799a5551..6c5d99c5bbad8ab9bb070b997ce992717911a9b7 100644
+index f67fc0d..7d7add5 100644
 --- a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
 +++ b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
 @@ -53,6 +53,10 @@ function useChatKeyboard(
@@ -107,16 +107,30 @@ index f67fc0d1706bc7ab9169da533514a961799a5551..6c5d99c5bbad8ab9bb070b997ce99271
  
            return;
          }
-@@ -229,7 +239,7 @@ function useChatKeyboard(
+@@ -229,7 +239,21 @@ function useChatKeyboard(
            minimumPaddingAbsorbed > 0 &&
            effective > 0
          ) {
 -          contentOffsetY.value = scroll.value;
 +          contentOffsetY.value = current;
++
++          return;
++        }
++
++        // At its end, the content stays at its end with the new padding. Undoing the shift made on
++        // the way in left it off the end whenever the padding that shift came from had changed in
++        // between: `extraContentPadding` changed while the keyboard was up (a composer's panel
++        // traded for the keyboard), or a negative one clamped away by `blankSpace`. The newest
++        // message then stopped under the composer when the keyboard closed.
++        if (atEnd && !inverted) {
++          contentOffsetY.value = Math.max(
++            size.value.height - layout.value.height + actualTotalPadding,
++            0,
++          );
  
            return;
          }
-@@ -256,6 +266,8 @@ function useChatKeyboard(
+@@ -256,6 +280,8 @@ function useChatKeyboard(
        onEnd: (e) => {
          "worklet";
  
@@ -125,3 +139,148 @@ index f67fc0d1706bc7ab9169da533514a961799a5551..6c5d99c5bbad8ab9bb070b997ce99271
          if (freeze.value) {
            return;
          }
+diff --git a/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts b/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
+index 78fe7cf..555d807 100644
+--- a/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
++++ b/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
+@@ -65,6 +65,9 @@ function useExtraContentPadding(options: UseExtraContentPaddingOptions): void {
+   // used to calculate `base` (see explanation there)
+   const lastCommanded = useSharedValue<number | null>(null);
+   const lastObservedScroll = useSharedValue(0);
++  // The last scroll this hook asked for was to the end (see `atPaddedEnd`).
++  const commandedEnd = useSharedValue(false);
++  const commandedAt = useSharedValue(0);
+ 
+   const scrollToTarget = useCallback(
+     (target: number) => {
+@@ -170,6 +173,37 @@ function useExtraContentPadding(options: UseExtraContentPaddingOptions): void {
+           ? lastCommanded.value
+           : scroll.value;
+ 
++      // A list at its end, padding included, goes to its end with the new padding: the newest
++      // message stays on the composer. Each frame's step added to `base` instead fell behind
++      // whenever a scroll event came late (the limitation above, frame after frame on Android),
++      // and a panel's padding animated over 15 frames moved the list by half of it, the newest
++      // message ending under the panel. At its end: where the previous padding's end is, or where
++      // this hook last sent it, unless the list has since moved elsewhere (a drag).
++      if (!inverted) {
++        const previousMax = Math.max(
++          size.value.height - layout.value.height + previousTotal,
++          0,
++        );
++        // Scroll events report positions late (on Android, often one this hook asked for frames
++        // ago), so a list this hook sent to the end in the same animation, the frame before, is
++        // taken as still there.
++        const now = Date.now();
++        const atPaddedEnd =
++          Math.abs(scroll.value - previousMax) <= 2 ||
++          (commandedEnd.value && now - commandedAt.value < 100);
++
++        if (atPaddedEnd) {
++          commandedEnd.value = true;
++          commandedAt.value = now;
++          scrollToTarget(
++            Math.max(size.value.height - layout.value.height + currentTotal, 0),
++          );
++
++          return;
++        }
++      }
++      commandedEnd.value = false;
++
+       let target: number;
+ 
+       if (inverted) {
+diff --git a/src/components/KeyboardChatScrollView/useFrozenPadding/index.ts b/src/components/KeyboardChatScrollView/useFrozenPadding/index.ts
+index 00b01bf..dd7a4fb 100644
+--- a/src/components/KeyboardChatScrollView/useFrozenPadding/index.ts
++++ b/src/components/KeyboardChatScrollView/useFrozenPadding/index.ts
+@@ -1,3 +1,4 @@
++import { Platform } from "react-native";
+ import { useSharedValue } from "react-native-reanimated";
+ 
+ import { useKeyboardHandler } from "../../../hooks";
+@@ -41,6 +42,8 @@ function useFrozenPadding({
+ }: UseFrozenPaddingOptions): void {
+   const lastHeight = useSharedValue(0);
+   const targetKeyboardHeight = useSharedValue(0);
++  // Where the keyboard is going (0 when it closes), from the latest transition's start.
++  const destination = useSharedValue(0);
+ 
+   useKeyboardHandler(
+     {
+@@ -51,6 +54,7 @@ function useFrozenPadding({
+           // eslint-disable-next-line react-compiler/react-compiler
+           targetKeyboardHeight.value = e.height;
+         }
++        destination.value = e.height;
+       },
+       onMove: (e) => {
+         "worklet";
+@@ -70,8 +74,12 @@ function useFrozenPadding({
+     () => freeze.value,
+     (isFrozen, wasFrozen) => {
+       if (!isFrozen && wasFrozen === true) {
++        // iOS pads for where the keyboard is going, once, at its start (`useChatKeyboard`): thawed
++        // in the middle of a move, the padding took the keyboard's height of that frame, short of
++        // its end, and the content dropped by the difference until the move was over. Android pads
++        // frame by frame, so takes the height of the frame.
+         padding.value = getEffectiveHeight(
+-          lastHeight.value,
++          Platform.OS === "ios" ? destination.value : lastHeight.value,
+           targetKeyboardHeight.value,
+           offset,
+         );
+diff --git a/src/components/hooks/useScrollState.ts b/src/components/hooks/useScrollState.ts
+index f20902c..c539f04 100644
+--- a/src/components/hooks/useScrollState.ts
++++ b/src/components/hooks/useScrollState.ts
+@@ -1,4 +1,5 @@
+ import { useCallback, useEffect } from "react";
++import { Platform } from "react-native";
+ import { useEvent, useSharedValue } from "react-native-reanimated";
+ 
+ import { useEventHandlerRegistration } from "../../internal";
+@@ -7,6 +8,8 @@ import type { LayoutChangeEvent } from "react-native";
+ import type { AnimatedRef } from "react-native-reanimated";
+ import type Reanimated from "react-native-reanimated";
+ 
++const IS_ANDROID = Platform.OS === "android";
++
+ const NATIVE_SCROLL_EVENT_NAMES = [
+   "onScroll",
+   "onScrollBeginDrag",
+@@ -37,6 +40,8 @@ const useScrollState = (
+   const offset = useSharedValue(initialOffset);
+   const layout = useSharedValue({ width: 0, height: 0 });
+   const size = useSharedValue({ width: 0, height: 0 });
++  // `onContentSizeChange` has reported the content's measured size (see below).
++  const sizeReported = useSharedValue(false);
+ 
+   const register = useEventHandlerRegistration(ref);
+ 
+@@ -46,7 +51,12 @@ const useScrollState = (
+     // eslint-disable-next-line react-compiler/react-compiler
+     offset.value = event.contentOffset.y;
+     layout.value = event.layoutMeasurement;
+-    size.value = event.contentSize;
++    // On Android a scroll event can carry the content size from before a layout already reported
++    // by `onContentSizeChange` (the list keeping its end as its content shrank): taking it put the
++    // end where it was, and a list at its end read as short of it. There the measured size is kept.
++    if (!IS_ANDROID || !sizeReported.value) {
++      size.value = event.contentSize;
++    }
+   }, NATIVE_SCROLL_EVENT_NAMES);
+ 
+   useEffect(() => {
+@@ -74,8 +84,9 @@ const useScrollState = (
+   const onContentSizeChange = useCallback(
+     (w: number, h: number) => {
+       size.value = { width: w, height: h };
++      sizeReported.value = true;
+     },
+-    [size],
++    [size, sizeReported],
+   );
+ 
+   return { offset, layout, size, onLayout, onContentSizeChange };

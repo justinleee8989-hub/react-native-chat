@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { type Href, useRouter } from 'expo-router'
 import { applyUpdate, checkForUpdate, runningCode, usePendingUpdate, useUpdateStatus } from '../application/app-update'
 import { markUpdateSeen, useUpdateDeferred } from '../application/update-notice'
+import { AuthMascot } from '../auth/AuthForm/Mascot'
 import { useT } from '../i18n'
 import { appName, appVersion } from '../shared/app-info'
 import { ProductCard, ProductRow } from '../ui/primitives'
@@ -28,7 +29,8 @@ export default function AboutScreen () {
   return (
     <ProductPage title={tr('about.title', { name: appName })} backHref='/(tabs)/me' busy={false} error=''>
       <View style={styles.head}>
-        <Image source={require('../../../assets/images/icon.png')} style={styles.logo} />
+        {/* The same mark as on the sign-in page. */}
+        <AuthMascot style={styles.logo} />
         <Text style={{ color: t.text, fontSize: 20, fontWeight: '600', marginTop: 14 }}>{appName}</Text>
         {!!appVersion && <Text style={{ color: t.text2, fontSize: 14, marginTop: 4 }}>{tr('about.version', { version: appVersion })}</Text>}
         {code && (
@@ -104,5 +106,5 @@ function UpdateRow () {
 const styles = StyleSheet.create({
   apply: { minHeight: 32, paddingHorizontal: 16, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   head: { alignItems: 'center', paddingTop: 36, paddingBottom: 28 },
-  logo: { width: 80, height: 80, borderRadius: 20 },
+  logo: { marginBottom: 0 },
 })

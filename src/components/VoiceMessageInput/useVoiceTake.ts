@@ -74,6 +74,8 @@ export function useVoiceTake (
   const startTokenRef = useRef(0)
   const nextStartTokenRef = useRef(0)
   const pendingFinishRef = useRef<PendingFinish>(null)
+  /** A stop in progress, between the recorder being told to stop and the take's clips being written. */
+  const stoppingRef = useRef(false)
   const cancelStartRef = useRef<(() => void) | null>(null)
 
   const minDurationMs = config?.minDurationMs ?? DEFAULT_MIN_DURATION_MS
@@ -124,6 +126,7 @@ export function useVoiceTake (
     }
 
     isRecordingRef.current = false
+    stoppingRef.current = true
     const duration = Date.now() - startedAtRef.current
 
     clearTimer()
@@ -177,6 +180,7 @@ export function useVoiceTake (
         config?.onError?.(error)
       })
       .finally(() => {
+        stoppingRef.current = false
         setIsJoining(false)
         setIsLocked(false)
         releaseAudioSession()
@@ -190,7 +194,9 @@ export function useVoiceTake (
 
   /** Starts a take, or with `isResume` a new clip of the paused one. */
   const start = useCallback(async (isResume = false) => {
-    if (isRecordingRef.current || startTokenRef.current > 0)
+    // Not while the last take is still stopping: it writes its clips once the recorder has
+    // stopped, over a take started meanwhile, and a 3 s note went out as the earlier 60 s plus 3 s.
+    if (isRecordingRef.current || startTokenRef.current > 0 || stoppingRef.current)
       return
 
     const token = ++nextStartTokenRef.current

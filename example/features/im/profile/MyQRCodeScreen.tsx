@@ -9,7 +9,7 @@ import { ProductPage } from '../ui/ProductPage'
 /** 我的 → 我的二维码: the user's QR card, for a friend to scan with 扫一扫 or a phone camera. */
 export default function MyQRCodeScreen () {
   const tr = useT()
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   const { desktop } = useProductLayout()
   return (
     <ProductPage title={tr('me.myQRCode')} backHref='/(tabs)/me' busy={false} error=''>

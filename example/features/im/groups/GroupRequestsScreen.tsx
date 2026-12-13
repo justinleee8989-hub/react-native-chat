@@ -22,7 +22,7 @@ import { useProductTheme } from '../ui/theme'
 import { GroupAvatar } from './group-ui'
 
 export default function GroupRequestsScreen () {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   return session ? (
     <Requests key={`${session.userID}:${session.imToken}`} userID={session.userID} />
   ) : (

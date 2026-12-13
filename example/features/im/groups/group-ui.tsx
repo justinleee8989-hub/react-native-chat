@@ -198,21 +198,22 @@ export function MemberRow ({ member, onPress }: { member: Person, onPress: () =>
       }
       trailing={
         role ? (
-          <Text
+          // The pill is a View around the text: a clipped, rounded background on the Text itself was
+          // drawn a frame after the row on Android.
+          <View
             style={{
-              color: member.roleLevel === 100 || member.roleLevel === 60 ? t.accent : t.text2,
               backgroundColor:
                 member.roleLevel === 100 || member.roleLevel === 60 ? t.accentWeak : t.surface2,
-              fontSize: 12,
-              lineHeight: 22,
               height: 22,
               borderRadius: 7,
               paddingHorizontal: 8,
-              overflow: 'hidden',
+              justifyContent: 'center',
             }}
           >
-            {role}
-          </Text>
+            <Text style={{ color: member.roleLevel === 100 || member.roleLevel === 60 ? t.accent : t.text2, fontSize: 12, lineHeight: 16 }}>
+              {role}
+            </Text>
+          </View>
         ) : (
           <></>
         )

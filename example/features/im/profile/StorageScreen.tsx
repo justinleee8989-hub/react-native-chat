@@ -2,10 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { type CacheKind, type CacheUsage, cacheKinds, cacheUsageSupported, clearCache, readCacheUsage } from '../application/cache-usage'
+import { useOpenIM } from '../application/store'
 import { ProductHint } from '../groups/group-ui'
 import { type MessageKey, useT } from '../i18n'
+import { storage } from '../infrastructure/storage/storage'
 import { showProductToast } from '../shared/ProductToast'
+import { rememberedValue } from '../shared/remembered'
 import { Confirm } from '../shared/shared'
+import { useRememberedLoad } from '../shared/useRemembered'
 import { useTask } from '../shared/useTask'
 import { ProductButton, ProductCard, ProductRow } from '../ui/primitives'
 import { ProductIcon } from '../ui/ProductIcon'
@@ -34,20 +38,29 @@ export function formatBytes (bytes: number) {
   return `${Math.round(bytes / 1024)} KB`
 }
 
+// What the page showed last, so that it opens again with the sizes instead of '—', which the
+// sizes replaced in the middle of the page sliding in. Saved on the device too, for the first visit
+// after a cold start; the sizes read now replace them a moment later.
+const remembered = rememberedValue<CacheUsage>({ name: 'storage', storage })
+
 /** 我的 → 数据与存储: the cache by kind, cleared by kind; the chat database is shown, never cleared. */
 export default function StorageScreen () {
   const tr = useT()
   const t = useProductTheme()
   const task = useTask()
   const { run } = task
-  const [usage, setUsage] = useState<CacheUsage>()
+  const { session } = useOpenIM('session')
+  const account = session ? `${session.userID}:${session.imToken}` : ''
+  const [usage, setUsage] = useState<CacheUsage | undefined>(() => remembered.get(account))
+  useRememberedLoad(remembered, account, kept => setUsage(shown => shown ?? kept))
   const [chosen, setChosen] = useState<Set<CacheKind>>(() => new Set(cacheKinds))
   const [confirm, setConfirm] = useState(false)
   const load = useCallback((quiet = false) => run(async current => {
     const result = await readCacheUsage()
+    remembered.set(account, result)
     if (current())
       setUsage(result)
-  }, { quiet }), [run])
+  }, { quiet }), [run, account])
   useEffect(() => {
     if (cacheUsageSupported)
       void load(true)
@@ -139,6 +152,7 @@ export default function StorageScreen () {
             void run(async current => {
               const freed = await clearCache([...chosen])
               const result = await readCacheUsage()
+              remembered.set(account, result)
               if (current()) {
                 setUsage(result)
                 showProductToast(tr('storage.cleared', { size: formatBytes(freed) }))

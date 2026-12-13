@@ -7,6 +7,9 @@ const CLOSING_MS = 600
 
 let open = 0
 let covered = false
+// Whether the page's modal is on screen: it opens a moment after the page mounts, later on iOS,
+// where it waits for the ringing modal to finish closing.
+let shown = false
 let closing: ReturnType<typeof setTimeout> | undefined
 const listeners = new Set<() => void>()
 
@@ -22,6 +25,7 @@ export const callPage = {
   open () {
     open++
     clearTimeout(closing)
+    shown = false
     set(true)
     let closed = false
     return () => {
@@ -29,11 +33,20 @@ export const callPage = {
         return
       closed = true
       open--
+      shown = false
       if (!open)
         closing = setTimeout(() => set(false), CLOSING_MS)
     }
   },
   covered: () => covered,
+  /** The page's modal is on screen (its `onShow`). */
+  markShown () {
+    if (shown)
+      return
+    shown = true
+    listeners.forEach(listener => listener())
+  },
+  shown: () => shown,
   subscribe (listener: () => void) {
     listeners.add(listener)
     return () => {

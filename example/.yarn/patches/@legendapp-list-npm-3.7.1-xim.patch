@@ -1,0 +1,120 @@
+diff --git a/keyboard.js b/keyboard.js
+index 2c92fc689789d5813ea98b92bc6d479d6970fc7d..9e11d2c1b1983045256e9f1db6454ef9b1d8f11e 100644
+--- a/keyboard.js
++++ b/keyboard.js
+@@ -229,9 +229,13 @@ var KeyboardAwareLegendList = typedForwardRef(function KeyboardAwareLegendList2(
+       }
+       reportedInsets.current = insets;
+       const list = refLegendList.current;
++      // The keyboard is in the inset when it reaches past the closed keyboard's. A transition's inset
++      // can come before its start has set keyboardTarget, and following the end then scrolls to an
++      // end measured with the keyboard's first height, which iOS changes right after.
++      const keyboardInInset = (insets.bottom || 0) > getEndInset() + 0.5;
+       if ((endScrollFreeze == null ? void 0 : endScrollFreeze.value) === "animated") {
+         (_i = list == null ? void 0 : list.reportContentInsetForScrollInternal) == null ? void 0 : _i.call(list, { ...insets, bottom: getEndInset() });
+-      } else if ((keyboardTarget.value > 0 || keyboard.value.height > 0) && (list == null ? void 0 : list.reportContentInsetForScrollInternal)) {
++      } else if ((keyboardTarget.value > 0 || keyboard.value.height > 0 || keyboardInInset) && (list == null ? void 0 : list.reportContentInsetForScrollInternal)) {
+         list.reportContentInsetForScrollInternal(insets);
+       } else {
+         list == null ? void 0 : list.reportContentInset(insets);
+diff --git a/keyboard.mjs b/keyboard.mjs
+index 78942837d2405f2f3a037e7d89e708378c2cb54e..5586e906cf331f31d4fff98ccbe189fe34ff4c2a 100644
+--- a/keyboard.mjs
++++ b/keyboard.mjs
+@@ -208,9 +208,13 @@ var KeyboardAwareLegendList = typedForwardRef(function KeyboardAwareLegendList2(
+       }
+       reportedInsets.current = insets;
+       const list = refLegendList.current;
++      // The keyboard is in the inset when it reaches past the closed keyboard's. A transition's inset
++      // can come before its start has set keyboardTarget, and following the end then scrolls to an
++      // end measured with the keyboard's first height, which iOS changes right after.
++      const keyboardInInset = (insets.bottom || 0) > getEndInset() + 0.5;
+       if ((endScrollFreeze == null ? void 0 : endScrollFreeze.value) === "animated") {
+         (_i = list == null ? void 0 : list.reportContentInsetForScrollInternal) == null ? void 0 : _i.call(list, { ...insets, bottom: getEndInset() });
+-      } else if ((keyboardTarget.value > 0 || keyboard.value.height > 0) && (list == null ? void 0 : list.reportContentInsetForScrollInternal)) {
++      } else if ((keyboardTarget.value > 0 || keyboard.value.height > 0 || keyboardInInset) && (list == null ? void 0 : list.reportContentInsetForScrollInternal)) {
+         list.reportContentInsetForScrollInternal(insets);
+       } else {
+         list == null ? void 0 : list.reportContentInset(insets);
+diff --git a/react-native.js b/react-native.js
+index eeb3fb0715a0955c178fb9947ecfd35382e71ec2..46d4be6809ac7536ed995d0d9480c184a49b3f58 100644
+--- a/react-native.js
++++ b/react-native.js
+@@ -6404,7 +6404,10 @@ function shouldAdjustForHeaderSizeChange(ctx, previousHeaderSize, nextHeaderSize
+   const sizeDiff = nextHeaderSize - previousHeaderSize;
+   const leadingPadding = props.horizontal ? props.stylePaddingLeft : props.stylePaddingTop;
+   const previousHeaderEnd = (leadingPadding || 0) + previousHeaderSize;
+-  return Platform.OS === "web" && props.maintainVisibleContentPosition.size && didContainersLayout && didFinishInitialScroll && !scrollingTo && scroll >= previousHeaderEnd - SCROLL_ADJUST_EPSILON && Math.abs(sizeDiff) > SCROLL_ADJUST_EPSILON;
++  // XIM: on Android and iOS too. The native scroll view's own keeping of its content (the
++  // `maintainVisibleContentPosition` it gets) did not make up for the header going: the chat's
++  // load-earlier header went once the oldest page came, and the rows on screen moved by its height.
++  return props.maintainVisibleContentPosition.size && didContainersLayout && didFinishInitialScroll && !scrollingTo && scroll >= previousHeaderEnd - SCROLL_ADJUST_EPSILON && Math.abs(sizeDiff) > SCROLL_ADJUST_EPSILON;
+ }
+ function setHeaderSize(ctx, size) {
+   const { state } = ctx;
+@@ -7252,17 +7255,22 @@ var ScrollAdjustHandler = class {
+       this.pendingAdjust = 0;
+       this.supersededAdjust = 0;
+       if (pending !== 0) {
++        // XIM: a finished scroll's pending adjust is measured from where the native list is. While
++        // the animation ran, requestAdjust already added each pending amount to state.scroll, the
++        // native list still short of it; from state.scroll the target came out short by them
++        // (Android, a long scrollToIndex whose rows above were measured late: 1280 px off).
++        const base = scrollTarget ? getObservedScrollOffset(this.ctx) : state.scroll;
+         let targetScroll;
+         if ((scrollTarget == null ? void 0 : scrollTarget.index) !== void 0) {
+           const currentOffset = calculateOffsetForIndex(this.ctx, scrollTarget.index);
+           targetScroll = calculateOffsetWithOffsetPosition(this.ctx, currentOffset, scrollTarget);
+           targetScroll = clampScrollOffset(this.ctx, targetScroll, scrollTarget);
+         } else {
+-          targetScroll = clampScrollOffset(this.ctx, state.scroll + pending - superseded, {
++          targetScroll = clampScrollOffset(this.ctx, base + pending - superseded, {
+             clampToContentContainerMinSize: !scrollTarget || scrollTarget.clampToContentContainerMinSize
+           });
+         }
+-        const adjustment = targetScroll - state.scroll;
++        const adjustment = targetScroll - base;
+         if (Math.abs(adjustment) > 0.1 || Math.abs(pending) > 0.1) {
+           this.appliedAdjust += adjustment;
+           state.scroll = targetScroll;
+diff --git a/react-native.mjs b/react-native.mjs
+index fe5f4154bcd66eef84c13f2dc07ba2520a3a5d39..d58babf88525fc38f7c5d7f09866f0e577e97871 100644
+--- a/react-native.mjs
++++ b/react-native.mjs
+@@ -6383,7 +6383,10 @@ function shouldAdjustForHeaderSizeChange(ctx, previousHeaderSize, nextHeaderSize
+   const sizeDiff = nextHeaderSize - previousHeaderSize;
+   const leadingPadding = props.horizontal ? props.stylePaddingLeft : props.stylePaddingTop;
+   const previousHeaderEnd = (leadingPadding || 0) + previousHeaderSize;
+-  return Platform.OS === "web" && props.maintainVisibleContentPosition.size && didContainersLayout && didFinishInitialScroll && !scrollingTo && scroll >= previousHeaderEnd - SCROLL_ADJUST_EPSILON && Math.abs(sizeDiff) > SCROLL_ADJUST_EPSILON;
++  // XIM: on Android and iOS too. The native scroll view's own keeping of its content (the
++  // `maintainVisibleContentPosition` it gets) did not make up for the header going: the chat's
++  // load-earlier header went once the oldest page came, and the rows on screen moved by its height.
++  return props.maintainVisibleContentPosition.size && didContainersLayout && didFinishInitialScroll && !scrollingTo && scroll >= previousHeaderEnd - SCROLL_ADJUST_EPSILON && Math.abs(sizeDiff) > SCROLL_ADJUST_EPSILON;
+ }
+ function setHeaderSize(ctx, size) {
+   const { state } = ctx;
+@@ -7231,17 +7234,22 @@ var ScrollAdjustHandler = class {
+       this.pendingAdjust = 0;
+       this.supersededAdjust = 0;
+       if (pending !== 0) {
++        // XIM: a finished scroll's pending adjust is measured from where the native list is. While
++        // the animation ran, requestAdjust already added each pending amount to state.scroll, the
++        // native list still short of it; from state.scroll the target came out short by them
++        // (Android, a long scrollToIndex whose rows above were measured late: 1280 px off).
++        const base = scrollTarget ? getObservedScrollOffset(this.ctx) : state.scroll;
+         let targetScroll;
+         if ((scrollTarget == null ? void 0 : scrollTarget.index) !== void 0) {
+           const currentOffset = calculateOffsetForIndex(this.ctx, scrollTarget.index);
+           targetScroll = calculateOffsetWithOffsetPosition(this.ctx, currentOffset, scrollTarget);
+           targetScroll = clampScrollOffset(this.ctx, targetScroll, scrollTarget);
+         } else {
+-          targetScroll = clampScrollOffset(this.ctx, state.scroll + pending - superseded, {
++          targetScroll = clampScrollOffset(this.ctx, base + pending - superseded, {
+             clampToContentContainerMinSize: !scrollTarget || scrollTarget.clampToContentContainerMinSize
+           });
+         }
+-        const adjustment = targetScroll - state.scroll;
++        const adjustment = targetScroll - base;
+         if (Math.abs(adjustment) > 0.1 || Math.abs(pending) > 0.1) {
+           this.appliedAdjust += adjustment;
+           state.scroll = targetScroll;

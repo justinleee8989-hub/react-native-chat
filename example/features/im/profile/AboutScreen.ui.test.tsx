@@ -27,6 +27,7 @@ jest.mock('../ui/ProductPage', () => {
   }
 })
 jest.mock('../ui/ProductIcon', () => ({ ProductIcon: () => null }))
+jest.mock('../auth/AuthForm/Mascot', () => ({ AuthMascot: () => null }))
 
 beforeEach(() => {
   mockRow = 'idle'

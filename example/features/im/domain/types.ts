@@ -48,6 +48,11 @@ export interface IMMessage {
   /** Could not be opened: `unverified` when it failed its signature or decryption check, which no retry fixes. */
   encryptedUnavailable?: true | 'unverified'
   encryptedAttachment?: EncryptedAttachmentDescriptor
+  /**
+   * A quoted message known only from the reply that quotes it (not loaded here): the kind of file
+   * it was, so the quote reads 图片 or 视频 rather than its file name. Its `fileElem` is the name.
+   */
+  quotedAttachmentKind?: NonNullable<EncryptedAttachmentDescriptor['kind']>
   protectedUpload?: MediaInput
   atTextElem?: { text: string, atUserList: string[], atUsersInfo?: { atUserID: string, groupNickname: string }[] }
   quoteElem?: { text: string, quoteMessage: IMMessage }

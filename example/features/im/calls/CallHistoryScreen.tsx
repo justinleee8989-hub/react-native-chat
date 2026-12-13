@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Platform, Pressable, Text, View } from 'react-native'
+import { BackHandler, Platform, Pressable, Text, View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { calls, openConversation, useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
@@ -37,10 +37,12 @@ const remembered = rememberedValue<ServerCall[]>({ name: 'calls', storage })
 // Also kept, so a visit after the server said it has no call service shows that at once instead of
 // the skeleton; the visit still asks once, quietly, in case the service has been turned on since.
 const serviceOff = rememberedValue<boolean>({ name: 'calls-off', storage })
+/** How long a visit waits before trying its failed request again. */
+const RETRY_MS = 1500
 
 /** The 通话 section's page: the tab on a phone, the master list on PC. */
 export default function CallHistoryScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? (
     <History
       key={`${session.userID}:${session.imToken}`}
@@ -62,7 +64,7 @@ function History ({
   url: string
 }) {
   const tr = useT()
-  const { conversations } = useOpenIM()
+  const { conversations } = useOpenIM('conversations')
   const t = useProductTheme()
   const [kept, setKept] = useState(() => remembered.get(account))
   const [records, setRecords] = useState<ServerCall[]>(kept ?? [])
@@ -116,7 +118,14 @@ function History ({
   const [asked, setAsked] = useState<{ name: string, call: () => void }>()
   const load = useCallback((quiet = false) => run(async current => {
     try {
-      const result = await callAuthority(session, url, { action: 'list' })
+      // A visit's own request is tried again once before it says it failed: on a phone the first
+      // request after the app comes back often meets a network that is still waking up.
+      const result = await callAuthority(session, url, { action: 'list' }).catch(async (error: unknown) => {
+        if (!quiet || isCallServiceUnavailable(error) || !current())
+          throw error
+        await new Promise(resolve => setTimeout(resolve, RETRY_MS))
+        return callAuthority(session, url, { action: 'list' })
+      })
       // The service is back: incoming calls are watched again without signing in again.
       calls.serviceAnswered()
       // Kept only while the page is there: an answer that comes after signing out is not saved again.
@@ -136,6 +145,16 @@ function History ({
       throw error
     }
   }, { quiet }), [run, session, url, account])
+  // Android's back key leaves the edit mode first, as 完成 does, before it leaves the tab.
+  useFocusEffect(useCallback(() => {
+    if (!editing)
+      return
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setEditing(false)
+      return true
+    })
+    return () => back.remove()
+  }, [editing]))
   // One request per visit, also while the service is off: entering the page is the user asking. It is
   // quiet: the page shows what it has meanwhile (the list, its skeleton or the disabled notice).
   useFocusEffect(useCallback(() => {

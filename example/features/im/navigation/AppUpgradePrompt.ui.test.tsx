@@ -15,7 +15,7 @@ jest.mock('../application/app-version', () => ({
 }))
 jest.mock('../application/app-lock', () => ({ useAppLock: () => ({ locked: mockLocked }) }))
 jest.mock('../ui/preferences', () => ({ useProductLayout: () => ({ desktop: false, phonePreview: false }), useProductScheme: () => 'light', useLanguageChoice: () => 'zh' }))
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }))
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children, initialWindowMetrics: null, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }))
 
 const release = { version: '1.2.0', url: 'https://apps.apple.com/app/id0', text: '修复了若干问题' }
 
@@ -47,7 +47,7 @@ it('says so when the download page cannot be opened', async () => {
   mockOpen.mockResolvedValue(false)
   const view = await render(<AppUpgradePrompt />)
   await fireEvent.press(view.getByText('更新'))
-  expect(await view.findByText('无法打开下载页面，请稍后重试。')).toBeTruthy()
+  expect(await view.findByText('无法打开下载页面，请稍后重试')).toBeTruthy()
 })
 
 it('shows nothing without a newer build, and an optional one waits for the unlock', async () => {

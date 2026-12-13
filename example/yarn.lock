@@ -2375,9 +2375,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@legendapp/list@patch:@legendapp/list@npm%3A3.7.1#~/.yarn/patches/@legendapp-list-npm-3.7.1-xim-keyboard-follow.patch":
+"@legendapp/list@patch:@legendapp/list@npm%3A3.7.1#~/.yarn/patches/@legendapp-list-npm-3.7.1-xim.patch":
   version: 3.7.1
-  resolution: "@legendapp/list@patch:@legendapp/list@npm%3A3.7.1#~/.yarn/patches/@legendapp-list-npm-3.7.1-xim-keyboard-follow.patch::version=3.7.1&hash=ca7d2f"
+  resolution: "@legendapp/list@patch:@legendapp/list@npm%3A3.7.1#~/.yarn/patches/@legendapp-list-npm-3.7.1-xim.patch::version=3.7.1&hash=0df572"
   dependencies:
     use-sync-external-store: "npm:^1.5.0"
   peerDependencies:
@@ -2387,7 +2387,7 @@ __metadata:
       optional: true
     react-native:
       optional: true
-  checksum: 10c0/df6d8ade13d5d4c5cb833a30189005c9ee36441447587272719a582f85388754f98c406c66b8a98a903768848f722c11387d8ff299f31ebb65ec271f6a251eaf
+  checksum: 10c0/16665b447aaa2f309d5becad5c35d73340080c6f518b00f34bc26e6bfdb0cd80f18e4eb0a405f1bbe194fe9900c224eec15b61070e72918ec33f967feaa9977b
   languageName: node
   linkType: hard
 
@@ -6032,7 +6032,7 @@ __metadata:
     "@expo/react-native-action-sheet": "npm:^4.1.1"
     "@expo/vector-icons": "npm:^15.1.1"
     "@kesha-antonov/react-native-chat": "link:.."
-    "@legendapp/list": "patch:@legendapp/list@npm%3A3.7.1#~/.yarn/patches/@legendapp-list-npm-3.7.1-xim-keyboard-follow.patch"
+    "@legendapp/list": "patch:@legendapp/list@npm%3A3.7.1#~/.yarn/patches/@legendapp-list-npm-3.7.1-xim.patch"
     "@livekit/react-native": "patch:@livekit/react-native@npm%3A3.1.0#~/.yarn/patches/@livekit-react-native-npm-3.1.0-d58b7ddac3.patch"
     "@livekit/react-native-expo-plugin": "npm:^1.1.0"
     "@livekit/react-native-webrtc": "patch:@livekit/react-native-webrtc@npm%3A150.1.1#~/.yarn/patches/@livekit-react-native-webrtc-npm-150.1.1-xim-sender-init.patch"
@@ -9824,14 +9824,14 @@ __metadata:
 
 "react-native-keyboard-controller@patch:react-native-keyboard-controller@npm%3A1.22.9#~/.yarn/patches/react-native-keyboard-controller-npm-1.22.9-xim-ios-retarget.patch":
   version: 1.22.9
-  resolution: "react-native-keyboard-controller@patch:react-native-keyboard-controller@npm%3A1.22.9#~/.yarn/patches/react-native-keyboard-controller-npm-1.22.9-xim-ios-retarget.patch::version=1.22.9&hash=f02b3c"
+  resolution: "react-native-keyboard-controller@patch:react-native-keyboard-controller@npm%3A1.22.9#~/.yarn/patches/react-native-keyboard-controller-npm-1.22.9-xim-ios-retarget.patch::version=1.22.9&hash=fb0afc"
   dependencies:
     react-native-is-edge-to-edge: "npm:^1.2.1"
   peerDependencies:
     react: "*"
     react-native: "*"
     react-native-reanimated: ">=3.0.0"
-  checksum: 10c0/f7375b67e056edda3dd770d11870f233d69bf3e62638157cfefaf1f3faff4910d9871523184d8016561f6a08d9949e016a62624686e58c5b5078c3c5f9c65b23
+  checksum: 10c0/0eb087ab0723e0e4d0dc967650169ee7c573a6058d9352ee838bf5371dc2dcf9c3c476aac97dea8430b52f49391bf1748c0971e8151fa522a39c2523addfe327
   languageName: node
   linkType: hard
 

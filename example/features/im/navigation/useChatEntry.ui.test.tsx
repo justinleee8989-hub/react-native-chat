@@ -12,8 +12,10 @@ const mockReport = jest.fn()
 const mockPrefetch = jest.fn()
 const mockHistory = jest.fn<() => Promise<void>>(async () => {})
 jest.mock('../application/store', () => ({ prefetchConversationHistory: () => mockHistory(), reportError: (error: unknown) => mockReport(error) }))
+// Expo's useRouter is memoized: one router object for the life of the screen.
+const mockRouter = { prefetch: (href: string) => mockPrefetch(href) }
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ prefetch: mockPrefetch }),
+  useRouter: () => mockRouter,
   useFocusEffect: (effect: () => void | (() => void)) => mockEffect(() => mockFocused ? effect() : undefined, [effect, mockFocused]),
 }))
 it('keeps the source screen until the actual native list reports ready', async () => {
@@ -185,4 +187,38 @@ it('stays ready for an open chat whose messages go after its history came', asyn
   await page.rerender({ loaded: false })
   expect(isChatEntryReady('cleared-qa', 'cleared')).toBe(true)
   await page.unmount()
+})
+
+it('lays out a warm chat whose history comes after the list took focus, once, and not over another', async () => {
+  jest.useFakeTimers()
+  try {
+    mockPrefetch.mockClear()
+    const open = jest.fn()
+    let read = new Set<string>()
+    const view = await renderHook<ReturnType<typeof useChatEntry>, { warm?: string }>(
+      ({ warm }) => useChatEntry('late-warm', open, id => read.has(id), warm), { initialProps: { warm: undefined } })
+    await act(async () => {
+      jest.advanceTimersByTime(300)
+    })
+    expect(mockPrefetch).not.toHaveBeenCalled()
+    // The top chat's history is read ahead: it becomes the warm chat.
+    read = new Set(['top'])
+    await view.rerender({ warm: 'top' })
+    await act(async () => {
+      jest.advanceTimersByTime(200)
+    })
+    expect(mockPrefetch).toHaveBeenCalledTimes(1)
+    expect(mockPrefetch).toHaveBeenCalledWith('/chats/top')
+    // Another chat read later does not replace the one laid out.
+    read = new Set(['top', 'next'])
+    await view.rerender({ warm: 'next' })
+    await act(async () => {
+      jest.advanceTimersByTime(200)
+    })
+    expect(mockPrefetch.mock.calls).toEqual([['/chats/top']])
+    expect(open).not.toHaveBeenCalled()
+    await view.unmount()
+  } finally {
+    jest.useRealTimers()
+  }
 })

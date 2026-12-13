@@ -13,7 +13,7 @@ import { ProductPage, ProductInset, ProductSection } from '../ui/ProductPage'
 import { SettingField, ProductHint } from './group-ui'
 
 export default function JoinGroupScreen () {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   return session ? <JoinGroup key={`${session.userID}:${session.imToken}`} /> : <LoginScreen />
 }
 function JoinGroup () {

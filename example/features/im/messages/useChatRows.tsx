@@ -2,13 +2,14 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalSt
 import { Platform } from 'react-native'
 import type { ChatProps, IMessage, MessageMenuItem } from '@kesha-antonov/react-native-chat'
 import { useRouter } from 'expo-router'
-import { calls, forwardMessage, loadServerHistory, openConversation, reportError, retryMessage } from '@/features/im/application/store'
+import { calls, dismissError, forwardMessage, openConversation, reportError, retryMessage, serverSequencePage } from '@/features/im/application/store'
 import { toMessage } from '@/features/im/domain/model'
 import type { GroupMessageReadInfo, IMMessage } from '@/features/im/domain/types'
 import { parseCallInvitation } from '../calls/invitation'
 import { messageCallSignal, projectCallMessages } from '../calls/message-projection'
 import { parseGroupInvitation } from '../domain/group-invitation'
 import { useT } from '../i18n'
+import { isProductError } from '../shared/product-error'
 import { showProductToast } from '../shared/ProductToast'
 import { chatFileMenu, isUserCancel, runChatFileAction } from './chat-file'
 import { resolveExtraSequence } from './extras'
@@ -38,6 +39,7 @@ export function useChatRows ({
   id,
   messageID,
   rawMessages,
+  historyEnd,
   extras,
   readInfo,
   selfID,
@@ -51,6 +53,8 @@ export function useChatRows ({
   /** A message being located, kept even when call projection would fold it away. */
   messageID?: string
   rawMessages: IMMessage[]
+  /** The whole history is loaded: the oldest message is the conversation's first. */
+  historyEnd?: boolean
   extras: { map: (message: IMessage) => IMessage, react: (message: IMessage, emoji: string) => void }
   readInfo?: Record<string, GroupMessageReadInfo>
   selfID: string
@@ -99,6 +103,20 @@ export function useChatRows ({
         : mapped
     })
   }, [rawMessages, messageID, callOutcomes, extrasMap, readInfo, tr, selfID])
+  // The conversation's first message has its time over it (`ProductMessage`). Only that row
+  // changes when the history's end comes.
+  // Each row draws under itself what separates it from the newer message (its time, the space):
+  // `imNewer` names that message, so a row whose newer neighbour is another one (a message that
+  // came in between on reconnecting) or got its server time draws again. The list re-renders a row
+  // for its neighbours only when they group or share a day differently, and the row went on
+  // showing the time of the message that used to follow it.
+  const rows = useMemo(() => messages.map((message, index) => {
+    const newer = messages[index - 1]
+    const imNewer = newer ? `${String(newer._id)}@${new Date(newer.createdAt).getTime()}` : undefined
+    return historyEnd && index === messages.length - 1
+      ? { ...message, imNewer, imHistoryStart: true }
+      : { ...message, imNewer }
+  }), [messages, historyEnd])
 
   const latestRequestCall = useRef(requestCall)
   useLayoutEffect(() => {
@@ -114,7 +132,7 @@ export function useChatRows ({
     if (!raw)
       return
     void (async () => {
-      const seq = await resolveExtraSequence(raw, cursor => loadServerHistory({ conversationID: id, cursor }))
+      const seq = await resolveExtraSequence(raw, serverSequencePage(id))
       router.push({
         pathname: '/chats/readers/[id]',
         params: { id, messageID: String(message._id), seq: String(seq) },
@@ -156,12 +174,13 @@ export function useChatRows ({
         ['copy', 'retry'].includes(action.key || '') ||
         (raw.status === 2 && ['reply', 'forward'].includes(action.key || '')) ||
         (raw.status === 2 &&
-          raw.contentType === 101 &&
           raw.sendID === selfID &&
-          !parseCallInvitation(raw.textElem?.content || '') &&
-          !parseGroupInvitation(raw.textElem?.content || '') &&
-          !messageCallSignal(raw) &&
-          action.key === 'edit')
+          action.key === 'edit' &&
+          // A reply edits its own text; the quoted message stays as it was.
+          (raw.contentType === 114 || (raw.contentType === 101 &&
+            !parseCallInvitation(raw.textElem?.content || '') &&
+            !parseGroupInvitation(raw.textElem?.content || '') &&
+            !messageCallSignal(raw))))
     )
     // A file is opened with a tap; saving it outside XIM is here, first (`chatFileMenu`).
     const file = raw.status === 2 && raw.encryptedAttachment?.kind === 'file' ? raw.encryptedAttachment : undefined
@@ -186,11 +205,21 @@ export function useChatRows ({
         key: 'save',
         label: tr('message.save'),
         onPress: () => {
+          // Said at once: sending the encrypted copy can take a while on a slow network.
+          showProductToast(tr('message.saving'))
           void (async () => {
             const saved = await openConversation(selfID)
             await forwardMessage(saved, raw, id, { userID: raw.sendID || '', name: raw.senderNickname || raw.sendID || '' })
             showProductToast(tr('message.saved'))
-          })().catch(reportError)
+          })().catch(error => {
+            // The copy is in 收藏夹, marked failed with its retry: said as that, once.
+            if (isProductError(error) && error.key === 'forward.failed') {
+              dismissError()
+              showProductToast(tr('message.saveFailed'))
+            } else {
+              reportError(error)
+            }
+          })
         },
       })
     if (raw.sendID === selfID && raw.status === 2)
@@ -230,7 +259,7 @@ export function useChatRows ({
   }), [reactRow])
 
   return {
-    messages,
+    messages: rows,
     renderMessage,
     renderBubble,
     renderCustomView,

@@ -100,12 +100,25 @@ export function chatThemeOf (id: ChatThemeId) {
 }
 
 /**
+ * Sent bubbles are one color for now, each preset's `bubble`. A gradient that follows the window
+ * moved a layer in every sent bubble on each frame of a scroll, and on Android that was half the
+ * frames dropped while history loaded. The presets keep their gradients for when it comes back.
+ */
+export const SENT_GRADIENT_ENABLED = false
+
+/** The gradient sent bubbles are drawn with, or null for the preset's single color. */
+export function sentGradient (look: ChatThemeLook): string[] | null {
+  return SENT_GRADIENT_ENABLED ? look.gradient : null
+}
+
+/**
  * A sent bubble's fill as a view style, for previews: its gradient as a CSS background image (as the
  * library's own bubble draws it), over the plain color where that is not supported.
  */
 export function sentFillStyle (look: ChatThemeLook): ViewStyle {
-  if (!look.gradient)
+  const gradient = sentGradient(look)
+  if (!gradient)
     return { backgroundColor: look.bubble }
-  const css = `linear-gradient(to bottom, ${look.gradient.join(', ')})`
+  const css = `linear-gradient(to bottom, ${gradient.join(', ')})`
   return { backgroundColor: look.bubble, backgroundImage: css, experimental_backgroundImage: css } as ViewStyle
 }

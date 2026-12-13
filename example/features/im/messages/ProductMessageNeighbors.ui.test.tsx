@@ -1,5 +1,5 @@
 import React from 'react'
-import { expect, it, jest } from '@jest/globals'
+import { describe, expect, it, jest } from '@jest/globals'
 import { fireEvent, render } from '@testing-library/react-native'
 import { ProductBubble, ProductMessage } from './ProductMessage'
 import { MessageRetry } from './ProductMessage/context'
@@ -58,4 +58,48 @@ it('offers a failed message its retry beside the bubble', async () => {
   )
   await fireEvent(view.getByRole('button'), 'accessibilityTap')
   expect(retry).toHaveBeenCalledTimes(1)
+})
+
+describe('what separates two messages is drawn under the older one', () => {
+  const at = (minutes: number, author = 'author') => ({ _id: `m${minutes}`, text: `m${minutes}`, createdAt: new Date(Date.UTC(2026, 11, 10, 9, minutes)), user: { _id: author } })
+  const row = (currentMessage: object, previousMessage: object = {}, nextMessage: object = {}) =>
+    render(<ProductMessage {...{ currentMessage, previousMessage, nextMessage, position: 'left', group: false, containerWidth: 390, onReaders: jest.fn() } as any} />)
+  // The spacer views: a style with a height and nothing else.
+  const spaces = (view: Awaited<ReturnType<typeof row>>) => {
+    const found: number[] = []
+    const walk = (node: any) => {
+      if (!node || typeof node !== 'object')
+        return
+      if (Array.isArray(node))
+        return node.forEach(walk)
+      const style = node.props?.style
+      if (node.type === 'View' && style && !Array.isArray(style) && Object.keys(style).length === 1 && typeof style.height === 'number')
+        found.push(style.height)
+      walk(node.children)
+    }
+    walk(view.toJSON())
+    return found
+  }
+
+  it('keeps the top of the loaded history unchanged when the page before it comes', async () => {
+    const alone = await row(at(20))
+    const withOlder = await row(at(20), at(18))
+    expect(alone.queryByText('今天')).toBeNull()
+    expect(withOlder.queryByText('今天')).toBeNull()
+    expect(spaces(alone)).toEqual(spaces(withOlder))
+  })
+
+  it('puts the next message time and its run space under this row', async () => {
+    expect((await row(at(0), {}, at(20))).getByText('今天')).toBeTruthy()
+    expect(spaces(await row(at(0), {}, at(20)))).toEqual([10])
+    expect(spaces(await row(at(0), {}, at(2)))).toEqual([2])
+    expect(spaces(await row(at(0), {}, at(2, 'other')))).toEqual([10])
+    expect(spaces(await row(at(0), {}, { ...at(2), system: true }))).toEqual([])
+  })
+
+  it('shows the conversation first message time once the whole history is loaded', async () => {
+    const view = await row({ ...at(0), imHistoryStart: true })
+    expect(view.getByText('今天')).toBeTruthy()
+    expect(spaces(view)).toEqual([10])
+  })
 })

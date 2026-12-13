@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createComposerState } from '../application/composer-state'
 import { reportError } from '../application/store'
+import { MENTION_ALL_ID, mentionAllMember } from '../domain/mention'
 import type { Conversation } from '../domain/types'
-import type { MessageKey } from '../i18n'
+import { type MessageKey, useT } from '../i18n'
 import {
   changeInputState,
   clearDeliveredDraft,
@@ -33,6 +34,17 @@ export interface ComposerMember {
   roleLevel?: number
 }
 
+/** How long a typing indicator waits for the message after its sender stopped typing. */
+const TYPING_STOP_GRACE_MS = 2000
+
+function withoutKey<T> (record: Record<string, T>, key: string) {
+  if (!(key in record))
+    return record
+  const rest = { ...record }
+  delete rest[key]
+  return rest
+}
+
 /**
  * Text uses OpenIM's conversation draft; selected @ IDs use account-scoped local storage.
  */
@@ -41,6 +53,8 @@ export function useComposerEnhancements (options: {
   conversation: Conversation
   typingThrottleMs?: number
   typingExpiryMs?: number
+  /** The newest message from someone else in the chat, to end their typing as it comes in. */
+  latestIncoming?: { id: string, from: string }
 }) {
   const { userID, conversation } = options
   const [text, setText] = useState('')
@@ -55,6 +69,12 @@ export function useComposerEnhancements (options: {
   const [typing, setTyping] = useState(false)
   const [typingError, setTypingError] = useState<MessageKey | null>(null)
   const [typingUsers, setTypingUsers] = useState<string[]>([])
+  // Who said they stopped typing, with the newest message from someone else at that moment.
+  const [stoppedTyping, setStoppedTyping] = useState<Record<string, string>>({})
+  const latestIncoming = useRef(options.latestIncoming)
+  useLayoutEffect(() => {
+    latestIncoming.current = options.latestIncoming
+  })
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const draftClearTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const exitFlushTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -69,6 +89,9 @@ export function useComposerEnhancements (options: {
   const serverScope = getDraftStorageScope()
   const convID = conversation.conversationID
   const isGroup = Boolean(conversation.groupID)
+  const tr = useT()
+  // @所有人, as the picker offers it (any member may use it); a restored draft names it this way.
+  const allMember = useRef<ComposerMember>(mentionAllMember(tr('mention.all')))
 
   useEffect(() => {
     const identity = `${userID}\u0000${serverScope}\u0000${convID}`
@@ -170,28 +193,31 @@ export function useComposerEnhancements (options: {
   useEffect(() => {
     const expirations = new Map<string, ReturnType<typeof setTimeout>>()
     setTypingUsers([])
+    setStoppedTyping({})
     const unsubscribe = subscribeInputStatus(status => {
       if (status.conversationID !== convID || status.userID === userID)
         return
-      if (status.platformIDs?.length === 0) {
-        if (expirations.has(status.userID))
-          clearTimeout(expirations.get(status.userID))
+      const forget = () => {
         expirations.delete(status.userID)
         setTypingUsers(previous => previous.filter(id => id !== status.userID))
-        return
+        setStoppedTyping(previous => withoutKey(previous, status.userID))
       }
       if (expirations.has(status.userID))
         clearTimeout(expirations.get(status.userID))
+      if (status.platformIDs?.length === 0) {
+        // Said as the sender sends, about a second before the message itself, which is sealed and
+        // goes through the server. Gone at once, the dots dropped the chat by their height and the
+        // message rose into it a moment later: kept until the message comes in and takes their
+        // place in the same render (`typingUserItems`), or for `TYPING_STOP_GRACE_MS` at most.
+        setStoppedTyping(previous => ({ ...previous, [status.userID]: latestIncoming.current?.id ?? '' }))
+        expirations.set(status.userID, setTimeout(forget, TYPING_STOP_GRACE_MS))
+        return
+      }
+      setStoppedTyping(previous => withoutKey(previous, status.userID))
       setTypingUsers(previous =>
         previous.includes(status.userID) ? previous : [...previous, status.userID]
       )
-      expirations.set(
-        status.userID,
-        setTimeout(() => {
-          expirations.delete(status.userID)
-          setTypingUsers(previous => previous.filter(id => id !== status.userID))
-        }, options.typingExpiryMs ?? 7000)
-      )
+      expirations.set(status.userID, setTimeout(forget, options.typingExpiryMs ?? 7000))
     })
     return () => {
       unsubscribe()
@@ -340,7 +366,10 @@ export function useComposerEnhancements (options: {
   const buildAtMessage = useCallback(
     (
       value: string,
-      selected = members.filter(member => selectedMentionIDs.includes(member.userID))
+      selected = [
+        ...(selectedMentionIDs.includes(MENTION_ALL_ID) ? [allMember.current] : []),
+        ...members.filter(member => selectedMentionIDs.includes(member.userID)),
+      ]
     ) => {
       if (!isGroup)
         return Promise.reject(new ProductError('composer.mentionGroupOnly'))
@@ -349,7 +378,7 @@ export function useComposerEnhancements (options: {
       if (membersError)
         return Promise.reject(new ProductError('composer.membersFailed'))
       const valid = selected.filter(member =>
-        members.some(candidate => candidate.userID === member.userID)
+        member.userID === MENTION_ALL_ID || members.some(candidate => candidate.userID === member.userID)
       )
       if (!valid.length)
         return Promise.reject(new ProductError('composer.pickMember'))
@@ -359,7 +388,9 @@ export function useComposerEnhancements (options: {
   )
   const selectMention = useCallback(
     (member: ComposerMember) => {
-      if (!members.some(candidate => candidate.userID === member.userID))
+      if (member.userID === MENTION_ALL_ID)
+        allMember.current = member
+      else if (!members.some(candidate => candidate.userID === member.userID))
         return
       const ids = [...new Set([...mentionIDsRef.current, member.userID])]
       mentionIDsRef.current = ids
@@ -384,8 +415,11 @@ export function useComposerEnhancements (options: {
       )
   }, [convID])
   const selectedMentions = useMemo(
-    () => members.filter(member => selectedMentionIDs.includes(member.userID)),
-    [members, selectedMentionIDs]
+    () => [
+      ...(isGroup && selectedMentionIDs.includes(MENTION_ALL_ID) ? [allMember.current] : []),
+      ...members.filter(member => selectedMentionIDs.includes(member.userID)),
+    ],
+    [isGroup, members, selectedMentionIDs]
   )
   const retryMembers = useCallback(() => setMembersRetry(value => value + 1), [])
   const retryDraft = useCallback(() => {
@@ -404,9 +438,10 @@ export function useComposerEnhancements (options: {
   const restore = useCallback(async () => {
     setDraftRetry(value => value + 1)
   }, [])
+  const incoming = options.latestIncoming
   const typingUserItems = useMemo(
     () =>
-      typingUsers.map(id => ({
+      typingUsers.filter(id => !(id in stoppedTyping && incoming?.from === id && incoming.id !== stoppedTyping[id])).map(id => ({
         _id: id,
         name:
           members.find(member => member.userID === id)?.nickname ||
@@ -415,7 +450,7 @@ export function useComposerEnhancements (options: {
           members.find(member => member.userID === id)?.faceURL ||
           (id === conversation.userID ? conversation.faceURL : undefined),
       })),
-    [typingUsers, members, conversation.userID, conversation.showName, conversation.faceURL]
+    [typingUsers, stoppedTyping, incoming?.from, incoming?.id, members, conversation.userID, conversation.showName, conversation.faceURL]
   )
 
   return useMemo(

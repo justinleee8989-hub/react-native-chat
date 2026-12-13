@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Image, Linking, Pressable, View } from 'react-native'
+import { Linking, Pressable, View } from 'react-native'
+import { formatFileSize } from '@kesha-antonov/react-native-chat'
 import { Href, useRouter } from 'expo-router'
 import { useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
+import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { HeaderAction, ProductHint } from '../groups/group-ui'
 import type { MessageKey } from '../i18n'
 import { useT } from '../i18n'
 import { ProductError } from '../shared/product-error'
+import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
 import { ProductSegment, ProductSheet } from '../ui/primitives'
 import { ProductIcon } from '../ui/ProductIcon'
@@ -15,7 +18,8 @@ import { ProductEmpty, ProductPage } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
 import { safeExternalHttpURL, type ConversationAsset, type ConversationAssetKind } from './assets'
 import { createConversationAssetsPager } from './assets-service'
-import { ProductImagePreview } from './ProductImagePreview'
+import { isUserCancel, openChatFile } from './chat-file'
+import { ProtectedImagePreview, ProtectedThumbnail } from './ProtectedMedia'
 
 const tabs: { id: ConversationAssetKind, labelKey: MessageKey, emptyKey: MessageKey }[] = [
   { id: 'image', labelKey: 'assets.tabImages', emptyKey: 'assets.images' },
@@ -23,16 +27,19 @@ const tabs: { id: ConversationAssetKind, labelKey: MessageKey, emptyKey: Message
   { id: 'link', labelKey: 'assets.tabLinks', emptyKey: 'assets.links' },
 ]
 
+/** Pages of history read in one go while they hold nothing to list. */
+const AUTO_PAGES = 5
+
 export default function ConversationAssetsScreen ({ id }: { id: string }) {
-  const state = useOpenIM()
-  if (!state.session)
+  const { session } = useOpenIM('session')
+  if (!session)
     return <LoginScreen />
-  return <Assets key={`${state.session.userID}:${state.session.imToken}:${id}`} id={id} />
+  return <Assets key={`${session.userID}:${session.imToken}:${id}`} id={id} />
 }
 
 function Assets ({ id }: { id: string }) {
   const tr = useT()
-  const state = useOpenIM()
+  const state = useOpenIM('config', 'conversations', 'session')
   const conversation = state.conversations.find(item => item.conversationID === id)
   const t = useProductTheme()
   const router = useRouter()
@@ -42,8 +49,11 @@ function Assets ({ id }: { id: string }) {
   const loading = useRef(false)
   const [items, setItems] = useState<ConversationAsset[]>([])
   const [tab, setTab] = useState<ConversationAssetKind>('image')
+  // The tab shown, for the pages read on while it shows nothing (`loadNext`).
+  const shownTab = useRef(tab)
   const [hasMore, setHasMore] = useState(true)
-  const [preview, setPreview] = useState<string>()
+  const [preview, setPreview] = useState<EncryptedAttachmentDescriptor>()
+  const closePreview = useCallback(() => setPreview(undefined), [])
   const [selected, setSelected] = useState<ConversationAsset>()
   const pager = useMemo(
     () =>
@@ -65,14 +75,21 @@ function Assets ({ id }: { id: string }) {
       return
     loading.current = true
     void run(async current => {
-      const result = await pager.loadNext(id)
-      if (current() && alive.current) {
+      // A page of history may hold nothing to list: read on, a few pages at most, rather than stop
+      // on an empty page with only 加载更早内容 (2026-12-12). Nothing for the tab shown is nothing
+      // too: a page with a link stopped it, and 图片 said there were no photos.
+      for (let page = 0; page < AUTO_PAGES; page++) {
+        const result = await pager.loadNext(id)
+        if (!current() || !alive.current)
+          return
         setItems(previous => {
           const byID = new Map(previous.map(item => [item.id, item]))
           result.assets.forEach(item => byID.set(item.id, item))
           return [...byID.values()].sort((left, right) => right.sendTime - left.sendTime)
         })
         setHasMore(!result.done)
+        if (result.done || result.assets.some(item => item.kind === shownTab.current))
+          return
       }
     }).finally(() => {
       loading.current = false
@@ -99,7 +116,10 @@ function Assets ({ id }: { id: string }) {
         <ProductSegment
           options={tabs.map(item => ({ value: item.id, label: tr(item.labelKey) }))}
           value={tab}
-          onChange={value => setTab(value as ConversationAssetKind)}
+          onChange={value => {
+            shownTab.current = value as ConversationAssetKind
+            setTab(value as ConversationAssetKind)
+          }}
         />
       }
     >
@@ -107,8 +127,9 @@ function Assets ({ id }: { id: string }) {
         <ProductHint>{tr('assets.chatMissing')}</ProductHint>
       ) : (
         <>
-          {visible.length === 0 && !task.busy && !task.error && !hasMore && (
-            <ProductEmpty title={tr('assets.empty', { kind: tr(tabs.find(item => item.id === tab)?.emptyKey ?? 'assets.images') })} />
+          {visible.length === 0 && !task.busy && !task.error && (
+            // With more to read, it says what was looked through, above 加载更早内容.
+            <ProductEmpty title={tr(hasMore ? 'assets.emptyRecent' : 'assets.empty', { kind: tr(tabs.find(item => item.id === tab)?.emptyKey ?? 'assets.images') })} />
           )}
           {tab === 'image' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 2 }}>
@@ -120,11 +141,7 @@ function Assets ({ id }: { id: string }) {
                   onPress={() => setSelected(asset)}
                   style={{ width: '32.9%', aspectRatio: 1, backgroundColor: t.surface2 }}
                 >
-                  <Image
-                    source={{ uri: asset.uri }}
-                    resizeMode='cover'
-                    style={{ width: '100%', height: '100%' }}
-                  />
+                  {asset.media && <ProtectedThumbnail media={asset.media} />}
                 </Pressable>
               ))}
             </View>
@@ -136,7 +153,7 @@ function Assets ({ id }: { id: string }) {
                 last={index === visible.length - 1}
                 key={asset.id}
                 title={asset.title || tr(asset.kind === 'file' ? 'file.defaultName' : 'assets.image')}
-                subtitle={`${asset.size ? `${Math.ceil(asset.size / 1024)} KB · ` : ''}${asset.senderName ? `${asset.senderName} · ` : ''}${asset.sendTime ? new Date(asset.sendTime).toLocaleDateString(tr.locale) : ''}`}
+                subtitle={`${asset.size ? `${formatFileSize(asset.size)} · ` : ''}${asset.senderName ? `${asset.senderName} · ` : ''}${asset.sendTime ? new Date(asset.sendTime).toLocaleDateString(tr.locale) : ''}`}
                 leading={
                   <View
                     style={{
@@ -185,15 +202,28 @@ function Assets ({ id }: { id: string }) {
                 if (task.busy)
                   return
                 if (selected.kind === 'image') {
-                  setPreview(selected.uri)
+                  setPreview(selected.media)
                   setSelected(undefined)
+                  return
+                }
+                // A file is encrypted: decrypted here and opened as one in the chat is, once this
+                // menu has closed, as the chat's own menu does. iOS shows the file (Quick Look, the
+                // share sheet) over the menu, and closing the menu after would close it as well.
+                if (selected.kind === 'file' && selected.media) {
+                  const media = selected.media
+                  setSelected(undefined)
+                  openChatFile(media).catch(error => {
+                    if (!isUserCancel(error))
+                      showProductToast(tr('file.openFailed'))
+                  })
                   return
                 }
                 const url = safeExternalHttpURL(selected.uri)
                 void run(async current => {
-                  if (!url)
-                    throw new ProductError('assets.linkUnavailable')
-                  await Linking.openURL(url)
+                  if (url)
+                    await Linking.openURL(url)
+                  else
+                    throw new ProductError(selected.kind === 'file' ? 'file.openFailed' : 'assets.linkUnavailable')
                   if (current())
                     setSelected(undefined)
                 })
@@ -212,7 +242,7 @@ function Assets ({ id }: { id: string }) {
         >
         </ProductSheet>
       )}
-      {preview && <ProductImagePreview uri={preview} onClose={() => setPreview(undefined)} />}
+      {preview && <ProtectedImagePreview media={preview} onClose={closePreview} />}
     </ProductPage>
   )
 }

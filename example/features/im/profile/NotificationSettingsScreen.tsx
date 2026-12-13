@@ -21,7 +21,7 @@ import { useProductTheme } from '../ui/theme'
 
 /** 我的 → 消息通知: the account's 全局免打扰, and how this device announces a message in the app. */
 export default function NotificationSettingsScreen () {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   return session ? <NotificationSettings key={`${session.userID}:${session.imToken}`} /> : null
 }
 

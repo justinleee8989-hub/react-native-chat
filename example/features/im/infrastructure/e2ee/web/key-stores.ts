@@ -3,6 +3,7 @@ import { decodeBytes, encodeBytes, encodeHex } from '../../../e2ee/binary.ts'
 import type { AccountStore, StoredAccount } from '../group-keys/account-keys.ts'
 import type { OutboxStore } from '../group-keys/chat.ts'
 import type { ContactSafetyStore } from '../group-keys/contact-safety.ts'
+import { decodeDirectoryRecord, encodeDirectoryRecord, type DirectoryStore } from '../group-keys/device-directory.ts'
 import type { GroupKeyStore } from '../group-keys/group-keys.ts'
 import { browserDeviceKey, removeBrowserDeviceKey } from './browser-keyring.ts'
 import { encryptionAccountScope } from './device-scope.ts'
@@ -186,5 +187,20 @@ export async function createWebKeyStores (input: { userID: string, baseURL: stri
       await run(contacts, 'readwrite', objects => objects.put(record, `${account}:${peer}`))
     },
   }
-  return { account: accountStore, groups: groupStore, outbox: outboxStore, contacts: contactStore }
+  // In the contacts store, under a key no contact's can take (theirs are `${account}:${peer}`).
+  const directoryKey = (userID: string) => `${account}#directory:${userID}`
+  const directoryStore: DirectoryStore = {
+    async read (userID) {
+      check()
+      const stored = await run<unknown>(contacts, 'readonly', objects => objects.get(directoryKey(userID)))
+      return stored === undefined ? undefined : decodeDirectoryRecord(await unseal(`directory:${userID}`, stored), userID)
+    },
+    async write (userID, record) {
+      check()
+      const sealed = await seal(`directory:${userID}`, encodeDirectoryRecord(record))
+      check()
+      await run(contacts, 'readwrite', objects => objects.put(sealed, directoryKey(userID)))
+    },
+  }
+  return { account: accountStore, groups: groupStore, outbox: outboxStore, contacts: contactStore, directory: directoryStore }
 }

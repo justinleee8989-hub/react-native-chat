@@ -178,7 +178,7 @@ async function device (keys, server, user, deviceID, clock, stateTTL = 0) {
     }, clear: async () => {
       stored = undefined
     } } })
-  const groupKeys = createGroupKeys({ keys, api, directory: createDeviceDirectory(api, keys, clock), store: memoryStore(), stateTTL, now: clock,
+  const groupKeys = createGroupKeys({ keys, api, directory: createDeviceDirectory(api, keys, { now: clock }), store: memoryStore(), stateTTL, now: clock,
     account: async () => stored, refreshAccount: () => accounts.refresh() })
   return { user, deviceID, accounts, groupKeys, account: () => stored }
 }

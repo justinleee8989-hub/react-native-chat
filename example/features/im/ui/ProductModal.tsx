@@ -7,6 +7,7 @@ import {
   type ModalProps,
   type ViewProps,
 } from 'react-native'
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context'
 import { isDesktopApp } from './desktopApp'
 import { useProductLayout } from './preferences'
 import { productMetrics } from './tokens'
@@ -66,10 +67,20 @@ export function ProductOverlayFrame ({ children, ...props }: ViewProps) {
   )
 }
 
+/**
+ * On a phone a modal is a window of its own, so its insets are the window's: it measures them
+ * itself rather than inherit those of where it opened (in a chat, whose own provider has no top
+ * inset). The web has no such window, and its frame no status bar; with no window metrics to
+ * start from (tests), the provider would show nothing until it measured.
+ */
 export function ProductModal ({ children, ...props }: ModalProps) {
   return (
     <Modal transparent visible animationType='fade' {...props}>
-      <ProductOverlayFrame accessibilityViewIsModal>{children}</ProductOverlayFrame>
+      <ProductOverlayFrame accessibilityViewIsModal>
+        {Platform.OS !== 'web' && initialWindowMetrics
+          ? <SafeAreaProvider initialMetrics={initialWindowMetrics}>{children}</SafeAreaProvider>
+          : children}
+      </ProductOverlayFrame>
     </Modal>
   )
 }

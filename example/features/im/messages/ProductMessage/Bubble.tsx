@@ -93,7 +93,7 @@ export function ProductBubble (props: BubbleProps<IMessage>) {
       isContextMenuEnabled
       isUsernameVisible={false}
       renderMessageAudio={part => <ProductAudio {...part} />}
-      renderMessageFile={part => <ProductFile {...part} encryptedAttachment={raw?.encryptedAttachment} />}
+      renderMessageFile={part => <ProductFile {...part} encryptedAttachment={raw?.encryptedAttachment} upload={raw?.protectedUpload} />}
       renderMessageText={part => <ProductMessageText {...part} />}
       renderMessageImage={part => <ProductMessageImage {...part} />}
       bottomContainerStyle={{ left: { display: 'none' }, right: { display: 'none' } }}

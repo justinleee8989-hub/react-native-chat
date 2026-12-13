@@ -8,6 +8,7 @@ import { ChatAppearancePreview } from '../ui/ChatAppearancePreview'
 import { ChatWallpaperOf } from '../ui/ChatWallpaperView'
 import {
   setChatTheme,
+  getProductAppearance,
   setProductAppearance,
   useChatTheme,
   useChatWallpaper,
@@ -112,8 +113,10 @@ export default function AppearanceScreen () {
               <ProductSwitch
                 accessibilityLabel={tr('appearance.followSystem')}
                 value={followSystem}
-                // Turned off, the app keeps the scheme it shows now until another is chosen.
-                onValueChange={on => setProductAppearance(on ? 'auto' : scheme)}
+                // Turned off, the app keeps the scheme it shows now until another is chosen. Read at
+                // the tap: switching the theme re-renders the whole app, slow on a phone, and a tap
+                // made meanwhile toggled from the old value and turned it straight back.
+                onValueChange={() => setProductAppearance(getProductAppearance() === 'auto' ? scheme : 'auto')}
               />
             }
           />

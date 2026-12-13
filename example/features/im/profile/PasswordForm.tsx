@@ -12,7 +12,7 @@ import { ProductSection, ProductInset } from '../ui/ProductPage'
 
 export default function PasswordForm () {
   const tr = useT()
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const task = useTask()
   const [oldPassword, setOldPassword] = useState('')
   const [password, setPassword] = useState('')

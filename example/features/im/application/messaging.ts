@@ -31,6 +31,8 @@ const SEARCH_PAGE_SIZE = 30
 const SEARCH_MAX_PAGES = 10000
 /** The longest a page of history is waited for (`loadHistory`); the SDK's own server wait is 10s. */
 export const HISTORY_TIMEOUT = 12000
+/** The longest a jump to a message waits for the connection coming up (`ensureMessageLoaded`). */
+const SETTLE_WAIT = 15000
 /** A page of history not read within `HISTORY_TIMEOUT`: it stops loading (`reportHistoryError`). */
 export const historyTimedOut = new Error('history timed out')
 // How long a message sent offline waits for the connection before it is shown failed (`connectionWithin`).
@@ -47,6 +49,40 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
   const cursorKey = (id: string) => `${runtime.generation}:${runtime.historyRevision?.[id] || 0}:${id}`
   const historyCursor = (id: string, messages: IMMessage[]) => historyCursors.get(cursorKey(id)) ?? messages.filter(message => !message.encryptedPending).sort(compareMessagesNewestFirst).at(-1)?.clientMsgID ?? ''
   const historyWaiters = new Map<string, Set<(failed: boolean, error?: unknown) => void>>()
+  /** Earlier pages given up on (`HISTORY_TIMEOUT`) the SDK is still reading, by chat and place. */
+  const lateReads = new Map<string, Promise<unknown>>()
+  // Unsent messages read back from the protected outbox, by conversation, still waiting for the
+  // history to reach the time they were written (`releasePending`).
+  const waitingPending = new Map<string, IMMessage[]>()
+  /**
+   * Shows the outbox's unsent messages whose time the loaded history has reached (`all`: every one,
+   * the history being read to its start or not readable). One older than every message read so far
+   * sat at the top of the chat, above history not read yet: scrolling up to it read pages that came
+   * in below it, and the chat kept moving for seconds, its gradient bubbles changing colour as it did.
+   */
+  function releasePending (id: string, all: boolean) {
+    const key = `${runtime.generation}:${id}`
+    const waiting = waitingPending.get(key)
+    if (!waiting?.length)
+      return
+    const present = runtime.state.messages[id] || []
+    const history = present.filter(message => !message.encryptedPending)
+    const oldest = history.length ? Math.min(...history.map(message => message.sendTime || message.createTime || 0)) : Infinity
+    const ready = waiting.filter(message => all || (message.sendTime || message.createTime || 0) >= oldest)
+    const rest = waiting.filter(message => !ready.includes(message))
+    if (rest.length)
+      waitingPending.set(key, rest)
+    else
+      waitingPending.delete(key)
+    // As when they were read: not over a row sent meanwhile (a retry that completed).
+    const shown = new Map(present.map(message => [message.clientMsgID, message]))
+    const fresh = ready.filter(message => {
+      const existing = shown.get(message.clientMsgID)
+      return !existing || (existing.status !== 2 && !sending.has(message.clientMsgID))
+    })
+    if (fresh.length)
+      runtime.addMessages(id, fresh)
+  }
   const sending = new Set<string>()
   // Messages sent offline and never handed to the SDK, by clientMsgID: on this device only, failed,
   // until the user retries them (`outbox` keeps them across restarts). An attachment's message is
@@ -85,14 +121,51 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       return conversation
     }
   }
-  async function refresh () {
+  // One refresh at a time: a burst of messages (each asks for one) gets the one running and one
+  // after it, which sees everything they brought, instead of a refresh each.
+  // A refresh of an earlier session (signed out, another account) is not waited for: its result is
+  // dropped anyway, and it may never finish.
+  let refreshing: { epoch: number, done: Promise<void> } | undefined
+  let refreshAgain: { epoch: number, done: Promise<void> } | undefined
+  function refresh (): Promise<void> {
     const epoch = runtime.generation
+    if (!refreshing || refreshing.epoch !== epoch) {
+      const current: { epoch: number, done: Promise<void> } = {
+        epoch,
+        done: refreshConversations().finally(() => {
+          if (refreshing === current)
+            refreshing = undefined
+        }),
+      }
+      refreshing = current
+      return current.done
+    }
+    if (!refreshAgain || refreshAgain.epoch !== epoch) {
+      const again: { epoch: number, done: Promise<void> } = {
+        epoch,
+        done: refreshing.done.catch(() => {}).then(() => {
+          if (refreshAgain === again)
+            refreshAgain = undefined
+          return refresh()
+        }),
+      }
+      refreshAgain = again
+    }
+    return refreshAgain.done
+  }
+  async function refreshConversations () {
+    const epoch = runtime.generation
+    // What the list held before this read, to drop what the SDK no longer has once it is all read.
+    const before = new Set(runtime.state.conversations)
+    const seen = new Set<string>()
     let offset = 0
     let page: Conversation[]
     do {
       page = await client.conversations(offset)
       if (epoch !== runtime.generation)
         return
+      for (const conversation of page)
+        seen.add(conversation.conversationID)
       if (projection && page.length)
         page = await Promise.all(page.map(async conversation => {
           let latest: IMMessage | undefined
@@ -127,9 +200,35 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       runtime.mergeConversations(page)
       offset += page.length
     } while (page.length === 100)
-    if (epoch === runtime.generation)
-      runtime.update({ conversationsLoaded: true })
+    if (epoch !== runtime.generation)
+      return
+    dropUnlisted(seen, before)
+    runtime.update({ conversationsLoaded: true })
   }
+  /**
+   * The SDK lists only chats with a message, and merging never drops a row: one opened and left
+   * empty (收藏夹 from 我的, a friend's chat), or deleted on another device, stayed in the list and
+   * in its saved copy for good. After a whole read, a row the SDK did not return goes, unless it
+   * changed while the list was read (an event brought it, past the pages already read), is the
+   * chat on screen, or holds a message waiting to send.
+   */
+  function dropUnlisted (seen: Set<string>, before: Set<Conversation>) {
+    const held = runtime.state.heldMessages || {}
+    unlistedOnScreen = undefined
+    const kept = runtime.state.conversations.filter(item => {
+      if (seen.has(item.conversationID) || !before.has(item) || !!held[item.conversationID])
+        return true
+      if (item.conversationID !== runtime.activeID)
+        return false
+      // Leaving it drops it then (`focusConversation`), unless it changed meanwhile.
+      unlistedOnScreen = item
+      return true
+    })
+    if (kept.length !== runtime.state.conversations.length)
+      runtime.update({ conversations: kept })
+  }
+  /** The chat on screen the last whole read did not list (`dropUnlisted`). */
+  let unlistedOnScreen: Conversation | undefined
   async function openConversation (userID: string, sessionType = 1) {
     const epoch = runtime.generation
     const conversation = await client.conversation(userID.trim(), sessionType)
@@ -138,16 +237,26 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     runtime.mergeConversations([conversation])
     return conversation.conversationID
   }
-  async function loadHistory (id: string, earlier = false) {
+  /**
+   * `from`: read from there, not from where reading back stopped; '' with `earlier`, the newest page
+   * read as the start of reading back again (`ensureMessageLoaded`). Such a read waits for one
+   * already going, and then makes its own.
+   */
+  async function loadHistory (id: string, earlier = false, from?: string): Promise<void> {
     runtime.touchMessageCache(id)
     const revision = runtime.historyRevision?.[id] || 0
     const key = `${runtime.generation}:${revision}:${id}`
-    if (historyPending.has(key))
-      return new Promise<void>((resolve, reject) => {
+    if (historyPending.has(key)) {
+      const joined = new Promise<void>((resolve, reject) => {
         const waiters = historyWaiters.get(key) || new Set<(failed: boolean, error?: unknown) => void>()
         waiters.add((failed, error) => failed ? reject(error) : resolve())
         historyWaiters.set(key, waiters)
       })
+      if (from === undefined)
+        return joined
+      await joined.catch(() => {})
+      return loadHistory(id, earlier, from)
+    }
     historyPending.add(key)
     runtime.update({
       historyLoading: { ...runtime.state.historyLoading, [id]: true },
@@ -155,6 +264,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     })
     const epoch = runtime.generation
     const messages = runtime.state.messages[id] || []
+    const connectedAtStart = runtime.state.status === 'connected'
     const protectedPending = new Map(messages.filter(message => message.encryptedPending).map(message => [message.clientMsgID, message]))
     let failure: unknown
     try {
@@ -170,17 +280,32 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
           const existing = present.get(message.clientMsgID)
           return !existing || (existing.status !== 2 && !sending.has(message.clientMsgID))
         }).map(message => ({ ...message, encryptedUnavailable: undefined }))
-        if (restored.length)
-          runtime.addMessages(id, restored)
+        waitingPending.set(`${runtime.generation}:${id}`, restored)
+        releasePending(id, false)
       }
       const apply = (result: Awaited<ReturnType<IMClient['history']>>) => {
         if (epoch !== runtime.generation || revision !== (runtime.historyRevision?.[id] || 0))
           return
-        if (result.cursor)
+        const shown = runtime.state.messages[id] || []
+        // The newest page read again (a sync after reconnecting, the chat opened again) says nothing
+        // of history older than it the chat already holds: where reading back goes on, and whether it
+        // reached the start, stay as the earlier pages left them. Taken from this page, a chat read to
+        // its start offline got "Load earlier" back on reconnecting and read its history again from
+        // the middle, page after page bringing nothing (Xiaomi, 2026-12-11).
+        const oldestRead = (result.messageList || []).filter(message => !message.encryptedPending).sort(compareMessagesNewestFirst).at(-1)
+        const holdsOlder = !earlier && !!oldestRead &&
+          shown.some(message => !message.encryptedPending && compareMessagesNewestFirst(message, oldestRead) > 0)
+        // An earlier page with nothing in it is the start of the history only if the SDK could reach
+        // the server all the while: it fills gaps from there, and one it could not fill (the
+        // connection coming back, offline) gave none, saying the start was reached, with 150 older
+        // still to read (the iPhone, 2026-12-12): "Load earlier" went for good. Not taken as the
+        // start, the next read asks again. A page with messages that says it is the start is.
+        const unsure = earlier && !result.messageList?.length && !(connectedAtStart && runtime.state.status === 'connected')
+        if (!holdsOlder && !unsure && result.cursor)
           historyCursors.set(key, result.cursor)
-        else
+        else if (!holdsOlder && !unsure)
           historyCursors.delete(key)
-        const present = new Map((runtime.state.messages[id] || []).map(message => [message.clientMsgID, message]))
+        const present = new Map(shown.map(message => [message.clientMsgID, message]))
         const loaded = (result.messageList || []).map(message => {
           // A failed SDK row cannot replace the durable retry route, or undo a
           // retry that completed while this history request was in flight.
@@ -191,25 +316,52 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
         })
         runtime.addMessages(id, loaded)
         showHeld(id, result.messageList || [], !earlier)
+        const end = holdsOlder ? !!runtime.state.historyEnd?.[id] : unsure ? false : !!result.isEnd || !result.messageList?.length
         runtime.update({
           historyEnd: {
             ...runtime.state.historyEnd,
-            [id]: result.isEnd || !result.messageList?.length,
+            [id]: end,
           },
         })
+        releasePending(id, end)
       }
       // Offline the SDK fills gaps in the history from the server, retrying for minutes; past this the
-      // chat stops loading. What the SDK reads in the end is still shown, if it comes.
+      // chat stops loading. The newest page the SDK reads in the end is still shown, if it comes. An
+      // earlier one is not: it came minutes later (the iPhone, 2026-12-11, 337s and 373s, once back
+      // online), and read on from, its oldest message as the place to go on from, the SDK gave a page
+      // of messages already shown or none, saying the history's start was reached with 150 older
+      // still to read; locating a message failed until the app restarted. Reading back again goes on
+      // from where it was.
+      //
+      // While the SDK is still reading an earlier page given up on, the same page is not asked for
+      // again: offline, each scroll to the top asked once more, and five reads of one page waited on
+      // the server (the Xiaomi, 2026-12-11). The read waits for that one to end, then asks.
       let timer: ReturnType<typeof setTimeout> | undefined
-      const read = client.history(
-        id,
-        earlier ? historyCursor(id, messages) : ''
-      )
+      let abandoned = false
+      const start = from ?? (earlier ? historyCursor(id, messages) : '')
+      const lateKey = `${key}:${start}`
+      const going = earlier ? lateReads.get(lateKey) : undefined
+      const read = going
+        ? going.then(() => {}, () => {}).then(() => {
+          if (abandoned)
+            throw historyTimedOut
+          return client.history(id, start)
+        })
+        : client.history(id, start)
       const result = await Promise.race([
         read,
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
-            read.then(apply, () => {})
+            abandoned = true
+            if (!earlier) {
+              read.then(apply, () => {})
+            } else {
+              lateReads.set(lateKey, read)
+              read.then(() => {}, () => {}).finally(() => {
+                if (lateReads.get(lateKey) === read)
+                  lateReads.delete(lateKey)
+              })
+            }
             reject(historyTimedOut)
           }, HISTORY_TIMEOUT)
         }),
@@ -217,6 +369,10 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       apply(result)
     } catch (error) {
       failure = error
+      // History that cannot be read now (offline, too slow) is no reason to hide what this device
+      // still has to send, in a chat that shows no history at all.
+      if (epoch === runtime.generation && revision === (runtime.historyRevision?.[id] || 0))
+        releasePending(id, !(runtime.state.messages[id] || []).some(message => !message.encryptedPending))
       throw error
     } finally {
       if (epoch === runtime.generation && revision === (runtime.historyRevision?.[id] || 0))
@@ -229,39 +385,101 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       historyWaiters.delete(key)
     }
   }
-  async function ensureMessageLoaded (id: string, messageID: string) {
+  /** Whether `holds` is (or comes) true of the state within `wait` ms. */
+  function stateWithin (holds: () => boolean, wait: number) {
+    if (holds())
+      return Promise.resolve(true)
+    return new Promise<boolean>(resolve => {
+      const done = (held: boolean) => {
+        clearTimeout(timer)
+        stop()
+        resolve(held)
+      }
+      const timer = setTimeout(() => done(false), wait)
+      const stop = runtime.subscribe(() => {
+        if (holds())
+          done(true)
+      })
+    })
+  }
+  /** Until the connection is up (or down), at most `SETTLE_WAIT`. */
+  async function settled () {
+    await stateWithin(() => runtime.state.status !== 'connecting' && runtime.state.status !== 'syncing', SETTLE_WAIT)
+  }
+  /**
+   * Loads the chat's own history, page by page as scrolling up would, until `messageID` is in it:
+   * what a jump to a message (a quote, 图片、文件与链接) scrolls to. Read and decrypted on this
+   * device; the server's history holds only ciphertext. `isCurrent`: the page asking is still open.
+   *
+   * Reading back that stops short (the start of the history reached, or a page that does not move
+   * it on) is read once more from the newest page, as a restart of the app would: the SDK has given
+   * pages wrong after the network came back (none, saying the start was reached, with older still to
+   * read; or a page of messages already shown), and the chat kept its place in reading back, so every
+   * jump failed until the app restarted (the iPhone, 2026-12-11).
+   *
+   * While the connection is coming up (连接中, 同步中) pages are read once it is up, or after
+   * `SETTLE_WAIT`: the SDK fills gaps from the server, and a jump tapped then timed out on it, though
+   * a tap a moment later went through (the iPhone, 2026-12-12). A page that timed out is read once
+   * more the same way. Offline, what the device holds is read; a message beyond it is the want of
+   * the server.
+   */
+  async function ensureMessageLoaded (id: string, messageID: string, isCurrent: () => boolean = () => true) {
     const epoch = runtime.generation
-    const seen = new Set<string>()
-    let reachedEnd = false
-    for (let page = 0; page < SEARCH_MAX_PAGES; page++) {
+    let retried = false
+    const has = () => (runtime.state.messages[id] || []).some(message => message.clientMsgID === messageID)
+    const check = () => {
       if (epoch !== runtime.generation)
         throw new ProductError('session.changedReopenMessages')
-      if ((runtime.state.messages[id] || []).some(message => message.clientMsgID === messageID))
-        return
-      const before = runtime.state.messages[id] || []
-      const beforeCursor = historyCursor(id, before)
-      if (runtime.state.historyEnd?.[id]) {
-        reachedEnd = true
-        break
-      }
-      const startCursor = beforeCursor
-      const requestKey = `${epoch}:${runtime.historyRevision?.[id] || 0}:${id}`
-      await loadHistory(id, beforeCursor !== '')
-      if (epoch !== runtime.generation)
-        throw new ProductError('session.changedReopenMessages')
-      if ((runtime.state.messages[id] || []).some(message => message.clientMsgID === messageID))
-        return
-      const after = runtime.state.messages[id] || []
-      const afterCursor = historyCursor(id, after)
-      if (runtime.state.historyEnd?.[id] || !afterCursor) {
-        reachedEnd = true
-        break
-      }
-      if ((startCursor && afterCursor === startCursor) || seen.has(`${requestKey}:${afterCursor}`))
-        throw new ProductError('history.localCursorStuck')
-      seen.add(`${requestKey}:${afterCursor}`)
+      if (!isCurrent())
+        throw new ProductError('history.pageChanged')
     }
-    if (!reachedEnd)
+    /** How reading back from where it is (`again`: from the newest page) ended, the message not found. */
+    async function scan (again: boolean): Promise<'found' | 'end' | 'stuck' | 'limit'> {
+      const seen = new Set<string>()
+      for (let page = 0; page < SEARCH_MAX_PAGES; page++) {
+        check()
+        if (has())
+          return 'found'
+        const first = again && page === 0
+        const startCursor = first ? '' : historyCursor(id, runtime.state.messages[id] || [])
+        if (!first && runtime.state.historyEnd?.[id])
+          return 'end'
+        const requestKey = `${epoch}:${runtime.historyRevision?.[id] || 0}:${id}`
+        try {
+          await loadHistory(id, first || startCursor !== '', first ? '' : undefined)
+        } catch (error) {
+          if (error !== historyTimedOut || retried || runtime.state.status === offlineStatus)
+            throw error
+          retried = true
+          await settled()
+          page--
+          continue
+        }
+        check()
+        if (has())
+          return 'found'
+        const afterCursor = historyCursor(id, runtime.state.messages[id] || [])
+        if (runtime.state.historyEnd?.[id] || !afterCursor)
+          return 'end'
+        if ((startCursor && afterCursor === startCursor) || seen.has(`${requestKey}:${afterCursor}`))
+          return 'stuck'
+        seen.add(`${requestKey}:${afterCursor}`)
+      }
+      return 'limit'
+    }
+    await settled()
+    let outcome = await scan(false)
+    if (outcome === 'end' || outcome === 'stuck') {
+      await settled()
+      outcome = await scan(true)
+    }
+    if (outcome === 'found')
+      return
+    if (runtime.state.status === offlineStatus)
+      throw new ProductError('error.network')
+    if (outcome === 'stuck')
+      throw new ProductError('history.localCursorStuck')
+    if (outcome === 'limit')
       throw new ProductError('history.localScanLimit')
     throw new ProductError('history.messageNotLocal')
   }
@@ -300,6 +518,12 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     return () => {
       if (runtime.activeID === id)
         runtime.activeID = ''
+      const unlisted = unlistedOnScreen
+      if (unlisted?.conversationID === id) {
+        unlistedOnScreen = undefined
+        if (runtime.state.conversations.includes(unlisted))
+          runtime.update({ conversations: runtime.state.conversations.filter(item => item !== unlisted) })
+      }
     }
   }
   function protectsConversation (id: string): boolean {
@@ -355,18 +579,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
    * connected.
    */
   function connectionWithin (wait: number) {
-    return new Promise<boolean>(resolve => {
-      const done = (back: boolean) => {
-        clearTimeout(timer)
-        unsubscribe()
-        resolve(back)
-      }
-      const timer = setTimeout(() => done(false), wait)
-      const unsubscribe = runtime.subscribe(() => {
-        if (runtime.state.status !== offlineStatus)
-          done(true)
-      })
-    })
+    return stateWithin(() => runtime.state.status !== offlineStatus, wait)
   }
   /** Tells the chat list each conversation's newest held message (`heldMessages`). */
   function publishHeld () {
@@ -483,6 +696,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       if (epoch !== runtime.generation)
         throw new ProductError('session.changedResend')
       runtime.addMessages(id, [sent])
+      runtime.sendSucceeded()
     } catch (error) {
       if (epoch === runtime.generation)
         runtime.addMessages(id, [{ ...message, status: 3 }])
@@ -667,7 +881,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       throw new ProductError('session.changedResend')
     return sdkMessageWithProjection(currentReplySource(id, sourceID, source.encryptedText), extra)
   }
-  async function sendLocation (id: string, location: LocationInput, sourceID?: string) {
+  async function sendLocation (id: string, location: LocationInput, sourceID?: string, onShown?: () => void) {
     const epoch = runtime.generation
     const source = await replySource(id, sourceID)
     const message = await client.createLocation(validateLocation(location))
@@ -675,9 +889,9 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       throw new ProductError('session.changedResend')
     if (sourceID)
       currentReplySource(id, sourceID, source?.encryptedText)
-    await sendPreparedChecked(id, attachReply(message, source))
+    await sendPreparedChecked(id, attachReply(message, source), onShown)
   }
-  async function sendCard (id: string, card: ContactCard, sourceID?: string) {
+  async function sendCard (id: string, card: ContactCard, sourceID?: string, onShown?: () => void) {
     if (!card.userID.trim() || !card.nickname.trim())
       throw new ProductError('send.pickValidContact')
     const epoch = runtime.generation
@@ -687,7 +901,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       throw new ProductError('session.changedResend')
     if (sourceID)
       currentReplySource(id, sourceID, source?.encryptedText)
-    await sendPreparedChecked(id, attachReply(message, source))
+    await sendPreparedChecked(id, attachReply(message, source), onShown)
   }
   async function sendMedia (id: string, media: MediaInput, sourceID?: string) {
     // The official recorder releases its take at submit; retain audio before SDK creation.
@@ -757,8 +971,10 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       const delivery = client.send(message, conversation)
       release(message.clientMsgID)
       const sent = await delivery
-      if (epoch === runtime.generation)
+      if (epoch === runtime.generation) {
         runtime.addMessages(id, [sent])
+        runtime.sendSucceeded()
+      }
     } catch (error) {
       if (epoch === runtime.generation) {
         runtime.addMessages(id, [{ ...message, status: 3 }])
@@ -769,10 +985,23 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     }
   }
 
+  /**
+   * The open chat's new messages are read: after a catch-up sync or a return to the app, which bring
+   * messages the screen shows without a read having been sent for them (one sent while the
+   * connection was down failed and nothing retried it).
+   */
+  async function readActive (id: string) {
+    if (!id || id !== runtime.activeID)
+      return
+    if (runtime.state.conversations.find(item => item.conversationID === id)?.unreadCount)
+      await client.read(id)
+  }
+
   return {
     refresh,
     openConversation,
     loadHistory,
+    readActive,
     reportHistoryError,
     reportEarlierHistoryError,
     focusConversation,
@@ -801,6 +1030,10 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     reset: () => {
       historyPending.clear()
       historyCursors.clear()
+      // Pages read and outbox messages waiting to be shown: the account signing out may have had
+      // them decrypted, and none is for the next one (they are kept by generation).
+      lateReads.clear()
+      waitingPending.clear()
       sending.clear()
       held.clear()
       publishHeld()

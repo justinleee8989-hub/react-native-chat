@@ -13,7 +13,7 @@ import { useTask } from '../shared/useTask'
 import { ProductPage } from '../ui/ProductPage'
 import { HeaderAction, ProductHint } from './group-ui'
 export default function InviteGroupScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const { id } = useLocalSearchParams<{ id: string }>()
   return session ? (
     <Invite

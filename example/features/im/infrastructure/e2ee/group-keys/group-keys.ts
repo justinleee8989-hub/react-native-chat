@@ -49,7 +49,10 @@ const missingRetry = 10000
  * account and the audit key. Sending reads the server state first so a member who left forces a
  * new version and a new member gets copies of every earlier one.
  */
-export function createGroupKeys ({ keys, api, directory, store, account, refreshAccount, stateTTL = 15000, now = () => Date.now() }: Options) {
+// How long a conversation's key state is trusted without asking the server again: 60 s spares a
+// round trip on most sends. A member change notice, a reconnect or a rekey drops it at once
+// (`refresh`, `forgetStates`, rotate); only a notice lost while the connection stays up waits it out.
+export function createGroupKeys ({ keys, api, directory, store, account, refreshAccount, stateTTL = 60000, now = () => Date.now() }: Options) {
   const opened = new Map<string, Map<number, Uint8Array>>()
   const loads = new Map<string, Promise<Map<number, Uint8Array>>>()
   const states = new Map<string, { state: GroupState, at: number }>()
@@ -218,6 +221,14 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     states.delete(conversationID)
   }
 
+  const sharing = new Map<string, Promise<void>>()
+  const shareInBackground = (conversationID: string, current: GroupState) => {
+    if (sharing.has(conversationID))
+      return
+    const running = share(conversationID, current).catch(() => {}).finally(() => sharing.delete(conversationID))
+    sharing.set(conversationID, running)
+  }
+
   /** The version to encrypt with now: a first version, a new one after someone left, and
    * copies for new members are all handled here before the caller sends. */
   const prepare = (conversationID: string) => serial(conversationID, async () => {
@@ -229,10 +240,14 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
         // longer shows as missing and would never get them. So when a new version follows, a
         // failure here stops this send (the user retries); otherwise copies for others never block
         // this message, and the next send or a member notice retries them.
-        if (current.version && current.missing.length) {
-          const shared = share(conversationID, current)
-          await (rotating ? shared : shared.catch(() => {}))
-        }
+        if (current.version && current.missing.length) 
+          if (rotating)
+            await share(conversationID, current)
+          // Copies for members who lack one never hold this message up: they go on in the
+          // background (one at a time per conversation), and a new member reads it once they land.
+          else
+            shareInBackground(conversationID, current)
+        
         if (rotating) {
           await create(conversationID, current, 'remove')
           current = await state(conversationID, true)

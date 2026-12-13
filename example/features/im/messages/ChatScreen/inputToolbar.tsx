@@ -20,8 +20,10 @@ export function chatStoreError (error: unknown, encryptionOff: boolean) {
   return encryptionOff && isProductError(error) && error.key === 'e2ee.deviceSetupRequired' ? '' : error
 }
 
-export function renderChatInputToolbar ({ accessNotice, encryptionOff = false, onSetUpEncryption, selfID, theme, tr }: {
+export function renderChatInputToolbar ({ accessNotice, encryptionOff = false, onSetUpEncryption, selfID, savingEdit = false, theme, tr }: {
   accessNotice: MessageKey | ''
+  /** An edit is being saved: the send button turns into a spinner. */
+  savingEdit?: boolean
   /** This device has no encryption identity yet: the composer becomes a prompt to set it up. */
   encryptionOff?: boolean
   onSetUpEncryption?: () => void
@@ -39,7 +41,7 @@ export function renderChatInputToolbar ({ accessNotice, encryptionOff = false, o
         </Text>
       </View>
     ) : (
-      <ProductInputToolbar {...props} selfID={selfID} accessPending={accessNotice === ACCESS_PENDING} />
+      <ProductInputToolbar {...props} selfID={selfID} accessPending={accessNotice === ACCESS_PENDING} savingEdit={savingEdit} />
     )
 }
 

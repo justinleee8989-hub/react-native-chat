@@ -29,7 +29,7 @@ export default function Settings ({ owner, baseURL, userID }: { owner: Owner, ba
   const [code, setCode] = useState('')
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   // Read when needed: the session object may be rebuilt on every render.
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   const sessionRef = useRef(session)
   useLayoutEffect(() => {
     sessionRef.current = session

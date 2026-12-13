@@ -6,6 +6,7 @@ import {
   type User,
   type ChatListItem,
 } from '@kesha-antonov/react-native-chat'
+import type { ProductMessage } from '../domain/model'
 import { useT } from '../i18n'
 import { shortTime } from '../messages/presentation'
 import { badgeCount } from '../ui/badge-count'
@@ -15,7 +16,7 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { ProductPressable as Pressable } from '../ui/ProductPressable'
 import { useProductTheme } from '../ui/theme'
 
-export function ProductChatRow ({
+function ProductChatRowView ({
   chat,
   testID,
   last,
@@ -28,8 +29,14 @@ export function ProductChatRow ({
   onMenu,
   onSwipe,
   user,
+  offline,
+  mentioned,
 }: {
-  chat: ChatListItem & { avatarID?: string }
+  /** An unread message mentions this user, or everyone: 有人@我 before the preview. */
+  mentioned?: 'me' | 'all'
+  chat: ChatListItem & { avatarID?: string, previewPending?: boolean }
+  /** Without a connection a cached row's missing preview is not on its way. */
+  offline?: boolean
   testID?: string
   last?: boolean
   archived?: boolean
@@ -57,7 +64,12 @@ export function ProductChatRow ({
     },
   })
   const labels = useLabels()
-  const content = getChatPreview(chat, labels, user)
+  const summary = getChatPreview(chat, labels, user)
+  // An encrypted photo, video or voice message is a file to the chat library: say what it is, not its file's name.
+  const kind = (chat.lastMessage as ProductMessage | undefined)?.attachmentKind
+  const content = summary.attachment && kind && kind !== 'file'
+    ? { ...summary, attachment: kind === 'image' ? labels.chatListPhoto : kind === 'video' ? labels.video : labels.voiceMessage }
+    : summary
   const date = chat.lastMessage?.createdAt ? new Date(chat.lastMessage.createdAt) : undefined
   const time = date ? shortTime(date.getTime(), tr) : ''
   const web =
@@ -74,6 +86,9 @@ export function ProductChatRow ({
     : chat.draft
       ? tr('chats.draft', { text: chat.draft })
       : `${content.prefix || ''}${content.attachment || content.text}`
+  // A grey bar where the preview will be, as the page skeletons draw it; not offline, where it would
+  // stay until the connection is back.
+  const placeholder = !offline && chat.previewPending && !chat.typingUsers?.length && !chat.draft
   // A screen reader hears the whole row, as it is seen: who, what was said, when, and how much is unread.
   const rowLabel = [
     chat.title,
@@ -157,16 +172,27 @@ export function ProductChatRow ({
             <Text style={{ color: t.text3, fontSize: 12 }}>{time}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                flex: 1,
-                color: chat.typingUsers?.length ? t.accent : chat.draft ? t.danger : t.text2,
-                fontSize: 14,
-              }}
-            >
-              {preview}
-            </Text>
+            <View style={{ flex: 1, justifyContent: 'center' }}>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: chat.typingUsers?.length ? t.accent : chat.draft ? t.danger : t.text2,
+                  fontSize: 14,
+                }}
+              >
+                {!!mentioned && !!chat.unreadCount && !chat.draft && (
+                  <Text style={{ color: t.danger }}>{tr(mentioned === 'me' ? 'chats.mentionedMe' : 'chats.mentionedAll')}</Text>
+                )}
+                {/* A space keeps the line's height, so the row does not move when the preview comes. */}
+                {placeholder ? ' ' : preview}
+              </Text>
+              {placeholder && (
+                <View
+                  testID='chat-row-preview-placeholder'
+                  style={{ position: 'absolute', left: 0, width: '55%', height: 10, borderRadius: 4, backgroundColor: t.surface2 }}
+                />
+              )}
+            </View>
             {!!chat.unreadCount ? (
               <View
                 style={{
@@ -190,3 +216,22 @@ export function ProductChatRow ({
     </View>
   )
 }
+
+/**
+ * A row redraws when what it shows changes, not on every render of the list: the list re-renders on
+ * any store change, and redrawing every row then made the list stutter. Its handlers are left out of
+ * the comparison: they are made anew on each render of the list, and what they read that a row
+ * shows (selecting, archived) is compared here.
+ */
+export const ProductChatRow = React.memo(ProductChatRowView, (before, after) => {
+  for (const key of Object.keys({ ...before, ...after }) as (keyof typeof before)[]) {
+    if (typeof before[key] === 'function' || typeof after[key] === 'function') {
+      if (!before[key] !== !after[key])
+        return false
+      continue
+    }
+    if (key === 'user' ? before.user?._id !== after.user?._id : !Object.is(before[key], after[key]))
+      return false
+  }
+  return true
+})

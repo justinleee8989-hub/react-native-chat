@@ -1,14 +1,17 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
   MessageImage,
   MessageText,
   type IMessage,
+  type LinkMatcher,
   type MessageReactionsDisplayProps,
   type RenderMessageImageProps,
   type RenderMessageTextProps,
   type ReplyPreviewProps,
 } from '@kesha-antonov/react-native-chat'
+import { messageSummary, type ProductMessage } from '../domain/model'
+import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { useT } from '../i18n'
 import { useProductLayout } from '../ui/preferences'
 import { useSentPartColor } from '../ui/ProductChatTheme'
@@ -21,9 +24,24 @@ export function ProductMessageText (props: RenderMessageTextProps<IMessage>) {
   const t = useProductTheme()
   const sent = useSentPartColor()
   const color = props.position === 'right' ? sent : t.text
+  const mentions = (props.currentMessage as ProductMessage).mentions
+  // The @names a mention message marks, bold (in the accent color in a received message); the
+  // library's own mention matcher is word-based and misses Chinese names.
+  const matchers = useMemo<LinkMatcher[] | undefined>(() => {
+    if (!mentions?.length)
+      return undefined
+    const names = [...new Set(mentions)].sort((a, b) => b.length - a.length).map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    const style = { fontWeight: '600' as const, color: props.position === 'right' ? sent : t.accent }
+    return [{
+      type: 'mention',
+      pattern: new RegExp(`@(?:${names.join('|')})`, 'g'),
+      renderLink: (text: string, _url: string, index: number) => <Text key={`mention-${index}`} style={style}>{text}</Text>,
+    }]
+  }, [mentions, props.position, sent, t.accent])
   return (
     <MessageText
       {...props}
+      matchers={matchers}
       linkStyle={{
         left: { color, textDecorationLine: 'underline' },
         right: { color, textDecorationLine: 'underline' },
@@ -38,6 +56,10 @@ export function ProductMessageText (props: RenderMessageTextProps<IMessage>) {
     />
   )
 }
+
+/** Whether the attachment came with an encrypted thumbnail to show before (or instead of) the original. */
+export const hasThumbnail = (media: Pick<EncryptedAttachmentDescriptor, 'thumb' | 'thumbSize'>) =>
+  !!media.thumb && media.thumbSize !== undefined
 
 /** How large a photo or video shows in a message: by its shape, larger on desktop. */
 export function mediaTileSize (width: number | undefined, height: number | undefined, desktop: boolean) {
@@ -143,22 +165,11 @@ export function ProductReplyPreview ({
   const tr = useT()
   const t = useProductTheme()
   const { desktop } = useProductLayout()
-  const media = replyMessage as Partial<IMessage>
   const title =
     mode === 'edit'
       ? tr('composer.editing')
       : tr('composer.replyTo', { name: String(replyMessage.user._id) === selfID ? tr('composer.yourself') : replyMessage.user.name || replyMessage.user._id })
-  const summary =
-    replyMessage.text ||
-    (media.file
-      ? tr('preview.file', { name: media.file.name })
-      : media.video
-        ? tr('preview.video')
-        : media.image
-          ? tr('preview.image')
-          : media.audio
-            ? tr('preview.voice')
-            : tr('preview.message'))
+  const summary = messageSummary(replyMessage, tr)
   return (
     <View
       style={{

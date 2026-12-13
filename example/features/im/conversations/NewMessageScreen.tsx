@@ -12,7 +12,7 @@ import { ProductButton, ProductCard } from '../ui/primitives'
 import { ProductInset, ProductPage, ProductSection } from '../ui/ProductPage'
 
 export default function NewMessageScreen () {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   return session ? (
     <NewMessage key={`${session.userID}:${session.imToken}`} self={session.userID} />
   ) : (

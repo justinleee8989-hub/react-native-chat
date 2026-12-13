@@ -12,7 +12,7 @@ export function useChatSend ({ id, composer, accessNotice, accessError, setReply
   composer: ReturnType<typeof useComposerEnhancements>
   accessNotice: MessageKey | ''
   accessError: unknown
-  setReply: (reply: ReplyMessage | null) => void
+  setReply: (update: ReplyMessage | null | ((current: ReplyMessage | null) => ReplyMessage | null)) => void
   /** Called once messages go to a conversation that had none. */
   onFirstSend?: () => void
 }) {
@@ -37,14 +37,22 @@ export function useChatSend ({ id, composer, accessNotice, accessError, setReply
         } else if (message.replyMessage) {
           // Given back only when the message never reached the chat: a failed one keeps its quote.
           let inChat = false
+          const quoted = message.replyMessage
+          // The composer dropped the reply bar on send, but the text stays until the message is in
+          // the chat. Keep the bar until then too (same batch, so it never renders without it): the
+          // composer shrinking first would drop the list and bounce it back when the message lands.
+          setReply(quoted)
           void composer
-            .sendWithDraft(shown => sendQuote(id, message.text, String(message.replyMessage!._id), () => {
+            .sendWithDraft(shown => sendQuote(id, message.text, String(quoted._id), () => {
               inChat = true
               shown()
+              // The new row is laid out a frame or two after it is added: the bar goes once it has.
+              requestAnimationFrame(() => requestAnimationFrame(() =>
+                setReply(current => (current?._id === quoted._id ? null : current))))
             }))
             .catch(error => {
               if (!inChat)
-                setReply(message.replyMessage || null)
+                setReply(quoted)
               reportSendError(error)
             })
         } else {

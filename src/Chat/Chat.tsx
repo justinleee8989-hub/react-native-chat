@@ -93,13 +93,14 @@ export function Chat<TMessage extends IMessage = IMessage> (
   useImperativeHandle(props.chatRef, () => ({
     scrollToMessage: (messageId, options) => {
       const message = messagesRef.current.find(item => item._id === messageId)
-      messagesContainerRef.current?.scrollToKey({
+      const scrolled = messagesContainerRef.current?.scrollToKey({
         key: message ? messageListKey(message) : String(messageId),
         animated: options?.animated ?? true,
         viewPosition: options?.viewPosition ?? 0.5,
       })
       if (options?.isHighlighted)
         highlightStore.highlight(messageId)
+      return Promise.resolve(scrolled)
     },
   }), [messagesContainerRef, messagesRef, highlightStore])
 

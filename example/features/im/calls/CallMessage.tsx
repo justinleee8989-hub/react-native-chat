@@ -5,7 +5,7 @@ import type { IMMessage } from '../domain/types'
 import { useT } from '../i18n'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
-import { callMessageLabel, messageCallSignal } from './message-projection'
+import { callMessageLabel, callUnanswered, messageCallSignal } from './message-projection'
 import { formatCallDuration } from './terminal-metadata'
 
 export function CallMessageAction ({
@@ -56,7 +56,8 @@ export function CallMessage ({
   const signal = messageCallSignal(message)
   const duration = signal?.connectedAt ? formatCallDuration(signal.durationSeconds) : ''
   const label = [callMessageLabel(message, self, tr), duration].filter(Boolean).join(' ')
-  const color = message.sendID === self ? t.onAccent : t.text
+  // On the peer's bubble a call that never connected reads in red; on our own accent bubble red wouldn't read.
+  const color = message.sendID === self ? t.onAccent : callUnanswered(message) ? t.danger : t.text
   return (
     <CallMessageAction label={tr('call.callAgainLabel', { label })} onPress={onCall}>
       <View

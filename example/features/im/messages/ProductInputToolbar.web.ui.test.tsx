@@ -10,11 +10,17 @@ jest.mock('../application/store', () => ({ reportError: jest.fn() }))
 jest.mock('../ui/theme', () => ({ useProductTheme: () => ({ bg: '#fff', line: '#ddd', text2: '#666' }) }))
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProductLayout: () => ({ desktop: mockDesktop }) }))
 jest.mock('../ui/ProductIcon', () => ({ ProductIcon: () => null }))
-jest.mock('react-native-keyboard-controller', () => ({ useReanimatedKeyboardAnimation: () => ({ height: { value: 0 } }) }))
+jest.mock('react-native-keyboard-controller', () => ({ useReanimatedKeyboardAnimation: () => ({ height: { value: 0 } }), KeyboardEvents: { addListener: () => ({ remove: () => {} }) } }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }))
 jest.mock('react-native-reanimated', () => {
   const Native = require('react-native')
-  return { __esModule: true, default: { View: Native.View }, useAnimatedStyle: (style: () => object) => style(), useSharedValue: (value: unknown) => ({ value }) }
+  const useSharedValue = (initial: unknown) => {
+    const value = { value: initial, get: () => value.value, set: (next: unknown) => {
+      value.value = next 
+    } }
+    return value
+  }
+  return { __esModule: true, default: { View: Native.View }, Easing: { bezier: () => () => 0 }, withTiming: (to: unknown) => to, withDelay: (_ms: number, to: unknown) => to, useAnimatedStyle: (style: () => object) => style(), useSharedValue }
 })
 jest.mock('@kesha-antonov/react-native-chat', () => {
   const ReactModule = require('react')
@@ -29,6 +35,7 @@ jest.mock('@kesha-antonov/react-native-chat', () => {
     buildAttachmentMessages: jest.fn(),
     useCloseOnChatTap: jest.fn(),
     useComposerBottomInset: jest.fn(),
+    useChatKeyboard: () => null,
   }
 })
 
@@ -89,22 +96,44 @@ it('constrains the text send cell to the 40px composer button without changing i
   }
 })
 
-it('resizes a multiline draft from content size, clamps to 40..118px, and forwards the SDK callback', async () => {
-  const onContentSizeChange = jest.fn()
-  const onLayout = jest.fn()
-  const view = await render(<ProductInputToolbar {...{ text: 'first\nsecond', textInputProps: { onContentSizeChange, onLayout } } as any} />)
-  const input = view.getByTestId('composer-input')
+it('on iOS lets the field size itself up to 118px, with no fixed height, and forwards the SDK callback', async () => {
+  const originalPlatform = Platform.OS
+  Platform.OS = 'ios'
+  try {
+    const onContentSizeChange = jest.fn()
+    const view = await render(<ProductInputToolbar {...{ text: 'first\nsecond', textInputProps: { onContentSizeChange } } as any} />)
+    const input = view.getByTestId('composer-input')
+    expect(StyleSheet.flatten(input.props.style)).toMatchObject({ minHeight: 40, maxHeight: 118 })
+    expect(StyleSheet.flatten(input.props.style).height).toBeUndefined()
+    await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 180, height: 76 } } })
+    expect(onContentSizeChange).toHaveBeenCalledTimes(1)
+  } finally {
+    Platform.OS = originalPlatform
+  }
+})
 
-  expect(StyleSheet.flatten(input.props.style).height).toBe(40)
-  await fireEvent(input, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 40 } } })
-  expect(onLayout).toHaveBeenCalledTimes(1)
-  await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 180, height: 76 } } })
-  expect(StyleSheet.flatten(view.getByTestId('composer-input').props.style).height).toBe(76)
-  expect(onContentSizeChange).toHaveBeenCalledTimes(1)
-  await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 180, height: 160 } } })
-  expect(StyleSheet.flatten(view.getByTestId('composer-input').props.style).height).toBe(118)
-  await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 180, height: 20 } } })
-  expect(StyleSheet.flatten(view.getByTestId('composer-input').props.style).height).toBe(40)
+it('resizes a multiline draft from content size, clamps to 40..118px, and forwards the SDK callback', async () => {
+  const originalPlatform = Platform.OS
+  Platform.OS = 'android'
+  try {
+    const onContentSizeChange = jest.fn()
+    const onLayout = jest.fn()
+    const view = await render(<ProductInputToolbar {...{ text: 'first\nsecond', textInputProps: { onContentSizeChange, onLayout } } as any} />)
+    const input = view.getByTestId('composer-input')
+
+    expect(StyleSheet.flatten(input.props.style).height).toBe(40)
+    await fireEvent(input, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 40 } } })
+    expect(onLayout).toHaveBeenCalledTimes(1)
+    await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 180, height: 76 } } })
+    expect(StyleSheet.flatten(view.getByTestId('composer-input').props.style).height).toBe(76)
+    expect(onContentSizeChange).toHaveBeenCalledTimes(1)
+    await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 180, height: 160 } } })
+    expect(StyleSheet.flatten(view.getByTestId('composer-input').props.style).height).toBe(118)
+    await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 180, height: 20 } } })
+    expect(StyleSheet.flatten(view.getByTestId('composer-input').props.style).height).toBe(40)
+  } finally {
+    Platform.OS = originalPlatform
+  }
 })
 
 it('remeasures Web textarea height after a long draft shrinks to a short line', async () => {

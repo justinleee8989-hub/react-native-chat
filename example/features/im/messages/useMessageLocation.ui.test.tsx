@@ -54,3 +54,33 @@ it('ignores a location load that finishes after unmount', async () => {
   await act(async () => resolveLoad())
   expect(scrollToMessage).not.toHaveBeenCalled()
 })
+
+// The chat keeps the list off its end while `isLocatingMessage`: until the list's scroll to the
+// message is over, not only until its history has loaded, or the list went to its end between. The
+// notice (`locating`) goes once the history has loaded, as before.
+it('holds the list off its end until the scroll is over, and stops on a failure', async () => {
+  jest.useFakeTimers()
+  mockEnsureMessageLoaded.mockResolvedValueOnce(undefined)
+  const view = await renderHook(() => useMessageLocation('chat-1'))
+  let endScroll!: () => void
+  const scrollToMessage = jest.fn(() => new Promise<void>(resolve => {
+    endScroll = resolve
+  }))
+  view.result.current.chatRef.current = { scrollToMessage } as any
+
+  await act(async () => view.result.current.requestLocation('message-1'))
+  expect(view.result.current.locating).toBe(false)
+  expect(view.result.current.isLocatingMessage).toBe(true)
+  await act(() => jest.advanceTimersByTime(250))
+  expect(scrollToMessage).toHaveBeenCalledTimes(1)
+  expect(view.result.current.isLocatingMessage).toBe(true)
+  await act(async () => endScroll())
+  expect(view.result.current.isLocatingMessage).toBe(false)
+
+  mockEnsureMessageLoaded.mockRejectedValueOnce(new Error('gone'))
+  await act(async () => view.result.current.requestLocation('message-2'))
+  expect(view.result.current.isLocatingMessage).toBe(false)
+  await act(() => jest.advanceTimersByTime(300))
+  expect(scrollToMessage).toHaveBeenCalledTimes(1)
+  jest.useRealTimers()
+})

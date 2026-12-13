@@ -13,7 +13,7 @@ jest.mock('./ProductIcon', () => ({ ProductIcon: () => null }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ canGoBack: () => false, replace: jest.fn(), back: jest.fn() }) }))
 jest.mock('../navigation/DesktopNavigation', () => ({ useDesktopNavigation: () => ({ canGoBackInSection: false }) }))
 jest.mock('@kesha-antonov/react-native-chat', () => ({ ChatListAvatar: () => null }))
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 20 }) }))
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children, initialWindowMetrics: null, useSafeAreaInsets: () => ({ bottom: 20 }) }))
 
 it('toggles once with accessible checked and disabled states', async () => {
   const change = jest.fn()

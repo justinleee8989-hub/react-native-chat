@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { authenticate, requestIMToken } from '../auth/api'
 import { normalizeAccount, normalizeEmail } from '../auth/email'
 import { isInvalidSDKLoginError } from '../auth/sdk-login-error'
@@ -19,6 +19,7 @@ import { conversationService } from '../infrastructure/openim/conversation-clien
 import { attachmentOutbox } from '../infrastructure/storage/attachment-outbox'
 import { createHomeSnapshots } from '../infrastructure/storage/home-snapshot'
 import { messageOutbox } from '../infrastructure/storage/message-outbox'
+import { sealedStorage } from '../infrastructure/storage/sealed-storage'
 import { storage } from '../infrastructure/storage/storage'
 import { createMessageProjectionService } from '../messages/projection'
 import { fetchServerHistory, type ServerHistoryRequest } from '../messages/server-history'
@@ -31,7 +32,7 @@ import { subscribeEvents } from './events'
 import { createConversationRecovery } from './foreground-recovery'
 import { watchHomeSnapshot } from './home-persistence'
 import { createMessaging } from './messaging'
-import { createRuntime } from './runtime'
+import { createRuntime, sameFields } from './runtime'
 
 declare const module: { hot?: { data?: { snapshot?: ReturnType<ReturnType<typeof createRuntime>['snapshot']> }, dispose: (callback: () => void) => void } }
 
@@ -48,7 +49,7 @@ const signOutReasonKey = 'openim-example-signout-reason-v1'
 const lastAccountKey = 'openim-example-last-account-v1'
 /** 多账号: every account signed in on this device (`SavedAccount`), the current one among them. */
 const accountsKey = 'openim-example-accounts-v1'
-const homeSnapshots = createHomeSnapshots(storage)
+const homeSnapshots = createHomeSnapshots(sealedStorage)
 // The saved account could not reach the IM server for a reason other than its credentials. The user
 // stays in the app on the cached list and is told only that; the store connects again by itself,
 // waiting 2s, then twice as long each time up to 30s. A pull, the chat list's periodic sync or
@@ -259,6 +260,7 @@ export const {
   openEncryptedEdit,
   applyEncryptedEdit,
   searchMessages,
+  ensureMessageLoaded,
 } = messaging
 export const {
   createAttachmentBatch,
@@ -381,7 +383,16 @@ export async function refresh () {
 const recoverConversation = createConversationRecovery({
   isCurrent: context => runtime.generation === context.generation && runtime.activeID === context.conversationID && runtime.state.session === context.session,
   refresh,
-  loadHistory: messaging.loadHistory,
+  loadHistory: async (conversationID: string) => {
+    await messaging.loadHistory(conversationID)
+    // A read that fails (offline) is the sync's to say, as when a message comes in (events.ts),
+    // not a failure of the chat coming back: its history is shown.
+    const epoch = runtime.generation
+    await messaging.readActive(conversationID).catch(error => {
+      if (epoch === runtime.generation)
+        runtime.reportSyncError(error)
+    })
+  },
 })
 export function resumeConversation (conversationID: string, session: Session) {
   return recoverConversation({ conversationID, generation: runtime.generation, session })
@@ -415,7 +426,7 @@ export async function login (typed: string, password: string, twoStep: { passwor
   let epoch = adding ? runtime.generation : ++runtime.generation
   // This sign-in took the key session to ask whether it needs approval (多账号 gives it back).
   let checked = false
-  runtime.update({ busy: true, error: '', syncError: '', ...(adding ? {} : { startupSnapshot: undefined, conversations: [], conversationsLoaded: false }) })
+  runtime.update({ busy: true, error: '', syncError: '', mentioned: undefined, ...(adding ? {} : { startupSnapshot: undefined, savedReadInfo: undefined, conversations: [], conversationsLoaded: false }) })
   try {
     // Checked before signing in as well: signing in calls off a pending deletion and trusts this
     // device for two-step verification, which a refused account should not get.
@@ -618,7 +629,7 @@ async function restore (retry = false) {
       if (epoch !== runtime.generation)
         return
       runtime.update({ config, startupSnapshot,
-        conversations: startupSnapshot?.conversations || [], conversationsLoaded: !!startupSnapshot })
+        conversations: startupSnapshot?.conversations || [], conversationsLoaded: !!startupSnapshot, savedReadInfo: startupSnapshot?.readInfo })
       await connect(session, config)
       return
     }
@@ -705,6 +716,7 @@ async function leave (patch: Parameters<typeof runtime.update>[0] = {}, { keepEn
     session: undefined,
     offline: false,
     startupSnapshot: undefined,
+    savedReadInfo: undefined,
     busy: true,
     syncError: '',
     attachmentsUnrestored: false,
@@ -715,6 +727,8 @@ async function leave (patch: Parameters<typeof runtime.update>[0] = {}, { keepEn
     historyLoading: {},
     historyPaging: {},
     deviceApproval: undefined,
+    // Group chats share their ID across accounts: the next account must not show this one's @.
+    mentioned: undefined,
     ...patch,
   })
   await cleanup
@@ -733,7 +747,7 @@ async function enter (target: SavedAccount, epoch: number) {
   if (epoch !== runtime.generation)
     return
   runtime.update({ lastAccount: { account: target.account }, startupSnapshot,
-    conversations: startupSnapshot?.conversations || [], conversationsLoaded: !!startupSnapshot })
+    conversations: startupSnapshot?.conversations || [], conversationsLoaded: !!startupSnapshot, savedReadInfo: startupSnapshot?.readInfo })
   await connect(target.session, config)
 }
 /** 多账号: switches to another account signed in on this device, with no password asked. */
@@ -806,11 +820,62 @@ export function captureOpenIMSession (userID: string): () => boolean {
   return () => generation === runtime.generation && runtime.state.session?.userID === userID
 }
 
-export function useOpenIM () {
+type OpenIMState = typeof runtime.state
+
+/**
+ * The store's state for a screen. Name the fields the screen reads: it then re-renders only when
+ * one of them changes, not on every update of the store (a message in another chat, a status, a
+ * read count). Without names it is the whole state, re-rendered on everything.
+ */
+export function useOpenIM (): OpenIMState
+export function useOpenIM<K extends keyof OpenIMState> (...keys: K[]): Pick<OpenIMState, K>
+export function useOpenIM (...keys: (keyof OpenIMState)[]) {
+  const fields = keys.join(',')
+  return useOpenIMSelector(state => {
+    if (!keys.length)
+      return state
+    const picked: Partial<OpenIMState> = {}
+    for (const key of keys)
+      (picked as Record<string, unknown>)[key] = state[key]
+    return picked
+  }, [fields])
+}
+
+/**
+ * What `select` takes from the store's state, re-rendering only when it changes: compared field by
+ * field when it is a plain object, as a whole otherwise. `deps` are what `select` uses besides the
+ * state (a chat's id).
+ */
+export function useOpenIMSelector<T> (select: (state: OpenIMState) => T, deps: readonly unknown[]): T {
   useEffect(() => {
     void restore()
   }, [])
-  return useSyncExternalStore(runtime.subscribe, runtime.snapshot, runtime.snapshot)
+  const cache = useRef<{ source: OpenIMState, deps: readonly unknown[], value: T }>(undefined)
+  // Made on every render (it must see this render's `select`), and cheap: the same store state and
+  // deps give back the value already taken.
+  const getSnapshot = () => {
+    const source = runtime.snapshot()
+    const cached = cache.current
+    if (cached && cached.source === source && sameList(cached.deps, deps))
+      return cached.value
+    const next = select(source)
+    const value = cached && sameList(cached.deps, deps) && shallowEqual(cached.value, next) ? cached.value : next
+    cache.current = { source, deps, value }
+    return value
+  }
+  return useSyncExternalStore(runtime.subscribe, getSnapshot, getSnapshot)
+}
+
+function sameList (a: readonly unknown[], b: readonly unknown[]) {
+  return a.length === b.length && a.every((item, index) => Object.is(item, b[index]))
+}
+
+function shallowEqual (a: unknown, b: unknown) {
+  if (Object.is(a, b))
+    return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) || Array.isArray(b))
+    return false
+  return sameFields(a, b)
 }
 
 export function syncMessageReaders (conversationID: string, messageID: string, readCount: number, unreadCount: number, guard?: GroupMessageReadGuard) {
@@ -837,30 +902,12 @@ export async function loadServerHistory (request: ServerHistoryRequest) {
   return result
 }
 
-export async function ensureMessageLoaded (id: string, messageID: string, isCurrent: () => boolean = () => true) {
-  if ((runtime.state.messages[id] || []).some(message => message.clientMsgID === messageID))
-    return
-  let cursor = ''
-  const visited = new Set<string>()
-  const epoch = runtime.generation
-  const revision = runtime.historyRevision?.[id] || 0
-  while (true) {
-    if (!isCurrent() || epoch !== runtime.generation || revision !== (runtime.historyRevision?.[id] || 0))
-      throw new ProductError('history.pageChanged')
-    const page = await loadServerHistory({ conversationID: id, cursor })
-    if (!isCurrent() || epoch !== runtime.generation)
-      throw new ProductError('history.signInChanged')
-    runtime.addMessages(id, page.messages)
-    if (page.messages.some(message => message.clientMsgID === messageID))
-      return
-    if (!page.hasMore)
-      throw new ProductError('history.messageGone')
-    if (visited.has(page.cursor))
-      throw new ProductError('history.notAdvancing')
-    visited.add(page.cursor)
-    cursor = page.cursor
-  }
-}
+/**
+ * A page of the server's history to find a message just sent in (`resolveExtraSequence`): the
+ * newest 10 first, where it is, then on as the cursor says.
+ */
+export const serverSequencePage = (conversationID: string) => (cursor: string) =>
+  loadServerHistory({ conversationID, cursor, ...(cursor ? {} : { limit: 10 }) })
 
 async function recheckAttachmentDelivery (conversationID: string, message: import('../domain/types').IMMessage) {
   const epoch = runtime.generation

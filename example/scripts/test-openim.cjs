@@ -16,6 +16,8 @@ const files = [
   'scripts/e2ee-asset-lock.test.cjs',
   'scripts/openim-wasm.test.cjs',
   'scripts/openim-native.test.cjs',
+  'scripts/back-keeps-app-alive.test.cjs',
+  'scripts/system-bars-follow-night-mode.test.cjs',
   'scripts/e2ee-performance.test.cjs',
   'scripts/e2ee-performance-observation.test.cjs',
   'scripts/e2ee-performance-cold-list.test.cjs',

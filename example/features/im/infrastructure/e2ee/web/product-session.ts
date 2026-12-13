@@ -59,6 +59,7 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
     auth, alive, keys: worker.keys, stores: createWebKeyStores({ userID: self, baseURL: auth.baseURL }, auth.current), platform,
     draftDevice: deviceIDFrom(crypto.getRandomValues(new Uint8Array(16))), sdk, notification, upload: message => attachments.upload(message),
     sha256: async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())),
+    sha512: async bytes => new Uint8Array(await crypto.subtle.digest('SHA-512', bytes.slice())),
   })
   const chat = core.chat
   const events = createWebMessageEvents(chat, auth.current)

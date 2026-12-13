@@ -11,13 +11,13 @@ const mockBack = jest.fn()
 const mockReplace = jest.fn()
 let mockCanGoBack = false
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual<object>('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }))
-jest.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({ useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }),
   useRouter: () => ({ back: mockBack, canGoBack: () => mockCanGoBack, replace: mockReplace, push: mockPush }),
   useLocalSearchParams: () => ({ section: mockSection }),
 }))
 jest.mock('../application/store', () => ({ useOpenIM: () => ({ session: { userID: 'self', imToken: 'token', chatToken: 'chat-token' }, config: { chat: 'https://chat.example.test' } }) }))
 jest.mock('../application/profile', () => ({ profile: { self: jest.fn(), blacklist: jest.fn(), updateSelf: jest.fn() } }))
-jest.mock('../application/account-profile', () => ({ fetchAccountProfile: jest.fn(), updateAccountProfile: jest.fn() }))
+jest.mock('../application/account-profile', () => ({ fetchAccountProfile: jest.fn(), updateAccountProfile: jest.fn(), keptAccountProfile: () => undefined, useKeptAccountProfile: () => {} }))
 jest.mock('../application/profile-avatar', () => ({ chooseAvatar: jest.fn() }))
 jest.mock('../auth/LoginScreen', () => () => null)
 jest.mock('../infrastructure/openim/client', () => ({ getEncryptionSession: jest.fn() }))
@@ -76,4 +76,16 @@ it('saves only the bio when only the bio changed, without touching the name', as
   await fireEvent.press(screen.getByRole('button', { name: '保存' }))
   await waitFor(() => expect(updateAccountProfile).toHaveBeenCalledWith(expect.anything(), 'https://chat.example.test', { bio: '你好' }))
   expect(profile.updateSelf).not.toHaveBeenCalled()
+})
+
+it('says the bio, birthday and gender cannot be read once the chat server failed, not while it is read', async () => {
+  let fail: (error: Error) => void = () => {}
+  jest.mocked(fetchAccountProfile).mockReturnValue(new Promise((_resolve, reject) => {
+    fail = reject
+  }))
+  await render(<SettingsScreen />)
+  await waitFor(() => expect(screen.getByDisplayValue('原昵称')).toBeTruthy())
+  expect(screen.queryByText('暂时无法读取个人简介、生日和性别，请稍后重试')).toBeNull()
+  fail(new Error('no chat server'))
+  await waitFor(() => expect(screen.getByText('暂时无法读取个人简介、生日和性别，请稍后重试')).toBeTruthy())
 })

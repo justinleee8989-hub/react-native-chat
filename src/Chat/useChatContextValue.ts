@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useColorScheme } from 'react-native'
 import { normalizeColorScheme } from '../hooks/useColorScheme'
-import { resolveLabels } from '../i18n'
+import { ChatLabels, resolveLabels } from '../i18n'
 import { IMessage } from '../Models'
 import { isRTLLocale } from '../rtl'
 import { resolveTheme } from '../Theme'
@@ -32,10 +32,17 @@ export function useChatContextValue<TMessage extends IMessage> ({
     [colorScheme, theme, darkTheme]
   )
 
-  const resolvedLabels = useMemo(
+  // Labels are plain strings, often handed over as a new object on every render. Keep the last
+  // resolved set while its text is the same: the rows' long-press menu is built from it, and a new
+  // set handed every mounted row a new `messageActions` - each page of history loaded re-rendered
+  // the ~90 rows on screen, ~200ms on a mid-range phone.
+  const nextLabels = useMemo(
     () => resolveLabels(locale, labels),
     [locale, labels]
   )
+  const [resolvedLabels, setResolvedLabels] = useState(nextLabels)
+  if (resolvedLabels !== nextLabels && !sameLabels(resolvedLabels, nextLabels))
+    setResolvedLabels(nextLabels)
 
   const isRTL = useMemo(
     () => forceRTL ?? isRTLLocale(locale),
@@ -63,4 +70,9 @@ export function useChatContextValue<TMessage extends IMessage> ({
   )
 
   return { resolvedTheme, resolvedLabels, contextValues }
+}
+
+function sameLabels (a: ChatLabels, b: ChatLabels) {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(key => a[key as keyof ChatLabels] === b[key as keyof ChatLabels])
 }

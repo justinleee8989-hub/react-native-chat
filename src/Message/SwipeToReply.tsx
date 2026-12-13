@@ -1,11 +1,11 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
-  Easing,
   runOnJS,
   SharedValue,
   useAnimatedProps,
+  useAnimatedRef,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
@@ -16,6 +16,21 @@ import Animated, {
 import { impactHaptic } from '../components/haptics'
 import { Icon } from '../components/Icon'
 import { ReplyArrowIcon } from '../components/MediaControls'
+import {
+  APPEAR_SPRING,
+  FILL_SPRING,
+  ICON_APPEAR,
+  ICON_FILL,
+  ListMessageGestures,
+  OUTER_RING_SPRING,
+  RETURN,
+  SWIPE_FAIL_Y,
+  SWIPE_MAX,
+  SWIPE_REPLY_THRESHOLD,
+  SWIPE_START,
+  useGestureTarget,
+  useIsSwipedRow,
+} from '../gestures/listMessageGestures'
 import { useRowSwipe } from '../gestures/useRowSwipe'
 import { useThemedStyles } from '../hooks/useTheme'
 import { getSvg } from '../optional'
@@ -26,34 +41,9 @@ const Svg: any = svg ? svg.default ?? svg.Svg : null
 const SvgCircle: any = svg?.Circle
 const AnimatedSvgCircle: any = SvgCircle ? Animated.createAnimatedComponent(SvgCircle) : null
 
-/** The drag starts once the finger has moved 0.4cm sideways, about 25pt. */
-const SWIPE_START = 25
-/** A mostly-sideways drag: `|dx| / 3 > dy` is required to take over from the list. */
-const SWIPE_FAIL_Y = 9
-/** The row follows the finger 1:1, up to 80pt. */
-const SWIPE_MAX = 80
-/** Past 50pt a release replies, and crossing it ticks. */
-export const SWIPE_REPLY_THRESHOLD = 50
-/** The arrow appears once the row has moved 20pt, and fills over the next 30pt. */
-const ICON_APPEAR = 20
-const ICON_FILL = 30
+export { SWIPE_REPLY_THRESHOLD }
 /** The circle behind the arrow: 16pt radius. */
 const ICON_SIZE = 32
-/** The row slides back over 180ms on a decelerate curve. */
-const RETURN = { duration: 180, easing: Easing.out(Easing.quad) }
-// AndroidX springs are stiffness + damping ratio on unit mass; Reanimated takes the damping
-// coefficient, `2 * ratio * sqrt(stiffness)`.
-const androidSpring = (stiffness: number, dampingRatio: number) => ({
-  mass: 1,
-  stiffness,
-  damping: 2 * dampingRatio * Math.sqrt(stiffness),
-})
-/** The arrow's appearance: stiffness 1500, no bounce. */
-const APPEAR_SPRING = androidSpring(1500, 1)
-/** The arrow's fill: stiffness 400, damping ratio 0.5 (medium bounce). */
-const FILL_SPRING = androidSpring(400, 0.5)
-/** The outer ring: stiffness 200, no bounce. */
-const OUTER_RING_SPRING = androidSpring(200, 1)
 /** Before the threshold the circle shows the service color at 60% of the fill. */
 const PRE_FILL_ALPHA = 0.6
 /** The 2pt ring that draws itself round the circle as the row moves. */
@@ -196,6 +186,59 @@ export const SwipeToReplyRow = ({
     </GestureDetector>
   )
 }
+
+/**
+ * A message row under the list's gestures (`useListMessageGestures`). It registers its view, which
+ * the list measures to find the row under a finger, and its reply; it mounts nothing of the swipe
+ * until it is the row being swiped - then the list's row style and the arrow. A row that is not
+ * swiped has no gesture, shared value or animated style of its own.
+ */
+export function ListMessageRow ({ gestures, rowKey, position, isSwipeEnabled, onReply, renderAction, actionContainerStyle, isEnabled = true, children }: Omit<SwipeToReplyRowProps, 'direction'> & {
+  gestures: ListMessageGestures
+  rowKey: string
+  isSwipeEnabled: boolean
+}) {
+  const styles = useThemedStyles(createStyles)
+  const rowRef = useAnimatedRef<View>()
+  useGestureTarget(gestures, rowKey, 'row', rowRef)
+  const isSwiped = useIsSwipedRow(gestures, rowKey)
+  const target = useMemo(() => isSwipeEnabled ? { onReply, isEnabled } : undefined, [isSwipeEnabled, onReply, isEnabled])
+  useGestureTarget(gestures, rowKey, 'swipe', target)
+  const { direction, offset, iconScale, filled, outerRing, rowStyle } = gestures
+
+  return (
+    // Kept as a native view, or Android flattens it away and there is nothing to measure.
+    <View ref={rowRef} collapsable={false}>
+      {isSwiped && (renderAction
+        ? (
+          <View
+            pointerEvents='none'
+            style={[direction === 'left' ? styles.customActionRight : styles.customActionLeft, actionContainerStyle]}
+          >
+            <CustomReplyAction renderAction={renderAction} offset={offset} position={position} />
+          </View>
+        )
+        : (
+          <ReplyActionIcon
+            offset={offset}
+            iconScale={iconScale}
+            filled={filled}
+            outerRing={outerRing}
+            travel={position === 'right' ? 0.5 : 1}
+            direction={direction}
+            actionContainerStyle={actionContainerStyle}
+          />
+        ))}
+      {/* Always this view, so a row that starts or stops being swiped keeps its content mounted. */}
+      <Animated.View style={isSwiped ? rowStyle : NOT_SWIPED}>
+        {children}
+      </Animated.View>
+    </View>
+  )
+}
+
+/** Puts a row back in place outright, should the list's style leave it anywhere else. */
+const NOT_SWIPED = { transform: [{ translateX: 0 }] }
 
 /**
  * A custom `renderAction`, handed the swipe's progress. Only rows with one mount the derived

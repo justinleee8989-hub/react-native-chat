@@ -54,6 +54,8 @@
     "plugins": [
       "expo-router",
       "./plugins/withOpenIMNativeCore.cjs",
+      "./plugins/withSystemBarsFollowNightMode.cjs",
+      "./plugins/withBackKeepsAppAlive.cjs",
       [
         "expo-splash-screen",
         {

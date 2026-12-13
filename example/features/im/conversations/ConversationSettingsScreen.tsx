@@ -16,6 +16,7 @@ import { autoDeleteTimes } from '../domain/account-profile'
 import { conversationAutoDelete } from '../domain/auto-delete'
 import { isConversationArchived } from '../domain/conversation-archive'
 import type { Group, Person } from '../domain/directory'
+import { rememberedGroups } from '../groups/remembered-group'
 import { useT } from '../i18n'
 import { messageSearchAvailable } from '../messages/search-availability'
 import { autoDeleteLabel } from '../profile/profile-format'
@@ -29,7 +30,7 @@ import { useProductTheme } from '../ui/theme'
 
 export default function ConversationSettingsScreen () {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const state = useOpenIM()
+  const state = useOpenIM('config', 'conversations', 'session')
   return state.session ? (
     <Settings key={`${state.session.userID}:${state.session.imToken}:${id}`} id={id} />
   ) : (
@@ -38,7 +39,7 @@ export default function ConversationSettingsScreen () {
 }
 function Settings ({ id }: { id: string }) {
   const tr = useT()
-  const state = useOpenIM()
+  const state = useOpenIM('config', 'conversations', 'session')
   const router = useRouter()
   const task = useTask()
   const [confirmation, setConfirmation] = useState<'clear' | 'delete'>()
@@ -47,9 +48,11 @@ function Settings ({ id }: { id: string }) {
   const conversation = state.conversations.find(item => item.conversationID === id)
   const t = useProductTheme()
   const { run } = task
-  const [group, setGroup] = useState<Group>()
-  const [members, setMembers] = useState<Person[]>([])
   const groupID = conversation?.groupID
+  const account = `${state.session?.userID}:${state.session?.imToken}`
+  const kept = groupID ? rememberedGroups.get(account, groupID) : undefined
+  const [group, setGroup] = useState<Group | undefined>(kept?.group)
+  const [members, setMembers] = useState<Person[]>(kept?.members ?? [])
   useEffect(() => {
     if (groupID)
       void run(async current => {
@@ -58,18 +61,21 @@ function Settings ({ id }: { id: string }) {
           directory.members(groupID),
         ])
         if (current()) {
+          if (info)
+            rememberedGroups.set(account, groupID, { ...rememberedGroups.get(account, groupID), group: info, members: people })
           setGroup(info)
           setMembers(people)
         }
       }, { background: true })
-  }, [groupID, run])
+  }, [groupID, run, account])
   const groupLink = () => router.push(`/chats/groups/${encodeURIComponent(groupID || '')}` as Href)
   const archived = isConversationArchived(conversation?.ex, state.session?.userID || '')
   const selfID = state.session?.userID || ''
   const autoDelete = conversationAutoDelete(conversation)
   // A group's time is its owner's or an admin's to change; a one-to-one chat's is either user's.
   const selfRole = members.find(member => member.userID === selfID)?.roleLevel || 0
-  const canSetAutoDelete = !groupID || (!!group && (group.ownerUserID === selfID || selfRole >= 60))
+  const managesGroup = !!group && (group.ownerUserID === selfID || selfRole >= 60)
+  const canSetAutoDelete = !groupID || managesGroup
   return (
     <ProductPage title={tr('chatInfo.title')} {...task} error={task.error || errorMessage(toggleError, tr)} backHref='/chats'>
       {!conversation ? (
@@ -170,7 +176,8 @@ function Settings ({ id }: { id: string }) {
                       {group?.notification || tr('person.notSet')}
                     </Text>
                   }
-                  onPress={groupLink}
+                  // Read first, by everyone; the owner and admins edit it from there.
+                  onPress={() => router.push(`/chats/groups/announcement?id=${encodeURIComponent(groupID || '')}` as Href)}
                 />
               </ProductCard>
             </>

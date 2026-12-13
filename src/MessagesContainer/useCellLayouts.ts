@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { makeMutable, SharedValue } from 'react-native-reanimated'
+import { makeMutable, SharedValue, useSharedValue } from 'react-native-reanimated'
 
 import { ListState } from './listState'
 
@@ -8,6 +8,8 @@ import { ListState } from './listState'
  * position listeners.
  */
 export function useCellLayouts (listState: () => ListState | undefined, isListLaidOut: boolean) {
+  // Counts the rows' moves, so the gradient's slider re-runs for a row that moved without a scroll.
+  const layoutVersion = useSharedValue(0)
   // Where each screen-gradient bubble's row sits: one shared value per message, created when its
   // bubble asks, and fed by the list's own position listener for that row - so a row moving
   // re-runs its bubble's worklets and no other's. A row keeps its listener once subscribed:
@@ -22,12 +24,13 @@ export function useCellLayouts (listState: () => ListState | undefined, isListLa
       return
     const update = (y: number) => {
       entry.value.value = { y, height: state.sizes.get(id) ?? 0 }
+      layoutVersion.set(layoutVersion.get() + 1)
     }
     const y = state.positionByKey(id)
     if (y != null)
       update(y)
     entry.unsubscribe = state.listenToPosition(id, update)
-  }, [listState])
+  }, [listState, layoutVersion])
   const cellLayout = useCallback((id: string) => {
     let entry = cellValuesRef.current.get(id)
     if (!entry) {
@@ -42,6 +45,15 @@ export function useCellLayouts (listState: () => ListState | undefined, isListLa
     cellValuesRef.current.clear()
   }, [])
 
+  // A list started over (`listKey`) is another list: each row listens to its positions instead.
+  const relistenCells = useCallback(() => {
+    cellValuesRef.current.forEach((entry, id) => {
+      entry.unsubscribe?.()
+      entry.unsubscribe = undefined
+      subscribeCell(id)
+    })
+  }, [subscribeCell])
+
   // Gradient bubbles that asked for their row before the list could report positions.
   useEffect(() => {
     if (isListLaidOut)
@@ -53,9 +65,11 @@ export function useCellLayouts (listState: () => ListState | undefined, isListLa
   const onItemSizeChanged = useCallback(({ itemKey, size }: { itemKey: string, size: number }) => {
     const entry = cellValuesRef.current.get(itemKey)
     const current = entry?.value.value
-    if (entry && current)
+    if (entry && current) {
       entry.value.value = { y: current.y, height: size }
-  }, [])
+      layoutVersion.set(layoutVersion.get() + 1)
+    }
+  }, [layoutVersion])
 
-  return { cellLayout, onItemSizeChanged }
+  return { cellLayout, onItemSizeChanged, layoutVersion, relistenCells }
 }

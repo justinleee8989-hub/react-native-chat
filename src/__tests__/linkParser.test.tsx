@@ -73,8 +73,9 @@ describe('LinkParser patterns', () => {
 
   it('links phone numbers but not version strings', async () => {
     expect(await links('call +1 (555) 123-4567 now')).toEqual(['+1 (555) 123-4567'])
-    // Long-standing quirk, kept as-is: a dotted version reads as a number.
-    expect(await links('Version 1.2.3 released', { phone: true, url: false })).toEqual(['1.2.3'])
+    expect(await links('Version 1.2.3 released', { phone: true, url: false })).toEqual([])
+    expect(await links('qa-text-2037 at 2026-12-08, room 404', { phone: true, url: false })).toEqual([])
+    expect(await links('call 13800138000 or 555-1234', { phone: true, url: false })).toEqual(['13800138000', '555-1234'])
     expect(await links('abc123 and 12ab')).toEqual([])
   })
 

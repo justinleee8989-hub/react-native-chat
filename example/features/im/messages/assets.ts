@@ -1,4 +1,4 @@
-import type { IMMessage } from '../domain/types'
+import type { EncryptedAttachmentDescriptor, IMMessage } from '../domain/types'
 import { ProductError } from '../shared/product-error.ts'
 import type { MessageExtra } from './extras'
 
@@ -12,15 +12,26 @@ export interface ConversationAsset {
   title: string
   senderName?: string
   size?: number
+  /** The encrypted attachment: shown and opened by decrypting it on this device. */
+  media?: EncryptedAttachmentDescriptor
 }
 interface HistoryPage {
   messageList: IMMessage[]
   isEnd: boolean
+  /** The oldest message the SDK read, to read on from; it may hold rows that could not be opened. */
+  cursor?: string
 }
 interface AssetsPagerDependencies {
+  /** The chat's history on this device, decrypted: the server's holds only ciphertext. */
   history: (conversationID: string, cursor: string) => Promise<HistoryPage>
   project: (conversationID: string, messageIDs: string[]) => Promise<Record<string, MessageExtra>>
+  /** An encrypted edit's text, verified as its author's; undefined when it does not open. */
+  openEdit: (conversationID: string, source: IMMessage, sealed: string, at: number) => Promise<string | undefined>
   isCurrent: () => boolean
+  /** Resolves after `ms`: how long the edits are waited for (`EDITS_WAIT`). Without it, as long as they take. */
+  delay?: (ms: number) => Promise<void>
+  /** True when the app knows it has no connection: the edits are not asked for then. */
+  offline?: () => boolean
 }
 
 export function safeExternalHttpURL (value?: string) {
@@ -32,15 +43,6 @@ export function safeExternalHttpURL (value?: string) {
   } catch {
     return undefined
   }
-}
-
-function imageSource (message: IMMessage) {
-  const value = message.pictureElem?.sourcePicture?.url || message.pictureElem?.sourcePath || message.pictureElem?.snapshotPicture?.url
-  if (!value)
-    return undefined
-  if (safeExternalHttpURL(value) || value.startsWith('file://'))
-    return value
-  return value.startsWith('/') ? `file://${value}` : undefined
 }
 
 function messageText (message: IMMessage, extras: Record<string, MessageExtra>) {
@@ -70,27 +72,17 @@ export function extractAssets (
 ): ConversationAsset[] {
   const assets: ConversationAsset[] = []
   for (const message of messages) {
-    if (message.status !== 2 || message.contentType >= 1000 || message.contentType === 2101)
+    if (message.status !== 2 || message.contentType >= 1000 || message.contentType === 2101 || message.encryptedUnavailable)
       continue
     const senderName = message.senderNickname || message.sendID
     const id = message.clientMsgID
     const sendTime = message.sendTime || message.createTime || 0
-    if (message.contentType === 102) {
-      const uri = imageSource(message)
-      if (uri)
-        assets.push({ id: `image:${id}`, kind: 'image', messageID: id, sendTime, senderName, uri, title: '' })
-    }
-    if (message.contentType === 105 && message.fileElem)
-      assets.push({
-        id: `file:${id}`,
-        kind: 'file',
-        senderName,
-        messageID: id,
-        sendTime,
-        uri: safeExternalHttpURL(message.fileElem.sourceUrl),
-        title: message.fileElem.fileName || '',
-        size: message.fileElem.fileSize,
-      })
+    // Every chat is end-to-end encrypted: a photo or file is an encrypted attachment, opened here.
+    const media = message.encryptedAttachment
+    if (media?.kind === 'image')
+      assets.push({ id: `image:${id}`, kind: 'image', messageID: id, sendTime, senderName, media, title: media.name || '' })
+    if (media?.kind === 'file')
+      assets.push({ id: `file:${id}`, kind: 'file', messageID: id, sendTime, senderName, media, title: media.name || '', size: media.size })
     if ([101, 106, 114].includes(message.contentType))
       for (const uri of linksFrom(messageText(message, extras)))
         assets.push({ id: `link:${id}:${uri}`, kind: 'link', messageID: id, sendTime, senderName, uri, title: uri })
@@ -98,11 +90,28 @@ export function extractAssets (
   return assets
 }
 
+/** How long a page waits for the chat server's edits before showing links as first written. */
+export const EDITS_WAIT = 1500
+
 export function createAssetsPager (dependencies: AssetsPagerDependencies) {
   let cursor = ''
   let done = false
   const seenMessageIDs = new Set<string>()
   const seenCursors = new Set<string>()
+  // The server's edits did not come in time once: the next pages do not wait for them again.
+  let editsMissed = false
+  const loadEdits = async (conversationID: string, ids: string[]) => {
+    if (!ids.length || editsMissed || dependencies.offline?.())
+      return {}
+    const missed = {} as Record<string, MessageExtra>
+    const reading = dependencies.project(conversationID, ids).catch(() => missed)
+    const extras = await (dependencies.delay
+      ? Promise.race([reading, dependencies.delay(EDITS_WAIT).then(() => missed)])
+      : reading)
+    if (extras === missed)
+      editsMissed = true
+    return extras === missed ? {} : extras
+  }
   return {
     async loadNext (conversationID: string): Promise<{ assets: ConversationAsset[], done: boolean }> {
       if (!dependencies.isCurrent())
@@ -124,7 +133,7 @@ export function createAssetsPager (dependencies: AssetsPagerDependencies) {
         (left.sendTime || left.createTime || 0) - (right.sendTime || right.createTime || 0) ||
         (left.seq || 0) - (right.seq || 0) || left.clientMsgID.localeCompare(right.clientMsgID)
       )
-      const nextCursor = ordered[0]?.clientMsgID
+      const nextCursor = page.cursor || ordered[0]?.clientMsgID
       if (!page.isEnd && (!nextCursor || nextCursor === requestedCursor || seenCursors.has(nextCursor)))
         throw new ProductError('assets.cursorStuck')
       const unique = [...new Map(messages
@@ -133,7 +142,21 @@ export function createAssetsPager (dependencies: AssetsPagerDependencies) {
       const textIDs = unique
         .filter(message => message.status === 2 && message.contentType < 1000 && [101, 106, 114].includes(message.contentType))
         .map(message => message.clientMsgID)
-      const extras = textIDs.length ? await dependencies.project(conversationID, textIDs) : {}
+      // Edits are kept by chat's server; the messages themselves are on this device. Without the
+      // server (a slow or broken connection) the page still shows them, with links as first written,
+      // as the chat does until it has the edits.
+      // Waited for only so long: offline the read hung, and the page stayed on 正在加载 (2026-12-12).
+      const extras: Record<string, MessageExtra> = await loadEdits(conversationID, textIDs)
+      if (!dependencies.isCurrent())
+        throw new ProductError('assets.pageChanged')
+      // An encrypted edit comes sealed; its links are those of the text it opens to, as in the chat.
+      await Promise.all(Object.entries(extras).map(async ([id, extra]) => {
+        const source = extra.cipher && extra.editedAt ? unique.find(message => message.clientMsgID === id && message.encryptedText) : undefined
+        if (!source)
+          return
+        const text = await dependencies.openEdit(conversationID, source, extra.cipher!, extra.editedAt!).catch(() => undefined)
+        extras[id] = { ...extra, text }
+      }))
       if (!dependencies.isCurrent())
         throw new ProductError('assets.pageChanged')
       const assets = extractAssets(unique, extras)

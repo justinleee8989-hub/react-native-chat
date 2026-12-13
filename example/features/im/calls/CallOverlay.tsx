@@ -1,19 +1,24 @@
-import React, { useEffect, useEffectEvent, useRef, useSyncExternalStore } from 'react'
-import { AppState, Platform, View } from 'react-native'
+import React, { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
+import { AppState, Platform, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { calls, useOpenIM } from '../application/store'
 import { useT } from '../i18n'
 import { errorMessage } from '../shared/error-message'
 import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
-import { ProductModal } from '../ui/ProductModal'
+import { ProductModal, ProductOverlayFrame } from '../ui/ProductModal'
 import { callPage } from './call-page'
-import { CallControl, CallPresentation } from './CallPresentation'
+import { CallControl, CallMediaRow, CallPresentation } from './CallPresentation'
 import { useRingtone } from './useRingtone'
+
+/** How long the hand-over may cover the app if the call page never opens. */
+const HANDOVER_MAX_MS = 4000
+/** How long it stays under the call page once that is on screen, while it draws its first frames. */
+const HANDOVER_AFTER_MS = 150
 
 export default function CallOverlay () {
   const tr = useT()
-  const { session, conversations } = useOpenIM()
+  const { session, conversations } = useOpenIM('session', 'conversations')
   const state = useSyncExternalStore(calls.subscribe, calls.snapshot, calls.snapshot)
   const covered = useSyncExternalStore(callPage.subscribe, callPage.covered, callPage.covered)
   const task = useTask()
@@ -43,6 +48,19 @@ export default function CallOverlay () {
       sayNotice(state.notice)
   }, [state.notice])
   const playRingtone = useRingtone(ringing && call?.media.speaker !== false)
+  // Between the ringing modal closing and the call page showing, the chat under them would show
+  // for a moment. A plain view that looks like the call page covers the app meanwhile, from the
+  // very render the call connects in: on iOS no modal may open while another is open or closing,
+  // but this is none. It goes once the page's modal is on screen.
+  const shown = useSyncExternalStore(callPage.subscribe, callPage.shown, callPage.shown)
+  const [handedOver, setHandedOver] = useState('')
+  const handingOver = call?.phase === 'connected' && handedOver !== call.room ? call.room : ''
+  useEffect(() => {
+    if (!handingOver)
+      return
+    const timer = setTimeout(() => setHandedOver(handingOver), shown ? HANDOVER_AFTER_MS : HANDOVER_MAX_MS)
+    return () => clearTimeout(timer)
+  }, [handingOver, shown])
   useEffect(() => {
     if (!call) {
       navigated.current = ''
@@ -56,6 +74,30 @@ export default function CallOverlay () {
       })
     }
   }, [call, router])
+  const conversation =
+    call && (call.groupID || call.peer)
+      ? conversations.find(item =>
+        call.groupID ? item.groupID === call.groupID : item.userID === call.peer
+      )
+      : undefined
+  const callName = conversation?.showName || call?.name || call?.peer || tr(call?.groupID ? 'call.group' : 'call.title')
+  if (session && call && handingOver)
+    return (
+      <View style={[StyleSheet.absoluteFill, { zIndex: 1000 }]}>
+        <ProductOverlayFrame>
+          <CallPresentation
+            group={!!call.groupID}
+            name={callName}
+            id={call.groupID || call.peer || ''}
+            uri={conversation?.faceURL}
+            status={tr('call.preparing')}
+          >
+            <CallMediaRow microphone={call.media.microphone} speaker={call.media.speaker} camera={call.media.camera} disabled />
+            <CallControl label={tr('call.hangUp')} icon='phone' tone='red' disabled onPress={() => {}} />
+          </CallPresentation>
+        </ProductOverlayFrame>
+      </View>
+    )
   // On iOS this modal could not open over the call page, open or closing, and would take every
   // touch unseen: it waits, ringing meanwhile, and shows once the page has closed.
   if (!session || (covered && Platform.OS === 'ios'))
@@ -65,12 +107,6 @@ export default function CallOverlay () {
   const showNotice = !!state.error
   if (!visible && !showNotice)
     return null
-  const conversation =
-    call && (call.groupID || call.peer)
-      ? conversations.find(item =>
-        call.groupID ? item.groupID === call.groupID : item.userID === call.peer
-      )
-      : undefined
   const finish = () => {
     if (!task.busy)
       void task.run(calls.finish)
@@ -89,9 +125,7 @@ export default function CallOverlay () {
     >
       <CallPresentation
         group={!!call?.groupID}
-        name={
-          visible ? conversation?.showName || call?.name || call?.peer || tr(call?.groupID ? 'call.group' : 'call.title') : tr('call.noticeTitle')
-        }
+        name={visible ? callName : tr('call.noticeTitle')}
         id={call?.groupID || call?.peer || ''}
         uri={conversation?.faceURL}
         status={

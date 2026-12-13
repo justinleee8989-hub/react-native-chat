@@ -7,11 +7,13 @@ import { useOpenIM } from '../application/store'
 import LoginScreen from '../auth/LoginScreen'
 import { mergeDirectory, type Person } from '../domain/directory'
 import { useT } from '../i18n'
+import { storage } from '../infrastructure/storage/storage'
 import { useMasterNavigation } from '../navigation/DesktopNavigation'
 import { rememberedValue } from '../shared/remembered'
 import { Action, LoadMore } from '../shared/shared'
 import { useShownError } from '../shared/useConnectionNotice'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
+import { useRememberedLoad } from '../shared/useRemembered'
 import { useTask } from '../shared/useTask'
 import { ProductAvatar, ProductListRow, ProductSearch } from '../ui/primitives'
 import { ProductIcon } from '../ui/ProductIcon'
@@ -31,16 +33,18 @@ const nameOf = (person: Person) => person.remark || person.nickname || person.us
 const events = [
   ...new Set([...contactDirectoryEvents, ...groupDirectoryEvents, ...groupApplicationEvents]),
 ]
+// Saved on the device too, so that the counts beside 新的朋友 and 群聊 are there from the first frame
+// after a cold start, and offline (the request counts are the server's).
 const remembered = rememberedValue<{
   friends: Person[]
   more: boolean
   pending: number
   groups: number
   groupPending: number
-}>()
+}>({ name: 'contacts', storage })
 
 export default function ContactsScreen ({ root = false }: { root?: boolean }) {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   return session ? (
     <Contacts root={root} account={`${session.userID}:${session.imToken}`} key={`${session.userID}:${session.imToken}`} />
   ) : (
@@ -55,7 +59,7 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
   const t = useProductTheme()
   const task = useTask()
   const { run } = task
-  const [kept] = useState(() => remembered.get(account))
+  const [kept, setKept] = useState(() => remembered.get(account))
   const [friends, setFriends] = useState<Person[]>(kept?.friends ?? [])
   const [pending, setPending] = useState(kept?.pending ?? 0)
   const [groups, setGroups] = useState(kept?.groups ?? 0)
@@ -66,6 +70,32 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
   const [query, setQuery] = useState('')
   // What the page last showed, kept for the next visit once the friends have loaded.
   const latest = useRef(kept)
+  // What came from the SDK or the server, so the saved values read after it do not replace it.
+  const came = useRef(new Set<string>())
+  useRememberedLoad(remembered, account, value => {
+    setKept(value)
+    // Only what came from the SDK or the server stays over the saved values: the rest of `latest`
+    // is `remember`'s defaults (0, no friends), which would replace the saved counts and be saved.
+    const here = latest.current
+    latest.current = {
+      ...value,
+      ...(here && came.current.has('friends') ? { friends: here.friends, more: here.more } : {}),
+      ...(here && came.current.has('pending') ? { pending: here.pending } : {}),
+      ...(here && came.current.has('groups') ? { groups: here.groups } : {}),
+      ...(here && came.current.has('groupPending') ? { groupPending: here.groupPending } : {}),
+    }
+    if (!came.current.has('friends')) {
+      setFriends(value.friends)
+      setOffset(value.friends.length)
+      setMore(value.more)
+    }
+    if (!came.current.has('pending'))
+      setPending(value.pending)
+    if (!came.current.has('groups'))
+      setGroups(value.groups)
+    if (!came.current.has('groupPending'))
+      setGroupPending(value.groupPending)
+  })
   const refresh = useCallback(
     (quiet = false) =>
       run(async current => {
@@ -77,29 +107,32 @@ function Contacts ({ root, account }: { root: boolean, account: string }) {
         // The counts beside 新的朋友 and 群聊 come apart from the friends: offline the SDK asks the
         // server for groups it lacks, and that failing, or hanging for a long while, emptied the list
         // of friends it had on the device all along. A count that fails keeps what it showed.
-        void Promise.all([
-          directorySummary(
-            offset => directory.requests(true, offset),
-            current,
-            item => item.handleResult === 0
-          ),
-          directorySummary(directory.groups, current),
-          directorySummary(
-            offset => groupManagement.requests(true, offset),
-            current,
-            item => item.handleResult === 0
-          ),
-        ]).then(([requests, groupCount, groupRequests]) => {
-          if (!current())
-            return
-          setPending(requests)
-          setGroups(groupCount)
-          setGroupPending(groupRequests)
-          remember({ pending: requests, groups: groupCount, groupPending: groupRequests })
-        }, () => {})
+        // Each count on its own: the group count is the SDK's own, and it waited for the request
+        // counts, which are the server's (2026-12-12).
+        const count = (name: 'pending' | 'groups' | 'groupPending', load: Promise<number>, set: (value: number) => void) => {
+          load.then(value => {
+            if (!current())
+              return
+            came.current.add(name)
+            set(value)
+            remember({ [name]: value })
+          }, () => {})
+        }
+        count('pending', directorySummary(
+          offset => directory.requests(true, offset),
+          current,
+          item => item.handleResult === 0
+        ), setPending)
+        count('groups', directorySummary(directory.groups, current), setGroups)
+        count('groupPending', directorySummary(
+          offset => groupManagement.requests(true, offset),
+          current,
+          item => item.handleResult === 0
+        ), setGroupPending)
         const people = await directory.friends()
         if (!current())
           return
+        came.current.add('friends')
         setFriends(people)
         setOffset(people.length)
         setMore(people.length === 30)

@@ -742,200 +742,202 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                   ]
                 }
               >
-                <RCTScrollView
-                  alignItemsAtEnd={true}
-                  contentContainerStyle={
+                <View
+                  handlerTags={
                     [
-                      {
-                        "paddingBottom": 10,
-                      },
-                      undefined,
-                      false,
+                      "[handler-tag]",
+                      "[handler-tag]",
+                      "[handler-tag]",
                     ]
                   }
-                  contentInsetEndAdjustment={
-                    {
-                      "value": 0,
-                    }
-                  }
-                  estimatedItemSize={64}
-                  initialScrollAtEnd={true}
-                  keyboardDismissMode="interactive"
-                  keyboardLiftBehavior="always"
-                  keyboardOffset={0}
-                  keyboardShouldPersistTaps="handled"
-                  maintainScrollAtEnd={
-                    {
-                      "animated": false,
-                    }
-                  }
-                  maintainVisibleContentPosition={true}
-                  onContentSizeChange={[Function]}
-                  onItemSizeChanged={[Function]}
-                  onLayout={[Function]}
-                  onMetricsChange={[Function]}
-                  onMomentumScrollBegin={[Function]}
-                  onMomentumScrollEnd={[Function]}
-                  onScrollBeginDrag={[Function]}
-                  onScrollEndDrag={[Function]}
-                  onStartReached={[Function]}
-                  onStartReachedThreshold={0.1}
-                  recycleItems={false}
-                  sharedValues={
-                    {
-                      "scrollOffset": {
-                        "value": 0,
-                      },
-                    }
-                  }
+                  moduleId={-1}
+                  onGestureHandlerEvent={[Function]}
+                  onGestureHandlerStateChange={[Function]}
+                  onGestureHandlerTouchEvent={[Function]}
+                  onStartShouldSetResponder={[Function]}
+                  pointerEvents="box-none"
                   style={
                     {
-                      "flex": 1,
+                      "display": "contents",
                     }
                   }
-                  viewabilityConfigCallbackPairs={
-                    [
-                      {
-                        "onViewableItemsChanged": [Function],
-                        "viewabilityConfig": {
-                          "itemVisiblePercentThreshold": 0,
-                        },
-                      },
-                    ]
-                  }
                 >
-                  <View>
-                    <View>
+                  <View
+                    style={
+                      {
+                        "flex": 1,
+                      }
+                    }
+                  >
+                    <RCTScrollView
+                      alignItemsAtEnd={true}
+                      contentContainerStyle={
+                        [
+                          {
+                            "paddingBottom": 10,
+                          },
+                          undefined,
+                          false,
+                        ]
+                      }
+                      contentInsetEndAdjustment={
+                        {
+                          "get": [Function],
+                          "value": 0,
+                        }
+                      }
+                      estimatedItemSize={64}
+                      freeze={
+                        {
+                          "value": false,
+                        }
+                      }
+                      initialScrollAtEnd={true}
+                      keyboardDismissMode="interactive"
+                      keyboardLiftBehavior="always"
+                      keyboardOffset={0}
+                      keyboardShouldPersistTaps="handled"
+                      maintainScrollAtEnd={
+                        {
+                          "animated": false,
+                        }
+                      }
+                      maintainVisibleContentPosition={true}
+                      onContentSizeChange={[Function]}
+                      onItemSizeChanged={[Function]}
+                      onLayout={[Function]}
+                      onMetricsChange={[Function]}
+                      onMomentumScrollBegin={[Function]}
+                      onMomentumScrollEnd={[Function]}
+                      onScrollBeginDrag={[Function]}
+                      onScrollEndDrag={[Function]}
+                      recycleItems={false}
+                      refScrollView={
+                        {
+                          "current": null,
+                        }
+                      }
+                      sharedValues={
+                        {
+                          "scrollOffset": {
+                            "value": 0,
+                          },
+                        }
+                      }
+                      style={
+                        {
+                          "flex": 1,
+                        }
+                      }
+                      viewabilityConfigCallbackPairs={
+                        [
+                          {
+                            "onViewableItemsChanged": [Function],
+                            "viewabilityConfig": {
+                              "itemVisiblePercentThreshold": 0,
+                            },
+                          },
+                        ]
+                      }
+                    >
                       <View>
-                        <View
-                          style={
-                            {
-                              "opacity": 1,
-                            }
-                          }
-                        >
+                        <View>
                           <View>
                             <View
                               style={
-                                [
-                                  {
-                                    "alignItems": "center",
-                                    "justifyContent": "center",
-                                  },
-                                  {
-                                    "marginBottom": 7,
-                                    "marginTop": 1,
-                                  },
-                                  undefined,
-                                ]
+                                {
+                                  "opacity": 1,
+                                }
                               }
                             >
-                              <View
-                                style={
-                                  [
-                                    {
-                                      "backgroundColor": "rgba(53, 66, 81, 0.51)",
-                                      "borderRadius": 11,
-                                      "paddingHorizontal": 8,
-                                      "paddingVertical": 3,
-                                    },
-                                    undefined,
-                                  ]
-                                }
-                              >
-                                <Text
+                              <View>
+                                <View
                                   style={
                                     [
                                       {
-                                        "color": "#FFFFFF",
-                                        "fontSize": 14,
-                                        "fontWeight": "500",
-                                        "lineHeight": 17,
+                                        "alignItems": "center",
+                                        "justifyContent": "center",
+                                      },
+                                      {
+                                        "marginBottom": 7,
+                                        "marginTop": 1,
                                       },
                                       undefined,
                                     ]
-                                  }
-                                >
-                                  1 January 2024
-                                </Text>
-                              </View>
-                            </View>
-                          </View>
-                        </View>
-                        <View>
-                          <View
-                            handlerTags={
-                              [
-                                "[handler-tag]",
-                              ]
-                            }
-                            moduleId={-1}
-                            onGestureHandlerEvent={[Function]}
-                            onGestureHandlerStateChange={[Function]}
-                            onGestureHandlerTouchEvent={[Function]}
-                            onStartShouldSetResponder={[Function]}
-                            pointerEvents="box-none"
-                            style={
-                              {
-                                "display": "contents",
-                              }
-                            }
-                          >
-                            <View>
-                              <View
-                                style={
-                                  {
-                                    "transform": [
-                                      {
-                                        "translateX": 0,
-                                      },
-                                    ],
-                                  }
-                                }
-                              >
-                                <View
-                                  collapsable={false}
-                                  style={
-                                    {
-                                      "alignItems": "flex-end",
-                                      "flexDirection": "row",
-                                      "justifyContent": "flex-start",
-                                      "marginBottom": 6,
-                                      "marginHorizontal": 8,
-                                    }
                                   }
                                 >
                                   <View
                                     style={
                                       [
                                         {
-                                          "alignItems": "flex-start",
-                                          "flex": 1,
+                                          "backgroundColor": "rgba(53, 66, 81, 0.51)",
+                                          "borderRadius": 11,
+                                          "paddingHorizontal": 8,
+                                          "paddingVertical": 3,
                                         },
                                         undefined,
                                       ]
                                     }
                                   >
-                                    <View
-                                      handlerTags={
+                                    <Text
+                                      style={
                                         [
-                                          "[handler-tag]",
-                                          "[handler-tag]",
+                                          {
+                                            "color": "#FFFFFF",
+                                            "fontSize": 14,
+                                            "fontWeight": "500",
+                                            "lineHeight": 17,
+                                          },
+                                          undefined,
                                         ]
                                       }
-                                      moduleId={-1}
-                                      onGestureHandlerEvent={[Function]}
-                                      onGestureHandlerStateChange={[Function]}
-                                      onGestureHandlerTouchEvent={[Function]}
-                                      onStartShouldSetResponder={[Function]}
-                                      pointerEvents="box-none"
-                                      style={
+                                    >
+                                      1 January 2024
+                                    </Text>
+                                  </View>
+                                </View>
+                              </View>
+                            </View>
+                            <View>
+                              <View
+                                collapsable={false}
+                              >
+                                <View
+                                  style={
+                                    {
+                                      "transform": [
                                         {
-                                          "display": "contents",
-                                        }
+                                          "translateX": 0,
+                                        },
+                                      ],
+                                    }
+                                  }
+                                >
+                                  <View
+                                    collapsable={false}
+                                    style={
+                                      {
+                                        "alignItems": "flex-end",
+                                        "flexDirection": "row",
+                                        "justifyContent": "flex-start",
+                                        "marginBottom": 6,
+                                        "marginHorizontal": 8,
+                                      }
+                                    }
+                                  >
+                                    <View
+                                      style={
+                                        [
+                                          {
+                                            "alignItems": "flex-start",
+                                            "flex": 1,
+                                          },
+                                          undefined,
+                                        ]
                                       }
                                     >
                                       <View
+                                        collapsable={false}
                                         style={
                                           {
                                             "alignItems": "flex-start",
@@ -1124,9 +1126,9 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                           </View>
                         </View>
                       </View>
-                    </View>
+                    </RCTScrollView>
                   </View>
-                </RCTScrollView>
+                </View>
                 <View
                   collapsable={false}
                   pointerEvents="box-none"
@@ -1795,200 +1797,202 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                   ]
                 }
               >
-                <RCTScrollView
-                  alignItemsAtEnd={true}
-                  contentContainerStyle={
+                <View
+                  handlerTags={
                     [
-                      {
-                        "paddingBottom": 10,
-                      },
-                      undefined,
-                      false,
+                      "[handler-tag]",
+                      "[handler-tag]",
+                      "[handler-tag]",
                     ]
                   }
-                  contentInsetEndAdjustment={
-                    {
-                      "value": 0,
-                    }
-                  }
-                  estimatedItemSize={64}
-                  initialScrollAtEnd={true}
-                  keyboardDismissMode="interactive"
-                  keyboardLiftBehavior="always"
-                  keyboardOffset={0}
-                  keyboardShouldPersistTaps="handled"
-                  maintainScrollAtEnd={
-                    {
-                      "animated": false,
-                    }
-                  }
-                  maintainVisibleContentPosition={true}
-                  onContentSizeChange={[Function]}
-                  onItemSizeChanged={[Function]}
-                  onLayout={[Function]}
-                  onMetricsChange={[Function]}
-                  onMomentumScrollBegin={[Function]}
-                  onMomentumScrollEnd={[Function]}
-                  onScrollBeginDrag={[Function]}
-                  onScrollEndDrag={[Function]}
-                  onStartReached={[Function]}
-                  onStartReachedThreshold={0.1}
-                  recycleItems={false}
-                  sharedValues={
-                    {
-                      "scrollOffset": {
-                        "value": 0,
-                      },
-                    }
-                  }
+                  moduleId={-1}
+                  onGestureHandlerEvent={[Function]}
+                  onGestureHandlerStateChange={[Function]}
+                  onGestureHandlerTouchEvent={[Function]}
+                  onStartShouldSetResponder={[Function]}
+                  pointerEvents="box-none"
                   style={
                     {
-                      "flex": 1,
+                      "display": "contents",
                     }
                   }
-                  viewabilityConfigCallbackPairs={
-                    [
-                      {
-                        "onViewableItemsChanged": [Function],
-                        "viewabilityConfig": {
-                          "itemVisiblePercentThreshold": 0,
-                        },
-                      },
-                    ]
-                  }
                 >
-                  <View>
-                    <View>
+                  <View
+                    style={
+                      {
+                        "flex": 1,
+                      }
+                    }
+                  >
+                    <RCTScrollView
+                      alignItemsAtEnd={true}
+                      contentContainerStyle={
+                        [
+                          {
+                            "paddingBottom": 10,
+                          },
+                          undefined,
+                          false,
+                        ]
+                      }
+                      contentInsetEndAdjustment={
+                        {
+                          "get": [Function],
+                          "value": 0,
+                        }
+                      }
+                      estimatedItemSize={64}
+                      freeze={
+                        {
+                          "value": false,
+                        }
+                      }
+                      initialScrollAtEnd={true}
+                      keyboardDismissMode="interactive"
+                      keyboardLiftBehavior="always"
+                      keyboardOffset={0}
+                      keyboardShouldPersistTaps="handled"
+                      maintainScrollAtEnd={
+                        {
+                          "animated": false,
+                        }
+                      }
+                      maintainVisibleContentPosition={true}
+                      onContentSizeChange={[Function]}
+                      onItemSizeChanged={[Function]}
+                      onLayout={[Function]}
+                      onMetricsChange={[Function]}
+                      onMomentumScrollBegin={[Function]}
+                      onMomentumScrollEnd={[Function]}
+                      onScrollBeginDrag={[Function]}
+                      onScrollEndDrag={[Function]}
+                      recycleItems={false}
+                      refScrollView={
+                        {
+                          "current": null,
+                        }
+                      }
+                      sharedValues={
+                        {
+                          "scrollOffset": {
+                            "value": 0,
+                          },
+                        }
+                      }
+                      style={
+                        {
+                          "flex": 1,
+                        }
+                      }
+                      viewabilityConfigCallbackPairs={
+                        [
+                          {
+                            "onViewableItemsChanged": [Function],
+                            "viewabilityConfig": {
+                              "itemVisiblePercentThreshold": 0,
+                            },
+                          },
+                        ]
+                      }
+                    >
                       <View>
-                        <View
-                          style={
-                            {
-                              "opacity": 1,
-                            }
-                          }
-                        >
+                        <View>
                           <View>
                             <View
                               style={
-                                [
-                                  {
-                                    "alignItems": "center",
-                                    "justifyContent": "center",
-                                  },
-                                  {
-                                    "marginBottom": 7,
-                                    "marginTop": 1,
-                                  },
-                                  undefined,
-                                ]
+                                {
+                                  "opacity": 1,
+                                }
                               }
                             >
-                              <View
-                                style={
-                                  [
-                                    {
-                                      "backgroundColor": "rgba(0, 0, 0, 0.18)",
-                                      "borderRadius": 11,
-                                      "paddingHorizontal": 8,
-                                      "paddingVertical": 3,
-                                    },
-                                    undefined,
-                                  ]
-                                }
-                              >
-                                <Text
+                              <View>
+                                <View
                                   style={
                                     [
                                       {
-                                        "color": "#FFFFFF",
-                                        "fontSize": 14,
-                                        "fontWeight": "500",
-                                        "lineHeight": 17,
+                                        "alignItems": "center",
+                                        "justifyContent": "center",
+                                      },
+                                      {
+                                        "marginBottom": 7,
+                                        "marginTop": 1,
                                       },
                                       undefined,
                                     ]
-                                  }
-                                >
-                                  1 January 2024
-                                </Text>
-                              </View>
-                            </View>
-                          </View>
-                        </View>
-                        <View>
-                          <View
-                            handlerTags={
-                              [
-                                "[handler-tag]",
-                              ]
-                            }
-                            moduleId={-1}
-                            onGestureHandlerEvent={[Function]}
-                            onGestureHandlerStateChange={[Function]}
-                            onGestureHandlerTouchEvent={[Function]}
-                            onStartShouldSetResponder={[Function]}
-                            pointerEvents="box-none"
-                            style={
-                              {
-                                "display": "contents",
-                              }
-                            }
-                          >
-                            <View>
-                              <View
-                                style={
-                                  {
-                                    "transform": [
-                                      {
-                                        "translateX": 0,
-                                      },
-                                    ],
-                                  }
-                                }
-                              >
-                                <View
-                                  collapsable={false}
-                                  style={
-                                    {
-                                      "alignItems": "flex-end",
-                                      "flexDirection": "row",
-                                      "justifyContent": "flex-start",
-                                      "marginBottom": 6,
-                                      "marginHorizontal": 8,
-                                    }
                                   }
                                 >
                                   <View
                                     style={
                                       [
                                         {
-                                          "alignItems": "flex-start",
-                                          "flex": 1,
+                                          "backgroundColor": "rgba(0, 0, 0, 0.18)",
+                                          "borderRadius": 11,
+                                          "paddingHorizontal": 8,
+                                          "paddingVertical": 3,
                                         },
                                         undefined,
                                       ]
                                     }
                                   >
-                                    <View
-                                      handlerTags={
+                                    <Text
+                                      style={
                                         [
-                                          "[handler-tag]",
-                                          "[handler-tag]",
+                                          {
+                                            "color": "#FFFFFF",
+                                            "fontSize": 14,
+                                            "fontWeight": "500",
+                                            "lineHeight": 17,
+                                          },
+                                          undefined,
                                         ]
                                       }
-                                      moduleId={-1}
-                                      onGestureHandlerEvent={[Function]}
-                                      onGestureHandlerStateChange={[Function]}
-                                      onGestureHandlerTouchEvent={[Function]}
-                                      onStartShouldSetResponder={[Function]}
-                                      pointerEvents="box-none"
-                                      style={
+                                    >
+                                      1 January 2024
+                                    </Text>
+                                  </View>
+                                </View>
+                              </View>
+                            </View>
+                            <View>
+                              <View
+                                collapsable={false}
+                              >
+                                <View
+                                  style={
+                                    {
+                                      "transform": [
                                         {
-                                          "display": "contents",
-                                        }
+                                          "translateX": 0,
+                                        },
+                                      ],
+                                    }
+                                  }
+                                >
+                                  <View
+                                    collapsable={false}
+                                    style={
+                                      {
+                                        "alignItems": "flex-end",
+                                        "flexDirection": "row",
+                                        "justifyContent": "flex-start",
+                                        "marginBottom": 6,
+                                        "marginHorizontal": 8,
+                                      }
+                                    }
+                                  >
+                                    <View
+                                      style={
+                                        [
+                                          {
+                                            "alignItems": "flex-start",
+                                            "flex": 1,
+                                          },
+                                          undefined,
+                                        ]
                                       }
                                     >
                                       <View
+                                        collapsable={false}
                                         style={
                                           {
                                             "alignItems": "flex-start",
@@ -2177,9 +2181,9 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                           </View>
                         </View>
                       </View>
-                    </View>
+                    </RCTScrollView>
                   </View>
-                </RCTScrollView>
+                </View>
                 <View
                   collapsable={false}
                   pointerEvents="box-none"

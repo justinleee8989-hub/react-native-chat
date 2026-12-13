@@ -41,7 +41,9 @@ export function useComposerSize ({ text, textInputProps }: ProductInputToolbarPr
 
   return {
     ref: attachInputRef,
-    style: [textInputProps?.style, { height: composerHeight }],
+    // iOS (Fabric) reports a content size only from Yoga's measure, which a fixed height skips: the
+    // field never grew past one line. There it sizes itself between the composer's min and this max.
+    style: [textInputProps?.style, Platform.OS === 'ios' ? { minHeight: 40, maxHeight: 118 } : { height: composerHeight }],
     onLayout: event => {
       textInputProps?.onLayout?.(event)
       const width = event.nativeEvent.layout.width

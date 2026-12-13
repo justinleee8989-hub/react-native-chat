@@ -36,7 +36,7 @@ export function mergeMessageExtras (current: Record<string, MessageExtra>, incom
  * and applied to the message itself, so a server record may add reactions but never text or an
  * edit mark.
  */
-export function applyExtras (message: IMessage, extra?: MessageExtra, reactionsOnly = false): IMessage {
+export function applyExtras<T extends IMessage> (message: T, extra?: MessageExtra, reactionsOnly = false): T {
   if (!extra || message.system)
     return message
   const reactions = Object.entries(extra.reactions || {}).map(([emoji, actors]) => ({ emoji, userIds: Object.keys(actors).filter(id => actors[id]) }))

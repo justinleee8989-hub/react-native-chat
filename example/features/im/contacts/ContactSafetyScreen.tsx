@@ -17,7 +17,7 @@ import { QRScanner } from './QRScanner'
 
 export default function ContactSafetyScreen () {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const tr = useT()
   if (!session)
     return <LoginScreen />

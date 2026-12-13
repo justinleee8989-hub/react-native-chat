@@ -15,7 +15,7 @@ import { TopLayer } from '../ui/TopLayer'
 
 /** Covers the whole app while the passcode lock is closed. Signed out, there is nothing to cover. */
 export default function AppLock () {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   const lock = useAppLock()
   useEffect(startAppLock, [])
   if (!session)
@@ -39,7 +39,7 @@ function LockScreen ({ biometrics, waitUntil }: { biometrics: boolean, waitUntil
   const t = useProductTheme()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { busy } = useOpenIM()
+  const { busy } = useOpenIM('busy')
   const [code, setCode] = useState('')
   const [shake, setShake] = useState(0)
   const [wrong, setWrong] = useState(false)

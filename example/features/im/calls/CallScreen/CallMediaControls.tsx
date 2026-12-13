@@ -1,10 +1,9 @@
 import React, { type Dispatch, type RefObject, type SetStateAction } from 'react'
-import { Platform, View } from 'react-native'
 import type { Room } from 'livekit-client'
 import { calls } from '../../application/store'
 import { useT } from '../../i18n'
 import type { useTask } from '../../shared/useTask'
-import { CallControl } from '../CallPresentation'
+import { CallControl, CallMediaRow } from '../CallPresentation'
 import type { CallEncryption } from '../encryption-types'
 import { callError } from '../errors'
 import { stopLocalCapture } from '../media-setup'
@@ -25,10 +24,17 @@ interface Props {
   setRevision: Dispatch<SetStateAction<number>>
   hangUp: () => void
   dropped: boolean
+  /** The media the call set out with has been applied here (its permissions answered). */
+  mediaSet: boolean
 }
-export function CallMediaControls ({ room, encryption, task, mediaActive, active, roomID, managed, snapshot, setRevision, hangUp, dropped }: Props) {
+export function CallMediaControls ({ room, encryption, task, mediaActive, active, roomID, managed, snapshot, setRevision, hangUp, dropped, mediaSet }: Props) {
   const tr = useT()
   const disabled = task.busy || snapshot.state !== 'connected'
+  // Until the media the call set out with is applied here, the buttons show it, as the ringing page
+  // did: the room publishes the microphone a moment after it connects, and they read 已静音 meanwhile.
+  const applied = mediaSet && snapshot.state === 'connected'
+  const microphone = applied ? snapshot.microphone : active?.media.microphone !== false
+  const camera = applied ? snapshot.camera : !!active?.media.camera
   // An encrypted call publishes capture only once its key and sender are confirmed.
   const setCapture = (source: Source, enabled: boolean, current: () => boolean) =>
     source === 'microphone' ? encryption.setMicrophone(enabled, current) : encryption.setCamera(enabled, current)
@@ -53,38 +59,24 @@ export function CallMediaControls ({ room, encryption, task, mediaActive, active
     })
   }
   return <>
-    <View style={{ flexDirection: 'row', gap: 26, marginBottom: 34 }}>
-      <CallControl
-        label={snapshot.microphone ? tr('call.microphone') : tr('call.muted')}
-        icon={snapshot.microphone ? 'mic' : 'micOff'}
-        active={snapshot.microphone}
-        disabled={disabled}
-        onPress={() => toggle('microphone')}
-      />
-      <CallControl
-        label={Platform.OS === 'web' ? tr('call.sound') : tr('call.speaker')}
-        icon='speaker'
-        active={active?.media.speaker !== false}
-        disabled={disabled}
-        onPress={() => {
-          void task.run(async current => {
-            const enabled = active?.media.speaker === false
-            await setCallSpeaker(enabled)
-            if (enabled)
-              await room.startAudio()
-            if (current() && mediaActive.current)
-              calls.setMediaPreference(roomID, 'speaker', enabled)
-          })
-        }}
-      />
-      <CallControl
-        label={tr('call.camera')}
-        icon='video'
-        active={snapshot.camera}
-        disabled={disabled}
-        onPress={() => toggle('camera')}
-      />
-    </View>
+    <CallMediaRow
+      microphone={microphone}
+      speaker={active?.media.speaker}
+      camera={camera}
+      disabled={disabled}
+      onMicrophone={() => toggle('microphone')}
+      onSpeaker={() => {
+        void task.run(async current => {
+          const enabled = active?.media.speaker === false
+          await setCallSpeaker(enabled)
+          if (enabled)
+            await room.startAudio()
+          if (current() && mediaActive.current)
+            calls.setMediaPreference(roomID, 'speaker', enabled)
+        })
+      }}
+      onCamera={() => toggle('camera')}
+    />
     <CallControl label={tr('call.hangUp')} icon='phone' tone='red' disabled={dropped} onPress={hangUp} />
   </>
 }

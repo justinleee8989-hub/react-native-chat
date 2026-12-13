@@ -11,6 +11,7 @@ interface Options {
   respond: (lease: string, request: string, bytes: string | null) => Promise<void>
   failed: () => void
 }
+const retryDelays = [500, 1500]
 /** Only bounded authenticated bytes cross the native view bridge. Neither the
  * object URL nor its file key is passed to AVFoundation/Media3. */
 export function createNativeMediaReadLease (options: Options) {
@@ -46,12 +47,27 @@ export function createNativeMediaReadLease (options: Options) {
         return
       }
       const request = { ...value }
-      const operation = ++sequence
+      let operation = ++sequence
       pending.set(request.request, operation)
       let bytes: Uint8Array<ArrayBuffer> | undefined
       let handedOff = false
       try {
-        bytes = await reads.read(operation, request.start, request.length)
+        // A range that fails is read again twice, a little later, before the player is told: one
+        // failed request (a stale download address, a dropped connection) ended a long voice note.
+        for (let attempt = 0; ; attempt++) 
+          try {
+            bytes = await reads.read(operation, request.start, request.length)
+            break
+          } catch (error) {
+            if (attempt >= retryDelays.length || !current() || pending.get(request.request) !== operation)
+              throw error
+            await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]))
+            if (!current() || pending.get(request.request) !== operation)
+              throw error
+            operation = ++sequence
+            pending.set(request.request, operation)
+          }
+        
         if (!current() || pending.get(request.request) !== operation)
           return
         const encoded = encodeBytes(bytes.buffer)

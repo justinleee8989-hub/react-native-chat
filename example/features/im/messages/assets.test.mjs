@@ -19,13 +19,19 @@ const message = (id, sendTime, patch = {}) => ({
   ...patch,
 })
 
-test('extracts image, safe file URL, and projected edited links while excluding revoked and system rows', () => {
+const attachment = (kind, name, size = 0) => ({ kind, name, size, url: `https://cdn.example/${name}.bin`, key: 'k', noncePrefix: 'n', mime: 'application/octet-stream', width: 0, height: 0, duration: 0 })
+
+test('extracts encrypted photos and files, and links from decrypted and edited text, excluding the rest', () => {
   const messages = [
-    message('image', 4, { contentType: 102, pictureElem: { sourcePicture: { url: 'https://cdn.example/p.jpg' } } }),
-    message('snapshot', 4, { contentType: 102, pictureElem: { snapshotPicture: { url: 'https://cdn.example/snapshot.jpg' } } }),
-    message('file', 3, { contentType: 105, fileElem: { sourceUrl: 'https://cdn.example/a.pdf', fileName: 'a.pdf', fileSize: 12 } }),
-    message('edited', 2, { textElem: { content: 'old body' } }),
-    message('unsafe', 1, { textElem: { content: 'https://example.com https://example.com.evil.test javascript:alert(1)' } }),
+    message('photo', 5, { contentType: 105, encryptedText: true, encryptedAttachment: attachment('image', 'photo.png', 20), fileElem: { fileName: 'photo.png' } }),
+    message('file', 4, { contentType: 105, encryptedText: true, encryptedAttachment: attachment('file', 'a.pdf', 12), fileElem: { fileName: 'a.pdf' } }),
+    message('video', 4, { contentType: 105, encryptedText: true, encryptedAttachment: attachment('video', 'v.mp4') }),
+    message('voice', 4, { contentType: 105, encryptedText: true, encryptedAttachment: attachment('voice', 'v.m4a') }),
+    // Ciphertext, as the server keeps every message: nothing to show.
+    message('sealed', 3, { contentType: 110, customElem: { data: 'cipher' }, textElem: undefined }),
+    message('unopened', 3, { contentType: 105, encryptedUnavailable: true, encryptedAttachment: attachment('image', 'x.png') }),
+    message('edited', 2, { encryptedText: true, textElem: { content: 'old body' } }),
+    message('unsafe', 1, { encryptedText: true, textElem: { content: 'https://example.com https://example.com.evil.test javascript:alert(1)' } }),
     message('revoked', 9, { contentType: 2101, notificationElem: { detail: '{}' }, textElem: { content: 'https://no.test' } }),
     message('system', 10, { contentType: 1501, status: 2, textElem: { content: 'https://no.test' } }),
     message('pending', 11, { status: 1, textElem: { content: 'https://no.test' } }),
@@ -34,11 +40,54 @@ test('extracts image, safe file URL, and projected edited links while excluding 
     edited: { text: 'new text https://edited.example/path', revision: 1 },
   })
   assert.deepEqual(JSON.parse(JSON.stringify(assets.map(item => [item.kind, item.messageID]))), [
-    ['image', 'image'], ['image', 'snapshot'], ['file', 'file'], ['link', 'edited'], ['link', 'unsafe'], ['link', 'unsafe'],
+    ['image', 'photo'], ['file', 'file'], ['link', 'edited'], ['link', 'unsafe'], ['link', 'unsafe'],
   ])
-  assert.equal(assets[3].uri, 'https://edited.example/path')
-  assert.equal(assets[4].uri, 'https://example.com/')
-  assert.equal(assets[1].uri, 'https://cdn.example/snapshot.jpg')
+  assert.equal(assets[0].media.name, 'photo.png')
+  assert.equal(assets[0].title, 'photo.png')
+  assert.equal(assets[0].uri, undefined)
+  assert.equal(assets[1].media.name, 'a.pdf')
+  assert.equal(assets[1].size, 12)
+  assert.equal(assets[2].uri, 'https://edited.example/path')
+  assert.equal(assets[3].uri, 'https://example.com/')
+})
+
+test('an encrypted edit is opened before its links are read, and one that does not open keeps the text', async () => {
+  const opened = []
+  const pager = exports.createAssetsPager({
+    history: async () => ({ messageList: [
+      message('sealed', 2, { encryptedText: true, textElem: { content: 'stale https://stale.example' } }),
+      message('broken', 1, { encryptedText: true, textElem: { content: 'kept https://kept.example' } }),
+    ], isEnd: true }),
+    project: async () => ({
+      sealed: { cipher: 'c1', editedAt: 7, revision: 1 },
+      broken: { cipher: 'c2', editedAt: 8, revision: 1 },
+    }),
+    openEdit: async (id, source, sealed, at) => {
+      opened.push([id, source.clientMsgID, sealed, at])
+      return sealed === 'c1' ? 'now https://current.example' : undefined
+    },
+    isCurrent: () => true,
+  })
+  const result = await pager.loadNext('chat')
+  assert.deepEqual(JSON.parse(JSON.stringify(opened)), [['chat', 'sealed', 'c1', 7], ['chat', 'broken', 'c2', 8]])
+  assert.deepEqual(JSON.parse(JSON.stringify(result.assets.map(asset => asset.uri))), ['https://current.example/', 'https://kept.example/'])
+})
+
+test('reads on from the SDK cursor, which counts rows that could not be opened', async () => {
+  const calls = []
+  const pager = exports.createAssetsPager({
+    history: async (_id, cursor) => {
+      calls.push(cursor)
+      return calls.length === 1
+        ? { messageList: [message('shown', 20)], isEnd: false, cursor: 'oldest-read' }
+        : { messageList: [message('older', 5)], isEnd: true }
+    },
+    project: async () => ({}),
+    isCurrent: () => true,
+  })
+  await pager.loadNext('chat')
+  await pager.loadNext('chat')
+  assert.deepEqual(calls, ['', 'oldest-read'])
 })
 
 test('page cursor uses chronological minimum regardless of SDK response ordering and deduplicates overlaps', async () => {
@@ -100,30 +149,44 @@ test('stale pages are discarded and repeated cursors fail instead of looping for
     isCurrent: () => true,
   })
   await stuck.loadNext('chat')
-  await assert.rejects(stuck.loadNext('chat'), /分页游标未前进/)
+  await assert.rejects(stuck.loadNext('chat'), /历史消息加载失败/)
 })
 
-test('a failed extras read leaves the history cursor unchanged so retry cannot skip the page', async () => {
+test('without chat server\'s edits the page still shows what is on this device, and reads on', async () => {
   const calls = []
-  let failProjection = true
   const pager = exports.createAssetsPager({
     history: async (_id, cursor) => {
-      calls.push(['history', cursor])
-      return { messageList: [message('old', 1, { textElem: { content: 'https://old.example' } })], isEnd: false }
+      calls.push(cursor)
+      return cursor
+        ? { messageList: [message('older', 1, { encryptedText: true, textElem: { content: 'https://older.example' } })], isEnd: true }
+        : { messageList: [message('sealed', 2, { encryptedText: true, textElem: { content: 'first https://first.example' } })], isEnd: false }
     },
     project: async () => {
-      if (failProjection) {
-        failProjection = false
-        throw new Error('projection unavailable')
-      }
-      return {}
+      throw new Error('projection unavailable')
+    },
+    openEdit: async () => {
+      throw new Error('should not be asked without an edit')
     },
     isCurrent: () => true,
   })
-  await assert.rejects(pager.loadNext('chat'), /projection unavailable/)
-  const retried = await pager.loadNext('chat')
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['history', ''], ['history', '']])
-  assert.equal(retried.assets.length, 1)
+  const first = await pager.loadNext('chat')
+  assert.deepEqual(JSON.parse(JSON.stringify(first.assets.map(asset => asset.uri))), ['https://first.example/'])
+  const next = await pager.loadNext('chat')
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), ['', 'sealed'])
+  assert.deepEqual(JSON.parse(JSON.stringify(next.assets.map(asset => asset.uri))), ['https://older.example/'])
+})
+
+test('an edit that fails to open keeps the message\'s own links instead of failing the page', async () => {
+  const pager = exports.createAssetsPager({
+    history: async () => ({ messageList: [message('sealed', 1, { encryptedText: true, textElem: { content: 'kept https://kept.example' } })], isEnd: true }),
+    project: async () => ({ sealed: { cipher: 'c', editedAt: 3, revision: 1 } }),
+    openEdit: async () => {
+      throw new Error('keys unavailable')
+    },
+    isCurrent: () => true,
+  })
+  const result = await pager.loadNext('chat')
+  assert.deepEqual(JSON.parse(JSON.stringify(result.assets.map(asset => asset.uri))), ['https://kept.example/'])
 })
 
 test('an account change while projected extras are loading rejects the old page without advancing', async () => {
@@ -148,4 +211,43 @@ test('an account change while projected extras are loading rejects the old page 
   projectionDone()
   await assert.rejects(pending, /登录或页面已变化/)
   assert.deepEqual(JSON.parse(JSON.stringify(cursors)), [''])
+})
+
+test('edits that do not come in time are not waited for, on that page or the next', async () => {
+  let asked = 0
+  const pager = exports.createAssetsPager({
+    history: async (_id, cursor) => cursor
+      ? { messageList: [message('older', 1, { encryptedText: true, textElem: { content: 'https://older.example' } })], isEnd: true }
+      : { messageList: [message('first', 2, { encryptedText: true, textElem: { content: 'https://first.example' } })], isEnd: false },
+    // Offline the read hangs (2026-12-12).
+    project: () => {
+      asked++
+      return new Promise(() => {})
+    },
+    openEdit: async () => undefined,
+    isCurrent: () => true,
+    delay: async () => {},
+  })
+  const first = await pager.loadNext('chat')
+  assert.deepEqual(JSON.parse(JSON.stringify(first.assets.map(asset => asset.uri))), ['https://first.example/'])
+  const next = await pager.loadNext('chat')
+  assert.deepEqual(JSON.parse(JSON.stringify(next.assets.map(asset => asset.uri))), ['https://older.example/'])
+  assert.equal(asked, 1)
+})
+
+test('known to be offline, the page does not ask for the edits at all', async () => {
+  let asked = 0
+  const pager = exports.createAssetsPager({
+    history: async () => ({ messageList: [message('first', 2, { encryptedText: true, textElem: { content: 'https://first.example' } })], isEnd: true }),
+    project: async () => {
+      asked++
+      return {}
+    },
+    openEdit: async () => undefined,
+    isCurrent: () => true,
+    offline: () => true,
+  })
+  const first = await pager.loadNext('chat')
+  assert.deepEqual(JSON.parse(JSON.stringify(first.assets.map(asset => asset.uri))), ['https://first.example/'])
+  assert.equal(asked, 0)
 })

@@ -1,8 +1,8 @@
 import React from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
-import type { MessageKey } from '../i18n'
+import { type MessageKey, useT } from '../i18n'
 import { useProductLayout } from '../ui/preferences'
 import { ProductAvatar } from '../ui/primitives'
 import { ProductIcon } from '../ui/ProductIcon'
@@ -70,6 +70,52 @@ export function CallControl ({
       </View>
       <Text style={{ color: 'rgba(255,255,255,.72)', fontSize: 12 }}>{label}</Text>
     </Pressable>
+  )
+}
+
+const noop = () => {}
+
+/**
+ * The microphone, speaker and camera buttons: the call page's, and the same row drawn where the
+ * call is handed over to it before its room has connected (`CallOverlay`).
+ */
+export function CallMediaRow ({
+  microphone,
+  speaker,
+  camera,
+  disabled,
+  onMicrophone = noop,
+  onSpeaker = noop,
+  onCamera = noop,
+}: {
+  microphone?: boolean
+  /** Unless switched off, the speaker is on. */
+  speaker?: boolean
+  camera?: boolean
+  disabled?: boolean
+  onMicrophone?: () => void
+  onSpeaker?: () => void
+  onCamera?: () => void
+}) {
+  const tr = useT()
+  return (
+    <View style={{ flexDirection: 'row', gap: 26, marginBottom: 34 }}>
+      <CallControl
+        label={microphone ? tr('call.microphone') : tr('call.muted')}
+        icon={microphone ? 'mic' : 'micOff'}
+        active={microphone}
+        disabled={disabled}
+        onPress={onMicrophone}
+      />
+      <CallControl
+        label={Platform.OS === 'web' ? tr('call.sound') : tr('call.speaker')}
+        icon='speaker'
+        active={speaker !== false}
+        disabled={disabled}
+        onPress={onSpeaker}
+      />
+      <CallControl label={tr('call.camera')} icon='video' active={camera} disabled={disabled} onPress={onCamera} />
+    </View>
   )
 }
 export function CallPresentation ({

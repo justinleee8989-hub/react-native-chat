@@ -178,21 +178,24 @@ function ChatListContent<TChat extends ChatListItem> ({
   )
   const clearSelection = useCallback(() => setSelectedIds([]), [])
 
-  // Android's back closes selection, search and the archive before leaving the screen.
+  // Android's back closes selection, search and the archive before leaving the screen. An archive
+  // the app opens (`isArchiveOpen` given) is a page of its own, which back leaves through the app's
+  // navigation: taken here, it stayed taken while the page lay under others, and every back pressed
+  // in a page over it called `onArchiveOpenChange(false)` instead of going back.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (isSelectionMode)
         clearSelection()
       else if (query !== null)
         setQuery(null)
-      else if (isArchiveOpen)
+      else if (isArchiveOpen && isArchiveOpenProp === undefined)
         setIsArchiveOpen(false)
       else
         return false
       return true
     })
     return () => subscription.remove()
-  }, [isSelectionMode, query, isArchiveOpen, clearSelection, setQuery, setIsArchiveOpen])
+  }, [isSelectionMode, query, isArchiveOpen, isArchiveOpenProp, clearSelection, setQuery, setIsArchiveOpen])
 
   const toggleSelected = useCallback((chat: TChat) => {
     setSelectedIds(ids => (ids.includes(chat.id) ? ids.filter(id => id !== chat.id) : [...ids, chat.id]))

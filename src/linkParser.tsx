@@ -29,6 +29,8 @@ export interface LinkMatcher {
    * a pattern can guard a single one of its alternatives.
    */
   notPrecededByGroup?: number
+  /** Rejects a match by its text; the scan then resumes one character further along. */
+  accept?: (text: string) => boolean
   getLinkUrl?: (text: string) => string
   getLinkText?: (text: string) => string
   baseUrl?: string
@@ -84,6 +86,9 @@ const DEFAULT_MATCHERS: LinkMatcher[] = [
     type: 'phone',
     pattern: /(?:\+?\d{1,3}[\s.\-]?)?\(?\d{1,4}\)?[\s.\-]?\d{1,4}[\s.\-]?\d{1,9}(?![A-Za-z0-9_]|\.[a-z]{2,4})/gi,
     notPrecededBy: /[A-Za-z0-9_]/,
+    // A phone number has at least seven digits: shorter runs are counts, years, codes or
+    // versions ("qa-2037", "1.2.3"), and a date is not a number to call either.
+    accept: (text: string) => text.replace(/\D/g, '').length >= 7 && !/^\d{4}[-./]\d{1,2}[-./]\d{1,2}$/.test(text),
     getLinkUrl: (text: string) => {
       const cleaned = text.replace(/[\s.()\-]/g, '')
       return `tel:${cleaned}`
@@ -150,7 +155,7 @@ function boundaryPattern(notPrecededBy: RegExp): RegExp {
 }
 
 function execMatches(text: string, matcher: LinkMatcher): RegExpExecArray[] {
-  const { pattern, notPrecededBy, notPrecededByGroup } = matcher
+  const { pattern, notPrecededBy, notPrecededByGroup, accept } = matcher
   const regex = globalPattern(pattern)
   const boundary = notPrecededBy ? boundaryPattern(notPrecededBy) : undefined
   const matches: RegExpExecArray[] = []
@@ -159,7 +164,7 @@ function execMatches(text: string, matcher: LinkMatcher): RegExpExecArray[] {
   while ((match = regex.exec(text)) !== null) {
     const guarded = notPrecededByGroup === undefined || match[notPrecededByGroup] !== undefined
 
-    if (boundary && guarded && match.index > 0 && boundary.test(text[match.index - 1])) {
+    if ((boundary && guarded && match.index > 0 && boundary.test(text[match.index - 1])) || (accept && !accept(match[0]))) {
       regex.lastIndex = match.index + 1
       continue
     }

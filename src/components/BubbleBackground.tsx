@@ -1,15 +1,17 @@
-import React, { createContext, useContext, useMemo } from 'react'
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import Animated, {
   interpolateColor,
   SharedValue,
   useAnimatedProps,
+  useAnimatedRef,
   useAnimatedStyle,
   useDerivedValue,
 } from 'react-native-reanimated'
 
 import { getSvg } from '../optional'
-import { gradientGeometry, type GradientWindowFrame } from './bubbleGradientGeometry'
+import type { GradientWindowFrame } from './bubbleGradientGeometry'
+import { type GradientSlider, layerGeometry } from './useGradientSlider'
 
 const svg = getSvg()
 const Svg: any = svg ? svg.default ?? svg.Svg : null
@@ -43,6 +45,8 @@ export interface BubbleGradientStore {
    */
   cellLayout: (rowKey: string) => SharedValue<{ y: number, height: number } | undefined>
   isInverted: boolean
+  /** Slides every gradient bubble of the list, from `useGradientSlider`. */
+  slider: GradientSlider
 }
 
 export const BubbleGradientContext = createContext<BubbleGradientStore | null>(null)
@@ -168,36 +172,27 @@ const evenStops = (count: number) => {
  * The outgoing gradient: one vertical gradient spans
  * the message list, and each bubble paints the slice behind it, so a bubble shifts from
  * purple to blue as it scrolls and two bubbles read as one ramp. Each bubble holds a
- * list-tall gradient and slides it by its own position, from the cell layout and the scroll
- * offset - no measuring on the UI thread.
+ * list-tall gradient that the list's `useGradientSlider` slides by the bubble's position, from
+ * the cell layout and the scroll offset - no measuring on the UI thread.
  */
 const ScreenGradientBackground = ({ stops, rowKey, bottomGap, cornerStyle, tailSide, store }: GradientBackgroundProps & { store: BubbleGradientStore }) => {
-  const { scrolledY, listHeight, isInverted, windowFrame } = store
+  const { slider } = store
   const cellLayout = useMemo(() => store.cellLayout(rowKey), [store, rowKey])
-
-  // The gradient slides with the scroll on every frame, so it is one worklet that computes the
-  // bubble's bottom edge (in points from the top of the list) and the layer's offset together:
-  // a derived value in between doubled the per-bubble, per-frame work, which on Android cost
-  // about a third more dropped frames in a fling.
-  const layerStyle = useAnimatedStyle(() => {
-    const layout = cellLayout.value
-    const height = listHeight.value > 0 ? listHeight.value : 800
-    const bottom = !layout
-      ? height / 2
-      : isInverted
-        ? height + scrolledY.value - layout.y - bottomGap
-        : layout.y + layout.height - bottomGap - scrolledY.value
-    const geometry = gradientGeometry(height, bottom, windowFrame?.value)
-    return {
-      height: geometry.height,
-      transform: [{ translateY: geometry.translateY }],
-    }
+  const layerRef = useAnimatedRef<Animated.View>()
+  // Where the layer is when the bubble first shows; the slider takes over once it is mounted.
+  const [initialLayer] = useState(() => {
+    const geometry = layerGeometry(cellLayout.get(), bottomGap, store.scrolledY.get(), store.listHeight.get(), store.isInverted, store.windowFrame?.get())
+    return { height: geometry.height, transform: [{ translateY: geometry.translateY }] }
   })
+  useEffect(() => {
+    const id = slider.add(layerRef, cellLayout, bottomGap)
+    return () => slider.remove(id)
+  }, [slider, layerRef, cellLayout, bottomGap])
 
   return (
     <>
       <View pointerEvents='none' style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: stops[stops.length - 1] }, cornerStyle]}>
-        <Animated.View style={[styles.layer, linearGradientStyle(stops), layerStyle]} />
+        <Animated.View ref={layerRef} style={[styles.layer, linearGradientStyle(stops), initialLayer]} />
       </View>
       {tailSide && <ScreenGradientTail stops={stops} rowKey={rowKey} bottomGap={bottomGap} side={tailSide} store={store} />}
     </>
@@ -219,10 +214,9 @@ const ScreenGradientTail = ({ stops, rowKey, bottomGap, side, store }: Pick<Grad
     const height = listHeight.value
     if (!layout || height <= 0)
       return stops[stops.length - 1]
-    const bottom = isInverted
-      ? height + scrolledY.value - layout.y - bottomGap
-      : layout.y + layout.height - bottomGap - scrolledY.value
-    const fraction = Math.round(gradientGeometry(height, bottom, windowFrame?.value).fraction * TAIL_COLOR_STEPS) / TAIL_COLOR_STEPS
+    // Where the bubble's own gradient layer stands (`layerGeometry`), so the tail matches it.
+    const { fraction: exact } = layerGeometry(layout, bottomGap, scrolledY.value, height, isInverted, windowFrame?.value)
+    const fraction = Math.round(exact * TAIL_COLOR_STEPS) / TAIL_COLOR_STEPS
     return interpolateColor(fraction, positions, stops) as string
   })
 

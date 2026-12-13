@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LayoutChangeEvent } from 'react-native'
-import { SharedValue, useDerivedValue, useSharedValue } from 'react-native-reanimated'
+import { SharedValue, useAnimatedRef, useDerivedValue, useSharedValue } from 'react-native-reanimated'
 
 import { IMessage, messageListKey } from '../Models'
 import { CONTENT_PADDING_BOTTOM, ListState } from './listState'
 import { AnimatedListProps } from './types'
+import { useScrollContentHeight } from './useScrollContentHeight'
 
 const LAYOUT_SETTLE_MS = 500
 
@@ -41,8 +42,13 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
   // inline separators and the gradient bubbles read it.
   const rowsHeight = useSharedValue(0)
   const footerSize = useSharedValue(0)
+  // The content height as the scroll events report it, with their offset (`useScrollContentHeight`),
+  // and as `onContentSizeChange` does when the content changes with no scroll.
+  const scrollViewRef = useAnimatedRef<any>()
+  const scrolledContentHeight = useSharedValue(0)
+  useScrollContentHeight(scrollViewRef, scrolledContentHeight)
   const scrolledY = useDerivedValue(() =>
-    scrollOffset.value - (contentHeight.value - rowsHeight.value - footerSize.value - CONTENT_PADDING_BOTTOM))
+    scrollOffset.value - (scrolledContentHeight.value - rowsHeight.value - footerSize.value - CONTENT_PADDING_BOTTOM))
 
   const onLayoutList = useCallback((event: LayoutChangeEvent) => {
     listHeight.set(event.nativeEvent.layout.height)
@@ -57,10 +63,11 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
   const [isContentShort, setIsContentShort] = useState(true)
   const onContentSizeChange = useCallback((_width: number, height: number) => {
     contentHeight.set(height)
+    scrolledContentHeight.set(height)
     // The space holding a short chat at the bottom makes its content exactly as tall as the list.
     const isShort = height <= listHeight.get() + 1
     setIsContentShort(previous => previous === isShort ? previous : isShort)
-  }, [contentHeight, listHeight])
+  }, [contentHeight, scrolledContentHeight, listHeight])
   const onMetricsChange = useCallback((metrics: { footerSize: number }) => {
     footerSize.set(metrics.footerSize)
   }, [footerSize])
@@ -81,6 +88,13 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
     return () => clearTimeout(timer)
   }, [isListLaidOut, isContentShort, isFollowAnimated])
   const maintainScrollAtEnd = useMemo(() => ({ animated: !isContentShort && isFollowAnimated }), [isContentShort, isFollowAnimated])
+  // A list started over (`listKey`) lays itself out again from estimated heights: the slide and
+  // the animated follow wait for it to settle as they did for the first list. Called while
+  // rendering, so its first frame is drawn without them.
+  const restartSettling = useCallback(() => {
+    setIsLayoutAnimated(false)
+    setIsFollowAnimated(false)
+  }, [])
 
   return {
     isListLaidOut,
@@ -92,10 +106,12 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
     sharedValues,
     rowsHeight,
     scrolledY,
+    scrollViewRef,
     onLayoutList,
     onContentSizeChange,
     onMetricsChange,
     maintainScrollAtEnd,
+    restartSettling,
   }
 }
 

@@ -13,7 +13,7 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { AudioControls } from './ProductAudio'
 import { ProductImagePreview } from './ProductImagePreview'
-import { mediaTileSize } from './ProductMessageParts'
+import { hasThumbnail, mediaTileSize } from './ProductMessageParts'
 import { ProtectedMediaPlayer } from './ProtectedMediaPlayer'
 import { useProtectedMedia } from './useProtectedMedia'
 
@@ -33,7 +33,7 @@ export function ProtectedMedia ({ media, position }: {
   const sent = useSentPartColor()
   const color = position === 'right' ? sent : theme.text
   const [opened, setOpened] = useState(false)
-  const preview = useProtectedMedia(media, 'thumbnail', !!media.thumb && media.thumbSize !== undefined)
+  const preview = useProtectedMedia(media, 'thumbnail', hasThumbnail(media))
   const streaming = media.kind === 'voice' || media.kind === 'video'
   const original = useProtectedMedia(media, 'original', opened && !streaming)
   useEffect(() => {
@@ -67,7 +67,7 @@ export function ProtectedMedia ({ media, position }: {
   if (streaming && opened)
     return <View style={size}>{player}</View>
 
-  const loading = (!!media.thumb && !preview.uri && !preview.error) || (opened && !original.uri)
+  const loading = (hasThumbnail(media) && !preview.uri && !preview.error) || (opened && !original.uri)
   return (
     <GestureDetector gesture={gesture}>
       <View
@@ -96,8 +96,42 @@ export function ProtectedMedia ({ media, position }: {
             {formatCallDuration(Math.round(media.duration))}
           </Text>
         )}
-        {original.uri && <ProductImagePreview uri={original.uri} onClose={() => setOpened(false)} />}
+        {/* Open at once: the thumbnail with a spinner until the full image is decrypted. */}
+        {opened && !streaming && (
+          <ProductImagePreview uri={original.uri ?? preview.uri} loading={!original.uri} onClose={() => setOpened(false)} />
+        )}
       </View>
     </GestureDetector>
   )
+}
+
+/** A photo's thumbnail filling its cell (图片、文件与链接), decrypted here; the cell takes the tap. */
+export function ProtectedThumbnail ({ media }: { media: EncryptedAttachmentDescriptor }) {
+  const theme = useProductTheme()
+  const hasThumb = hasThumbnail(media)
+  const preview = useProtectedMedia(media, 'thumbnail', hasThumb)
+  return (
+    <View pointerEvents='none' style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface2 }}>
+      {preview.uri
+        ? <Image source={{ uri: preview.uri }} cachePolicy='none' contentFit='cover' style={StyleSheet.absoluteFill} />
+        : hasThumb && !preview.error
+          ? <ActivityIndicator color={theme.text2} />
+          : <ProductIcon name='image' size={28} color={theme.text2} />}
+    </View>
+  )
+}
+
+/** A photo full screen, decrypted here, as a tap on it in the chat opens it. */
+export function ProtectedImagePreview ({ media, onClose }: { media: EncryptedAttachmentDescriptor, onClose: () => void }) {
+  const tr = useT()
+  const original = useProtectedMedia(media, 'original', true)
+  // The thumbnail (usually kept already) shows while the original comes, as in the chat.
+  const preview = useProtectedMedia(media, 'thumbnail', hasThumbnail(media) && !original.uri)
+  useEffect(() => {
+    if (!original.error)
+      return
+    onClose()
+    showProductToast(tr('file.openFailed'))
+  }, [original.error, onClose, tr])
+  return <ProductImagePreview uri={original.uri ?? preview.uri} loading={!original.uri} onClose={onClose} />
 }

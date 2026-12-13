@@ -1,3 +1,4 @@
+import { MENTION_ALL_ID } from '../domain/mention'
 import { mergeMessages } from '../domain/model'
 import type { Conversation, IMClient, IMMessage } from '../domain/types'
 import { revokedEncryptedMessage } from '../e2ee/message-projection.ts'
@@ -178,7 +179,7 @@ export function subscribeEvents (
       .refresh()
       .then(() => {
         if (epoch === runtime.generation && id && id === runtime.activeID)
-          return messaging.loadHistory(id)
+          return messaging.loadHistory(id).then(() => messaging.readActive(id))
       })
       .catch(error => {
         if (epoch === runtime.generation)
@@ -203,11 +204,48 @@ export function subscribeEvents (
       void logout('session.expired', { keepEncryptionDevice: true })
     })
   for (const event of ['onConversationChanged', 'onNewConversation'])
-    on(event, data => runtime.mergeConversations(data as Conversation[]))
+    on(event, data => {
+      runtime.mergeConversations(data as Conversation[])
+      forgetReadMentions()
+    })
+  // A chat read (here or on another device) has no 有人@我 left.
+  const forgetReadMentions = () => {
+    const mentioned = runtime.state.mentioned
+    if (!mentioned)
+      return
+    const read = Object.keys(mentioned).filter(id => !runtime.state.conversations.find(item => item.conversationID === id)?.unreadCount)
+    if (!read.length)
+      return
+    const next = { ...mentioned }
+    for (const id of read)
+      delete next[id]
+    runtime.update({ mentioned: next })
+  }
+  // A mention of this user or of everyone, in a chat not open now: 有人@我 until the chat is read.
+  const noteMentions = (incoming: IMMessage[]) => {
+    const self = runtime.state.session?.userID || ''
+    let mentioned = runtime.state.mentioned
+    for (const message of incoming) {
+      // Only a group's messages mention anyone.
+      if (message.contentType !== 106 || !message.groupID || message.sendID === self)
+        continue
+      const id = runtime.state.conversations.find(item => item.groupID === message.groupID)?.conversationID
+      if (!id || id === runtime.activeID)
+        continue
+      const list = message.atTextElem?.atUserList ?? []
+      const kind = list.includes(self) ? 'me' : list.includes(MENTION_ALL_ID) ? 'all' : undefined
+      // Being named outranks 所有人.
+      if (kind && mentioned?.[id] !== 'me' && mentioned?.[id] !== kind)
+        mentioned = { ...mentioned, [id]: kind }
+    }
+    if (mentioned !== runtime.state.mentioned)
+      runtime.update({ mentioned })
+  }
   const receive = (data: unknown) => {
     const incoming = (Array.isArray(data) ? data : [data]) as IMMessage[]
     incoming.forEach(receiveCall)
     // SDK message callbacks can precede the new-conversation callback.
+    noteMentions(incoming)
     runtime.pendingMessages = mergeMessages(runtime.pendingMessages, incoming)
     runtime.drainMessages()
     reopening.received(incoming)

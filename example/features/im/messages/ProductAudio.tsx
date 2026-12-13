@@ -1,5 +1,5 @@
 import React from 'react'
-import { Text, View } from 'react-native'
+import { ActivityIndicator, Text, View } from 'react-native'
 import {
   MessageAudio,
   type AudioPlayerRenderProps,
@@ -21,7 +21,12 @@ export function AudioControls ({
   duration,
   onToggle,
   color,
-}: Pick<AudioPlayerRenderProps, 'isPlaying' | 'isDisabled' | 'duration' | 'onToggle'> & { color: string }) {
+  loading = false,
+}: Pick<AudioPlayerRenderProps, 'isPlaying' | 'isDisabled' | 'duration' | 'onToggle'> & {
+  color: string
+  /** Asked to play and still loading: a spinner in the play button's place. */
+  loading?: boolean
+}) {
   const tr = useT()
   const gesture = useTapGesture({
     runOnJS: true,
@@ -48,7 +53,9 @@ export function AudioControls ({
           paddingHorizontal: 14,
         }}
       >
-        <ProductIcon name={isPlaying ? 'pause' : 'play'} size={18} color={color} />
+        {loading
+          ? <ActivityIndicator size='small' color={color} style={{ width: 18, height: 18 }} />
+          : <ProductIcon name={isPlaying ? 'pause' : 'play'} size={18} color={color} />}
         <View
           style={{ flexDirection: 'row', alignItems: 'center', gap: 2.5, height: 20 }}
           accessibilityElementsHidden

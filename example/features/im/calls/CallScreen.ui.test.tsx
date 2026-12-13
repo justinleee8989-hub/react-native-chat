@@ -77,6 +77,12 @@ jest.mock('./CallPresentation', () => ({
   CallControl: ({ label, onPress, disabled }: { label: string, onPress: () => void, disabled?: boolean }) => {
     const { Pressable, Text } = require('react-native'); return <Pressable accessibilityRole='button' disabled={disabled} onPress={onPress}><Text>{label}</Text></Pressable>
   },
+  CallMediaRow: ({ microphone, disabled, onMicrophone, onSpeaker, onCamera }: { microphone?: boolean, disabled?: boolean, onMicrophone?: () => void, onSpeaker?: () => void, onCamera?: () => void }) => {
+    const { Pressable, Text } = require('react-native')
+    const tr = require('../i18n').useT()
+    const button = (label: string, onPress?: () => void) => <Pressable key={label} accessibilityRole='button' disabled={disabled} onPress={onPress}><Text>{label}</Text></Pressable>
+    return <>{button(microphone ? tr('call.microphone') : tr('call.muted'), onMicrophone)}{button(tr('call.speaker'), onSpeaker)}{button(tr('call.camera'), onCamera)}</>
+  },
 }))
 jest.mock('./platform', () => ({
   MediaTrack: ({ publication, layout }: { publication: { kind: string, trackSid: string, track?: { id?: string } }, layout?: string }) => {

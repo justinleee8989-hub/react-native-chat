@@ -13,7 +13,7 @@ const SEARCH = '用户 ID、邮箱或手机号'
 const mockPush = jest.fn()
 let mockInitialID = ''
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual<object>('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }))
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, canGoBack: () => false, replace: jest.fn() }), useLocalSearchParams: () => ({ id: mockInitialID }) }))
+jest.mock('expo-router', () => ({ useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }), useRouter: () => ({ push: mockPush, canGoBack: () => false, replace: jest.fn() }), useLocalSearchParams: () => ({ id: mockInitialID }) }))
 jest.mock('../application/store', () => ({ useOpenIM: () => ({ session: { userID: 'self', imToken: 'token', chatToken: 'chat' }, config: { chat: 'https://chat.example.test' } }) }))
 jest.mock('../application/directory', () => ({ directory: { friends: jest.fn(), groups: jest.fn(), requests: jest.fn(), respond: jest.fn(), users: jest.fn(), add: jest.fn() }, contactDirectoryEvents: [], groupDirectoryEvents: [], subscribeDirectory: () => () => {}, findUserIDByContact: jest.fn() }))
 jest.mock('../application/group-management', () => ({ groupApplicationEvents: [], groupManagement: { requests: jest.fn() } }))

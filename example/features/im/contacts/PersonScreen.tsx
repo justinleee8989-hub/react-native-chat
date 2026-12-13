@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import * as Crypto from 'expo-crypto'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
@@ -11,11 +11,13 @@ import LoginScreen from '../auth/LoginScreen'
 import { admits, type PublicProfile } from '../domain/account-profile'
 import type { Person } from '../domain/directory'
 import { useT } from '../i18n'
+import { storage } from '../infrastructure/storage/storage'
 import { lastSeenText } from '../messages/presentation'
 import { profileEmail } from '../profile/profile-email'
 import { birthdayText, genderLabel } from '../profile/profile-format'
 import { ProductPromptField } from '../shared/ProductPromptField'
 import { showProductToast } from '../shared/ProductToast'
+import { rememberedByKey } from '../shared/remembered'
 import { Action, Confirm, Label } from '../shared/shared'
 import { useDirectoryEvents } from '../shared/useDirectoryEvents'
 import { useTask } from '../shared/useTask'
@@ -30,9 +32,14 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { ContactIconButton, ContactInset, ContactLayout, ContactSection } from './ContactLayout'
 
+// What each person's page showed last, so it opens again at once (`rememberedByKey`). Saved on the
+// device too: the first visit after a cold start stayed on its placeholder over 1.2s, waiting for
+// the chat server's part (bio, birthday, gender), and offline about as long (2026-12-12).
+const remembered = rememberedByKey<{ person?: Person, extra?: PublicProfile, blocked: boolean }>(100, { name: 'people', storage })
+
 export default function PersonScreen ({ more = false }: { more?: boolean }) {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? (
     <PersonDetails
       key={`${session.userID}:${session.imToken}:${id}`}
@@ -57,34 +64,77 @@ function PersonDetails ({ id, session, chatURL, more }: {
   const t = useProductTheme()
   const task = useTask()
   const { run } = task
-  const [person, setPerson] = useState<Person>()
-  const [remark, setRemark] = useState('')
+  const account = `${session.userID}:${session.imToken}`
+  const kept = remembered.get(account, id)
+  const [person, setPerson] = useState<Person | undefined>(kept?.person)
+  const [remark, setRemark] = useState(kept?.person?.remark || '')
   const [editing, setEditing] = useState(false)
-  const [blocked, setBlocked] = useState(false)
+  const [blocked, setBlocked] = useState(!!kept?.blocked)
   const [confirm, setConfirm] = useState<'block' | 'delete'>()
-  const [loaded, setLoaded] = useState(false)
+  const [loaded, setLoaded] = useState(!!kept)
   // Bio, birthday, gender and privacy choices come from the chat server; without it the page
   // shows what OpenIM has and leaves the server to refuse what it must.
-  const [extra, setExtra] = useState<PublicProfile>()
+  const [extra, setExtra] = useState<PublicProfile | undefined>(kept?.extra)
   const seen = useLastSeen(id === selfID ? undefined : id)
   const setNotice = showProductToast
+  // Whether this visit's read of the person came: the saved one read after it does not replace it.
+  const came = useRef(false)
+  // Whether the page shows the person yet, from memory, the device or this visit.
+  const shownOnce = useRef(!!kept)
+  useEffect(() => {
+    // Memory as the page opens (`kept`): read here, as the page's later writes to it are no reason
+    // to read the saved copy again.
+    if (remembered.get(account, id))
+      return
+    let mounted = true
+    void remembered.load(account, id).then(value => {
+      if (!mounted || !value || came.current)
+        return
+      setPerson(value.person)
+      setExtra(value.extra)
+      setRemark(value.person?.remark || '')
+      setBlocked(value.blocked)
+      setLoaded(true)
+      shownOnce.current = true
+    })
+    return () => {
+      mounted = false
+    }
+  }, [account, id])
   const refresh = useCallback(
     (quiet = false) =>
       run(async current => {
-        const [user, list, found] = await Promise.all([
-          profile.person(id),
-          profile.blacklist(),
-          fetchPublicProfiles(session, chatURL, [id]).catch(() => []),
-        ])
+        // The chat server's part on its own: the person and the blocklist are the SDK's, on the
+        // device, and waited for it. The page shows them at once and adds it when it comes; until
+        // then, what was last shown of it.
+        let latestExtra = remembered.get(account, id)?.extra
+        const extraRead = fetchPublicProfiles(session, chatURL, [id]).then(found => {
+          latestExtra = found.find(item => item.userID === id)
+          if (!current())
+            return
+          setExtra(latestExtra)
+          const last = remembered.get(account, id)
+          if (last)
+            remembered.set(account, id, { ...last, extra: latestExtra })
+        }, () => {})
+        const [user, list] = await Promise.all([profile.person(id), profile.blacklist()])
+        // Never seen before, the server's part gets a moment, so that its card is in the page as it
+        // slides in rather than pushing the rows down after.
+        if (!shownOnce.current)
+          await Promise.race([extraRead, new Promise(resolve => setTimeout(resolve, 400))])
         if (current()) {
-          setPerson(user)
-          setExtra(found.find(item => item.userID === id))
+          const shown = { person: user, extra: latestExtra, blocked: list.some(item => item.userID === id) }
+          came.current = true
+          remembered.set(account, id, shown)
+          setPerson(shown.person)
+          setExtra(shown.extra)
           setRemark(user?.remark || '')
-          setBlocked(list.some(item => item.userID === id))
+          setBlocked(shown.blocked)
           setLoaded(true)
+          shownOnce.current = true
         }
       }, { quiet }),
-    [id, run, session, chatURL]
+    [id, run, session, chatURL, account]
   )
   useDirectoryEvents(contactDirectoryEvents, refresh, task.busy)
   useEffect(() => {
@@ -111,7 +161,7 @@ function PersonDetails ({ id, session, chatURL, more }: {
       {...task}
       // What this page shows depends on whether this is a friend, so it waits whole, behind a
       // placeholder drawn to its header and grouped cards (or just the cards on 更多).
-      initialLoading={!task.hasSucceeded}
+      initialLoading={!task.hasSucceeded && !loaded}
       skeleton={more ? 'settings' : 'profile'}
       onRetry={() => {
         void refresh()

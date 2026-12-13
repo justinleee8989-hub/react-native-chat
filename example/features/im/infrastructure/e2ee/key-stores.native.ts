@@ -6,9 +6,10 @@ import { decodeBytes, encodeBytes, encodeHex } from '../../e2ee/binary'
 import type { AccountStore, StoredAccount } from './group-keys/account-keys'
 import type { OutboxStore } from './group-keys/chat'
 import type { ContactSafetyStore } from './group-keys/contact-safety'
+import { decodeDirectoryRecord, encodeDirectoryRecord, type DirectoryStore } from './group-keys/device-directory'
 import type { GroupKeyStore } from './group-keys/group-keys'
 
-/** This device's account secrets, opened group keys, outbox and contact records, each a file
+/** This device's account secrets, opened group keys, outbox, contact records and the devices last read of each account, each a file
  * sealed with AES-GCM under a per-account key that stays in the keychain (this device only,
  * readable while unlocked). The record's name is bound as associated data. */
 const keyOptions = { keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY }
@@ -48,7 +49,21 @@ export async function createNativeKeyStores (input: { userID: string, baseURL: s
     })
     return pendingKey
   }
-  const fileOf = async (name: string) => new File(folder, `${await hash(name)}.bin`)
+  // A record's file, by name: its path hashes the name and is joined as a URL, which showed up in the
+  // profile of opening a chat (several records read each time, Xiaomi 2026-12-12). Only the path is
+  // kept; whether the file exists and what it holds are read each time.
+  const files = new Map<string, Promise<File>>()
+  const fileOf = (name: string) => {
+    let found = files.get(name)
+    if (!found) {
+      if (files.size >= 500)
+        files.clear()
+      found = hash(name).then(digest => new File(folder, `${digest}.bin`))
+      found.catch(() => files.delete(name))
+      files.set(name, found)
+    }
+    return found
+  }
   const write = async (name: string, value: unknown) => {
     check()
     folder.create({ intermediates: true, idempotent: true })
@@ -156,5 +171,9 @@ export async function createNativeKeyStores (input: { userID: string, baseURL: s
     },
     write: (peer, value) => write(`contact:${peer}`, value),
   }
-  return { account: accountStore, groups: groupStore, outbox: outboxStore, contacts: contactStore }
+  const directoryStore: DirectoryStore = {
+    read: async userID => decodeDirectoryRecord(await read(`directory:${userID}`), userID),
+    write: (userID, record) => write(`directory:${userID}`, encodeDirectoryRecord(record)),
+  }
+  return { account: accountStore, groups: groupStore, outbox: outboxStore, contacts: contactStore, directory: directoryStore }
 }

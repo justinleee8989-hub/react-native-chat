@@ -6,7 +6,7 @@ import { encodeSignal } from '../calls/signaling'
 import { useChatRows } from './useChatRows'
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: () => {} }) }))
-jest.mock('@/features/im/application/store', () => ({ calls: { subscribe: () => () => {}, snapshot: () => mockCallState }, loadServerHistory: () => Promise.resolve(), reportError: () => {}, retryMessage: () => Promise.resolve() }))
+jest.mock('@/features/im/application/store', () => ({ calls: { subscribe: () => () => {}, snapshot: () => mockCallState }, serverSequencePage: () => () => Promise.resolve(), reportError: () => {}, retryMessage: () => Promise.resolve() }))
 jest.mock('./chat-file', () => ({ chatFileMenu: ['saveToPhone', 'openWith'], isUserCancel: () => false, runChatFileAction: jest.fn() }))
 jest.mock('./MessageCustomContent', () => ({ MessageCustomContent: () => null }))
 jest.mock('./ProductMessage', () => ({ ProductBubble: () => null, ProductMessage: () => null }))
@@ -54,4 +54,14 @@ it('offers saving a received file first in its menu, and not before it is delive
   const copy = { key: 'copy', label: '复制', onPress: () => {} }
   expect(result.current.messageActions(delivered, [copy]).map(action => action.key).slice(0, 3)).toEqual(['file.saveToPhone', 'file.openWith', 'copy'])
   expect(result.current.messageActions(sending, [copy]).map(action => action.key)).toEqual(['copy'])
+})
+
+// A row draws the newer message's time under itself: it names that message, so it draws again
+// when another message comes in between (reconnecting) or the newer one gets its server time.
+it('names each row its newer neighbour, which changes when a message comes in between', async () => {
+  const newerOf = (list: IMessage[]) => list.map(row => [row._id, (row as IMessage & { imNewer?: string }).imNewer])
+  const older = message('a', 'a', 1000)
+  const newer = message('b', 'b', 3000)
+  expect(newerOf(await rows([newer, older]))).toEqual([['b', undefined], ['a', 'b@3000']])
+  expect(newerOf(await rows([newer, message('c', 'c', 2000), older]))).toEqual([['b', undefined], ['c', 'b@3000'], ['a', 'c@2000']])
 })

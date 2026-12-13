@@ -49,6 +49,13 @@ export interface MessagesContainerProps<TMessage extends IMessage = IMessage>
   /** Show the scroll-to-bottom button once scrolled away from the newest message; default is true */
   isScrollToBottomEnabled?: boolean
   /**
+   * While the app loads the history a message is in and scrolls to it (`scrollToMessage`): the list
+   * does not keep to its newest message meanwhile. Near the end, each page put in above took the list
+   * to its end before it went to the message. True until the scroll `scrollToMessage` started is over
+   * (its promise): turned back on before the scroll had begun, it still took the list to its end.
+   */
+  isLocatingMessage?: boolean
+  /**
    * Count incoming messages that arrive while scrolled up, in a badge on the scroll-to-bottom
    * button; default is true
    */

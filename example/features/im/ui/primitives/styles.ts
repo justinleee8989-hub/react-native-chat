@@ -22,10 +22,15 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  search: {
-    marginHorizontal: 16,
+  searchRow: {
     marginTop: 4,
     marginBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  search: {
+    flex: 1,
     height: 38,
     borderRadius: 12,
     flexDirection: 'row',

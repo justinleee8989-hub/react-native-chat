@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mergeMessages, belongsToConversation, toMessage, toChat } from './model.ts'
+import { mergeMessages, belongsToConversation, toMessage, toChat, messageSummary } from './model.ts'
 import { isConversationArchived, updateConversationArchiveEx } from './conversation-archive.ts'
 import { zhT } from '../i18n/test-modules.mjs'
 
@@ -152,13 +152,15 @@ test('a restored pending message shows its own text, and the placeholder only wi
   assert.equal(toMessage(pending, zhT).text, zhT('e2ee.pendingText'))
 })
 
-test('a cached encrypted chat keeps its place by time, with no preview and no sender prefix', () => {
+test('a cached chat without its preview keeps its place by time, with no sender prefix, its preview pending', () => {
   const chat = toChat({ conversationID: 'sg_a', groupID: 'a', conversationType: 3, showName: 'G', unreadCount: 0, snapshotTime: 1764000000000 }, zhT)
   assert.equal(new Date(chat.lastMessage.createdAt).getTime(), 1764000000000)
   assert.equal(chat.lastMessage.text, '')
   assert.equal(chat.lastMessage.system, true)
+  assert.equal(chat.previewPending, true)
   const live = toChat({ conversationID: 'sg_a', groupID: 'a', conversationType: 3, showName: 'G', unreadCount: 0 }, zhT)
   assert.equal(live.lastMessage, undefined)
+  assert.equal(live.previewPending, undefined)
 })
 
 test('a message read again keeps its attachment descriptor while it names the same file', () => {
@@ -170,4 +172,34 @@ test('a message read again keeps its attachment descriptor while it names the sa
   const [other] = mergeMessages([first], [{ ...first, encryptedAttachment: { ...media, url: 'https://files.test/b' } }])
   assert.notEqual(other.encryptedAttachment, media)
   assert.equal(other.encryptedAttachment.url, 'https://files.test/b')
+})
+
+test('an encrypted photo quoted in a reply reads [图片], not as the file it travels as', () => {
+  const media = { kind: 'image', url: 'https://cdn/x', key: 'k', noncePrefix: 'n', name: 'photo.png', size: 2048, mime: 'image/png' }
+  const photo = { clientMsgID: 'p', sendID: 'bob', senderNickname: 'Bob', sendTime: 9, status: 2, contentType: 105, encryptedText: true, fileElem: { fileName: 'photo.png', fileSize: 2048 }, encryptedAttachment: media }
+  const reply = { clientMsgID: 'r', sendID: 'me', sendTime: 10, status: 2, contentType: 101, textElem: { content: 'nice' }, ex: JSON.stringify({ imRichReplyV1: photo }) }
+  const shown = toMessage(reply, zhT)
+  assert.equal(shown.replyMessage.attachmentKind, 'image')
+  assert.equal(messageSummary(shown.replyMessage, zhT), '[图片]')
+  assert.equal(shown.replyMessage.user.name, 'Bob')
+  // Known only from the reply (the reader has not loaded it): the same.
+  const known = { clientMsgID: 'p', sendID: 'bob', senderNickname: 'Bob', sendTime: 9, status: 2, contentType: 105, encryptedText: true, fileElem: { fileName: 'clip.mp4' }, quotedAttachmentKind: 'video' }
+  assert.equal(messageSummary(toMessage({ ...reply, ex: JSON.stringify({ imRichReplyV1: known }) }, zhT).replyMessage, zhT), '[视频]')
+  // A file is still named; a message with words reads as them.
+  assert.equal(messageSummary(toMessage({ ...photo, encryptedAttachment: { ...media, kind: 'file', name: 'a.pdf' }, fileElem: { fileName: 'a.pdf' } }, zhT), zhT), '[文件] a.pdf')
+  assert.equal(messageSummary(toMessage(reply, zhT), zhT), 'nice')
+})
+
+test('an encrypted message read again and not opened keeps what was opened, and takes the rest', () => {
+  const sealed = { clientMsgID: 'a', sendTime: 1, status: 2, contentType: 110, customElem: { data: 'cipher' } }
+  const opened = { ...sealed, contentType: 101, encryptedText: true, textElem: { content: 'hello' } }
+  const [kept] = mergeMessages([opened], [{ ...sealed, encryptedUnavailable: true, isRead: true }])
+  assert.equal(kept.contentType, 101)
+  assert.equal(kept.textElem.content, 'hello')
+  assert.equal(kept.encryptedUnavailable, undefined)
+  assert.equal(kept.isRead, true)
+  // Another body under the same ID (not the message opened) is not kept over.
+  const [other] = mergeMessages([opened], [{ ...sealed, customElem: { data: 'other' }, encryptedUnavailable: true }])
+  assert.equal(other.encryptedUnavailable, true)
+  assert.equal(other.contentType, 110)
 })

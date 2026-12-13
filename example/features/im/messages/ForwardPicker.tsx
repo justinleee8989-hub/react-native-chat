@@ -5,6 +5,7 @@ import LoginScreen from '@/features/im/auth/LoginScreen'
 import type { Conversation, IMMessage } from '@/features/im/domain/types'
 import { Confirm } from '@/features/im/shared/shared'
 import { useTask } from '@/features/im/shared/useTask'
+import { savedConversation } from '../domain/saved-messages'
 import { useT } from '../i18n'
 import { ProductAvatar } from '../ui/primitives'
 import { ProductListRow } from '../ui/ProductListRow'
@@ -18,7 +19,7 @@ interface Props {
 }
 
 export default function ForwardPicker (props: Props) {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   if (!session)
     return <LoginScreen />
   return <SessionForwardPicker key={`${session.userID}:${session.imToken}`} {...props} />
@@ -26,7 +27,7 @@ export default function ForwardPicker (props: Props) {
 
 function SessionForwardPicker ({ sourceConversationID, message, onClose }: Props) {
   const tr = useT()
-  const state = useOpenIM()
+  const state = useOpenIM('conversations', 'session')
   const t = useProductTheme()
   const task = useTask()
   const [target, setTarget] = useState<Conversation>()
@@ -34,7 +35,8 @@ function SessionForwardPicker ({ sourceConversationID, message, onClose }: Props
     if (!task.busy)
       onClose()
   }
-  const conversations = state.conversations
+  // The chat with oneself shows as 收藏夹, as everywhere else.
+  const conversations = state.conversations.map(item => savedConversation(item, state.session?.userID, tr))
   return (
     <ProductPickerModal title={tr('forward.to')} onClose={close} busy={task.busy}>
       {!!task.error && (

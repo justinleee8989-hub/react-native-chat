@@ -92,3 +92,87 @@ export async function forgetRemembered (
   if (keys.length)
     await storage.removeMany(keys)
 }
+
+/**
+ * As `rememberedValue`, one value per key (a person, a group): a page opened again starts from what
+ * it showed last time and refreshes quietly, instead of a placeholder that the content then replaces
+ * during the slide-in. The oldest go past `limit`. `persist`: all of them also saved on the device
+ * together, read back once (`load`) for the first visit after a cold start.
+ */
+export function rememberedByKey<T> (limit = 100, persist?: { name: string, storage: KeptStorage }) {
+  let owner: string | undefined
+  const values = new Map<string, T>()
+  const userOf = (account: string) => account.split(':')[0]
+  const storageKey = (account: string) => `${prefix}${persist?.name}:${userOf(account)}`
+  // The device's copy, read once per account.
+  let reading: { account: string, done: Promise<void> } | undefined
+  let saveTimer: ReturnType<typeof setTimeout> | undefined
+  forgetters.add(userID => {
+    if (owner && owner.split(':')[0] === userID) {
+      values.clear()
+      owner = undefined
+      reading = undefined
+      clearTimeout(saveTimer)
+    }
+  })
+  const own = (account: string) => {
+    if (owner !== account) {
+      values.clear()
+      owner = account
+      // The device's copy read into memory was the last owner's: this account's is read again, and a
+      // save still waiting would only write the last owner's values (`save` checks the owner).
+      reading = undefined
+      clearTimeout(saveTimer)
+    }
+  }
+  const save = (account: string) => {
+    if (!persist)
+      return
+    // Several pages set theirs in one go; written once.
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => {
+      if (owner === account)
+        void persist.storage.setItem(storageKey(account), JSON.stringify([...values])).catch(() => {})
+    }, 300)
+  }
+  return {
+    get: (account: string, key: string) => (owner === account ? values.get(key) : undefined),
+    set: (account: string, key: string, value: T) => {
+      own(account)
+      values.delete(key)
+      values.set(key, value)
+      if (values.size > limit)
+        values.delete(values.keys().next().value!)
+      save(account)
+    },
+    /** The key's value, from the device when memory has none: undefined when there is none. */
+    load: async (account: string, key: string): Promise<T | undefined> => {
+      if (owner === account && values.has(key))
+        return values.get(key)
+      if (!persist)
+        return undefined
+      if (reading?.account !== account) {
+        const started = signOuts
+        const read: { account: string, done: Promise<void> } = { account, done: Promise.resolve() }
+        read.done = (async () => {
+          try {
+            const saved = await persist.storage.getItem(storageKey(account))
+            // Another account took the memory meanwhile (`own`): this read is not that account's.
+            if (!saved || reading !== read || (signedOut.get(userOf(account)) ?? 0) > started)
+              return
+            own(account)
+            // Taken by this read: the device's copy is in memory now.
+            reading = read
+            // What was set while it was read is newer, and stays.
+            for (const [id, value] of JSON.parse(saved) as [string, T][])
+              if (!values.has(id) && values.size < limit)
+                values.set(id, value)
+          } catch {}
+        })()
+        reading = read
+      }
+      await reading.done
+      return owner === account ? values.get(key) : undefined
+    },
+  }
+}

@@ -70,6 +70,9 @@ export async function attachmentCommand (source: File, staging: File, destinatio
   return { bindings, request, fileKey }
 }
 
+/** Photos up to this size keep their full image's ciphertext with the previews. */
+const keptOriginalLimit = 8 * 1024 * 1024
+
 /** The caller owns the secret and persists it in the encrypted outbox for retries. */
 export async function uploadEncryptedAttachment (
   input: { uri: string, role: AttachmentRole },
@@ -104,7 +107,18 @@ export async function uploadEncryptedAttachment (
       cause: encryptedAttachmentCause,
     })
     requireCurrent(current)
-    return { url: checkURL(upload.url), size }
+    const url = checkURL(upload.url)
+    // A sent photo's or video's preview is kept as a received one would be: the bubble shows it from
+    // here once the message is sent, instead of downloading what was just uploaded.
+    if (input.role !== 'original')
+      try {
+        const kept = await previewCacheFile(url)
+        if (kept.exists)
+          kept.delete()
+        await sealed.copy(kept)
+        prunePreviewCache(kept.size)
+      } catch { /* Not kept: downloaded the first time it shows. */ }
+    return { url, size }
   } finally {
     if (dir.exists)
       dir.delete()
@@ -155,7 +169,7 @@ export interface OpenedAttachment {
 
 /** Callers pass only metadata that was obtained from an authenticated encrypted message. */
 export async function downloadEncryptedAttachment (
-  input: { url: string, size: number, role: AttachmentRole, name?: string },
+  input: { url: string, size: number, role: AttachmentRole, name?: string, keep?: boolean },
   secret: AttachmentSecret,
   current: () => boolean
 ): Promise<OpenedAttachment> {
@@ -171,7 +185,8 @@ export async function downloadEncryptedAttachment (
     if (exported !== dir)
       exported.create()
     // A preview shown before is opened from its kept ciphertext: no network, so it shows offline too.
-    const cached = input.role !== 'original' ? await previewCacheFile(input.url) : undefined
+    const kept = input.role === 'original' ? 'original' : 'preview'
+    const cached = kept === 'preview' || input.keep ? await previewCacheFile(input.url, kept) : undefined
     const reused = !!cached?.exists && cached.size === ciphertextSize(input.size)
     if (reused)
       await cached!.copy(encrypted)
@@ -195,7 +210,7 @@ export async function downloadEncryptedAttachment (
         if (cached.exists)
           cached.delete()
         await encrypted.copy(cached)
-        prunePreviewCache(cached.size)
+        prunePreviewCache(cached.size, kept)
       } catch { /* Not kept: it is downloaded again the next time. */ }
     encrypted.delete()
     return {
@@ -271,7 +286,9 @@ export async function openEncryptedAttachment (
         throw new Error('Encrypted thumbnail metadata is unavailable')
       return await downloadEncryptedAttachment({ url: media.thumb, size: media.thumbSize, role: media.thumbPurpose ?? 'thumbnail' }, { fileKey, noncePrefix }, current)
     }
-    return await downloadEncryptedAttachment({ url: media.url, size: media.size, role, name: media.name }, { fileKey, noncePrefix }, current)
+    // A photo's full image is kept (as ciphertext, like previews): opened again, it shows at once.
+    const keep = media.kind === 'image' && media.size <= keptOriginalLimit
+    return await downloadEncryptedAttachment({ url: media.url, size: media.size, role, name: media.name, keep }, { fileKey, noncePrefix }, current)
   } finally {
     fileKey.fill(0)
   }

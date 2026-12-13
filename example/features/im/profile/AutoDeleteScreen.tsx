@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { fetchAccountProfile, updateAccountProfile } from '../application/account-profile'
+import { fetchAccountProfile, keptAccountProfile, updateAccountProfile, useKeptAccountProfile } from '../application/account-profile'
 import { useOpenIM } from '../application/store'
 import { type AccountProfile, type AutoDelete, autoDeleteTimes } from '../domain/account-profile'
 import { ProductHint } from '../groups/group-ui'
@@ -18,7 +18,7 @@ import { SettingIntro } from './SettingIntro'
  * long after they are sent. Conversations that already exist keep theirs.
  */
 export default function AutoDeleteScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? <AutoDeleteSetting key={`${session.userID}:${session.imToken}`} session={session} chatURL={config.chat} /> : null
 }
 
@@ -27,7 +27,8 @@ function AutoDeleteSetting ({ session, chatURL }: { session: NonNullable<ReturnT
   const t = useProductTheme()
   const task = useTask()
   const { run } = task
-  const [account, setAccount] = useState<AccountProfile>()
+  const [account, setAccount] = useState<AccountProfile | undefined>(() => keptAccountProfile(session))
+  useKeptAccountProfile(session, kept => setAccount(shown => shown ?? kept))
   const [asking, setAsking] = useState<AutoDelete>()
   const refresh = useCallback((quiet = false) => run(async current => {
     const found = await fetchAccountProfile(session, chatURL)

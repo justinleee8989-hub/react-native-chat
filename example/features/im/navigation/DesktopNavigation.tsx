@@ -32,13 +32,23 @@ type DesktopNavigation = {
 }
 const Context = createContext<DesktopNavigation | null>(null)
 
+/** Drops the conversation the chat list prepared off-screen (`keep`: unless it is that one). */
+function dropPreparedChat (navigation: ReturnType<typeof useNavigationContainerRef>, keep?: string) {
+  if (!navigation.isReady())
+    return
+  const next = withoutPreparedChat(navigation.getRootState(), keep)
+  if (next)
+    // A bare RESET is handled by the focused child stack, not the root navigator.
+    navigation.dispatch({ type: 'RESET', payload: next, target: navigation.getRootState().key })
+}
+
 export function DesktopNavigationProvider ({ children }: React.PropsWithChildren) {
   const navigation = useNavigationContainerRef()
   const root = useRootNavigationState()
   const router = useRouter()
   const path = usePathname()
   const { desktop } = useProductLayout()
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   const enabled = desktop && Platform.OS === 'web'
   const account = session ? `${session.userID}:${session.imToken}` : ''
   const previousAccount = useRef(account)
@@ -109,13 +119,7 @@ export function DesktopNavigationProvider ({ children }: React.PropsWithChildren
     history.remember(account, sectionFromState(current, section), current)
     reset(history.target(account, next, current))
   }
-  const releasePreparedChat = (keep?: string) => {
-    if (!navigation.isReady())
-      return
-    const next = withoutPreparedChat(navigation.getRootState(), keep)
-    if (next)
-      reset(next)
-  }
+  const releasePreparedChat = (keep?: string) => dropPreparedChat(navigation, keep)
   const openMaster = (href: Href) => {
     if (!enabled || !account) {
       // Native prepares the last conversation off-screen; any other page pushed now would be
@@ -166,9 +170,16 @@ export function useDesktopNavigation () {
   return useContext(Context)
 }
 
-/** Without the desktop frame, retain the existing native/router behavior. */
+/**
+ * Without the desktop frame (pages drawn over it, such as the in-app notice), a push that still
+ * drops the conversation the chat list prepared off-screen first, as `openMaster` does.
+ */
 export function useMasterNavigation () {
   const context = useDesktopNavigation()
   const router = useRouter()
-  return context?.openMaster ?? ((href: Href) => router.push(href))
+  const navigation = useNavigationContainerRef()
+  return context?.openMaster ?? ((href: Href) => {
+    dropPreparedChat(navigation, typeof href === 'string' ? conversationOf(href) : undefined)
+    router.push(href)
+  })
 }

@@ -31,7 +31,7 @@ export function ProductComposerMenu ({
   const tr = useT()
   const t = useProductTheme()
   const { desktop } = useProductLayout()
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   const scope = useRef<{ alive: boolean, busy: boolean } | null>(null)
   useEffect(() => {
     const current = { alive: true, busy: false }

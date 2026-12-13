@@ -8,15 +8,16 @@ import { useIsNoteGrown } from '../components/mediaPlayback'
 import { HighlightOverlay, useMessageHighlightToken } from '../components/messageHighlight'
 import { useMessageSelection } from '../components/messageSelection'
 import { SELECTION_CHECKBOX_SIZE, SelectionCheckbox } from '../components/SelectionCheckbox'
+import { useListMessageGesturesContext } from '../gestures/listMessageGestures'
 import { useIsRTL } from '../hooks/useIsRTL'
 import { useTheme } from '../hooks/useTheme'
-import { IMessage } from '../Models'
+import { IMessage, messageListKey } from '../Models'
 import { mirrorPosition } from '../rtl'
 import { getStyleWithPosition } from '../styles'
 import { SystemMessage } from '../SystemMessage'
 import { isSameGroup, renderComponentOrElement } from '../utils'
 import styles from './styles'
-import { SwipeToReplyRow } from './SwipeToReply'
+import { ListMessageRow, SwipeToReplyRow } from './SwipeToReply'
 import { MessageProps } from './types'
 
 export * from './types'
@@ -72,6 +73,8 @@ export const Message = <TMessage extends IMessage = IMessage>(props: MessageProp
 
   const theme = useTheme()
   const isRTL = useIsRTL()
+  // Inside the message list its one swipe gesture serves every row (`useListMessageGestures`).
+  const listGestures = useListMessageGesturesContext()
   // Only for the row's own layout (which side the avatar/bubble render on) -
   // `containerStyle?.[position]` stays keyed by the real, unmirrored `position`
   // below, since that is "my message vs. theirs", not a physical screen side.
@@ -274,6 +277,29 @@ export const Message = <TMessage extends IMessage = IMessage>(props: MessageProp
       </>
     )
     : null
+
+  // Inside the message list the list's gestures serve the row: it registers its view, which they
+  // measure to find the row under a finger, and its reply.
+  if (listGestures)
+    return (
+      <View onLayout={onMessageLayout}>
+        {selectionTint}
+        <ListMessageRow
+          gestures={listGestures}
+          rowKey={messageListKey(currentMessage)}
+          position={position}
+          isSwipeEnabled={!currentMessage.system && isSwipeToReplyEnabled}
+          onReply={handleSwipeReply}
+          renderAction={renderSwipeToReplyActionProp}
+          actionContainerStyle={swipeToReplyActionContainerStyle}
+          // A row being selected does not swipe.
+          isEnabled={!selection.isActive}
+        >
+          {messageContent}
+        </ListMessageRow>
+        {selectionChrome}
+      </View>
+    )
 
   // Don't wrap system messages in Swipeable.
   if (currentMessage.system || !isSwipeToReplyEnabled)

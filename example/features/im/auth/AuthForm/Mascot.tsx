@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, Settings, StyleSheet } from 'react-native'
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, Settings, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { chatThemeOf } from '../../ui/chat-theme'
 import { useProductScheme } from '../../ui/preferences'
@@ -97,7 +97,7 @@ function useReducedMotion () {
  * system asks for reduced motion, and while `paused` (the page is covered by another). `typed` is
  * the email's length: each letter is a nod.
  */
-export function AuthMascot ({ mood = 'idle', typed = 0, paused = false }: { mood?: AuthMood, typed?: number, paused?: boolean }) {
+export function AuthMascot ({ mood = 'idle', typed = 0, paused = false, style }: { mood?: AuthMood, typed?: number, paused?: boolean, style?: StyleProp<ViewStyle> }) {
   const light = useProductScheme() === 'light'
   const gradient = `mark-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`
   const reduced = useReducedMotion()
@@ -216,7 +216,7 @@ export function AuthMascot ({ mood = 'idle', typed = 0, paused = false }: { mood
     <Pressable
       accessible={false}
       onPress={() => mood === 'idle' && setTaps(count => count + 1)}
-      style={[styles.mark, light && styles.shadow]}
+      style={[styles.mark, light && styles.shadow, style]}
     >
       <Svg width={SIZE} height={SIZE} style={StyleSheet.absoluteFill}>
         <Defs>

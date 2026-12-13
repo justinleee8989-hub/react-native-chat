@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
-import { AppState, Text, View, type NativeSyntheticEvent, type ViewProps } from 'react-native'
+import { ActivityIndicator, AppState, Text, View, type NativeSyntheticEvent, type ViewProps } from 'react-native'
 import { requireNativeView, requireOptionalNativeModule } from 'expo'
 import { randomUUID } from 'expo-crypto'
 import { useFocusEffect } from 'expo-router'
@@ -62,13 +62,15 @@ export function ProtectedMediaPlayer ({ media, position, autoPlay = false, onClo
   const theme = useProductTheme()
   const sent = useSentPartColor()
   const own = position === 'right'
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const [active, setActive] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [binding, setBinding] = useState<Binding>()
   const [failed, setFailed] = useState(false)
   const voice = media.kind === 'voice'
   const [status, setStatus] = useState<Status>(idle)
+  // Asked to play (the opening tap, or play pressed) and nothing heard yet: shown as loading.
+  const [waiting, setWaiting] = useState(false)
   const player = useRef<Handle>(undefined)
   const closed = useRef(onClosed)
   useEffect(() => {
@@ -100,6 +102,7 @@ export function ProtectedMediaPlayer ({ media, position, autoPlay = false, onClo
     const current = () => alive && currentSession() && AppState.currentState === 'active'
     const fail = () => {
       if (alive) {
+        setWaiting(false)
         setFailed(true)
         setBinding(undefined)
         owned?.close()
@@ -110,6 +113,7 @@ export function ProtectedMediaPlayer ({ media, position, autoPlay = false, onClo
     setStatus(idle)
     const start = startOnce.current
     startOnce.current = false
+    setWaiting(!!start)
     try {
       const View = loadView()
       const lease = randomUUID().replace(/-/g, '')
@@ -146,6 +150,11 @@ export function ProtectedMediaPlayer ({ media, position, autoPlay = false, onClo
         onStatus: event => {
           if (current()) {
             const next = event.nativeEvent
+            // Heard once the position moves. iOS says playing while it still waits for data
+            // (`timeControlStatus` waitingToPlay): taken as heard, a slow first play showed
+            // pause and 00:00 for seconds with nothing to say it was loading.
+            if (next.position > 0)
+              setWaiting(false)
             setStatus(previous => sameShown(previous, next) ? previous : next)
           }
         },
@@ -177,25 +186,45 @@ export function ProtectedMediaPlayer ({ media, position, autoPlay = false, onClo
       const handle = player.current
       if (!handle)
         return
-      void (status.playing ? handle.pause() : handle.play()).catch(() => {})
+      if (!status.playing && status.position === 0)
+        setWaiting(true)
+      // Paused while still loading: no longer waiting to be heard.
+      if (status.playing)
+        setWaiting(false)
+      void (status.playing ? handle.pause() : handle.play()).catch(() => setWaiting(false))
     }
     return <View>
       {native}
       <AudioControls
         isPlaying={status.playing}
         isDisabled={!binding}
-        duration={status.playing || status.position > 0 ? status.position : status.duration || media.duration || 0}
+        duration={!waiting && (status.playing || status.position > 0) ? status.position : status.duration || media.duration || 0}
         onToggle={toggle}
         color={own ? sent : theme.text}
+        loading={waiting}
       />
     </View>
   }
   // A video fills the frame its bubble gives it; a voice note that failed stands alone.
-  return <View style={voice ? { width: 240, height: 80 } : { width: '100%', height: '100%' }}>
+  // Retry plays at once, as the tap that opened it did.
+  const retry = () => {
+    startOnce.current = true
+    setAttempt(value => value + 1)
+  }
+  return <View style={voice ? { width: 240, height: 80 } : { width: '100%', height: '100%', backgroundColor: '#000' }}>
     {native}
-    {failed && <>
-      <Text accessibilityRole='alert' style={{ color: own ? sent : theme.text2 }}>{tr('file.openFailed')}</Text>
-      <ProductButton title={tr('assets.retry')} onPress={() => setAttempt(value => value + 1)} variant={own ? 'plain' : 'primary'} />
-    </>}
+    {!voice && waiting && !failed && (
+      <View pointerEvents='none' style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color='#fff' />
+      </View>
+    )}
+    {failed && (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 12, gap: 8 }}>
+        <Text accessibilityRole='alert' style={{ color: voice ? (own ? sent : theme.text2) : '#fff', textAlign: 'center' }}>{tr('file.openFailed')}</Text>
+        <View style={{ alignSelf: 'center' }}>
+          <ProductButton title={tr('assets.retry')} onPress={retry} compact variant={voice && own ? 'plain' : 'primary'} />
+        </View>
+      </View>
+    )}
   </View>
 }

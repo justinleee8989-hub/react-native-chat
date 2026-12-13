@@ -10,6 +10,7 @@ let mockAppearance = 'auto'
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto',
   setChatTheme: jest.fn(),
   setProductAppearance: jest.fn(),
+  getProductAppearance: () => mockAppearance,
   useChatTheme: () => 'classic',
   useChatWallpaper: () => 'mint',
   useProductAppearance: () => mockAppearance,

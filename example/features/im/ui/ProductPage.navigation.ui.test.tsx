@@ -19,7 +19,7 @@ jest.mock('./primitives', () => {
   const { Pressable, Text, View } = jest.requireActual<typeof import('react-native')>('react-native')
   return { ProductHeader: ({ title, subtitle, onBack }: { title: string, subtitle?: string, onBack?: () => void }) => <View><Text>{title}</Text>{subtitle && <Text>{subtitle}</Text>}{onBack && <Pressable accessibilityLabel='返回' onPress={onBack} />}</View> }
 })
-jest.mock('expo-router', () => ({ useRouter: () => ({ canGoBack: () => mockRouterCanGoBack, back: mockBack, replace: mockReplace }) }))
+jest.mock('expo-router', () => ({ useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }), useRouter: () => ({ canGoBack: () => mockRouterCanGoBack, back: mockBack, replace: mockReplace }) }))
 
 it.each([
   [true, false, false],

@@ -24,5 +24,5 @@ it('rejects a self response for a different account', async () => {
     ok: true,
     json: async () => ({ errCode: 0, data: { userID: 'other-user', email: 'other@example.test' } }),
   } as Response)
-  await expect(fetchSelfProfile(session, 'https://chat.example.test', request)).rejects.toThrow(/响应不完整/)
+  await expect(fetchSelfProfile(session, 'https://chat.example.test', request)).rejects.toThrow(/个人资料加载失败/)
 })

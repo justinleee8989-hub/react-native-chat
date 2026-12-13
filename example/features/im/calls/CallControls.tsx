@@ -48,7 +48,7 @@ async function inviteGroupWhenConnected (conversationID: string, invite: { room:
 export function StartCall ({ conversationID }: { conversationID: string }) {
   const tr = useT()
   const task = useTask()
-  const { conversations } = useOpenIM()
+  const { conversations } = useOpenIM('conversations')
   return (
     <>
       <Action
@@ -73,7 +73,7 @@ export function JoinCall ({ text, own }: { text: string, own?: boolean }) {
   const tr = useT()
   const t = useProductTheme()
   const task = useTask()
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const invite = parseCallInvitation(text)
   const room = invite?.room
   // What the join button says: a text's key, or the failure that stopped the check.

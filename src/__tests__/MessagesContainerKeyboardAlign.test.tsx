@@ -104,6 +104,137 @@ it('gives an empty chat no initial scroll, and one with messages the scroll to t
   expect(findList(chat.toJSON()).props.initialScrollAtEnd).toBe(true)
 })
 
+// Why: MessagesContainer/useMessageRows.tsx, `listKey`: history read while the chat opens.
+it('starts a chat at its newest message when its history comes while it opens', async () => {
+  jest.useFakeTimers()
+  const tree = (messages: typeof MESSAGES) => (
+    <ChatKeyboardContext.Provider value={keyboard}>
+      <MessagesContainer messages={messages} user={{ _id: 1 }} />
+    </ChatKeyboardContext.Provider>
+  )
+  const view = await render(tree([]))
+  await view.rerender(tree(MESSAGES))
+  expect(findList(view.toJSON()).props.initialScrollAtEnd).toBe(true)
+  await view.unmount()
+
+  // A first message once the chat is open follows the end as any new one.
+  const later = await render(tree([]))
+  await act(async () => {
+    jest.advanceTimersByTime(1600)
+  })
+  await later.rerender(tree(MESSAGES))
+  expect(findList(later.toJSON()).props.initialScrollAtEnd).toBeUndefined()
+  await later.unmount()
+  jest.useRealTimers()
+})
+
+// Why: MessagesContainer/useMessageRows.tsx, `listKey`: a chat that opens on a few received
+// messages drew one frame at the top of its history when that came in above them.
+it('starts over at the newest message when history comes in above while the chat opens', async () => {
+  jest.useFakeTimers()
+  // Every list mounted, through a header that counts its mounts.
+  let mounts = 0
+  const Header = () => {
+    React.useEffect(() => {
+      mounts++
+    }, [])
+    return null
+  }
+  const tree = (messages: typeof MESSAGES, isLocatingMessage = false) => (
+    <ChatKeyboardContext.Provider value={keyboard}>
+      <MessagesContainer messages={messages} user={{ _id: 1 }} listProps={{ ListHeaderComponent: Header }} isLocatingMessage={isLocatingMessage} />
+    </ChatKeyboardContext.Provider>
+  )
+  const older = { ...DEFAULT_TEST_MESSAGE, _id: 'test0' }
+  const newer = { ...DEFAULT_TEST_MESSAGE, _id: 'test3' }
+  const view = await render(tree(MESSAGES))
+  expect(mounts).toBe(1)
+  // Newest first: a new message at the end keeps the list.
+  await view.rerender(tree([newer, ...MESSAGES]))
+  expect(mounts).toBe(1)
+  // History above it starts the list over, at its newest message.
+  await view.rerender(tree([newer, ...MESSAGES, older]))
+  expect(mounts).toBe(2)
+  expect(findList(view.toJSON()).props.initialScrollAtEnd).toBe(true)
+  await view.unmount()
+
+  // A page the user dragged up for, even right away, is theirs: the list stays where they are.
+  mounts = 0
+  const dragged = await render(tree(MESSAGES))
+  await act(async () => {
+    findList(dragged.toJSON()).props.onScrollBeginDrag({ nativeEvent: { contentOffset: { x: 0, y: 0 } } })
+  })
+  await dragged.rerender(tree([...MESSAGES, older]))
+  expect(mounts).toBe(1)
+  await dragged.unmount()
+
+  // So is the message the app took the list to (a search result): history coming in above it,
+  // during the scroll or after, does not take the list back to the newest one.
+  mounts = 0
+  const located = await render(tree(MESSAGES))
+  await located.rerender(tree(MESSAGES, true))
+  await located.rerender(tree([...MESSAGES, older], true))
+  await located.rerender(tree([...MESSAGES, older, { ...DEFAULT_TEST_MESSAGE, _id: 'test-1' }]))
+  expect(mounts).toBe(1)
+  await located.unmount()
+
+  // A list started over settles again before its rows slide: its first layout is from estimated
+  // heights, as the first list's was.
+  mounts = 0
+  const restarted = await render(tree(MESSAGES))
+  await layOut(findList(restarted.toJSON()), 600)
+  await act(async () => {
+    jest.advanceTimersByTime(600)
+  })
+  expect(findList(restarted.toJSON()).props.itemLayoutAnimation).toBeDefined()
+  await restarted.rerender(tree([...MESSAGES, older]))
+  expect(mounts).toBe(2)
+  expect(findList(restarted.toJSON()).props.itemLayoutAnimation).toBeUndefined()
+  await act(async () => {
+    jest.advanceTimersByTime(600)
+  })
+  expect(findList(restarted.toJSON()).props.itemLayoutAnimation).toBeDefined()
+  await restarted.unmount()
+
+  // Once the chat is open, history above is the list's own to keep in place.
+  mounts = 0
+  const later = await render(tree(MESSAGES))
+  await act(async () => {
+    jest.advanceTimersByTime(1600)
+  })
+  await later.rerender(tree([...MESSAGES, older]))
+  expect(mounts).toBe(1)
+  await later.unmount()
+  jest.useRealTimers()
+})
+
+// Why: MessagesContainer/index.tsx, `followEnd`: only a message coming in at the end animates.
+it('follows the end without a scroll unless a message comes in at the end', async () => {
+  jest.useFakeTimers()
+  const tree = (messages: typeof MESSAGES) => (
+    <ChatKeyboardContext.Provider value={keyboard}>
+      <MessagesContainer messages={messages} user={{ _id: 1 }} />
+    </ChatKeyboardContext.Provider>
+  )
+  const older = { ...DEFAULT_TEST_MESSAGE, _id: 'test0' }
+  const newer = { ...DEFAULT_TEST_MESSAGE, _id: 'test3' }
+  const view = await render(tree(MESSAGES))
+  const still = findList(view.toJSON()).props.maintainScrollAtEnd
+  expect(still).toEqual({ animated: false })
+  // Newest first: older history goes last, and changes nothing.
+  await view.rerender(tree([...MESSAGES, older]))
+  expect(findList(view.toJSON()).props.maintainScrollAtEnd).toBe(still)
+  // A message at the end gets the list's own follow for a while.
+  await view.rerender(tree([newer, ...MESSAGES, older]))
+  expect(findList(view.toJSON()).props.maintainScrollAtEnd).not.toBe(still)
+  await act(async () => {
+    jest.advanceTimersByTime(1100)
+  })
+  expect(findList(view.toJSON()).props.maintainScrollAtEnd).toBe(still)
+  await view.unmount()
+  jest.useRealTimers()
+})
+
 // Why: MessagesContainer/index.tsx, where an empty list says it is ready.
 it('says an empty list is ready once it is laid out, and only once', async () => {
   const onReady = jest.fn()
@@ -112,4 +243,17 @@ it('says an empty list is ready once it is laid out, and only once', async () =>
   await layOut(findList(view.toJSON()), 700)
   await layOut(findList(view.toJSON()), 600)
   expect(onReady).toHaveBeenCalledTimes(1)
+})
+
+// A message being gone to: the app loads its history page by page, each page put in above. Kept to
+// its end meanwhile, the list went to its end with each page before it went to the message.
+it('does not keep to the end while a message is being located', async () => {
+  const view = await render(<MessagesContainer messages={MESSAGES} user={{ _id: 1 }} />)
+  expect(findList(view.toJSON()).props.maintainScrollAtEnd).toBeDefined()
+
+  await view.rerender(<MessagesContainer messages={MESSAGES} user={{ _id: 1 }} isLocatingMessage />)
+  expect(findList(view.toJSON()).props.maintainScrollAtEnd).toBeUndefined()
+
+  await view.rerender(<MessagesContainer messages={MESSAGES} user={{ _id: 1 }} />)
+  expect(findList(view.toJSON()).props.maintainScrollAtEnd).toBeDefined()
 })

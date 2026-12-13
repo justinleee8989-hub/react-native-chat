@@ -31,14 +31,13 @@ export function projectPendingContent (placeholder: IMMessage, body: Uint8Array 
 }
 
 /**
- * Unsent messages stay after the conversation's history, near the composer, in the
- * order they were written. A confirmed message carries the server's time, taken when
- * its turn in the send queue came, which can be later than when a still-queued message
- * was written: comparing the two would put unsent messages inside the history.
- * The bubble shows `createTime`, the time the message was written.
+ * Unsent messages read back from the outbox take their place in the chat at the time they
+ * were written (`createTime`, which the bubble shows), as a failed message of an ordinary
+ * chat does. They are not sent again on their own: put after the whole history, a message
+ * that failed once stayed below every message sent after it, for good.
  */
 export function orderPending (messages: IMMessage[], now = Date.now()): IMMessage[] {
-  return [...messages]
-    .sort((a, b) => (a.createTime ?? 0) - (b.createTime ?? 0))
-    .map((message, index) => ({ ...message, sendTime: now + index }))
+  return messages
+    .map(message => ({ ...message, sendTime: message.createTime || message.sendTime || now }))
+    .sort((a, b) => a.sendTime - b.sendTime)
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { forgetRemembered, rememberedValue } from './remembered.ts'
+import { forgetRemembered, rememberedByKey, rememberedValue } from './remembered.ts'
 
 test('a remembered value is read back only by the account that kept it', () => {
   const remembered = rememberedValue()
@@ -76,4 +76,29 @@ test('the device is asked once whether it has anything for an account', async ()
   calls.set('e:token', [2])
   await calls.load('d:token')
   assert.equal(reads, 2)
+})
+
+test('an account switched back to reads its saved values again, and its next save keeps them', async () => {
+  const saved = new Map([['openim-kept-v1:people:a', JSON.stringify([['p1', 1], ['p2', 2]])]])
+  const storage = { getItem: async key => saved.get(key) ?? null, setItem: async (key, value) => { saved.set(key, value) } }
+  const people = rememberedByKey(100, { name: 'people', storage })
+  assert.equal(await people.load('a:token', 'p1'), 1)
+  people.set('b:token', 'x', 9)
+  await new Promise(resolve => setTimeout(resolve, 350))
+  assert.equal(await people.load('a:token', 'p2'), 2)
+  people.set('a:token', 'p3', 3)
+  await new Promise(resolve => setTimeout(resolve, 350))
+  assert.deepEqual(new Map(JSON.parse(saved.get('openim-kept-v1:people:a'))), new Map([['p1', 1], ['p2', 2], ['p3', 3]]))
+  assert.deepEqual(JSON.parse(saved.get('openim-kept-v1:people:b')), [['x', 9]])
+})
+
+test('a device read that another account overtook keeps nothing for either', async () => {
+  let finish
+  const storage = { getItem: () => new Promise(resolve => { finish = () => resolve(JSON.stringify([['p1', 1]])) }), setItem: async () => {} }
+  const people = rememberedByKey(100, { name: 'people', storage })
+  const reading = people.load('a:token', 'p1')
+  people.set('b:token', 'x', 9)
+  finish()
+  assert.equal(await reading, undefined)
+  assert.equal(people.get('b:token', 'x'), 9)
 })

@@ -14,13 +14,13 @@ import GroupScreen from './GroupScreen'
 import GroupsScreen from './GroupsScreen'
 import InviteGroupScreen from './InviteGroupScreen'
 import JoinGroupScreen from './JoinGroupScreen'
-jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: require('react-native').View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: require('react-native').View, SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children, initialWindowMetrics: null, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
 const mockBack = jest.fn()
 let mockCanGoBack = false
 let mockManage = ''
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, canGoBack: () => mockCanGoBack, replace: mockReplace, back: mockBack }), useLocalSearchParams: () => ({ id: 'g1', manage: mockManage }) }))
+jest.mock('expo-router', () => ({ useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }), useRouter: () => ({ push: mockPush, canGoBack: () => mockCanGoBack, replace: mockReplace, back: mockBack }), useLocalSearchParams: () => ({ id: 'g1', manage: mockManage }) }))
 jest.mock('../application/store', () => ({ openConversation: jest.fn(), refresh: jest.fn(), useOpenIM: () => ({ session: { userID: 'self', imToken: 'token' }, config: { chat: 'http://chat' } }) }))
 jest.mock('../application/group-invitations', () => ({
   ...jest.requireActual<typeof import('../application/group-invitations')>('../application/group-invitations'),

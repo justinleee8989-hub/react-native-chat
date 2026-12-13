@@ -42,6 +42,7 @@ export function createNativeProductSession (input: E2EETransport) {
       }
     },
     sha256: async bytes => new Uint8Array(await digest(CryptoDigestAlgorithm.SHA256, bytes.slice())),
+    sha512: async bytes => new Uint8Array(await digest(CryptoDigestAlgorithm.SHA512, bytes.slice())),
   })
   const prepareLogout = async () => {
     leaving = true

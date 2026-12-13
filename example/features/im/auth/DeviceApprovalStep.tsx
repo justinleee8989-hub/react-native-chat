@@ -21,7 +21,7 @@ const previous: Record<View, View | undefined> = { pair: undefined, recovery: 'p
  */
 export function DeviceApprovalStep ({ session, covered }: { session: Session, covered: boolean }) {
   const tr = useT()
-  const state = useOpenIM()
+  const state = useOpenIM('busy', 'config', 'error')
   const [view, setView] = useState<View>('pair')
   const [code, setCode] = useState('')
   // Let in: only the IM token is left, which a failure here retries on its own.

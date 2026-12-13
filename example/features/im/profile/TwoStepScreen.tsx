@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { type Href, useFocusEffect, useRouter } from 'expo-router'
 import md5 from 'md5'
-import { fetchAccountProfile } from '../application/account-profile'
+import { fetchAccountProfile, keptAccountProfile, useKeptAccountProfile } from '../application/account-profile'
 import { useOpenIM } from '../application/store'
 import { ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
@@ -19,7 +19,7 @@ import { SettingIntro } from './SettingIntro'
  * while it is on, changing that password or turning it off, which asks for the password again.
  */
 export default function TwoStepScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? <TwoStep key={`${session.userID}:${session.imToken}`} session={session} chatURL={config.chat} /> : null
 }
 
@@ -30,7 +30,8 @@ function TwoStep ({ session, chatURL }: { session: NonNullable<ReturnType<typeof
   const { run } = task
   // Turning it off has its own task, so a wrong password stays in the dialog, not on the page.
   const off = useTask()
-  const [on, setOn] = useState<boolean>()
+  const [on, setOn] = useState<boolean | undefined>(() => keptAccountProfile(session)?.twoStep)
+  useKeptAccountProfile(session, kept => setOn(shown => shown ?? kept.twoStep))
   const [closing, setClosing] = useState(false)
   const [password, setPassword] = useState('')
   // Whether the field still holds the password that was last sent; a failure shows only until it is edited.

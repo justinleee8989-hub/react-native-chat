@@ -23,7 +23,7 @@ const maxImages = 3
 
 /** 帮助与反馈 → 意见反馈: at least 5 characters, up to 3 screenshots, sent with the app version. */
 export default function FeedbackScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? <Feedback key={session.userID} session={session} chatURL={config.chat} /> : <LoginScreen />
 }
 

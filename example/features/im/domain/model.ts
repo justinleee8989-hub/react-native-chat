@@ -21,6 +21,10 @@ function sameAttachment (a: EncryptedAttachmentDescriptor, b: EncryptedAttachmen
   return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key])
 }
 
+/** What opening an encrypted message sets (`projectEncryptedContent`). */
+const openedFields: (keyof IMMessage)[] = ['contentType', 'encryptedText', 'encryptedUnavailable', 'textElem', 'quoteElem', 'cardElem',
+  'locationElem', 'atTextElem', 'fileElem', 'pictureElem', 'soundElem', 'videoElem', 'ex', 'projection', 'notificationElem',
+  'encryptedAttachment', 'encryptedForward', 'encryptedControl', 'protectedUpload']
 export function mergeMessages (current: IMMessage[], incoming: IMMessage[]): IMMessage[] {
   const byID = new Map(current.map(message => [message.clientMsgID, message]))
   for (const message of incoming) {
@@ -28,6 +32,14 @@ export function mergeMessages (current: IMMessage[], incoming: IMMessage[]): IMM
       continue
     const previous = byID.get(message.clientMsgID)
     const merged = { ...previous, ...message }
+    // The same encrypted message read again and not opened this time (its sender's devices or its
+    // key not reachable offline): what was opened stays, and the rest (status, read receipts)
+    // comes from the read. Offline, a chat read again turned every message it showed into
+    // 这条消息暂时无法显示 until the network came back (the iPhone, 2026-12-12).
+    if (message.encryptedUnavailable && previous && !previous.encryptedUnavailable && previous.encryptedText
+      && typeof message.customElem?.data === 'string' && previous.customElem?.data === message.customElem.data)
+      for (const key of openedFields)
+        (merged as Record<string, unknown>)[key] = previous[key]
     // A message read again (a page of history fetched to find a message's place for an edit, a
     // sync) comes with a new descriptor for the same file. The row opens its file again for a new
     // one, which blanked previews and stopped a video for seconds: the same file keeps the old.
@@ -73,9 +85,36 @@ function autoDeleteTimeKey (seconds: number): MessageKey {
   return seconds >= 2592000 ? 'autoDelete.month' : seconds >= 604800 ? 'autoDelete.week' : 'autoDelete.day'
 }
 
+/**
+ * A message as the chat shows it, with the kind of file it holds. An encrypted photo, video or voice
+ * message is a file to the chat library (its bubble opens it decrypted), so a summary of it (a
+ * quote, the reply bar, the chat list) reads its kind from here, not from `file`.
+ */
+export type ProductMessage = IMessage & {
+  attachmentKind?: NonNullable<IMMessage['quotedAttachmentKind']>
+  /** The names a mention message marks with @ (as written when it was sent), @所有人 included. */
+  mentions?: string[]
+}
+
+/** A message without words in a quote or the reply bar: [图片], [文件] name… */
+export function messageSummary (message: Partial<Pick<ProductMessage, 'text' | 'attachmentKind' | 'file' | 'video' | 'image' | 'audio'>>, tr: Translate) {
+  if (message.text)
+    return message.text
+  const kind = message.attachmentKind ?? (message.file ? 'file' : message.video ? 'video' : message.image ? 'image' : message.audio ? 'voice' : undefined)
+  return kind === 'file'
+    ? tr('preview.file', { name: message.file?.name || tr('file.defaultName') })
+    : kind === 'video'
+      ? tr('preview.video')
+      : kind === 'image'
+        ? tr('preview.image')
+        : kind === 'voice'
+          ? tr('preview.voice')
+          : tr('preview.message')
+}
+
 /** The chat library's view of a message; every word it adds (notices, previews) is in `tr`'s language.
  * `selfID`: this account, so its own recalls read 你撤回了… even when the SDK's record names it. */
-export function toMessage (message: IMMessage, tr: Translate, selfID?: string): IMessage {
+export function toMessage (message: IMMessage, tr: Translate, selfID?: string): ProductMessage {
   const key = notices[message.contentType]
   let notice = key ? tr(key) : undefined
   if (message.contentType === 2101) {
@@ -107,8 +146,14 @@ export function toMessage (message: IMMessage, tr: Translate, selfID?: string): 
   const imageDimensions = uploadingPhoto
     ? { imageWidth: uploadingPhoto.width, imageHeight: uploadingPhoto.height }
     : { imageWidth: message.pictureElem?.sourcePicture?.width, imageHeight: message.pictureElem?.sourcePicture?.height }
+  const attachmentKind = message.encryptedAttachment?.kind ?? message.quotedAttachmentKind
+  const mentions = message.contentType === 106
+    ? (message.atTextElem?.atUsersInfo ?? []).map(info => info.groupNickname).filter((name): name is string => !!name)
+    : []
   return applyExtras({
     ...imageDimensions,
+    ...(attachmentKind ? { attachmentKind } : {}),
+    ...(mentions.length ? { mentions } : {}),
     _id: message.clientMsgID,
     replyMessage: quoted ? toMessage({ ...quoted,
       ...(quoted.contentType === 114 ? { contentType: 101, textElem: { content: quoted.quoteElem?.text || '' } } : {}),
@@ -127,7 +172,7 @@ export function toMessage (message: IMMessage, tr: Translate, selfID?: string): 
                 : [102, 103, 104, 105].includes(message.contentType)
                   ? ''
                   : message.encryptedUnavailable ? tr('e2ee.waitingMessage') : tr('preview.unsupported'),
-    // An unsent message sorts after the history but shows when it was written.
+    // An unsent message shows when it was written.
     createdAt: new Date((message.encryptedPending ? message.createTime : undefined) || message.sendTime || message.createTime || Date.now()),
     user: {
       _id: message.sendID || 'unknown',
@@ -161,7 +206,7 @@ export function toMessage (message: IMMessage, tr: Translate, selfID?: string): 
   }, message.projection)
 }
 /** `held`: the conversation's newest message the SDK never had (`heldMessages`), shown when newer. */
-export function toChat (conversation: Conversation, tr: Translate, userID?: string, held?: IMMessage): ChatListItem & { avatarID: string } {
+export function toChat (conversation: Conversation, tr: Translate, userID?: string, held?: IMMessage): ChatListItem & { avatarID: string, previewPending?: boolean } {
   let lastMessage: IMessage | undefined
   try {
     const latest = conversation.latestMsg ? JSON.parse(conversation.latestMsg) as IMMessage : undefined
@@ -171,10 +216,11 @@ export function toChat (conversation: Conversation, tr: Translate, userID?: stri
   } catch {
     /* An invalid preview must not hide the conversation. */
   }
-  // A cached encrypted chat: no preview until its message is read, but its time, so the list
-  // does not show it at the bottom and move it up a moment later.
-  if (!lastMessage && conversation.snapshotTime)
-    lastMessage = { _id: `${conversation.conversationID}:snapshot`, text: '', system: true, createdAt: new Date(conversation.snapshotTime), user: { _id: '' } }
+  // A cached row without its preview (one too long to keep): its time, so the list does not show it
+  // at the bottom and move it up a moment later, and `previewPending` until the SDK's row replaces it.
+  const previewPending = !lastMessage && !!conversation.snapshotTime
+  if (previewPending)
+    lastMessage = { _id: `${conversation.conversationID}:snapshot`, text: '', system: true, createdAt: new Date(conversation.snapshotTime!), user: { _id: '' } }
   return {
     id: conversation.conversationID,
     avatarID: conversation.groupID || conversation.userID || conversation.conversationID,
@@ -187,6 +233,7 @@ export function toChat (conversation: Conversation, tr: Translate, userID?: stri
     isMuted: conversation.recvMsgOpt === 2,
     isArchived: userID ? isConversationArchived(conversation.ex, userID) : undefined,
     lastMessage,
+    ...(previewPending ? { previewPending } : {}),
   }
 }
 

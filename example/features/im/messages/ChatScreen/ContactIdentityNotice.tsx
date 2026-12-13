@@ -9,7 +9,7 @@ import { NoticeCard } from './NoticeCard'
 import { styles } from './styles'
 
 export default function ContactIdentityNotice ({ conversationID }: { conversationID: string }) {
-  const { session, config, conversations } = useOpenIM()
+  const { session, config, conversations } = useOpenIM('session', 'config', 'conversations')
   const peerID = conversations.find(item => item.conversationID === conversationID)?.userID ?? ''
   const key = contactSecurityKey({ baseURL: config.chat, session: { userID: session?.userID ?? '' } }, peerID)
   const subscribe = useCallback((listener: () => void) => subscribeContactSecurity(key, listener), [key])

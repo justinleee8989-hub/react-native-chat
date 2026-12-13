@@ -30,7 +30,7 @@ import { useMasterNavigation } from './DesktopNavigation'
 const remembered = rememberedValue<{ self: SelfProfile, bio?: string }>({ name: 'me', storage })
 
 export default function MyScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? (
     <MyAccount key={`${session.userID}:${session.imToken}`} account={`${session.userID}:${session.imToken}`} session={session} chatURL={config.chat} />
   ) : null
@@ -49,7 +49,7 @@ function MyAccount ({ session, chatURL, account }: {
   const { desktop } = useProductLayout()
   const router = useRouter()
   const openMaster = useMasterNavigation()
-  const { busy, accounts = [] } = useOpenIM()
+  const { busy, accounts = [] } = useOpenIM('busy', 'accounts')
   const task = useTask()
   const signOut = useTask()
   const { run } = task
@@ -92,7 +92,7 @@ function MyAccount ({ session, chatURL, account }: {
       void refresh()
     }}
     >
-      <View style={{ marginHorizontal: desktop ? 12 : 16, marginTop: desktop ? 12 : 20, gap: 24 }}>
+      <View style={{ marginHorizontal: desktop ? 12 : 16, marginTop: desktop ? 12 : 20, gap: 12 }}>
         <ProductCard>
           <ProductRow
             big
@@ -119,8 +119,10 @@ function MyAccount ({ session, chatURL, account }: {
             onPress={() => {
               void run(async current => {
                 const id = await openConversation(userID)
+                // Through `openMaster`, as every page here: a bare push landed on the conversation
+                // the chat list had prepared off-screen (a group) instead of this one.
                 if (current())
-                  router.push(`/chats/${encodeURIComponent(id)}` as Href)
+                  openMaster(`/chats/${encodeURIComponent(id)}` as Href)
               })
             }}
           />
@@ -186,7 +188,7 @@ function MyAccount ({ session, chatURL, account }: {
           />
         </ProductCard>
         {/* Out to the page's edges, where a section's title and hint line up. */}
-        <View style={{ marginHorizontal: desktop ? -12 : -16, marginTop: -24 }}>
+        <View style={{ marginHorizontal: desktop ? -12 : -16, marginTop: -12 }}>
           <ProductSection>{tr('accounts.title')}</ProductSection>
           <View style={{ marginHorizontal: desktop ? 12 : 16 }}><ProductCard>
             {accounts.map(item => {

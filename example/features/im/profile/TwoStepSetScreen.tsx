@@ -22,7 +22,7 @@ export const twoStepHintMaxLength = 32
  * in, and a code sent to the account's email. This device is trusted from then on.
  */
 export default function TwoStepSetScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? <TwoStepSet key={session.userID} session={session} chatURL={config.chat} /> : null
 }
 

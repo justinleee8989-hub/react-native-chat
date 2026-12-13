@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
+import { MENTION_ALL_ID, mentionAllMember } from '../domain/mention'
 import { useT } from '../i18n'
 import { listGroupMembers } from '../infrastructure/openim/composer-client'
 import { errorMessage } from '../shared/error-message'
@@ -47,19 +48,23 @@ export function MentionPicker ({
     }
   }, [groupID, attempt])
   const error = failure ? errorMessage(failure, tr) : ''
+  const allMember: ComposerMember = mentionAllMember(tr('mention.all'))
   return (
     <ProductPickerModal title={tr('mention.title')} onClose={onClose}>
       <FlatList
-        data={members}
+        // @所有人 first, for any member (2026-12-13), once the members are there to show with it.
+        data={members.length ? [allMember, ...members] : members}
         keyExtractor={member => member.userID}
         renderItem={({ item, index }) => (
           <ProductListRow
             backgroundColor={t.bg}
             small
-            last={index === members.length - 1}
+            last={index === members.length}
             title={item.nickname}
             subtitle={
-              item.roleLevel === 100 ? tr('role.owner') : (item.roleLevel || 0) >= 60 ? tr('role.admin') : tr('role.memberShort')
+              item.userID === MENTION_ALL_ID
+                ? tr('mention.allSubtitle')
+                : item.roleLevel === 100 ? tr('role.owner') : (item.roleLevel || 0) >= 60 ? tr('role.admin') : tr('role.memberShort')
             }
             leading={
               <ProductAvatar id={item.userID} title={item.nickname} uri={item.faceURL} size={44} />

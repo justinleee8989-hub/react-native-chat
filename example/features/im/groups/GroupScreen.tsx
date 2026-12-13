@@ -16,28 +16,31 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { ProductPage, ProductIconButton, ProductInset, ProductSection } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
 import { GroupAvatar, MemberRow } from './group-ui'
+import { rememberedGroups as remembered } from './remembered-group'
 
 export default function GroupScreen () {
-  const { session } = useOpenIM()
+  const { session } = useOpenIM('session')
   const { id } = useLocalSearchParams<{ id: string }>()
   return session ? (
     <GroupDetails
       key={`${session.userID}:${session.imToken}:${id}`}
       groupID={id}
       userID={session.userID}
+      account={`${session.userID}:${session.imToken}`}
     />
   ) : (
     <LoginScreen />
   )
 }
-function GroupDetails ({ groupID, userID }: { groupID: string, userID: string }) {
+function GroupDetails ({ groupID, userID, account }: { groupID: string, userID: string, account: string }) {
   const tr = useT()
   const router = useRouter()
   const task = useTask()
   const { run } = task
-  const [group, setGroup] = useState<Group>()
-  const [self, setSelf] = useState<Person>()
-  const [members, setMembers] = useState<Person[]>([])
+  const kept = remembered.get(account, groupID)
+  const [group, setGroup] = useState<Group | undefined>(kept?.group)
+  const [self, setSelf] = useState<Person | undefined>(kept?.self)
+  const [members, setMembers] = useState<Person[]>(kept?.members ?? [])
   const reload = useCallback(
     async (current: () => boolean) => {
       const [info, people, member] = await Promise.all([
@@ -49,11 +52,12 @@ function GroupDetails ({ groupID, userID }: { groupID: string, userID: string })
         return
       if (!info)
         throw new ProductError('group.notFound')
+      remembered.set(account, groupID, { group: info, members: people, self: member })
       setGroup(info)
       setMembers(people)
       setSelf(member)
     },
-    [groupID, userID]
+    [groupID, userID, account]
   )
   const refresh = useCallback((quiet = false) => run(reload, { quiet }), [run, reload])
   useDirectoryEvents(groupDirectoryEvents, refresh, task.busy, groupID)
@@ -67,7 +71,7 @@ function GroupDetails ({ groupID, userID }: { groupID: string, userID: string })
       {...task}
       // What this page shows depends on the group and this user's role, so it waits whole, behind
       // a placeholder drawn to its header and grouped cards.
-      initialLoading={!task.hasSucceeded}
+      initialLoading={!task.hasSucceeded && !kept}
       skeleton='profile'
       skeletonGroup
       onRetry={() => {

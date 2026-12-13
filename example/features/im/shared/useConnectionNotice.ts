@@ -7,6 +7,11 @@ import { type MessageKey, useT } from '../i18n'
 // through all three in a second or two, over the list it already has: said every time, they read as
 // a page that keeps loading. A failure is said at once.
 const delays: Partial<Record<ConnectionStatus, number>> = { connecting: 1500, fetching: 3000, syncing: 3000 }
+// The app's first connection since it started takes longer (sign-in, the first sync), over the list
+// it kept: 连接中 came about 1.6 s in for about 2 s on every cold start. Said only past this; a
+// server that cannot be reached is still said after 10 s (`watchUnreachable`).
+const firstConnectionDelay = 5000
+let everConnected = false
 // A failure is said at once while the app was connected. One that comes while a start or reconnect
 // is still on its way, before that wait was said, is usually followed by the SDK's next attempt
 // connecting within a second: said at once, 未连接 flashed over a list that was about to connect.
@@ -64,6 +69,8 @@ export function useConnectionNotice (status: ConnectionStatus | undefined, annou
   const startedBy = useRef<ConnectionStatus>(undefined)
   const [due, setDue] = useState(false)
   useEffect(() => {
+    if (status === 'connected')
+      everConnected = true
     if (!key) {
       since.current = 0
       startedBy.current = undefined
@@ -77,7 +84,7 @@ export function useConnectionNotice (status: ConnectionStatus | undefined, annou
     const failure = failures.has(status!)
     const delay = failure
       ? startedBy.current && !failures.has(startedBy.current) ? failureWhileConnecting : 0
-      : delays[status!] ?? 0
+      : everConnected ? delays[status!] ?? 0 : Math.max(delays[status!] ?? 0, firstConnectionDelay)
     const left = delay - (Date.now() - since.current)
     if (left <= 0) {
       setDue(true)

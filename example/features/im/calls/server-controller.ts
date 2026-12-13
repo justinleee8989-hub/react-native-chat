@@ -1,5 +1,6 @@
 import type { IMMessage } from '../domain/types'
 import type { MessageKey } from '../i18n/translate.ts'
+import { diagnostic } from '../shared/diagnostics.ts'
 import { isProductError, ProductError } from '../shared/product-error.ts'
 import { isCallServiceUnavailable } from './errors.ts'
 import { type ActiveCall, type CallSignal, parseSignal, type SignalKind } from './signaling.ts'
@@ -47,6 +48,9 @@ export function serverOutcome (call: ServerCall): CallSignal | undefined {
   const signal = { version: 2 as const, eventID: `rtc-terminal:${call.room}`, room: call.room, caller: call.caller, callee: call.callee, status: call.status, kind, expires: call.expires, ended: call.ended, connectedAt: call.connectedAt, durationSeconds: call.durationSeconds }
   return terminalMetadata(signal) ? { ...signal, ended: signal.ended! } : undefined
 }
+/** An error's kind for a log line: never its message, which may hold a server's words. */
+const errorName = (error: unknown) => error instanceof Error ? error.name : typeof error
+
 export function createServerCallController ({ request, record, now = Date.now }: {
   request: (request: CallRequest) => Promise<ServerCall[]>
   record: (peer: string, signal: CallSignal) => Promise<void>
@@ -71,10 +75,13 @@ export function createServerCallController ({ request, record, now = Date.now }:
   const update = (patch: Partial<State>) => {
     state = { ...state, ...patch }; listeners.forEach(fn => fn()); mediaWaiters.forEach(fn => fn())
   }
+  // Outcomes worked out here, at hanging up, until the server's own answer replaces them.
+  const provisional = new Set<string>()
   const withOutcome = (call?: ServerCall): Partial<State> => {
     const outcome = call && serverOutcome(call)
-    if (!outcome || state.outcomes[outcome.room])
+    if (!outcome || (state.outcomes[outcome.room] && !provisional.has(outcome.room)))
       return {}
+    provisional.delete(outcome.room)
     return { outcomes: Object.fromEntries([...Object.entries(state.outcomes).slice(1 - OUTCOMES_KEPT), [outcome.room, outcome]]) }
   }
   /**
@@ -103,7 +110,7 @@ export function createServerCallController ({ request, record, now = Date.now }:
       const peer = active.caller === self ? active.callee || '' : active.caller
       const same = previous?.room === active.room
       update({ active: { room: active.room, expires: active.expires, kind: 'invite', peer, groupID: active.groupID,
-        connectedAt: active.connectedAt,
+        connectedAt: active.connectedAt, caller: active.caller, callee: active.callee,
         media: same ? previous.media : { microphone: true, camera: false, speaker: true },
         name: same ? previous.name : peer,
         phase: active.status === 'accepted' ? 'connected' : active.caller === self ? 'outgoing' : 'incoming' },
@@ -154,14 +161,18 @@ export function createServerCallController ({ request, record, now = Date.now }:
     polling = true
     try {
       const room = active.room
+      const started = now()
+      const beat = active.phase === 'connected' && mediaRoom === room
       // A heartbeat answers with the call while it is on; refused, this one call says how it stands.
       let renewed = true
-      const calls = active.phase === 'connected' && mediaRoom === room
-        ? await request({ action: 'heartbeat', room }).catch(() => {
+      const calls = beat
+        ? await request({ action: 'heartbeat', room }).catch((error: unknown) => {
           renewed = false
+          diagnostic('CallCheck', { action: 'heartbeat', ok: false, ms: now() - started, error: errorName(error) })
           return request({ action: 'get', room })
         })
         : await request({ action: 'get', room })
+      diagnostic('CallCheck', { action: beat ? 'heartbeat' : 'get', ok: renewed, ms: now() - started, status: calls.find(c => c.room === room)?.status ?? 'missing', connected: !!calls.find(c => c.room === room)?.connectedAt })
       if (generation !== epoch || checkRevision !== revision) {
         if (generation === epoch)
           polling = false
@@ -174,6 +185,7 @@ export function createServerCallController ({ request, record, now = Date.now }:
       else
         failed(undefined, generation)
     } catch (error) {
+      diagnostic('CallCheck', { ok: false, error: errorName(error) })
       failed(error, generation)
     }
     if (generation === epoch)
@@ -190,6 +202,8 @@ export function createServerCallController ({ request, record, now = Date.now }:
     lastPoll = now(); void check()
   }
   function failed (error: unknown, generation: number) {
+    if (generation === epoch && state.active && now() - lastOK > 15000)
+      diagnostic('CallCheck', { dropped: true, since: now() - lastOK })
     if (generation === epoch && isCallServiceUnavailable(error))
       unavailable = true
     if (generation === epoch && state.active && now() - lastOK > 15000) {
@@ -199,10 +213,23 @@ export function createServerCallController ({ request, record, now = Date.now }:
     }
   }
   /** Leaves `call` here at once, saying `notice`, then ends it with the server, whose answer names how it ended. */
+  /**
+   * A connected one-to-one call ended here shows as ended in the chat at once, with how long it
+   * lasted counted here: the page closes before the server answers, and its row read 音视频通话,
+   * then grew its duration a moment later. The server's answer, then its record, replace it.
+   */
+  function hungUp (call: NonNullable<State['active']>): Partial<State> {
+    if (call.phase !== 'connected' || call.groupID || !call.connectedAt || !call.caller || !call.callee || state.outcomes[call.room])
+      return {}
+    const ended = Math.max(now(), call.connectedAt)
+    const outcome: CallSignal = { version: 2, eventID: `rtc-terminal:${call.room}`, room: call.room, caller: call.caller, callee: call.callee, status: 'ended', kind: 'end', expires: call.expires, ended, connectedAt: call.connectedAt, durationSeconds: Math.floor((ended - call.connectedAt) / 1000) }
+    provisional.add(call.room)
+    return { outcomes: Object.fromEntries([...Object.entries(state.outcomes).slice(1 - OUTCOMES_KEPT), [call.room, outcome]]) }
+  }
   async function leave (call: NonNullable<State['active']>, notice: MessageKey) {
     const generation = epoch; revision++
     ignored.add(call.room)
-    update({ active: undefined, notice })
+    update({ active: undefined, notice, ...hungUp(call) })
     const action = call.phase === 'connected' ? call.groupID ? 'leave' : 'end' : call.phase === 'incoming' ? 'reject' : 'cancel'
     // A failure here is not said, only thrown: the user has already left on this side, and the
     // server ends a call nobody keeps alive once its lease runs out, so there is nothing to do.
@@ -210,7 +237,11 @@ export function createServerCallController ({ request, record, now = Date.now }:
     if (generation === epoch) {
       const result = calls.find(item => item.room === call.room)
       const status = result?.status || ''
-      update({ notice: results[status] || 'call.left', ...withOutcome(result) })
+      // An outcome guessed at hanging up that the server does not confirm is dropped.
+      const answered = withOutcome(result)
+      if (!answered.outcomes && provisional.delete(call.room))
+        answered.outcomes = Object.fromEntries(Object.entries(state.outcomes).filter(([room]) => room !== call.room))
+      update({ notice: results[status] || 'call.left', ...answered })
       // A drop is the server's to record; any other ending it does not record is recorded from here.
       const kind = status === 'disconnected' ? undefined : outcomeKinds[status]
       if (!call.groupID && !result?.serverRecordDelivery && kind)
@@ -259,7 +290,7 @@ export function createServerCallController ({ request, record, now = Date.now }:
       }
     },
     reset (user: string) {
-      self = user; mediaRoom = ''; connectRoom = ''; epoch++; pending = false; polling = false; lastPoll = 0; lastOK = now(); listDue = !!user; unavailable = false; ignored.clear(); update({ active: undefined, error: '', notice: '', outcomes: {} })
+      self = user; mediaRoom = ''; connectRoom = ''; epoch++; pending = false; polling = false; lastPoll = 0; lastOK = now(); listDue = !!user; unavailable = false; ignored.clear(); provisional.clear(); update({ active: undefined, error: '', notice: '', outcomes: {} })
     },
     dismiss: () => update({ error: '', notice: '' }),
     /** The call service answered a request made outside the controller (the 通话 page's list). */
@@ -339,19 +370,23 @@ export function createServerCallController ({ request, record, now = Date.now }:
       if (pending || state.active)
         throw new ProductError('call.alreadyActive')
       const generation = epoch; revision++; pending = true
+      let active: State['active']
       try {
         const calls = await request({ action: 'create', peer, requestID: requestID.replace(/^imcall-/, '') })
         if (generation !== epoch)
           return
         lastOK = now(); apply(calls)
-        const active = currentCall()
-        if (active) {
-          update({ active: { ...active, name }, error: '', notice: '' }); await remember(active, 'invite', generation)
-        }
+        active = currentCall()
+        if (active)
+          update({ active: { ...active, name }, error: '', notice: '' })
       } finally {
         if (generation === epoch)
           pending = false
       }
+      // Recorded once the call is on here and no longer pending, so its checks and heartbeats go on
+      // however long the message takes to send.
+      if (active)
+        await remember(active, 'invite', generation)
     },
     async group (groupID: string, requestID: string) {
       if (pending || state.active)
@@ -388,10 +423,11 @@ export function createServerCallController ({ request, record, now = Date.now }:
       if (!call || call.phase !== 'incoming' || pending)
         return
       const generation = epoch; revision++; pending = true
+      let accepted = false
       try {
         const calls = await request({ action: 'accept', room: call.room })
         if (generation === epoch && !ignored.has(call.room)) {
-          lastOK = now(); apply(calls); await remember(call, 'accept', generation)
+          lastOK = now(); apply(calls); accepted = true
         }
       } catch (error) {
         if (generation !== epoch || !isProductError(error) || error.key !== 'call.encryptionRequired')
@@ -403,6 +439,9 @@ export function createServerCallController ({ request, record, now = Date.now }:
         if (generation === epoch)
           pending = false
       }
+      // As for an invitation: the call's checks, which bring its connect time, never wait on this message.
+      if (accepted)
+        await remember(call, 'accept', generation)
     },
     /** Ends the call on here: cancels, rejects, ends or leaves it, as its phase calls for. */
     async finish () {

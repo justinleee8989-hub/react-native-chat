@@ -1,5 +1,5 @@
 import React from 'react'
-import { Alert, Text } from 'react-native'
+import { Alert, BackHandler, Text } from 'react-native'
 import { act, fireEvent, render, renderHook } from '@testing-library/react-native'
 
 import { ChatList, ChatListItem, defaultLabels, getChatPreview, sortChats, useChatList } from '..'
@@ -57,6 +57,43 @@ describe('ChatList', () => {
     await fireEvent.changeText(utils.getByPlaceholderText('Search'), 'ann')
     expect(utils.getByText('Anna Petrova')).toBeTruthy()
     expect(utils.queryByText('Max Ivanov')).toBeNull()
+  })
+
+  afterEach(() => jest.restoreAllMocks())
+
+  // The handlers Android's back key goes through, newest first (as BackHandler runs them).
+  const backPresses = () => {
+    const handlers: (() => boolean | null | undefined)[] = []
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      handlers.unshift(handler)
+      return {
+        remove: () => {
+          const index = handlers.indexOf(handler)
+          if (index !== -1)
+            handlers.splice(index, 1)
+        },
+      }
+    })
+    return () => handlers.some(handler => handler())
+  }
+
+  it('closes its own archive on Android back', async () => {
+    const back = backPresses()
+    const utils = await render(<ChatList chats={CHATS} user={ME} />)
+    await fireEvent.press(utils.getByLabelText('Archived Chats'))
+    expect(utils.getByText('Long time')).toBeTruthy()
+    const handled = await act(async () => back())
+    expect(handled).toBe(true)
+    expect(utils.getByText('See you at 7!')).toBeTruthy()
+  })
+
+  it('leaves Android back to the app when the app opens the archive', async () => {
+    const back = backPresses()
+    const onArchiveOpenChange = jest.fn()
+    await render(<ChatList chats={CHATS} user={ME} isArchiveOpen onArchiveOpenChange={onArchiveOpenChange} />)
+    const handled = await act(async () => back())
+    expect(handled).toBe(false)
+    expect(onArchiveOpenChange).not.toHaveBeenCalled()
   })
 
   it('selects on long press and runs the selection actions', async () => {

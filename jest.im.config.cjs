@@ -11,5 +11,6 @@ module.exports = {
     '^react-native-keyboard-controller$': '<rootDir>/node_modules/react-native-keyboard-controller',
     '^@/(.*)$': '<rootDir>/example/$1',
     '^expo-localization$': '<rootDir>/example/features/im/i18n/expo-localization.jest.ts',
+    '^expo-image$': '<rootDir>/example/features/im/ui/expo-image.jest.tsx',
   },
 }

@@ -7,8 +7,11 @@ import { platformID } from '../config'
 import { ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { fetchLoginDevices, type LoginDevice, signOutDevices } from '../infrastructure/openim/account-settings-api'
+import { storage } from '../infrastructure/storage/storage'
 import { shortTime } from '../messages/presentation'
+import { rememberedValue } from '../shared/remembered'
 import { Confirm } from '../shared/shared'
+import { useRememberedLoad } from '../shared/useRemembered'
 import { useTask } from '../shared/useTask'
 import { ProductCard, ProductRow } from '../ui/primitives'
 import { ProductInset, ProductPage, ProductSection } from '../ui/ProductPage'
@@ -16,12 +19,17 @@ import { useProductTheme } from '../ui/theme'
 import { platformNameKey } from './device-platforms'
 import { useEncryptionReadiness } from './encryption-readiness'
 
+// What the page showed last, so that it opens again with the list instead of its placeholders,
+// which the list replaced in the middle of the page sliding in. Saved on the device too (the list
+// is the chat server's), for the first visit after a cold start and offline.
+const remembered = rememberedValue<LoginDevice[]>({ name: 'devices', storage })
+
 /**
  * 我的 → 设备: this device first, then the other platforms signed in, each can be signed out.
  * A new device signing in can also be approved here by scanning its code.
  */
 export default function DevicesScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? <Devices key={session.userID} session={session} chatURL={config.chat} /> : <LoginScreen />
 }
 
@@ -33,14 +41,18 @@ function Devices ({ session, chatURL }: { session: NonNullable<ReturnType<typeof
   const router = useRouter()
   // Only a device that can let others in offers to: a new sign-in waits for its approval.
   const ready = useEncryptionReadiness() === 'ready'
-  const [devices, setDevices] = useState<LoginDevice[]>()
+  const account = `${session.userID}:${session.imToken}`
+  const [devices, setDevices] = useState<LoginDevice[] | undefined>(() => remembered.get(account))
+  useRememberedLoad(remembered, account, list => setDevices(shown => shown ?? list))
   // The device to sign out, or 'others' for all but this one.
   const [pending, setPending] = useState<LoginDevice | 'others'>()
   const load = useCallback((quiet = false) => run(async current => {
     const list = await fetchLoginDevices(session, chatURL)
-    if (current())
+    if (current()) {
       setDevices(list)
-  }, { quiet }), [run, session, chatURL])
+      remembered.set(account, list)
+    }
+  }, { quiet }), [run, session, chatURL, account])
   useFocusEffect(useCallback(() => {
     void load(true)
   }, [load]))
@@ -112,6 +124,8 @@ function Devices ({ session, chatURL }: { session: NonNullable<ReturnType<typeof
             const ids = pending === 'others' ? others.map(device => device.platformID) : [pending.platformID]
             void run(async current => {
               await signOutDevices(session, chatURL, ids)
+              // Kept without them as well, even if the page has gone: they are signed out.
+              remembered.set(account, (remembered.get(account) || []).filter(device => !ids.includes(device.platformID)))
               if (!current())
                 return
               setDevices(list => (list || []).filter(device => !ids.includes(device.platformID)))

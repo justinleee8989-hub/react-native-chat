@@ -65,12 +65,27 @@ export function useChatEntry (account: string, open: (href: Href) => void, hasHi
     }, 200)
     return () => clearTimeout(timer)
   }, [account, prepare]))
+  // The warm chat can come after focus (its history read ahead, `ChatListScreen`): it is laid out
+  // then, if nothing is yet.
+  const focused = useRef(false)
+  useEffect(() => {
+    if (Platform.OS === 'web' || !warmConversationID)
+      return
+    const timer = setTimeout(() => {
+      const target = warmTarget.current
+      if (focused.current && !prepared.current && target.account === account && target.id === warmConversationID && target.hasHistory(warmConversationID))
+        prepare(warmConversationID)
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [account, warmConversationID, prepare])
   const cancel = useRef<(() => void) | undefined>(undefined)
   useFocusEffect(useCallback(() => {
     committed.current = false
     requested.current = undefined
     prepared.current = undefined
+    focused.current = true
     return () => {
+      focused.current = false
       intent.current++
       cancel.current?.()
       // Leaving the list (another tab, the call screen) must not leave the prepared conversation

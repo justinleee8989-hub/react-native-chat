@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react'
-import { Keyboard, Platform, Pressable, View, useWindowDimensions } from 'react-native'
+import React, { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, Keyboard, Platform, Pressable, View, useWindowDimensions } from 'react-native'
 import {
   buildAttachmentMessages,
   InputToolbar,
@@ -11,6 +11,7 @@ import {
   type InputToolbarProps,
   type PickedAttachment,
 } from '@kesha-antonov/react-native-chat'
+import { KeyboardEvents } from 'react-native-keyboard-controller'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { reportError } from '../../application/store'
@@ -24,6 +25,7 @@ import { EmojiPanel } from './EmojiPanel'
 import { styles } from './styles'
 import type { ProductInputToolbarProps } from './types'
 import { useComposerSize } from './useComposerSize'
+import { usePanelSlot } from './usePanelSlot'
 
 export function ProductInputToolbar (props: ProductInputToolbarProps) {
   const tr = useT()
@@ -34,14 +36,15 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
   // lifts the composer by the keyboard less this space, so the composer keeps its height and the
   // list above it does not resize while the keyboard moves.
   const bottomInset = desktop ? 0 : insets.bottom
-  const safeArea = { paddingBottom: bottomInset }
   useComposerBottomInset(bottomInset)
   const [recording, setRecording] = useState(false)
   const composerSize = useComposerSize(props)
+  const slot = usePanelSlot(bottomInset)
+  const { panel, hide: hidePanel } = slot
   const startRecording = useCallback(() => {
-    setPanel(undefined)
+    hidePanel()
     Keyboard.dismiss()
-  }, [])
+  }, [hidePanel])
   const canRecord =
     isVoiceRecordingAvailable &&
     props.audioRecording !== false &&
@@ -50,10 +53,12 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
   // 9 columns and reflowed to 8 a frame later, once it was measured: it starts from the window's.
   const { width: windowWidth } = useWindowDimensions()
   const [panelWidth, setPanelWidth] = useState(() => Math.min(920, windowWidth))
-  const [panel, setPanel] = useState<'more' | 'emoji'>()
+  // iOS: a panel as tall as the keyboard it replaces, so trading one for the other leaves the
+  // composer where it is. Shorter, the composer stood at the keyboard's height while the chat held
+  // for the leaving keyboard, then dropped to the panel half a second later.
+  const keyboardSpace = useKeyboardSpace(bottomInset)
   // A tap on the chat closes the panel, as it closes the keyboard.
-  const closePanel = useCallback(() => setPanel(undefined), [])
-  useCloseOnChatTap(panel ? closePanel : undefined)
+  useCloseOnChatTap(panel ? hidePanel : undefined)
   const dispatch = (message: Partial<IMessage> | Partial<IMessage>[], reset: boolean) => {
     const onSend = (
       props as InputToolbarProps<IMessage> & {
@@ -61,7 +66,8 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
       }
     ).onSend
     onSend?.(message, reset)
-    setPanel(current => (current === 'more' ? undefined : current))
+    if (panel === 'more')
+      hidePanel()
   }
   const attachments = typeof props.attachments === 'object' ? props.attachments : undefined
   const composerRef = (props.textInputProps as { ref?: React.RefObject<{ focus?: () => void } | null> } | undefined)?.ref
@@ -69,12 +75,17 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
     // The emoji button shows the keyboard while its panel is open: pressed then, it brings the
     // keyboard back in the panel's place, as the system's emoji key does.
     if (next === 'emoji' && panel === 'emoji' && composerRef?.current?.focus) {
-      setPanel(undefined)
-      composerRef.current.focus()
+      const composer = composerRef.current
+      slot.toKeyboard(() => composer.focus?.())
       return
     }
-    Keyboard.dismiss()
-    setPanel(current => (current === next ? undefined : next))
+    if (panel === next) {
+      Keyboard.dismiss()
+      hidePanel()
+    } else {
+      // Closes the keyboard itself, once the chat holds still for the panel taking its place.
+      slot.show(next)
+    }
   }
   const send = (picks: PickedAttachment[], caption = '') => {
     void (async () => {
@@ -96,9 +107,13 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
     <Animated.View
       testID='product-composer'
       pointerEvents={props.accessPending ? 'none' : 'auto'}
-      accessibilityState={{ busy: !!props.accessPending }}
-      style={[styles.container, { backgroundColor: t.bg, borderColor: t.line }, safeArea]}
+      style={[styles.container, { backgroundColor: t.bg, borderColor: t.line }]}
     >
+      {/* The wait is said by an element of its own, gone with it: Android keeps a "busy" read out on
+          a view after its busy state is cleared, so on the composer itself it stayed for good. */}
+      {props.accessPending && (
+        <View accessible accessibilityLabel={tr('common.loading')} accessibilityState={{ busy: true }} style={styles.pending} />
+      )}
       {!recording && contextMessage && (
         <ProductReplyPreview
           replyMessage={contextMessage}
@@ -128,6 +143,10 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
             renderSend={sendProps =>
               canRecord && !props.text?.trim() && !props.editMessage ? (
                 <View style={styles.sendPlaceholder} />
+              ) : props.savingEdit && props.editMessage ? (
+                <View style={[styles.sendButton, { alignItems: 'center', justifyContent: 'center' }]} accessibilityLabel={tr('composer.savingEdit')}>
+                  <ActivityIndicator color={t.accent} />
+                </View>
               ) : (
                 <Send
                   {...sendProps}
@@ -180,7 +199,7 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
                   }
                 },
                 onFocus: event => {
-                  setPanel(undefined)
+                  slot.toKeyboard()
                   props.textInputProps?.onFocus?.(event)
                 },
               } as InputToolbarProps<IMessage>['textInputProps']
@@ -197,20 +216,51 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
           />
         )}
       </View>
-      {attachments?.renderAttachmentMenu?.({
-        visible: panel === 'more',
-        onClose: () => setPanel(undefined),
-        tabs: attachments.tabs || ['gallery', 'camera', 'file'],
-        onSend: send,
-      })}
-      {panel === 'emoji' && (
-        <EmojiPanel
-          panelWidth={panelWidth}
-          setPanelWidth={setPanelWidth}
-          text={props.text}
-          onChangeText={props.textInputProps?.onChangeText}
-        />
-      )}
+      {/* On a phone the panel is drawn below the composer, out of the chat's layout, and the chat
+          lifts the composer by it (`usePanelSlot`); on the web it is laid out under the composer. */}
+      <Animated.View
+        style={slot.isOutOfLayout ? [styles.panelBelow, slot.drawn && { marginTop: -bottomInset, paddingBottom: bottomInset, backgroundColor: t.bg }, slot.fillStyle] : undefined}
+        // Not while leaving; the attachment menu's own pickers are windows of their own.
+        pointerEvents={slot.drawn && !panel ? 'none' : 'box-none'}
+      >
+        <View onLayout={slot.onPanelLayout} style={keyboardSpace && slot.drawn ? { minHeight: keyboardSpace } : undefined}>
+          {attachments?.renderAttachmentMenu?.({
+            visible: slot.drawn === 'more',
+            onClose: hidePanel,
+            tabs: attachments.tabs || ['gallery', 'camera', 'file'],
+            onSend: send,
+          })}
+          {slot.drawn === 'emoji' && (
+            <EmojiPanel
+              panelWidth={panelWidth}
+              setPanelWidth={setPanelWidth}
+              height={keyboardSpace || undefined}
+              text={props.text}
+              onChangeText={props.textInputProps?.onChangeText}
+            />
+          )}
+        </View>
+      </Animated.View>
+      {/* The home indicator's space, kept by a view rather than by padding: an absolute child's
+          percentage is taken of its parent's size less the padding, so with padding the panel
+          above hung from the top of this space rather than from the composer's bottom. */}
+      {bottomInset > 0 && <View style={{ height: bottomInset }} />}
     </Animated.View>
   )
+}
+
+/** iOS: the height the keyboard last took above the composer's bottom inset (0 before it showed). */
+function useKeyboardSpace (bottomInset: number) {
+  const [space, setSpace] = useState(0)
+  useEffect(() => {
+    if (Platform.OS !== 'ios')
+      return
+    const subscription = KeyboardEvents.addListener('keyboardDidShow', event => {
+      const next = Math.round((event?.height ?? 0) - bottomInset)
+      if (next > 0)
+        setSpace(current => (current === next ? current : next))
+    })
+    return () => subscription?.remove?.()
+  }, [bottomInset])
+  return space
 }

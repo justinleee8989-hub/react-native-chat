@@ -31,7 +31,7 @@ const closedMessages: Record<ClosedPairingStep, MessageKey> = {
  */
 export function PairingRequestPrompt () {
   const tr = useT()
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const ready = useEncryptionReadiness() === 'ready'
   const [state, setState] = useState<PairingRequestState>({ step: 'idle' })
   const approver = useRef<ReturnType<typeof createPairingApprover>>(undefined)

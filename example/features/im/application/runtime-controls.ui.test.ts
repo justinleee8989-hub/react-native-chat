@@ -24,3 +24,21 @@ it('ignores a control sent by someone other than the target\'s author', () => {
   runtime.addMessages('si_alice_bob', [target, { ...edit, sendID: 'bob' }])
   expect(runtime.state.messages.si_alice_bob?.[0].textElem?.content).toBe('old')
 })
+
+it('says nothing for an update or a conversation merge that changes nothing', () => {
+  const runtime = createRuntime(config)
+  let told = 0
+  runtime.subscribe(() => told++)
+  runtime.update({ busy: false, error: '' })
+  expect(told).toBe(0)
+  const chat = { conversationID: 'si_a_b', showName: 'B', unreadCount: 1, latestMsg: '{}' } as never
+  runtime.mergeConversations([chat])
+  expect(told).toBe(1)
+  const before = runtime.state.conversations
+  runtime.mergeConversations([{ ...(chat as object) } as never])
+  expect(told).toBe(1)
+  expect(runtime.state.conversations).toBe(before)
+  runtime.mergeConversations([{ ...(chat as object), unreadCount: 2 } as never, { conversationID: 'si_a_c' } as never])
+  expect(told).toBe(2)
+  expect(runtime.state.conversations).toHaveLength(2)
+})

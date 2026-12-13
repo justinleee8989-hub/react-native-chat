@@ -29,7 +29,7 @@ const consequences: [MessageKey, MessageKey][] = [
  * account goes after 7 days; signing in before then calls it off.
  */
 export default function DeleteAccountScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   return session ? <DeleteAccount key={session.userID} session={session} chatURL={config.chat} /> : <LoginScreen />
 }
 

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { IMessage } from '@kesha-antonov/react-native-chat'
-import { applyEncryptedEdit, loadServerHistory, openEncryptedEdit, refresh, reportError, sealEncryptedEdit, useOpenIM } from '../application/store'
+import { applyEncryptedEdit, openEncryptedEdit, refresh, reportError, sealEncryptedEdit, serverSequencePage, useOpenIM } from '../application/store'
 import { parseCallInvitation } from '../calls/invitation'
 import type { IMMessage } from '../domain/types'
 import { ProductError } from '../shared/product-error.ts'
 import { applyExtras, batchMessageIDs, mergeMessageExtras, messageExtras, resolveExtraSequence, sealedEditRetryDelay } from './extras'
 import type { MessageExtra } from './extras'
 export function useMessageExtras (conversationID: string, messages: IMMessage[]) {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const [records, setRecords] = useState<Record<string, MessageExtra>>({})
   const activeContext = useRef({ session, conversationID })
   // Written after render, not during it: a ref write in the render body makes React Compiler skip
@@ -99,12 +99,17 @@ export function useMessageExtras (conversationID: string, messages: IMMessage[])
         if (!mounted.current || activeContext.current.session !== session || activeContext.current.conversationID !== conversationID)
           throw new ProductError('history.signInChanged')
       }
-      const sealed = raw.encryptedText && action === 'edit' ? await sealEncryptedEdit(conversationID, id, value) : undefined
-      assertCurrent()
-      const seq = await resolveExtraSequence(raw, async cursor => {
-        assertCurrent()
-        return loadServerHistory({ conversationID, cursor })
-      })
+      // Sealing (the group's keys) and finding the message's server seq do not wait for each other.
+      // A message just sent has no seq here until the next sync, so it is looked up in the server's
+      // history: the newest few first, which is where it is; a page of 100 messages, each sealed,
+      // took seconds on a phone.
+      const [sealed, seq] = await Promise.all([
+        raw.encryptedText && action === 'edit' ? sealEncryptedEdit(conversationID, id, value) : undefined,
+        resolveExtraSequence(raw, async cursor => {
+          assertCurrent()
+          return serverSequencePage(conversationID)(cursor)
+        }),
+      ])
       assertCurrent()
       const changed = await messageExtras(session, config.chat, { action, conversationID, messageID: id, seq,
         text: action === 'edit' && !sealed ? value : undefined, cipher: sealed, emoji: action === 'react' ? value : undefined,

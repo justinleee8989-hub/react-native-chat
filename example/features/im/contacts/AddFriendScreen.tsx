@@ -20,7 +20,7 @@ import { type ContactQuery, parseContactQuery } from './contact-query'
 import { ContactIconButton, ContactInset, ContactLayout, ContactSection } from './ContactLayout'
 
 export default function AddFriendScreen () {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   const { id } = useLocalSearchParams<{ id?: string }>()
   return session ? (
     <AddFriend

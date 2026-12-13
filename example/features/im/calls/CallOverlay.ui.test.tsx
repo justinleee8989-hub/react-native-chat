@@ -18,7 +18,7 @@ jest.mock('./CallPresentation', () => ({ CallPresentation: ({ name, status, chil
   const { Text, View } = require('react-native'); return <View><Text>{name}</Text><Text>{status}</Text>{children}</View>
 }, CallControl: ({ label, onPress, disabled }: { label: string, onPress: () => void, disabled?: boolean }) => {
   const { Pressable, Text } = require('react-native'); return <Pressable accessibilityRole='button' accessibilityLabel={label} disabled={disabled} onPress={onPress}><Text>{label}</Text></Pressable>
-} }))
+}, CallMediaRow: () => null }))
 it('returns directly to chat after a normal call cancellation', async () => {
   const view = await render(<CallOverlay />)
   expect(view.queryByText('知道了')).toBeNull()

@@ -1,11 +1,14 @@
-import React, { useContext, useEffect, useMemo, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Platform, StyleSheet, View } from 'react-native'
 import { KeyboardAwareLegendList } from '@legendapp/list/keyboard'
 import { AnimatedLegendList } from '@legendapp/list/reanimated'
 import { useSharedValue } from 'react-native-reanimated'
 import { BubbleGradientContext, BubbleGradientStore } from '../components/BubbleBackground'
 import { useChatKeyboard } from '../components/chatKeyboard'
 import { ChatKeyboardLift } from '../components/ChatKeyboardLift'
+import { MessageSelectionContext, useIsSelectionActive } from '../components/messageSelection'
+import { useGradientSlider } from '../components/useGradientSlider'
+import { ListMessageGesturesView, useListMessageGestures } from '../gestures/listMessageGestures'
 import { useIsKeyboardVisible } from '../hooks/useIsKeyboardVisible'
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
 import { IMessage } from '../Models'
@@ -23,6 +26,8 @@ import { MessagesContainerProps, DaysPositions } from './types'
 import { useCellLayouts } from './useCellLayouts'
 import { useChained } from './useChained'
 import { useDaysPositions } from './useDaysPositions'
+import { useDrawDistanceVersion } from './useDrawDistanceVersion'
+import { useEarlierHistory, useIsNearTop } from './useEarlierHistory'
 import { useGradientWindow } from './useGradientWindow'
 import { useListChrome } from './useListChrome'
 import { useListMetrics, useRowsHeight } from './useListMetrics'
@@ -33,6 +38,9 @@ import { useScrollToBottom } from './useScrollToBottom'
 import { useTapToClosePanels } from './useTapToClosePanels'
 import { useViewabilityPairs } from './viewability'
 
+/** How long after a message comes in at the end the follow may animate (see `followEnd`). */
+const ARRIVAL_FOLLOW_MS = 1000
+const STILL_FOLLOW = { animated: false }
 
 export * from './types'
 
@@ -44,6 +52,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     listProps,
     isScrollToBottomEnabled = true,
     isScrollToBottomBadgeEnabled = true,
+    isLocatingMessage = false,
     // How far to scroll before the scroll-to-bottom button comes up.
     scrollToBottomOffset = 100,
     isAlignedTop = false,
@@ -80,13 +89,15 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     sharedValues,
     rowsHeight,
     scrolledY,
+    scrollViewRef,
     onLayoutList,
     onContentSizeChange,
     onMetricsChange,
     maintainScrollAtEnd,
+    restartSettling,
   } = useListMetrics(listProps)
   const listState = useListState(forwardRef)
-  const { cellLayout, onItemSizeChanged } = useCellLayouts(listState, isListLaidOut)
+  const { cellLayout, onItemSizeChanged, layoutVersion, relistenCells } = useCellLayouts(listState, isListLaidOut)
 
   const daysPositions = useSharedValue<DaysPositions>({})
   // The date (createdAt ms) the floating day header is currently rendering. Used to
@@ -107,12 +118,23 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
   const isWindowGradient = isScreenGradient && theme.bubble.outgoingGradientMode === 'window'
   const { ref: gradientRef, onLayout: onGradientLayout, frame: gradientFrame } = useGradientWindow(isWindowGradient)
   const windowFrame = isWindowGradient ? gradientFrame : undefined
+  const gradientSlider = useGradientSlider(scrolledY, listHeight, false, layoutVersion, windowFrame)
   const gradientStore = useMemo((): BubbleGradientStore | null => isScreenGradient
-    ? { scrolledY, listHeight, cellLayout, isInverted: false, windowFrame }
+    ? { scrolledY, listHeight, cellLayout, isInverted: false, windowFrame, slider: gradientSlider }
     : null
-  , [isScreenGradient, scrolledY, listHeight, cellLayout, windowFrame])
+  , [isScreenGradient, scrolledY, listHeight, cellLayout, windowFrame, gradientSlider])
 
-  const { ListHeaderComponent, ListFooterComponent, renderChatEmpty, onStartReached } = useListChrome(props)
+  const { ListHeaderComponent, ListFooterComponent, renderChatEmpty, onStartReached: loadEarlier } = useListChrome(props)
+  const isNearTop = useIsNearTop(scrollOffset, listHeight)
+  useEarlierHistory({
+    loadEarlier,
+    isNearTop,
+    isAvailable: !!loadEarlierMessagesProps?.isAvailable && !!loadEarlierMessagesProps.isInfiniteScrollEnabled,
+    isLoading: !!loadEarlierMessagesProps?.isLoading,
+    isSettled: isLayoutAnimated,
+    messageCount: messages?.length ?? 0,
+  })
+
 
   // In a chat, the list keeps its size as the keyboard comes and goes and is padded by it from
   // inside (see `ChatKeyboard`).
@@ -138,13 +160,23 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     pageDownReturn,
   })
 
-  const { rowStore, orderedData, initialScroll, rowConfig, rowTargets, renderItem, keyExtractor } = useMessageRows(props, {
+  const { rowStore, orderedData, initialScroll, listKey, endOpening, rowConfig, rowTargets, renderItem, keyExtractor } = useMessageRows(props, {
     scrolledY,
     daysPositions,
     listHeight,
     floatingRenderedDate,
     floatingDayOpacity,
   })
+  // The list started over (`listKey`): it settles again, and its rows' positions are the new list's.
+  const [settlingKey, setSettlingKey] = useState(listKey)
+  if (settlingKey !== listKey) {
+    setSettlingKey(listKey)
+    restartSettling()
+  }
+  useEffect(() => {
+    if (listKey !== 'first')
+      relistenCells()
+  }, [listKey, relistenCells])
 
   const { unreadCount, markRowsSeen } = usePageDownUnread({
     messages,
@@ -176,8 +208,23 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
 
   const { onListTouchStart, onListTouchEnd } = useTapToClosePanels()
 
+  // One swipe, long press and tap for every message (see `useListMessageGestures`).
+  const isSelecting = useIsSelectionActive(useContext(MessageSelectionContext))
+  const swipe = props.reply?.swipe
+  const listGestures = useListMessageGestures({
+    isSwipeEnabled: swipe?.isEnabled ?? false,
+    direction: swipe?.direction ?? 'left',
+    isTapEnabled: !!(props as { onPressMessage?: unknown }).onPressMessage,
+    isEnabled: !isSelecting,
+  })
+
   // The list's own handlers run first, then the app's from `listProps` (they used to be dropped).
-  const handleScrollBeginDrag = useChained(onScrollBeginDrag, listProps?.onScrollBeginDrag)
+  // A drag ends the chat's opening (see `useMessageRows`).
+  const handleOwnBeginDrag = useCallback<NonNullable<typeof onScrollBeginDrag>>((...args) => {
+    endOpening()
+    onScrollBeginDrag?.(...args)
+  }, [endOpening, onScrollBeginDrag])
+  const handleScrollBeginDrag = useChained(handleOwnBeginDrag, listProps?.onScrollBeginDrag)
   const handleScrollEndDrag = useChained(onScrollEndDrag, listProps?.onScrollEndDrag)
   const handleMomentumScrollBegin = useChained(onMomentumScrollBegin, listProps?.onMomentumScrollBegin)
   const handleMomentumScrollEnd = useChained(onMomentumScrollEnd, listProps?.onMomentumScrollEnd)
@@ -207,7 +254,25 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
   // change or a reaction, which keep the data's identity - does not walk the list's rows.
   const keyboardOffset = keyboard?.offset
   const keyboardEndAdjustment = keyboard?.endAdjustment
+  const keyboardFreeze = keyboard?.freeze
+  const isTradingKeyboard = !!keyboard?.isTrading
   const isEmpty = orderedData.length === 0
+  // The follow animates only for a message coming in at the end, which rises into view. Anything
+  // else that moves the end - older history put in above (a page loaded as the chat opens), rows
+  // growing as they are measured or their images load - keeps the list at its newest message
+  // without a scroll: animated, it played as the chat showing older history and rolling back down.
+  // Decided when a follow starts, so the window covers the new message's own rows being measured.
+  const lastKey = isEmpty ? undefined : keyExtractor(orderedData[orderedData.length - 1])
+  const [arrival, setArrival] = useState({ lastKey, isArriving: false })
+  if (arrival.lastKey !== lastKey)
+    setArrival({ lastKey, isArriving: arrival.lastKey !== undefined && lastKey !== undefined })
+  useEffect(() => {
+    if (!arrival.isArriving)
+      return
+    const timer = setTimeout(() => setArrival(current => ({ ...current, isArriving: false })), ARRIVAL_FOLLOW_MS)
+    return () => clearTimeout(timer)
+  }, [arrival])
+  const followEnd = arrival.isArriving ? maintainScrollAtEnd : STILL_FOLLOW
   // Legend List says it is ready once it has laid out its rows, which an empty list never does: it
   // is ready once the list itself is laid out, or a screen waiting on it waits for good.
   const onReady = listProps?.onReady
@@ -218,8 +283,10 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     hasSaidEmptyReady.current = true
     onReady?.()
   }, [isEmpty, isListLaidOut, onReady])
+  const dataVersion = useDrawDistanceVersion(listProps?.drawDistance, listProps?.dataVersion)
   const listEngine = useMemo(() => (
     <ListEngine
+      key={listKey}
       ref={forwardRef}
       // Telegram's way: the newest messages come up with the keyboard wherever the list is
       // scrolled, as they did when the list shrank.
@@ -230,6 +297,8 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
         // that message is scrolled to above the keyboard (see `useSendScroll`).
         keyboardLiftBehavior: isEmpty ? 'never' as const : 'always' as const,
         contentInsetEndAdjustment: keyboardEndAdjustment,
+        // Held still while the keyboard leaves for a composer's panel (`ChatKeyboard.replaceKeyboard`).
+        freeze: keyboardFreeze,
       })}
       keyExtractor={keyExtractor}
       data={orderedData}
@@ -238,24 +307,27 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       // Oldest first, top to bottom: no inverted list, no flipped rows.
       alignItemsAtEnd={alignItemsAtEnd}
       {...initialScroll}
-      maintainScrollAtEnd={maintainScrollAtEnd}
+      // Off while the keyboard is traded for a composer's panel (`ChatKeyboard.isTrading`), and while
+      // the app loads the history of a message it is going to (`isLocatingMessage`).
+      maintainScrollAtEnd={isTradingKeyboard || isLocatingMessage ? undefined : followEnd}
       maintainVisibleContentPosition
       // Rows that move (a message arriving, a row growing a reaction, the typing bubble
       // coming or going) slide to their new place instead of jumping there.
       itemLayoutAnimation={isLayoutAnimated ? listCellTransition : undefined}
       sharedValues={sharedValues}
+      // The scroll view itself, whose scroll events also carry its content height (`useListMetrics`).
+      refScrollView={scrollViewRef}
       style={stylesCommon.fill}
       ListEmptyComponent={renderChatEmpty}
       ListHeaderComponent={ListHeaderComponent}
       ListFooterComponent={ListFooterComponent}
-      onStartReached={onStartReached}
-      onStartReachedThreshold={0.1}
       keyboardDismissMode='interactive'
       keyboardShouldPersistTaps='handled'
       // Rows hold state (players, animations) that must not move to another message. Said
       // explicitly: Legend List warns in development when it is left to its default.
       recycleItems={false}
       {...listProps}
+      dataVersion={dataVersion}
       contentContainerStyle={contentContainerStyle}
       onScrollBeginDrag={handleScrollBeginDrag}
       onScrollEndDrag={handleScrollEndDrag}
@@ -269,7 +341,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       viewabilityConfigCallbackPairs={viewabilityPairs}
       onLayout={onLayoutList}
     />
-  ), [ListEngine, keyboardOffset, keyboardEndAdjustment, isEmpty, forwardRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, isLayoutAnimated, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, onLayoutList])
+  ), [ListEngine, listKey, keyboardOffset, keyboardEndAdjustment, keyboardFreeze, isTradingKeyboard, isLocatingMessage, isEmpty, forwardRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, isLayoutAnimated, initialScroll, followEnd, sharedValues, scrollViewRef, renderChatEmpty, ListHeaderComponent, ListFooterComponent, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, onLayoutList, dataVersion])
 
   const list = (
     <View
@@ -280,7 +352,9 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       onTouchStart={onListTouchStart}
       onTouchEnd={onListTouchEnd}
     >
-      {listEngine}
+      {Platform.OS === 'web'
+        ? listEngine
+        : <ListMessageGesturesView gesture={listGestures.gesture} context={listGestures.context}>{listEngine}</ListMessageGesturesView>}
       {/* Over the list's bottom, which the keyboard now covers: it rides up with the composer. */}
       <ChatKeyboardLift style={StyleSheet.absoluteFill}>
         <ScrollToBottomButton

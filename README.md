@@ -635,7 +635,8 @@ Every group below is collapsed - open the one you need.
 
 - **`messagesContainerRef`** _(`LegendListRef`)_ - Ref to the message list, a [Legend List](https://legendapp.com/open-source/list/) ref: `scrollToEnd`, `scrollToKey` (keys are message `_id`s as strings), `scrollToIndex`, `getState`. Indexes count from the oldest message
 - **`textInputRef`** _(TextInput ref)_ - Ref to the text input
-- **`chatRef`** _(`ChatHandle` ref)_ - `chatRef.current.scrollToMessage(id, { animated, viewPosition, isHighlighted })` scrolls to a message, also one far up the history, and with `isHighlighted` flashes it the way a tapped quote does. For a search result or a deep link
+- **`chatRef`** _(`ChatHandle` ref)_ - `chatRef.current.scrollToMessage(id, { animated, viewPosition, isHighlighted })` scrolls to a message, also one far up the history, and with `isHighlighted` flashes it the way a tapped quote does; use it for a search result or a deep link. It returns a promise that resolves once the scroll is over: done, stopped by a drag, or the message missing
+- **`isLocatingMessage`** _(Bool)_ - Set it while your app loads the history a message is in and scrolls to it with `scrollToMessage`, until that promise resolves: the list then does not keep to its newest message meanwhile, which near the end took it to the end before it went to the message; default `false`
 
 </details>
 

@@ -55,11 +55,21 @@ interface State {
   conversations: Conversation[]
   messages: Record<string, IMMessage[]>
   messageReadInfo: Record<string, Record<string, GroupMessageReadInfo>>
+  /**
+   * The read counts kept from the last run (the home snapshot): shown until the chat server gives
+   * one (`messageReadInfo`), which it cannot offline. Not asked from: the chat still asks on opening.
+   */
+  savedReadInfo?: Record<string, Record<string, GroupMessageReadInfo>>
   /** Bumped when the server says someone's read position moved in a group (see readersChanged). */
   readersChanged?: Record<string, number>
   historyLoading?: Record<string, boolean>
   historyPaging?: Record<string, boolean>
   historyEnd: Record<string, boolean>
+  /**
+   * Chats with an unread message that mentions this user (`me`) or everyone (`all`), for the chat
+   * list's 有人@我. Worked out here from the decrypted messages: the server cannot read a mention.
+   */
+  mentioned?: Record<string, 'me' | 'all'>
 }
 
 export function createRuntime (config: ServerConfig) {
@@ -91,7 +101,12 @@ export function createRuntime (config: ServerConfig) {
     if (patch.messages && !Object.keys(patch.messages).length)
       accesses.clear()
     const resetReadInfo = !!patch.messages && Object.keys(patch.messages).length === 0
-    state = { ...state, ...patch, messageReadInfo: patch.messageReadInfo ?? (resetReadInfo ? {} : state.messageReadInfo) }
+    const messageReadInfo = patch.messageReadInfo ?? (resetReadInfo ? {} : state.messageReadInfo)
+    // Nothing changed, nothing said: every listener re-renders a screen (`useOpenIM`), and the
+    // SDK's events, refreshes and syncs often bring what the store already has.
+    if (messageReadInfo === state.messageReadInfo && (Object.keys(patch) as (keyof State)[]).every(key => key === 'messageReadInfo' || patch[key] === state[key]))
+      return
+    state = { ...state, ...patch, messageReadInfo }
     listeners.forEach(listener => listener())
   }
   function reportError (error: unknown) {
@@ -105,18 +120,40 @@ export function createRuntime (config: ServerConfig) {
    * 未连接, so offline only a failure the app words itself (the quoted message gone) is said.
    */
   function reportSendError (error: unknown) {
-    if (state.status !== offlineStatus || (isProductError(error) && error.key !== 'status.offline'))
+    if (state.status !== offlineStatus || (isProductError(error) && error.key !== 'status.offline')) {
       reportError(error)
+      lastSendError = state.error
+    }
+  }
+  // What the last failed send put on the chat's banner. A message sent after it (a retry, the next
+  // one) takes it down: the connection is back, and a message still failed says so on itself.
+  let lastSendError: unknown
+  function sendSucceeded () {
+    if (lastSendError !== undefined && state.error === lastSendError)
+      update({ error: '' })
+    lastSendError = undefined
   }
   /** A failure of background work on the chat list (`syncError`); offline it is not said at all. */
   function reportSyncError (error: unknown) {
     if (state.status !== offlineStatus)
       update({ syncError: error || new ProductError('error.generic') })
   }
+  /**
+   * A conversation the store already has, unchanged, stays the same object, and an unchanged list
+   * the same array: a refresh or a sync that brings nothing new re-renders nothing.
+   */
   function mergeConversations (incoming: Conversation[]) {
     const map = new Map(state.conversations.map(item => [item.conversationID, item]))
-    incoming.forEach(item => map.set(item.conversationID, item))
-    update({ conversations: [...map.values()] })
+    let changed = false
+    for (const item of incoming) {
+      const existing = map.get(item.conversationID)
+      if (existing && sameFields(existing, item))
+        continue
+      map.set(item.conversationID, item)
+      changed = true
+    }
+    if (changed)
+      update({ conversations: [...map.values()] })
     drainMessages()
   }
   function touchMessageCache (id: string) {
@@ -194,11 +231,14 @@ export function createRuntime (config: ServerConfig) {
     update({ readersChanged: { ...state.readersChanged, [conversationID]: (state.readersChanged?.[conversationID] || 0) + 1 } })
   }
   function clearMessageReadInfo (conversationID: string) {
-    if (!state.messageReadInfo[conversationID])
+    if (!state.messageReadInfo[conversationID] && !state.savedReadInfo?.[conversationID])
       return
     const messageReadInfo = { ...state.messageReadInfo }
     delete messageReadInfo[conversationID]
-    update({ messageReadInfo })
+    const savedReadInfo = state.savedReadInfo && { ...state.savedReadInfo }
+    if (savedReadInfo)
+      delete savedReadInfo[conversationID]
+    update({ messageReadInfo, savedReadInfo })
   }
   function drainMessages () {
     const routed = routeMessages(
@@ -228,6 +268,7 @@ export function createRuntime (config: ServerConfig) {
     reportError,
     reportSyncError,
     reportSendError,
+    sendSucceeded,
     mergeConversations,
     addMessages,
     touchMessageCache,
@@ -247,3 +288,11 @@ export function createRuntime (config: ServerConfig) {
   return runtime
 }
 export type Runtime = ReturnType<typeof createRuntime>
+
+/** Whether two records hold the same values under the same keys (one level deep). */
+export function sameFields (a: object, b: object) {
+  const left = a as Record<string, unknown>
+  const right = b as Record<string, unknown>
+  const keys = Object.keys(left)
+  return keys.length === Object.keys(right).length && keys.every(key => Object.is(left[key], right[key]))
+}

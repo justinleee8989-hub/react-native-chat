@@ -8,13 +8,14 @@ import { formatCallDuration } from '../calls/terminal-metadata'
 import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { useT } from '../i18n'
 import { getWebEncryptionSession } from '../infrastructure/openim/client.web'
+import { showProductToast } from '../shared/ProductToast'
 import { useProductLayout } from '../ui/preferences'
 import { ProductButton } from '../ui/primitives'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { ProductImagePreview } from './ProductImagePreview'
-import { mediaTileSize } from './ProductMessageParts'
+import { hasThumbnail, mediaTileSize } from './ProductMessageParts'
 
 /** Whether the page is in front: a hidden tab or another route revokes every player. */
 function useVisible () {
@@ -37,7 +38,7 @@ function useVisible () {
  * into a same-document hash change, so the player never loads or reports ready.
  */
 function useMountedMedia (frame: HTMLIFrameElement | null, media: EncryptedAttachmentDescriptor, role: 'original' | 'thumbnail', enabled: boolean, attempt: number) {
-  const { session, config } = useOpenIM()
+  const { session, config } = useOpenIM('session', 'config')
   // The attempt that failed: a new attempt shows its frame again and tries it.
   const [failed, setFailed] = useState<number>()
   useEffect(() => {
@@ -98,7 +99,7 @@ export function ProtectedMedia ({ media, position }: { media: EncryptedAttachmen
   const [thumbAttempt, setThumbAttempt] = useState(0)
   const [thumbFrame, setThumbFrame] = useState<HTMLIFrameElement | null>(null)
   const [originalFrame, setOriginalFrame] = useState<HTMLIFrameElement | null>(null)
-  const hasThumb = !!media.thumb && media.thumbSize !== undefined
+  const hasThumb = hasThumbnail(media)
   const thumbFailed = useMountedMedia(thumbFrame, media, 'thumbnail', visible && hasThumb && !(opened && media.kind === 'video'), thumbAttempt)
   const originalFailed = useMountedMedia(originalFrame, media, 'original', visible && opened, attempt)
   useRetryWhenReachable(thumbFailed, () => setThumbAttempt(value => value + 1))
@@ -133,4 +134,46 @@ export function ProtectedMedia ({ media, position }: { media: EncryptedAttachmen
       </ProductImagePreview>
     )}
   </View>
+}
+
+/** A photo's thumbnail filling its cell (图片、文件与链接), decrypted here; the cell takes the click. */
+export function ProtectedThumbnail ({ media }: { media: EncryptedAttachmentDescriptor }) {
+  const theme = useProductTheme()
+  const visible = useVisible()
+  const [frame, setFrame] = useState<HTMLIFrameElement | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [tile, setTile] = useState<{ width: number, height: number }>()
+  const hasThumb = hasThumbnail(media)
+  const failed = useMountedMedia(frame, media, 'thumbnail', visible && hasThumb && !!tile, attempt)
+  useRetryWhenReachable(failed, () => setAttempt(value => value + 1))
+  return (
+    <View
+      pointerEvents='none'
+      onLayout={event => setTile({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
+      style={{ flex: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface2 }}
+    >
+      {hasThumb && visible && tile && !failed && <iframe key={`thumbnail-${attempt}`} ref={setFrame} title={media.name} style={{ border: 0, position: 'absolute', ...coverFrame(media.width, media.height, tile), pointerEvents: 'none' }} />}
+      {(!hasThumb || failed) && <ProductIcon name='image' size={28} color={theme.text2} />}
+    </View>
+  )
+}
+
+/** A photo full size, decrypted here, as a click on it in the chat opens it. */
+export function ProtectedImagePreview ({ media, onClose }: { media: EncryptedAttachmentDescriptor, onClose: () => void }) {
+  const tr = useT()
+  const { desktop } = useProductLayout()
+  const visible = useVisible()
+  const [frame, setFrame] = useState<HTMLIFrameElement | null>(null)
+  const failed = useMountedMedia(frame, media, 'original', visible, 0)
+  useEffect(() => {
+    if (!failed)
+      return
+    onClose()
+    showProductToast(tr('file.openFailed'))
+  }, [failed, onClose, tr])
+  return (
+    <ProductImagePreview onClose={onClose}>
+      {visible && <iframe ref={setFrame} title={media.name} style={{ border: 0, width: desktop ? '80%' : '100%', height: desktop ? '72%' : '62%' }} />}
+    </ProductImagePreview>
+  )
 }

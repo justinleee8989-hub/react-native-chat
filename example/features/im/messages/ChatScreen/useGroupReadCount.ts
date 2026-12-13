@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { loadServerHistory, syncMessageReaders } from '../../application/store'
+import { serverSequencePage, syncMessageReaders } from '../../application/store'
 import type { Conversation, GroupMessageReadInfo, IMMessage, Session } from '../../domain/types'
 import { resolveExtraSequence } from '../extras'
 import { useLatestGroupReaders } from '../useLatestGroupReaders'
@@ -29,7 +29,7 @@ export function useGroupReadCount ({ id, conversation, session, chatURL, rawMess
       message.contentType < 1000)
     : undefined
   const resolveSeq = useCallback(
-    (clientMsgID: string) => resolveExtraSequence({ clientMsgID }, cursor => loadServerHistory({ conversationID: id, cursor })),
+    (clientMsgID: string) => resolveExtraSequence({ clientMsgID }, serverSequencePage(id)),
     [id]
   )
   useLatestGroupReaders({

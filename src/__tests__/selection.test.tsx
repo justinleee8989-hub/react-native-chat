@@ -41,9 +41,10 @@ const settle = () => act(async () => {
 })
 
 /**
- * Long-presses a message and picks "Select". Every row registers its gesture under the same test
- * id and the last one wins; the list renders oldest first, so this is the newest message (`_id`
- * 3, the last row). The checkboxes run in the same order: `_id` 1, 2, 3.
+ * Long-presses a message and picks "Select". The list's one long press finds the row under the
+ * finger by measuring the rows, which the test setup measures all at the origin, so the first row
+ * takes it: the oldest message (`_id` 1), as the list renders oldest first. The checkboxes run in
+ * the same order: `_id` 1, 2, 3.
  */
 const startSelecting = async (utils: Awaited<ReturnType<typeof mountChat>>) => {
   await act(() => {
@@ -102,15 +103,15 @@ describe('multi-select', () => {
       <Chat messages={MESSAGES} onSend={() => {}} user={ME} onSelectionChange={onSelectionChange} />
     )
     await startSelecting(utils)
-    expect(onSelectionChange).toHaveBeenLastCalledWith([MESSAGES[0]])
+    expect(onSelectionChange).toHaveBeenLastCalledWith([MESSAGES[2]])
 
     const toggles = utils.getAllByTestId('message-select-toggle')
     await fireEvent.press(toggles[1])
     expect(utils.getByText('2')).toBeTruthy()
-    expect(onSelectionChange).toHaveBeenLastCalledWith([MESSAGES[0], MESSAGES[1]])
+    expect(onSelectionChange).toHaveBeenLastCalledWith([MESSAGES[2], MESSAGES[1]])
 
     // Unchecking everything ends the mode.
-    await fireEvent.press(toggles[2])
+    await fireEvent.press(toggles[0])
     await fireEvent.press(toggles[1])
     expect(onSelectionChange).toHaveBeenLastCalledWith([])
     expect(utils.queryByTestId('selection-bar')).toBeNull()
@@ -119,7 +120,7 @@ describe('multi-select', () => {
   it('copies the selected texts, oldest first', async () => {
     const utils = await mountChat(<Chat messages={MESSAGES} onSend={() => {}} user={ME} />)
     await startSelecting(utils)
-    await fireEvent.press(utils.getAllByTestId('message-select-toggle')[0])
+    await fireEvent.press(utils.getAllByTestId('message-select-toggle')[2])
 
     await fireEvent.press(utils.getByLabelText('Copy'))
     expect(mockSetStringAsync).toHaveBeenCalledWith('message 1\n\nmessage 3')
@@ -135,7 +136,7 @@ describe('multi-select', () => {
     await fireEvent.press(utils.getAllByTestId('message-select-toggle')[1])
 
     await fireEvent.press(utils.getByLabelText('Delete'))
-    expect(onDeleteMessage.mock.calls.map(([message]) => message._id)).toEqual([2, 3])
+    expect(onDeleteMessage.mock.calls.map(([message]) => message._id)).toEqual([1, 2])
   })
 
   it('prefers the batch callbacks when given', async () => {
@@ -152,7 +153,7 @@ describe('multi-select', () => {
     )
     await startSelecting(utils)
     await fireEvent.press(utils.getByLabelText('Forward'))
-    expect(onForwardMessages).toHaveBeenCalledWith([MESSAGES[0]])
+    expect(onForwardMessages).toHaveBeenCalledWith([MESSAGES[2]])
   })
 
   it('closes with the X', async () => {
@@ -193,7 +194,7 @@ describe('multi-select', () => {
       />
     )
     await startSelecting(custom)
-    expect(custom.getByText('picked 1: 3')).toBeTruthy()
+    expect(custom.getByText('picked 1: 1')).toBeTruthy()
     await custom.unmount()
 
     const none = await mountChat(<Chat messages={MESSAGES} onSend={() => {}} user={ME} renderSelectionBar={null} />)

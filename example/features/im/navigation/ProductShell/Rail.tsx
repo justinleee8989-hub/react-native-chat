@@ -26,7 +26,7 @@ export function Rail ({ section }: { section: ProductSection }) {
   const pending = usePendingRequests()
   const navigate = useRailNavigation(section)
   const t = useProductTheme()
-  const { conversations, session } = useOpenIM()
+  const { conversations, session } = useOpenIM('conversations', 'session')
   const scheme = useProductScheme()
   const [self, setSelf] = useState<SelfProfile>()
   const userID = session?.userID

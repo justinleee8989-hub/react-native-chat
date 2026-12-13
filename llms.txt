@@ -116,6 +116,7 @@ backend confirms. Voice notes, files and media show the same clock / ✓ / ✓�
 - `onEditMessage`, `onDeleteMessage`, `onForwardMessage`, `onPinMessage` - add Edit / Delete / Forward / Pin to the long-press menu
 - `isGroupChat` (auto), `isAvatarVisible`, `isUsernameVisible` - avatars and names show in group chats only by default
 - `firstUnreadMessageId` - opens on an "Unread Messages" bar
+- `chatRef.current.scrollToMessage(id, { isHighlighted })` - jump to a message, also one far up the history; it returns a promise that resolves when the scroll is over. Keep `isLocatingMessage` true from loading that history until it resolves, so the list does not follow its newest message meanwhile
 - `isLoading` - a spinner over an empty chat while history loads
 - `mediaTransfer={{ onCancel, onDownload }}` - handlers for `transfer` / `isDownloadRequired`
 

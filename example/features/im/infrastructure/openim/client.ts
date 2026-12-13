@@ -11,6 +11,9 @@ import { createNativeProductSession } from '../e2ee/native-session'
 import { clearEncryptedMediaCache, initializeEncryptedMediaCache } from '../e2ee/temporary-media.native'
 import { createWebMessageEvents } from '../e2ee/web/message-events'
 import { createNativeMedia } from './media'
+import { timeSDKCalls } from './sdk-timing'
+
+timeSDKCalls(SDK)
 
 let sessionLifecycle = Promise.resolve()
 function withSessionLifecycle (operation: () => Promise<void>): Promise<void> {
@@ -28,6 +31,8 @@ const encryption = createProductOwner(auth => {
 })
 let protectedDraftUser: string | undefined
 let protectedDraftServer: string | undefined
+/** Messages per page of history (`history`). */
+const HISTORY_PAGE = 50
 const protectedDrafts = new Map<string, string>()
 const protectedMentionDrafts = new Map<string, string[]>()
 
@@ -177,7 +182,10 @@ export const client: IMClient = {
   },
   async history (conversationID, startClientMsgID) {
     const owner = inUse()
-    const result = await SDK.getAdvancedHistoryMessageList({ conversationID, startClientMsgID, count: 30, viewType: 0 })
+    // 50 a page: measured on the Xiaomi (2026-12-10), 30 dropped half again as many frames while
+    // history loaded (more pages, each inserted mid-flick), 100 left the list blank in places (one
+    // insert held JS for 0.6s); 50 was as smooth as 100 and as free of blanks as 30.
+    const result = await SDK.getAdvancedHistoryMessageList({ conversationID, startClientMsgID, count: HISTORY_PAGE, viewType: 0 })
     if (!owner)
       return result
     const messageList = await owner.events.messages(result.messageList ?? [], conversationID)

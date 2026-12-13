@@ -2,10 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChatHandle } from '@kesha-antonov/react-native-chat'
 import { ensureMessageLoaded, reportError } from '../application/store'
 
-/** Load a search hit's history before asking the official list to scroll/highlight. */
+/**
+ * Load a message's history before asking the list to scroll to it and highlight it. `locating` while
+ * the history loads (the notice); `isLocatingMessage` until the list's scroll to it is over too: the
+ * chat keeps the list off its end meanwhile, or near the end it went there first.
+ */
 export function useMessageLocation (id: string, messageID?: string) {
   const chatRef = useRef<ChatHandle>(null)
   const [locating, setLocating] = useState(false)
+  const [isLocatingMessage, setIsLocatingMessage] = useState(false)
   const [request, setRequest] = useState<{ messageID: string }>()
   const [located, setLocated] = useState<{ messageID: string }>()
   const requestLocation = useCallback((target: string) => setRequest({ messageID: target }), [])
@@ -15,13 +20,16 @@ export function useMessageLocation (id: string, messageID?: string) {
       return
     let active = true
     setLocating(true)
+    setIsLocatingMessage(true)
     setLocated(undefined)
     void ensureMessageLoaded(id, target, () => active).then(() => {
       if (active)
         setLocated({ messageID: target })
     }).catch(error => {
-      if (active)
+      if (active) {
         reportError(error)
+        setIsLocatingMessage(false)
+      }
     }).finally(() => {
       if (active)
         setLocating(false)
@@ -33,9 +41,19 @@ export function useMessageLocation (id: string, messageID?: string) {
   useEffect(() => {
     if (!located)
       return
-    const timer = setTimeout(() => chatRef.current?.scrollToMessage(located.messageID, { animated: true, isHighlighted: true }), 250)
-    return () => clearTimeout(timer)
+    let active = true
+    const timer = setTimeout(() => {
+      const scroll = chatRef.current?.scrollToMessage(located.messageID, { animated: true, isHighlighted: true })
+      void Promise.resolve(scroll).finally(() => {
+        if (active)
+          setIsLocatingMessage(false)
+      })
+    }, 250)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
   }, [located])
 
-  return { chatRef, locating, requestLocation }
+  return { chatRef, locating, isLocatingMessage, requestLocation }
 }

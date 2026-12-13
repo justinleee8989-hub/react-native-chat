@@ -28,7 +28,7 @@ export default function LoginScreen ({ adding = false }: { adding?: boolean }) {
   const tr = useT()
   const router = useRouter()
   const params = useLocalSearchParams<{ email?: string }>()
-  const state = useOpenIM()
+  const state = useOpenIM('accounts', 'busy', 'config', 'deviceApproval', 'error', 'lastAccount', 'session')
   // The account last signed in here, unless the page was opened with one (from 注册 or 忘记密码):
   // a sign-out for an expired login then only asks for the password.
   const last = params.email || adding ? undefined : state.lastAccount

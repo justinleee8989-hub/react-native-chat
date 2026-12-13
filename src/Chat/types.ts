@@ -50,9 +50,9 @@ export interface ChatHandle {
   /**
    * Scrolls to a message, also one far up that is not measured yet, and with `isHighlighted` flashes
    * it the way a tapped quote does. `viewPosition` 0 puts it at the top, 1 at the bottom
-   * (default 0.5).
+   * (default 0.5). Resolves once the scroll is over: done, stopped (a drag), or the message missing.
    */
-  scrollToMessage: (messageId: string | number, options?: { animated?: boolean, viewPosition?: number, isHighlighted?: boolean }) => void
+  scrollToMessage: (messageId: string | number, options?: { animated?: boolean, viewPosition?: number, isHighlighted?: boolean }) => Promise<void>
 }
 
 export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<MessagesContainerProps<TMessage>, 'messageReplyContainerStyle'>>,

@@ -2,6 +2,7 @@ import React from 'react'
 import { Text, View } from 'react-native'
 import { type BubbleProps, type IMessage } from '@kesha-antonov/react-native-chat'
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
+import { messageSummary } from '../domain/model'
 import { useT } from '../i18n'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { useProductTheme } from '../ui/theme'
@@ -19,7 +20,6 @@ export function ProductQuote ({
   const tr = useT()
   const t = useProductTheme()
   const sent = useSentPartColor()
-  const media = replyMessage as Partial<IMessage>
   const color = position === 'right' ? sent : t.text
   const open = () => onPress?.(replyMessage, currentMessage)
   const gesture = useTapGesture({
@@ -56,16 +56,7 @@ export function ProductQuote ({
           numberOfLines={1}
           style={{ color, opacity: 0.8, fontSize: 13, lineHeight: 18, maxWidth: 220 }}
         >
-          {replyMessage.text ||
-            (media.file
-              ? tr('preview.file', { name: media.file.name })
-              : media.video
-                ? tr('preview.video')
-                : replyMessage.image
-                  ? tr('preview.image')
-                  : replyMessage.audio
-                    ? tr('preview.voice')
-                    : tr('preview.message'))}
+          {messageSummary(replyMessage, tr)}
         </Text>
       </View>
     </GestureDetector>

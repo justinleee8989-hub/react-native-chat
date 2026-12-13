@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import { GestureDetector, MouseButton, useExclusiveGestures, useLongPressGesture, useTapGesture } from 'react-native-gesture-handler'
-import Animated, { AnimatedRef, runOnJS } from 'react-native-reanimated'
+import Animated, { AnimatedRef, runOnJS, useAnimatedRef } from 'react-native-reanimated'
 
 import { PRESS_HOLD_MS } from '../components/messagePress'
-import { IMessage } from '../Models'
+import { useGestureTarget, useListMessageGesturesContext } from '../gestures/listMessageGestures'
+import { IMessage, messageListKey } from '../Models'
 
 /** The original bubble while the long-press overlay shows its lifted copy. */
 export const hiddenStyle: ViewStyle = { opacity: 0 }
@@ -36,7 +37,54 @@ export type PressableBubbleRowProps<TMessage extends IMessage> = {
  * shared value and a UI-thread worklet on every message in the conversation for a scale animation
  * most of them could never play.
  */
-export const PressableBubbleRow = <TMessage extends IMessage>({
+export const PressableBubbleRow = <TMessage extends IMessage>(props: PressableBubbleRowProps<TMessage>) => {
+  // Inside the message list its one long press and tap serve every bubble
+  // (`useListMessageGestures`). A message with its gestures off keeps its own, which sit behind the
+  // bubble; so does the web, for the right click.
+  const listGestures = useListMessageGesturesContext()
+  if (listGestures && props.isGestureEnabled && Platform.OS !== 'web')
+    return <ListPressableBubbleRow {...props} />
+  return <OwnGesturesBubbleRow {...props} />
+}
+
+/** The bubble under the list's long press: it registers what a press on it does. */
+function ListPressableBubbleRow<TMessage extends IMessage> ({
+  isLifted = false,
+  onPressMessage,
+  onLongPressStart,
+  measureBubble,
+  context,
+  currentMessage,
+  rowSurfaceStyle,
+  wrapperStyleList,
+  bubbleContainerRef,
+  children,
+}: PressableBubbleRowProps<TMessage>) {
+  const listGestures = useListMessageGesturesContext()
+  const target = useMemo(() => ({
+    measure: measureBubble,
+    open: onLongPressStart,
+    press: onPressMessage ? () => onPressMessage(context, currentMessage) : undefined,
+  }), [measureBubble, onLongPressStart, onPressMessage, context, currentMessage])
+  const rowKey = messageListKey(currentMessage)
+  useGestureTarget(listGestures, rowKey, 'press', target)
+  // What a long press or a tap is measured against: the bubble's line, as wide as the row, so a
+  // press beside the bubble opens its menu too, and a press on the avatar or the time does not.
+  const surfaceRef = useAnimatedRef<View>()
+  useGestureTarget(listGestures, rowKey, 'surface', surfaceRef)
+
+  return (
+    <View ref={surfaceRef} collapsable={false} style={rowSurfaceStyle}>
+      <View style={isLifted ? hiddenStyle : undefined}>
+        <Animated.View style={wrapperStyleList} ref={bubbleContainerRef}>
+          {children}
+        </Animated.View>
+      </View>
+    </View>
+  )
+}
+
+const OwnGesturesBubbleRow = <TMessage extends IMessage>({
   isContextMenuEnabled = false,
   isGestureEnabled,
   isLifted = false,
