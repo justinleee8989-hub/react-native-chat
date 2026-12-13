@@ -43,6 +43,8 @@ import { ProductArchiveRow } from './ProductArchiveRow'
 import { ProductChatRow } from './ProductChatRow'
 
 const SAFETY_REFRESH_MS = 30000
+/** Longer than a chat can take to open (`HISTORY_WAIT` and the entry's own 1.5 s). */
+const OPENING_MARK_MS = 3000
 
 export default function ChatListScreen ({
   archived = false,
@@ -87,6 +89,17 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   const [selected, setSelected] = useState<string[] | null>(null)
   const [deleting, setDeleting] = useState<string[]>([])
   const swipeGroup = useChatRowSwipeGroup()
+  // The chat just tapped stays marked until its page opens: a chat not prepared yet opens only
+  // once its page has laid out off-screen (`useChatEntry`, up to about a second), and the row went
+  // back to white between the press and the open, then grey again, a double flash. It is the
+  // chat tapped on this route only: once the route changes, the open chat marks itself.
+  const [opening, setOpening] = useState<{ id: string, from: string }>()
+  const openingTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(openingTimer.current), [])
+  // Gone once the route has changed, so coming back within the time below leaves no mark.
+  if (opening && opening.from !== pathname)
+    setOpening(undefined)
+  const openingID = opening?.id
   const refreshing = useRef(false)
   // A chat opened over this list shows its own toasts.
   const front = useInFront()
@@ -340,7 +353,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
                 chat={chat}
                 selecting={!!selected}
                 selected={!!selected?.includes(String(chat.id))}
-                active={isChatRouteActive(pathname, String(chat.id))}
+                active={isChatRouteActive(pathname, String(chat.id)) || openingID === String(chat.id)}
                 onPressIn={() => {
                   if (!selected) {
                     traceChatEntry(`${state.session?.userID}:${state.session?.imToken}`, String(chat.id), 'press-in')
@@ -360,6 +373,10 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
                   // list showed again after the chat. What was typed stays.
                   if (Keyboard.isVisible())
                     Keyboard.dismiss()
+                  setOpening({ id: String(chat.id), from: pathname })
+                  clearTimeout(openingTimer.current)
+                  // If the page never opens (it failed, and says so), the mark goes.
+                  openingTimer.current = setTimeout(() => setOpening(undefined), OPENING_MARK_MS)
                   chatEntry.open(String(chat.id))
                 }}
                 onMenu={() => (selected ? toggle(String(chat.id)) : setMenu(chat))}

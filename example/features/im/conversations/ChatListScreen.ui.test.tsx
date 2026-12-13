@@ -25,7 +25,8 @@ let mockSyncError: unknown = ''
 jest.mock('../navigation/StartupReadiness', () => ({ sessionKey: (session: { userID: string, imToken: string } | undefined) => session ? `${session.userID}:${session.imToken}` : '', useStartupReadiness: () => ({ markReady: mockReady }) }))
 let mockStatus = '已连接'
 jest.mock('../application/store', () => ({ prefetchConversationHistory: (id: string) => mockHistory(id), useOpenIM: () => ({ session: { userID: 'me', imToken: 'token' }, conversations: mockConversations, messages: { one: [{ clientMsgID: 'old', contentType: 101, textElem: { content: 'older unique text' } }] }, busy: mockBusy, conversationsLoaded: mockLoaded, error: mockError, syncError: mockSyncError, status: mockStatus }), setPinned: (...args: unknown[]) => mockPin(...args as []), setArchived: (...args: unknown[]) => mockArchive(...args as []), removeConversations: (...args: unknown[]) => mockRemove(...args as []), setMuted: jest.fn(), refresh: jest.fn(), reportError: jest.fn(), reportSyncError: jest.fn() }))
-jest.mock('expo-router', () => ({ usePathname: () => '/chats/one', useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }), useRouter: () => ({ push: mockPush, prefetch: (href: string) => {
+let mockPathname = '/chats/one'
+jest.mock('expo-router', () => ({ usePathname: () => mockPathname, useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }), useRouter: () => ({ push: mockPush, prefetch: (href: string) => {
   const { notifyChatEntryReady } = require('../navigation/chat-entry'); notifyChatEntryReady('me:token', decodeURIComponent(href.split('/').at(-1) || ''))
 } }) }))
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProductScheme: () => 'light', useProductLayout: () => ({ desktop: false }) }))
@@ -39,7 +40,7 @@ jest.mock('../ui/primitives', () => ({
   ProductSheet: ({ children, items }: any) => <MockView>{children}{items?.map((item: any) => <MockPressable key={item.title} onPress={item.onPress}><MockText>{item.title}</MockText></MockPressable>)}</MockView>,
   ProductRow: ({ title, onPress }: { title: string, onPress: () => void }) => <MockPressable onPress={onPress}><MockText>{title}</MockText></MockPressable>,
 }))
-jest.mock('./ProductChatRow', () => ({ ProductChatRow: ({ chat, testID, onPress, onMenu, onArchive, onDelete }: { chat: { title: string }, testID?: string, onPress: () => void, onMenu: () => void, onArchive: () => void, onDelete: () => void }) => <MockView><MockPressable testID={testID} onPress={onPress} onLongPress={onMenu}><MockText>{chat.title}</MockText></MockPressable><MockPressable onPress={onArchive}><MockText>swipe archive {chat.title}</MockText></MockPressable><MockPressable onPress={onDelete}><MockText>swipe delete {chat.title}</MockText></MockPressable></MockView> }))
+jest.mock('./ProductChatRow', () => ({ ProductChatRow: ({ chat, testID, active, onPress, onMenu, onArchive, onDelete }: { chat: { title: string }, testID?: string, active: boolean, onPress: () => void, onMenu: () => void, onArchive: () => void, onDelete: () => void }) => <MockView>{active && <MockText>active {chat.title}</MockText>}<MockPressable testID={testID} onPress={onPress} onLongPress={onMenu}><MockText>{chat.title}</MockText></MockPressable><MockPressable onPress={onArchive}><MockText>swipe archive {chat.title}</MockText></MockPressable><MockPressable onPress={onDelete}><MockText>swipe delete {chat.title}</MockText></MockPressable></MockView> }))
 jest.mock('@kesha-antonov/react-native-chat', () => ({ ChatList: (props: any) => {
   mockListProps = props
   const { chats, renderChat } = props
@@ -192,4 +193,24 @@ it('does not let the archive layout claim startup home readiness', async () => {
   await render(<ChatListScreen autoRefresh={false} archived />)
   mockListProps.listProps.onContentSizeChange(100, 100)
   expect(mockStartupLayout).not.toHaveBeenCalled()
+})
+
+it('keeps a tapped chat marked until its page opens, and no longer once back on the list', async () => {
+  mockPathname = '/chats'
+  try {
+    const view = await render(<ChatListScreen autoRefresh={false} />)
+    expect(view.queryByText('active Bob')).toBeNull()
+    await fireEvent.press(view.getByText('Bob'))
+    expect(view.getByText('active Bob')).toBeTruthy()
+    // The page opened: the route marks it.
+    mockPathname = '/chats/two'
+    await view.rerender(<ChatListScreen autoRefresh={false} />)
+    expect(view.getByText('active Bob')).toBeTruthy()
+    // Back on the list at once: no mark left from the tap.
+    mockPathname = '/chats'
+    await view.rerender(<ChatListScreen autoRefresh={false} />)
+    expect(view.queryByText('active Bob')).toBeNull()
+  } finally {
+    mockPathname = '/chats/one'
+  }
 })

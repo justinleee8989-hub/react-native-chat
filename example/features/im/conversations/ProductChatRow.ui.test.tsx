@@ -1,7 +1,8 @@
 import React from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
 import { fireEvent, render } from '@testing-library/react-native'
+import { productPalette } from '../ui/tokens'
 import { ChatRowSwipeContext, useChatRowSwipeGroup } from './chat-row-swipe'
 import { ProductChatRow } from './ProductChatRow'
 
@@ -11,6 +12,11 @@ jest.mock('@kesha-antonov/react-native-chat', () => ({
   getChatPreview: (chat: { lastMessage?: { text?: string } }) => ({ text: chat.lastMessage?.text ?? '' }),
 }))
 jest.mock('../ui/primitives', () => ({ ProductAvatar: () => null }))
+let mockDesktop = false
+jest.mock('../ui/preferences', () => ({
+  ...jest.requireActual<object>('../ui/preferences'),
+  useProductLayout: () => ({ desktop: mockDesktop, phonePreview: false }),
+}))
 jest.mock('../ui/ProductIcon', () => ({ ProductIcon: () => null }))
 
 const noop = () => {}
@@ -146,4 +152,25 @@ it('takes a drag along the row for a drag, not a tap: in 多选 it does not togg
   // A screen reader's tap carries no point.
   await fireEvent.press(row)
   expect(onPress).toHaveBeenCalledTimes(2)
+})
+
+it('marks the open chat grey on a phone, as pressed, and blue beside the list on a desktop', async () => {
+  const chat = { id: 'bob', title: 'Bob', unreadCount: 0 }
+  const palette = productPalette.light
+  const background = (view: Awaited<ReturnType<typeof render>>) =>
+    StyleSheet.flatten(view.getByTestId('row').props.style).backgroundColor
+  const phone = await render(
+    <ProductChatRow testID='row' chat={chat as never} selected={false} selecting={false} active onPress={noop} onMenu={noop} />
+  )
+  expect(background(phone)).toBe(palette.surface2)
+  phone.unmount()
+  mockDesktop = true
+  try {
+    const desktop = await render(
+      <ProductChatRow testID='row' chat={chat as never} selected={false} selecting={false} active onPress={noop} onMenu={noop} />
+    )
+    expect(background(desktop)).toBe(palette.accentWeak)
+  } finally {
+    mockDesktop = false
+  }
 })

@@ -166,10 +166,13 @@ function ProductChatRowView ({
         paddingHorizontal: desktop ? 14 : 20,
         marginHorizontal: desktop ? 6 : 0,
         borderRadius: desktop ? 12 : 0,
+        // The open chat: blue beside the list on a desktop. On a phone the chat covers the list and
+        // the row shows only as the chat slides in, so it keeps the pressed grey: blue there made
+        // a tap change the row's colour twice (grey, then blue).
         backgroundColor:
-            active || selected
+            selected || (active && desktop)
               ? t.accentWeak
-              : pressed || (chat.isPinned && !archived)
+              : pressed || active || (chat.isPinned && !archived)
                 ? t.surface2
                 : t.page,
       })}
