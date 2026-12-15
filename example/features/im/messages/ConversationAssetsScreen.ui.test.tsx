@@ -113,3 +113,18 @@ it('reads on past a page with only a link while the photos tab shows nothing', a
   expect(await screen.findByText('thumb:older.png')).toBeTruthy()
   expect(mockReads).toBe(3)
 })
+
+it('shows nothing but its spinner until the first page comes, so the first photos push nothing down', async () => {
+  let give: (page: unknown) => void = () => {}
+  mockPages = [new Promise(resolve => {
+    give = resolve
+  })]
+  await render(<ConversationAssetsScreen id='sg_group' />)
+  // Neither 加载更早内容 nor an empty notice above the list still to come.
+  expect(screen.queryByText('加载更早内容')).toBeNull()
+  expect(screen.queryByText('正在加载…')).toBeNull()
+  expect(screen.queryByText(/没有/)).toBeNull()
+  give({ assets: [{ id: 'image:r', kind: 'image', messageID: 'r', sendTime: 1, title: 'first.png', media: media('image', 'first.png') }], done: false })
+  expect(await screen.findByText('thumb:first.png')).toBeTruthy()
+  expect(screen.getByText('加载更早内容')).toBeTruthy()
+})

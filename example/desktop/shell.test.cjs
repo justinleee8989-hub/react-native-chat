@@ -35,6 +35,7 @@ async function fixture (t) {
     app, BrowserWindow: Window,
     dialog: { showErrorBox: (...args) => state.errors.push(args) },
     ipcMain: Object.assign(new EventEmitter(), { handle: (channel, handler) => { state.handlers.set(channel, handler) }, removeHandler: channel => { state.handlers.delete(channel) } }),
+    nativeTheme: { shouldUseDarkColors: false },
     net: { fetch: async () => new Response('XIM') },
     protocol: {
       registerSchemesAsPrivileged: values => { state.schemes = values },
@@ -60,6 +61,7 @@ test('installs an isolated window and keyring handler only for its local main fr
     contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false,
     preload: path.join(env.directory, 'e2ee/preload.cjs'),
   })
+  assert.equal(win.options.backgroundColor, '#F4F4F6')
   const event = { sender: win.webContents, senderFrame: win.webContents.mainFrame }
   const handler = env.state.handlers.get('xim:e2ee:device-key')
   const request = { scope: 'a'.repeat(64), existingState: true }
@@ -126,4 +128,11 @@ test('a first load cut short by another navigation is not reported as a failure 
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(env.state.errors.length, 1)
   assert.match(env.state.errors[0][1], /could not open/)
+})
+
+test('opens the window in the app\'s own background, dark when the Mac is dark', async t => {
+  const env = await fixture(t)
+  env.electron.nativeTheme.shouldUseDarkColors = true
+  await startDesktopShell(env.electron, { directory: env.directory, platform: 'darwin' }).ready
+  assert.equal(env.state.windows[0].options.backgroundColor, '#0B0B0D')
 })

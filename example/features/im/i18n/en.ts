@@ -1073,6 +1073,7 @@ export const en: Record<MessageKey, Entry> = {
   'storage.clearMessage': '{size} of cache will be cleared. Chat history stays.',
   'storage.clearConfirm': 'Clear',
   'storage.cleared': 'Cleared {size}',
+  'storage.desktop': 'The desktop app cannot show or clear its cache here yet.',
   'storage.web': 'On the web, the browser manages the cache. Clear it in the browser\'s settings.',
   'help.title': 'Help and feedback',
   'help.support': 'Contact support',

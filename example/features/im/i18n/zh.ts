@@ -1076,6 +1076,7 @@ export const zh = {
   'storage.clearMessage': '将清理 {size} 缓存，聊天记录不受影响。',
   'storage.clearConfirm': '清理',
   'storage.cleared': '已清理 {size}',
+  'storage.desktop': '桌面版暂不支持在这里查看和清理缓存。',
   'storage.web': '网页版的缓存由浏览器管理，可以在浏览器设置里清理。',
   'help.title': '帮助与反馈',
   'help.support': '联系客服',

@@ -3,7 +3,8 @@ import { Href, useRootNavigationState, useRouter, useSegments } from 'expo-route
 import * as SplashScreen from 'expo-splash-screen'
 import { subscribeForeground } from '../application/foreground'
 import { resumeConnection, useOpenIM } from '../application/store'
-import { launchScreenMinLeft } from './launch-screen'
+import { isDesktopApp } from '../shared/desktop-app'
+import { LAUNCH_SCREEN_MIN_MS, launchScreenMinLeft } from './launch-screen'
 import { startupDiagnostics } from './startup-diagnostics'
 import { sessionKey, useStartupReadiness } from './StartupReadiness'
 import { StartupScreen } from './StartupScreen'
@@ -55,6 +56,20 @@ export default function SessionGuard () {
     return () => cancelAnimationFrame(frame)
   }, [account, homePending, routeReady, session])
   const ready = routeReady && (!session || !home || presented === account)
+  // The desktop app has no launch screen of its own: this page (the mark) is its first screen, and
+  // stays the launch screen's minimum from when it shows (`launch-screen.ts`). Taken away as soon as
+  // the chats were ready, it showed for 0.4s between the empty window and the chats; counted from
+  // the start of the code, as on the phones, or from this guard's first render, it still showed for
+  // well under the second: the page is drawn 0.3-0.6s after those on a Mac. So from its layout.
+  // The phones keep theirs under the launch screen as before.
+  const [shownAt, setShownAt] = useState<number>()
+  const [shownLongEnough, setShownLongEnough] = useState(!isDesktopApp)
+  useEffect(() => {
+    if (shownLongEnough || shownAt === undefined)
+      return
+    const timer = setTimeout(() => setShownLongEnough(true), Math.max(0, shownAt + LAUNCH_SCREEN_MIN_MS - Date.now()))
+    return () => clearTimeout(timer)
+  }, [shownAt, shownLongEnough])
   useStartupCoverDiagnostics(account, ready && home && !!session)
   useEffect(() => {
     if (!ready)
@@ -76,9 +91,9 @@ export default function SessionGuard () {
       clearTimeout(timer)
     }
   }, [ready])
-  if (ready)
+  if (ready && shownLongEnough)
     return null
   // A sign-out keeps this cover up until the account's teardown ends (`busy`), then the login page.
   const leaving = initialized && !session && busy && !auth
-  return <StartupScreen leaving={leaving} onContinue={slow && session && routeReady ? () => markReady(session) : undefined} />
+  return <StartupScreen leaving={leaving} onContinue={slow && session && routeReady ? () => markReady(session) : undefined} onShown={shownLongEnough ? undefined : () => setShownAt(at => at ?? Date.now())} />
 }

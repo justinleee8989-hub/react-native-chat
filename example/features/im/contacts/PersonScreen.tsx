@@ -285,9 +285,11 @@ function PersonDetails ({ id, session, chatURL, more }: {
               >
                 {tr('common.idLabel', { id })}
               </Text>
-              {!!seen && (
-                <Text style={{ color: seen.online ? t.ok : t.text2, fontSize: 14, lineHeight: 20, marginTop: 2, textAlign: 'center' }}>
-                  {lastSeenText(seen, tr)}
+              {/* null: asked, not answered yet. The line keeps its place meanwhile, as the chat's
+                  header does: put in when the answer came, it pushed the page below it down. */}
+              {seen !== undefined && (
+                <Text style={{ color: seen?.online ? t.ok : t.text2, fontSize: 14, lineHeight: 20, marginTop: 2, textAlign: 'center' }}>
+                  {seen ? lastSeenText(seen, tr) : ' '}
                 </Text>
               )}
             </View>

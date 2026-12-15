@@ -15,7 +15,8 @@ export const STARTUP_NOTICE_AFTER_MS = 3000
 
 /** Product UI only: authentication and native splash timing stay in their existing owners. */
 /** `leaving`: signed out, and this account's teardown is still running before the login page. */
-export function StartupScreen ({ onContinue, leaving = false }: { onContinue?: () => void, leaving?: boolean }) {
+/** `onShown`: the page has been laid out, so it is on the screen. */
+export function StartupScreen ({ onContinue, onShown, leaving = false }: { onContinue?: () => void, onShown?: () => void, leaving?: boolean }) {
   const tr = useT()
   const t = useProductTheme()
   const [laidOut, setLaidOut] = useState(false)
@@ -32,7 +33,15 @@ export function StartupScreen ({ onContinue, leaving = false }: { onContinue?: (
     return () => clearTimeout(timer)
   }, [laidOut, urgent])
   return (
-    <View testID='product-startup' style={[StyleSheet.absoluteFill, styles.page, { backgroundColor: t.bg }]} accessibilityViewIsModal onLayout={() => setLaidOut(true)}>
+    <View
+      testID='product-startup'
+      style={[StyleSheet.absoluteFill, styles.page, { backgroundColor: t.bg }]}
+      accessibilityViewIsModal
+      onLayout={() => {
+        setLaidOut(true)
+        onShown?.()
+      }}
+    >
       <Image source={require('../../../assets/images/product-startup.png')} style={styles.mark} accessibilityLabel={tr('tab.chats')} />
       <View style={styles.caption}>
         <Text style={[styles.title, { color: t.text }]}>{tr('tab.chats')}</Text>

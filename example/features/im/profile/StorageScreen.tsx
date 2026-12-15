@@ -6,6 +6,7 @@ import { useOpenIM } from '../application/store'
 import { ProductHint } from '../groups/group-ui'
 import { type MessageKey, useT } from '../i18n'
 import { storage } from '../infrastructure/storage/storage'
+import { isDesktopApp } from '../shared/desktop-app'
 import { showProductToast } from '../shared/ProductToast'
 import { rememberedValue } from '../shared/remembered'
 import { Confirm } from '../shared/shared'
@@ -69,7 +70,8 @@ export default function StorageScreen () {
     return (
       <ProductPage title={tr('storage.title')} backHref='/(tabs)/me' busy={false} error=''>
         <View style={{ height: 12 }} />
-        <ProductHint>{tr('storage.web')}</ProductHint>
+        {/* The desktop app has no browser settings to send the user to. */}
+        <ProductHint>{tr(isDesktopApp ? 'storage.desktop' : 'storage.web')}</ProductHint>
       </ProductPage>
     )
   const total = usage ? cacheKinds.reduce((sum, kind) => sum + usage.kinds[kind], 0) : 0

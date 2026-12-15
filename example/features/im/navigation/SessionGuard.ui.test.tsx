@@ -16,8 +16,22 @@ jest.mock('../application/store', () => ({ useOpenIM: () => mockState, resumeCon
 jest.mock('../application/foreground', () => ({ subscribeForeground: () => () => {} }))
 jest.mock('expo-router', () => ({ useSegments: () => mockSegments, useRootNavigationState: () => ({ key: 'root' }), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('expo-splash-screen', () => ({ hide: jest.fn() }))
-jest.mock('./launch-screen', () => ({ launchScreenMinLeft: jest.fn(() => 0) }))
-jest.mock('./StartupScreen', () => ({ StartupScreen: ({ onContinue }: { onContinue?: () => void }) => <><MockText>启动页</MockText>{onContinue && <MockPressable accessibilityLabel='继续进入' onPress={onContinue} />}</> }))
+let mockDesktop = false
+jest.mock('../shared/desktop-app', () => ({
+  get isDesktopApp () {
+    return mockDesktop
+  },
+}))
+jest.mock('./launch-screen', () => ({ LAUNCH_SCREEN_MIN_MS: 1000, launchScreenMinLeft: jest.fn(() => 0) }))
+jest.mock('./StartupScreen', () => ({
+  StartupScreen: ({ onContinue, onShown }: { onContinue?: () => void, onShown?: () => void }) => {
+    // Laid out as it mounts.
+    require('react').useEffect(() => {
+      onShown?.()
+    }, [onShown])
+    return <><MockText>启动页</MockText>{onContinue && <MockPressable accessibilityLabel='继续进入' onPress={onContinue} />}</>
+  },
+}))
 function Home () {
   const { markReady } = useStartupReadiness()
   return <MockPressable accessibilityLabel='首屏布局完成' onPress={() => markReady(mockState.session)} />
@@ -103,5 +117,28 @@ it('keeps the launch screen its minimum when the home is ready sooner, and no lo
     expect(SplashScreen.hide).toHaveBeenCalledTimes(1)
   } finally {
     jest.mocked(launchScreenMinLeft).mockReturnValue(0)
+  }
+})
+it('keeps the desktop app\'s startup page up a second from when it shows, then shows the chats', async () => {
+  jest.useFakeTimers()
+  mockDesktop = true
+  try {
+    const view = await render(<App />)
+    await fireEvent.press(view.getByLabelText('首屏布局完成'))
+    await act(async () => {
+      jest.advanceTimersByTime(100)
+    })
+    // Ready, but the page that is this app's launch screen stays the rest of its second.
+    expect(view.getByText('启动页')).toBeTruthy()
+    await act(async () => {
+      jest.advanceTimersByTime(800)
+    })
+    expect(view.getByText('启动页')).toBeTruthy()
+    await act(async () => {
+      jest.advanceTimersByTime(200)
+    })
+    expect(view.queryByText('启动页')).toBeNull()
+  } finally {
+    mockDesktop = false
   }
 })

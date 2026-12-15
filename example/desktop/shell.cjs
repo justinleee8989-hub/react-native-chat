@@ -6,9 +6,15 @@ const { externalURL, isLocalAppURL } = require('./origin.cjs')
 const { createAppProtocol } = require('./protocol.cjs')
 
 const allowedPermissions = new Set(['media', 'notifications', 'clipboard-sanitized-write', 'fullscreen'])
+/**
+ * The window's colour until the page draws: the app's own background (`ui/tokens.ts` bg), light or
+ * dark as the Mac is. The page has no background of its own before its code runs, so a window
+ * without this showed white for a moment at every start, then the app.
+ */
+const pageBackground = { light: '#F4F4F6', dark: '#0B0B0D' }
 
 function startDesktopShell (electron, { directory = __dirname, platform = process.platform } = {}) {
-  const { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, session, shell } = electron
+  const { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, session, shell } = electron
   const windows = new Set()
   let media
   let disposeKeyring
@@ -28,6 +34,7 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
   function createWindow () {
     const win = new BrowserWindow({
       width: 1200, height: 800, minWidth: 800, minHeight: 560, title: 'XIM',
+      backgroundColor: nativeTheme?.shouldUseDarkColors ? pageBackground.dark : pageBackground.light,
       webPreferences: {
         contextIsolation: true, sandbox: true, nodeIntegration: false,
         webviewTag: false, preload: path.join(directory, 'e2ee/preload.cjs'),
