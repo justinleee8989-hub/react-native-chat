@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { Person } from '@/features/im/domain/directory'
 import { useT } from '../i18n'
+import { useEndReachedScroll } from '../ui/end-reached'
 import { ProductHeader } from '../ui/primitives'
 import { ProductModal } from '../ui/ProductModal'
 import { useProductColors as useChatListColors, useProductTheme } from '../ui/theme'
@@ -45,11 +46,31 @@ export function Action ({
   )
 }
 /**
- * 加载更多 under a list: a centred link set in from the page's edges. As an `Action` it was a grey
- * band across the whole width, its title against the left edge.
+ * 加载更多 under a list. In a page that reads on by itself (`useEndReached`: every `ProductPage`) it
+ * is a spinner, and reads as the list nears its end; nothing to press (2026-12-15). Elsewhere, a
+ * centred link set in from the page's edges.
  */
 export function LoadMore ({ title, onPress, disabled = false }: { title: string, onPress: () => void, disabled?: boolean }) {
   const colors = useChatListColors()
+  const scroll = useEndReachedScroll()
+  const read = useRef<(() => void) | undefined>(undefined)
+  useEffect(() => {
+    // Once per render: a second scroll event before the page says it is busy reads nothing twice.
+    read.current = disabled
+      ? undefined
+      : () => {
+        read.current = undefined
+        onPress()
+      }
+  })
+  useEffect(() => scroll?.add(read), [scroll])
+  // A read ended (or it was just shown): more to read while the list still does not reach the end.
+  useEffect(() => {
+    if (!disabled)
+      scroll?.check(true)
+  }, [scroll, disabled])
+  if (scroll)
+    return <ActivityIndicator accessibilityLabel={title} color={colors.attachment} style={styles.loadMore} />
   return (
     <Pressable
       accessibilityRole='button'

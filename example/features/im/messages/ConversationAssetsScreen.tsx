@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Linking, Pressable, View } from 'react-native'
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native'
 import { formatFileSize } from '@kesha-antonov/react-native-chat'
 import { Href, useRouter } from 'expo-router'
 import { useOpenIM } from '../application/store'
@@ -55,6 +55,9 @@ function Assets ({ id }: { id: string }) {
   // Whether the first page has come. Until then the page shows only its floating spinner: 加载中…
   // above an empty list was pushed down some 220px when the first photos came (2026-12-15).
   const [readOnce, setReadOnce] = useState(false)
+  // Reads finished: each gives the page a new `onEndReached`, which looks again whether it is
+  // filled. A read that found nothing for the tab shown changes nothing else.
+  const [reads, setReads] = useState(0)
   const [preview, setPreview] = useState<EncryptedAttachmentDescriptor>()
   const closePreview = useCallback(() => setPreview(undefined), [])
   const [selected, setSelected] = useState<ConversationAsset>()
@@ -97,6 +100,8 @@ function Assets ({ id }: { id: string }) {
       }
     }).finally(() => {
       loading.current = false
+      if (alive.current)
+        setReads(value => value + 1)
     })
   }, [conversation, pager, run, id])
 
@@ -106,7 +111,11 @@ function Assets ({ id }: { id: string }) {
   }, [conversation, loadNext])
 
   const visible = items.filter(item => item.kind === tab)
-  const firstLoad = !readOnce && !task.error
+  // More is read as the page nears its end, or while it does not fill the screen: no 加载更早内容
+  // button (2026-12-15).
+  const more = conversation && readOnce && hasMore && !task.error
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `reads`: a new callback after each read
+  const readMore = useCallback(() => loadNext(), [loadNext, reads])
   const jumpToMessage = (messageID: string) => {
     router.dismissTo({ pathname: '/chats/[id]', params: { id, messageID } } as Href)
   }
@@ -116,6 +125,9 @@ function Assets ({ id }: { id: string }) {
       title={tr('chatInfo.media')}
       white
       {...task}
+      // The first read only: the next ones show at the end of the list, where they come.
+      spinning={task.busy && !readOnce}
+      onEndReached={more ? readMore : undefined}
       backHref='/chats'
       headerContent={
         <ProductSegment
@@ -132,9 +144,8 @@ function Assets ({ id }: { id: string }) {
         <ProductHint>{tr('assets.chatMissing')}</ProductHint>
       ) : (
         <>
-          {visible.length === 0 && !firstLoad && !task.busy && !task.error && (
-            // With more to read, it says what was looked through, above 加载更早内容.
-            <ProductEmpty title={tr(hasMore ? 'assets.emptyRecent' : 'assets.empty', { kind: tr(tabs.find(item => item.id === tab)?.emptyKey ?? 'assets.images') })} />
+          {visible.length === 0 && !hasMore && !task.error && (
+            <ProductEmpty title={tr('assets.empty', { kind: tr(tabs.find(item => item.id === tab)?.emptyKey ?? 'assets.images') })} />
           )}
           {tab === 'image' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 2 }}>
@@ -180,13 +191,8 @@ function Assets ({ id }: { id: string }) {
           {!!task.error && (
             <HeaderAction title={tr('assets.retry')} disabled={task.busy || !hasMore} onPress={loadNext} />
           )}
-          {hasMore && !task.error && !firstLoad && (
-            <HeaderAction
-              title={task.busy ? tr('assets.loading') : tr('assets.loadEarlier')}
-              disabled={task.busy}
-              onPress={loadNext}
-            />
-          )}
+          {/* Up while there is more, between reads too: the list does not move when it goes. */}
+          {more && <ActivityIndicator accessibilityLabel={tr('assets.loading')} color={t.text2} style={{ padding: 16 }} />}
           {!hasMore && items.length > 0 && <ProductHint>{tr('assets.allLoaded')}</ProductHint>}
         </>
       )}

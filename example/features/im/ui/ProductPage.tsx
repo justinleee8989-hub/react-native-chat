@@ -7,6 +7,7 @@ import { useT } from '../i18n'
 import { useDesktopNavigation } from '../navigation/DesktopNavigation'
 import { ProductToast } from '../shared/ProductToast'
 import { useAwaitingServer, useShownError, useUnreachable } from '../shared/useConnectionNotice'
+import { EndReachedProvider, useEndReached } from './end-reached'
 import { useProductLayout } from './preferences'
 import { ProductHeader } from './primitives'
 import { ProductIcon } from './ProductIcon'
@@ -41,6 +42,7 @@ export function ProductPage ({
   backHref = '/(tabs)/contacts',
   headerHidden = false,
   onBack,
+  onEndReached,
 }: React.PropsWithChildren<{
   title: string
   subtitle?: string
@@ -89,8 +91,15 @@ export function ProductPage ({
   headerHidden?: boolean
   /** Back stays on this route and undoes a step of the page instead (a code typed twice). */
   onBack?: () => void
+  /**
+   * More to read: run when the page is scrolled near its end, or its content does not fill it (a
+   * page that read only a few rows fills itself). It may run again before the last read ends.
+   */
+  onEndReached?: () => void
 }>) {
   const PageScrollView = adjustForKeyboard ? KeyboardAwareScrollView : ScrollView
+  // Reads on near the end: `onEndReached`, and any 加载更多 (`LoadMore`) in the page.
+  const endReached = useEndReached(onEndReached)
   const setScrollRef = useCallback((scrollView: React.ComponentRef<typeof ScrollView> | null) => {
     if (typeof scrollRef === 'function')
       return scrollRef(scrollView)
@@ -179,6 +188,7 @@ export function ProductPage ({
             keyboardShouldPersistTaps='handled'
             keyboardDismissMode={adjustForKeyboard ? 'on-drag' : 'none'}
             contentContainerStyle={{ paddingBottom: 40 }}
+            {...endReached.scrollProps}
             refreshControl={onRefresh && (
               // The platform's own spinner, as on the chat list.
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -197,7 +207,7 @@ export function ProductPage ({
             {/* A failure that is not said (see `shownError`) leaves the skeleton up: the load runs again. */}
             {initialLoading
               ? !shownError && <ProductSkeleton kind={skeleton} group={skeletonGroup} />
-              : children}
+              : <EndReachedProvider value={endReached.context}>{children}</EndReachedProvider>}
           </PageScrollView>
           {overlay}
           {/* Floats over the content: in the flow it pushed the page down on every refresh (pages

@@ -8,6 +8,7 @@ import { HeaderAction, ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { storage } from '../infrastructure/storage/storage'
 import { rememberedByKey } from '../shared/remembered'
+import { LoadMore } from '../shared/shared'
 import { useTask } from '../shared/useTask'
 import { ProductSegment, ProductAvatar, ProductListRow } from '../ui/primitives'
 import { ProductEmpty, ProductPage } from '../ui/ProductPage'
@@ -139,7 +140,7 @@ function SessionReaders ({ id, messageID, seq }: Props) {
             />
           ))}
           {members.length > limit && (
-            <HeaderAction title={tr('readers.loadMore')} onPress={() => setLimit(value => value + 50)} />
+            <LoadMore title={tr('readers.loadMore')} onPress={() => setLimit(value => value + 50)} />
           )}
           {!!result.excludedJoinedLater && (
             <ProductHint>{tr('readers.excluded', { count: result.excludedJoinedLater })}</ProductHint>

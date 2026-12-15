@@ -13,7 +13,7 @@ import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { AudioControls } from './ProductAudio'
 import { ProductImagePreview } from './ProductImagePreview'
-import { hasThumbnail, mediaTileSize } from './ProductMessageParts'
+import { hasThumbnail, mediaTileSize, previewRole } from './ProductMessageParts'
 import { ProtectedMediaPlayer } from './ProtectedMediaPlayer'
 import { useProtectedMedia } from './useProtectedMedia'
 
@@ -33,7 +33,8 @@ export function ProtectedMedia ({ media, position }: {
   const sent = useSentPartColor()
   const color = position === 'right' ? sent : theme.text
   const [opened, setOpened] = useState(false)
-  const preview = useProtectedMedia(media, 'thumbnail', hasThumbnail(media))
+  const role = previewRole(media)
+  const preview = useProtectedMedia(media, role ?? 'thumbnail', !!role)
   const streaming = media.kind === 'voice' || media.kind === 'video'
   const original = useProtectedMedia(media, 'original', opened && !streaming)
   useEffect(() => {
@@ -67,7 +68,7 @@ export function ProtectedMedia ({ media, position }: {
   if (streaming && opened)
     return <View style={size}>{player}</View>
 
-  const loading = (hasThumbnail(media) && !preview.uri && !preview.error) || (opened && !original.uri)
+  const loading = (!!role && !preview.uri && !preview.error) || (opened && !original.uri)
   return (
     <GestureDetector gesture={gesture}>
       <View
@@ -108,13 +109,13 @@ export function ProtectedMedia ({ media, position }: {
 /** A photo's thumbnail filling its cell (图片、文件与链接), decrypted here; the cell takes the tap. */
 export function ProtectedThumbnail ({ media }: { media: EncryptedAttachmentDescriptor }) {
   const theme = useProductTheme()
-  const hasThumb = hasThumbnail(media)
-  const preview = useProtectedMedia(media, 'thumbnail', hasThumb)
+  const role = previewRole(media)
+  const preview = useProtectedMedia(media, role ?? 'thumbnail', !!role)
   return (
     <View pointerEvents='none' style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface2 }}>
       {preview.uri
         ? <Image source={{ uri: preview.uri }} cachePolicy='none' contentFit='cover' style={StyleSheet.absoluteFill} />
-        : hasThumb && !preview.error
+        : role && !preview.error
           ? <ActivityIndicator color={theme.text2} />
           : <ProductIcon name='image' size={28} color={theme.text2} />}
     </View>

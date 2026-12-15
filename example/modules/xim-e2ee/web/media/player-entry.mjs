@@ -21,7 +21,27 @@ function renderMedia (mime, uri) {
   parent.postMessage({ type: 'xim:media:playing', token }, location.origin)
   element.src = uri
   document.getElementById('content').replaceChildren(element)
+  // A voice note is played by the chat's own button: its frame is hidden, so it starts as it loads,
+  // says when it plays, stops and ends, and plays or pauses when the chat asks.
+  if (element instanceof HTMLAudioElement) {
+    audio = element
+    const state = () => parent.postMessage({ type: 'xim:media:state', token, playing: !element.paused && !element.ended }, location.origin)
+    for (const name of ['playing', 'pause', 'ended'])
+      element.addEventListener(name, state)
+    // Not allowed to start by itself: it says it is stopped, and the chat's button plays it.
+    element.play().catch(state)
+  }
 }
+let audio
+window.addEventListener('message', event => {
+  if (!active || !audio || event.source !== parent || event.origin !== location.origin
+    || event.data?.type !== 'xim:media:control' || event.data.token !== token)
+    return
+  if (event.data.play)
+    audio.play().catch(() => parent.postMessage({ type: 'xim:media:state', token, playing: false }, location.origin))
+  else
+    audio.pause()
+})
 window.addEventListener('pagehide', stop, { once: true })
 window.addEventListener('message', async event => {
   if (!active || connected || event.source !== parent || event.origin !== location.origin

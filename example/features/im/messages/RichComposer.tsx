@@ -7,8 +7,9 @@ import type { ContactCard, LocationInput } from '../domain/types'
 import { SettingField as ProductField } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { ProductError } from '../shared/product-error'
-import { Confirm } from '../shared/shared'
+import { Confirm, LoadMore } from '../shared/shared'
 import { useTask } from '../shared/useTask'
+import { EndReachedProvider, useEndReached } from '../ui/end-reached'
 import { ProductAvatar, ProductButton, ProductCard } from '../ui/primitives'
 import { ProductListRow } from '../ui/ProductListRow'
 import { ProductSection } from '../ui/ProductPage'
@@ -131,61 +132,61 @@ function CardPicker ({ onClose, onSend }: { onClose: () => void, onSend: Props['
       }
     })
   }, [run])
+  const readMore = () => {
+    void run(async current => {
+      const page = await directory.friends(offset)
+      if (current()) {
+        setPeople(previous => mergeDirectory(previous, page, person => person.userID))
+        setOffset(offset + page.length)
+        setMore(page.length === 30)
+      }
+    })
+  }
+  const endReached = useEndReached()
   return (
     <ProductPickerModal title={tr('card.choose')} onClose={onClose} busy={task.busy}>
-      <ScrollView keyboardShouldPersistTaps='handled'>
-        {people.map((person, index) => (
-          <ProductListRow
-            key={person.userID}
-            backgroundColor='transparent'
-            small
-            last={index === people.length - 1}
-            title={person.remark || person.nickname || person.userID}
-            subtitle={person.userID}
-            leading={
-              <ProductAvatar
-                id={person.userID}
-                title={person.nickname || person.userID}
-                uri={person.faceURL}
-                size={44}
-              />
-            }
-            // Asked first, as forwarding is: a tap that sent at once could not be taken back.
-            onPress={() => {
-              if (!task.busy)
-                setTarget(person)
-            }}
-          />
-        ))}
-        {!people.length && !load.busy && !load.error && (
-          <Text style={{ textAlign: 'center', color: t.text3, paddingVertical: 72 }}>{tr('card.noFriends')}</Text>
-        )}
-        {load.busy && <ActivityIndicator color={t.accent} />}
-        {!!(task.error || load.error) && (
-          <Text accessibilityRole='alert' style={{ color: t.danger, padding: 16 }}>
-            {task.error || load.error}
-          </Text>
-        )}
-        {(more || !!load.error) && (
-          <Pressable
-            disabled={load.busy || task.busy}
-            onPress={() => {
-              void run(async current => {
-                const page = await directory.friends(offset)
-                if (current()) {
-                  setPeople(previous => mergeDirectory(previous, page, person => person.userID))
-                  setOffset(offset + page.length)
-                  setMore(page.length === 30)
-                }
-              })
-            }}
-            style={{ padding: 16 }}
-          >
-            <Text style={{ textAlign: 'center', color: t.accent }}>
-              {load.error ? tr('card.retryFriends') : tr('friendPicker.loadMore')}
+      <ScrollView keyboardShouldPersistTaps='handled' {...endReached.scrollProps}>
+        <EndReachedProvider value={endReached.context}>
+          {people.map((person, index) => (
+            <ProductListRow
+              key={person.userID}
+              backgroundColor='transparent'
+              small
+              last={index === people.length - 1}
+              title={person.remark || person.nickname || person.userID}
+              subtitle={person.userID}
+              leading={
+                <ProductAvatar
+                  id={person.userID}
+                  title={person.nickname || person.userID}
+                  uri={person.faceURL}
+                  size={44}
+                />
+              }
+              // Asked first, as forwarding is: a tap that sent at once could not be taken back.
+              onPress={() => {
+                if (!task.busy)
+                  setTarget(person)
+              }}
+            />
+          ))}
+          {!people.length && !load.busy && !load.error && (
+            <Text style={{ textAlign: 'center', color: t.text3, paddingVertical: 72 }}>{tr('card.noFriends')}</Text>
+          )}
+          {load.busy && <ActivityIndicator color={t.accent} />}
+          {!!(task.error || load.error) && (
+            <Text accessibilityRole='alert' style={{ color: t.danger, padding: 16 }}>
+              {task.error || load.error}
             </Text>
-          </Pressable>
-        )}
+          )}
+          {/* A failed read is tried again on a press; more is read as the list nears its end. */}
+          {!!load.error && (
+            <Pressable disabled={load.busy || task.busy} onPress={readMore} style={{ padding: 16 }}>
+              <Text style={{ textAlign: 'center', color: t.accent }}>{tr('card.retryFriends')}</Text>
+            </Pressable>
+          )}
+          {more && !load.error && !load.busy && <LoadMore title={tr('friendPicker.loadMore')} onPress={readMore} />}
+        </EndReachedProvider>
       </ScrollView>
       {target && (
         <Confirm

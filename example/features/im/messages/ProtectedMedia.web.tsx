@@ -10,12 +10,12 @@ import { useT } from '../i18n'
 import { getWebEncryptionSession } from '../infrastructure/openim/client.web'
 import { showProductToast } from '../shared/ProductToast'
 import { useProductLayout } from '../ui/preferences'
-import { ProductButton } from '../ui/primitives'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
+import { AudioControls } from './ProductAudio'
 import { ProductImagePreview } from './ProductImagePreview'
-import { hasThumbnail, mediaTileSize } from './ProductMessageParts'
+import { mediaTileSize, previewRole } from './ProductMessageParts'
 
 /** Whether the page is in front: a hidden tab or another route revokes every player. */
 function useVisible () {
@@ -84,8 +84,55 @@ export function coverFrame (width: number | undefined, height: number | undefine
 }
 
 /**
+ * A voice note's player, in its hidden frame (`useMountedMedia`): whether it has said anything yet
+ * (it has loaded), whether it plays, and a way to play or pause it.
+ */
+function useVoiceFrame (frame: HTMLIFrameElement | null) {
+  const [heard, setHeard] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    setHeard(false)
+    setPlaying(false)
+    if (!frame)
+      return
+    const pause = () => controlFrame(frame, false)
+    const listen = (event: MessageEvent) => {
+      if (event.origin !== location.origin || !frame.contentWindow || event.source !== frame.contentWindow
+        || event.data?.type !== 'xim:media:state' || event.data.token !== frameToken(frame))
+        return
+      setHeard(true)
+      setPlaying(event.data.playing === true)
+      // One voice note plays at a time: the one that starts stops the one that played.
+      if (event.data.playing === true && playingVoice !== pause) {
+        playingVoice?.()
+        playingVoice = pause
+      }
+    }
+    window.addEventListener('message', listen)
+    return () => {
+      window.removeEventListener('message', listen)
+      if (playingVoice === pause)
+        playingVoice = undefined
+    }
+  }, [frame])
+  return { heard, playing, control: (play: boolean) => frame && controlFrame(frame, play) }
+}
+
+/** Pauses the voice note playing in the chat, if one does. */
+let playingVoice: (() => void) | undefined
+
+function controlFrame (frame: HTMLIFrameElement, play: boolean) {
+  frame.contentWindow?.postMessage({ type: 'xim:media:control', token: frameToken(frame), play }, location.origin)
+}
+
+/** The token the player's frame was given (`mountProtectedMediaPlayer`): its URL's fragment. */
+function frameToken (frame: HTMLIFrameElement) {
+  return frame.src.split('#')[1] ?? ''
+}
+
+/**
  * A photo or video shows as itself, its preview filling the bubble, with no name: a click opens the
- * photo full size, or plays the video there. A voice note opens its player on request.
+ * photo full size, or plays the video there. A voice note is its play control, as on the phones.
  */
 export function ProtectedMedia ({ media, position }: { media: EncryptedAttachmentDescriptor, message: IMessage, position?: 'left' | 'right' }) {
   const tr = useT()
@@ -99,8 +146,10 @@ export function ProtectedMedia ({ media, position }: { media: EncryptedAttachmen
   const [thumbAttempt, setThumbAttempt] = useState(0)
   const [thumbFrame, setThumbFrame] = useState<HTMLIFrameElement | null>(null)
   const [originalFrame, setOriginalFrame] = useState<HTMLIFrameElement | null>(null)
-  const hasThumb = hasThumbnail(media)
-  const thumbFailed = useMountedMedia(thumbFrame, media, 'thumbnail', visible && hasThumb && !(opened && media.kind === 'video'), thumbAttempt)
+  // A thumbnail, or a small photo sent without one (`previewRole`).
+  const role = previewRole(media)
+  const hasThumb = !!role
+  const thumbFailed = useMountedMedia(thumbFrame, media, role ?? 'thumbnail', visible && hasThumb && !(opened && media.kind === 'video'), thumbAttempt)
   const originalFailed = useMountedMedia(originalFrame, media, 'original', visible && opened, attempt)
   useRetryWhenReachable(thumbFailed, () => setThumbAttempt(value => value + 1))
   const open = () => {
@@ -111,11 +160,30 @@ export function ProtectedMedia ({ media, position }: { media: EncryptedAttachmen
   }
   // A fresh frame for each attempt (`useMountedMedia`), sized where it shows.
   const originalPlayer = (style: React.CSSProperties) => visible && <iframe key={`original-${attempt}`} ref={setOriginalFrame} title={media.name} style={{ border: 0, ...style }} />
-  if (media.kind === 'voice')
-    return <View style={{ width: 240, padding: 8, gap: 8 }}>
-      {opened && originalPlayer({ width: '100%', height: 64 })}
-      {originalFailed && <Text accessibilityRole='alert' style={{ color: own ? sent : theme.text2 }}>{tr('file.openFailed')}</Text>}
-      {(!opened || originalFailed) && <ProductButton title={tr('e2ee.openMedia')} onPress={open} variant={own ? 'plain' : 'primary'} />}
+  const voice = useVoiceFrame(media.kind === 'voice' && opened ? originalFrame : null)
+  // Hidden, or moved on from, the page drops its player: the voice note is back to unplayed. A voice
+  // note that could not be loaded says so, as on the phones, and a click tries again.
+  const voiceNote = media.kind === 'voice'
+  useEffect(() => {
+    if (voiceNote && opened && (!visible || originalFailed))
+      setOpened(false)
+  }, [voiceNote, opened, visible, originalFailed])
+  useEffect(() => {
+    if (voiceNote && originalFailed)
+      showProductToast(tr('file.openFailed'))
+  }, [voiceNote, originalFailed, tr])
+  if (voiceNote)
+    return <View>
+      <AudioControls
+        isPlaying={voice.playing}
+        isDisabled={false}
+        loading={opened && !voice.heard}
+        duration={media.duration || 0}
+        color={own ? sent : theme.text}
+        onToggle={() => opened ? voice.heard && voice.control(!voice.playing) : open()}
+      />
+      {/* Heard, not seen: the button above plays it. */}
+      {opened && originalPlayer({ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' })}
     </View>
   const size = mediaTileSize(media.width, media.height, desktop)
   // A video plays where its cover was; a photo opens full size over the chat.
@@ -143,8 +211,10 @@ export function ProtectedThumbnail ({ media }: { media: EncryptedAttachmentDescr
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [tile, setTile] = useState<{ width: number, height: number }>()
-  const hasThumb = hasThumbnail(media)
-  const failed = useMountedMedia(frame, media, 'thumbnail', visible && hasThumb && !!tile, attempt)
+  // A thumbnail, or a small photo sent without one (`previewRole`).
+  const role = previewRole(media)
+  const hasThumb = !!role
+  const failed = useMountedMedia(frame, media, role ?? 'thumbnail', visible && hasThumb && !!tile, attempt)
   useRetryWhenReachable(failed, () => setAttempt(value => value + 1))
   return (
     <View

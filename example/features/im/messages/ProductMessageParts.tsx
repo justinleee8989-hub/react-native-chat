@@ -61,6 +61,16 @@ export function ProductMessageText (props: RenderMessageTextProps<IMessage>) {
 export const hasThumbnail = (media: Pick<EncryptedAttachmentDescriptor, 'thumb' | 'thumbSize'>) =>
   !!media.thumb && media.thumbSize !== undefined
 
+/** The largest photo sent without a thumbnail that shows itself in its place, as large as a thumbnail may be. */
+const PREVIEW_ORIGINAL_LIMIT = 2 * 1024 * 1024
+
+/**
+ * What a photo or video shows before it is opened: its thumbnail; a small photo sent without one, the
+ * photo itself, rather than an icon to tap (2026-12-15); otherwise nothing (`undefined`).
+ */
+export const previewRole = (media: Pick<EncryptedAttachmentDescriptor, 'kind' | 'size' | 'thumb' | 'thumbSize'>): 'thumbnail' | 'original' | undefined =>
+  hasThumbnail(media) ? 'thumbnail' : media.kind === 'image' && media.size > 0 && media.size <= PREVIEW_ORIGINAL_LIMIT ? 'original' : undefined
+
 /** How large a photo or video shows in a message: by its shape, larger on desktop. */
 export function mediaTileSize (width: number | undefined, height: number | undefined, desktop: boolean) {
   const portrait = (height || 0) > (width || Infinity)

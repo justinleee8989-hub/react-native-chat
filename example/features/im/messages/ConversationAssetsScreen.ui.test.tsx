@@ -71,7 +71,9 @@ jest.mock('../ui/primitives', () => {
 jest.mock('../ui/ProductPage', () => {
   const Native = require('react-native')
   return {
-    ProductPage: ({ headerContent, children }: { headerContent: React.ReactNode, children: React.ReactNode }) => <Native.View>{headerContent}{children}</Native.View>,
+    // `onEndReached` as a button: pressing it is scrolling near the end.
+    ProductPage: ({ headerContent, children, onEndReached }: { headerContent: React.ReactNode, children: React.ReactNode, onEndReached?: () => void }) =>
+      <Native.View>{headerContent}{children}{onEndReached && <Native.Text onPress={onEndReached}>end</Native.Text>}</Native.View>,
     ProductEmpty: ({ title }: { title: string }) => <Native.Text>{title}</Native.Text>,
   }
 })
@@ -120,11 +122,38 @@ it('shows nothing but its spinner until the first page comes, so the first photo
     give = resolve
   })]
   await render(<ConversationAssetsScreen id='sg_group' />)
-  // Neither 加载更早内容 nor an empty notice above the list still to come.
-  expect(screen.queryByText('加载更早内容')).toBeNull()
-  expect(screen.queryByText('正在加载…')).toBeNull()
-  expect(screen.queryByText(/没有/)).toBeNull()
+  // Neither the spinner at the list's end nor an empty notice above the list still to come.
+  expect(screen.queryByLabelText('正在加载…')).toBeNull()
+  expect(screen.queryByText(/暂无/)).toBeNull()
   give({ assets: [{ id: 'image:r', kind: 'image', messageID: 'r', sendTime: 1, title: 'first.png', media: media('image', 'first.png') }], done: false })
   expect(await screen.findByText('thumb:first.png')).toBeTruthy()
-  expect(screen.getByText('加载更早内容')).toBeTruthy()
+  expect(screen.getByLabelText('正在加载…')).toBeTruthy()
+})
+
+it('reads more as the page nears its end, with no button, until the history is done', async () => {
+  mockReads = 0
+  mockPages = [
+    { assets: [{ id: 'image:a', kind: 'image', messageID: 'a', sendTime: 2, title: 'a.png', media: media('image', 'a.png') }], done: false },
+    { assets: [{ id: 'image:b', kind: 'image', messageID: 'b', sendTime: 1, title: 'b.png', media: media('image', 'b.png') }], done: true },
+  ]
+  await render(<ConversationAssetsScreen id='sg_group' />)
+  expect(await screen.findByText('thumb:a.png')).toBeTruthy()
+  expect(screen.queryByText('加载更早内容')).toBeNull()
+  await fireEvent.press(screen.getByText('end'))
+  expect(await screen.findByText('thumb:b.png')).toBeTruthy()
+  expect(mockReads).toBe(2)
+  // All read: nothing more to ask for, and no spinner left at the end.
+  expect(screen.queryByText('end')).toBeNull()
+  expect(screen.queryByLabelText('正在加载…')).toBeNull()
+})
+
+it('says there are none only once the whole history is read', async () => {
+  // Six empty pages: the first read stops after five (AUTO_PAGES), the next one ends the history.
+  mockPages = [...Array.from({ length: 5 }, () => ({ assets: [], done: false })), { assets: [], done: true }]
+  await render(<ConversationAssetsScreen id='sg_group' />)
+  const end = await screen.findByText('end')
+  // Not while there is more to read.
+  expect(screen.queryByText(/暂无/)).toBeNull()
+  await fireEvent.press(end)
+  expect(await screen.findByText('暂无图片')).toBeTruthy()
 })
