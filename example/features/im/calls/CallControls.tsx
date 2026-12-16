@@ -79,7 +79,7 @@ const CHECKING: InvitationStatus = { label: 'call.checking', available: false }
  * chat reopened, the card scrolled back into view) starts from it, not from 检查通话状态 again.
  */
 const invitationStatuses = new Map<string, InvitationStatus>()
-type SettledKey = 'call.endedDontResend' | 'call.invitationTimedOut'
+type SettledKey = 'call.ended' | 'call.invitationTimedOut'
 /**
  * A call that is over or past its time never becomes joinable again: it is not asked about again,
  * in this run or after a restart. Kept on the device by account, the newest 500; signing out
@@ -87,9 +87,22 @@ type SettledKey = 'call.endedDontResend' | 'call.invitationTimedOut'
  */
 const settledInvitations = rememberedByKey<SettledKey>(500, { name: 'call-invitations-ended', storage })
 const settledKey = (status: InvitationStatus): SettledKey | undefined =>
-  isProductError(status.label) && (status.label.key === 'call.endedDontResend' || status.label.key === 'call.invitationTimedOut')
+  isProductError(status.label) && (status.label.key === 'call.ended' || status.label.key === 'call.invitationTimedOut')
     ? status.label.key
     : undefined
+/** A remembered ending as the card says it: one kept as 不要重发旧邀请 before 2026-12-16 reads 通话已结束. */
+const settledLabel = (key: string) => new ProductError(key === 'call.invitationTimedOut' ? key : 'call.ended')
+/**
+ * What the card says about a check that found the call not joinable. A call over says 通话已结束
+ * however the server said so: as a call no longer accepted, or as CallEnded (20204) for one it has
+ * forgotten. The latter was asked about again every 10 seconds, and read 连接暂时失败 offline
+ * (2026-12-16). 不要重发旧邀请 is said only to a press on 加入通话, not on every card.
+ */
+function invitationLabel (error: unknown): Error {
+  if ((isProductError(error) && error.key === 'call.endedDontResend') || (error as { errCode?: unknown })?.errCode === 20204)
+    return new ProductError('call.ended')
+  return error instanceof Error ? error : new ProductError('call.failed')
+}
 const RECHECK_MS = 10000
 
 function useInvitationStatus (room: string | undefined) {
@@ -98,7 +111,7 @@ function useInvitationStatus (room: string | undefined) {
   const key = room && session ? `${session.userID}:${room}` : ''
   const known = () => {
     const ended = room && account ? settledInvitations.get(account, room) : undefined
-    return invitationStatuses.get(key) || (ended ? { label: new ProductError(ended), available: false } : CHECKING)
+    return invitationStatuses.get(key) || (ended ? { label: settledLabel(ended), available: false } : CHECKING)
   }
   const [status, setStatus] = useState(known)
   // A card whose message now holds another invitation starts from that one's status.
@@ -125,12 +138,15 @@ function useInvitationStatus (room: string | undefined) {
         assertJoinableInvitation(result[0])
         next = { label: 'call.join', available: true }
       } catch (error) {
-        next = { label: error instanceof Error ? error : new ProductError('call.failed'), available: false }
+        next = { label: invitationLabel(error), available: false }
       }
       const ended = settledKey(next)
       if (ended)
         settledInvitations.set(account, room, ended)
-      show(next)
+      // A check that failed (offline, the server not answering) leaves what an earlier one found.
+      const before = invitationStatuses.get(key)
+      if (ended || next.available || !before || before === CHECKING)
+        show(next)
       if (current && !ended)
         timer = setTimeout(check, RECHECK_MS)
     }
@@ -138,7 +154,7 @@ function useInvitationStatus (room: string | undefined) {
       // Found over on an earlier run: shown as it was, and not asked about.
       const ended = await settledInvitations.load(account, room)
       if (ended)
-        show({ label: new ProductError(ended), available: false })
+        show({ label: settledLabel(ended), available: false })
       else if (current)
         void check()
     })()

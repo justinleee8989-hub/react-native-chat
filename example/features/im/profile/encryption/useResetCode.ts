@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { createAccountService, emailVerificationEnabled as emailEnabled, isValidEmail } from '../../auth/account-api'
 import { platformID } from '../../config'
+import { ProductError, ServerError } from '../../shared/product-error'
 import { useResendCooldown } from '../../shared/useResendCooldown'
 
 /**
@@ -16,7 +17,11 @@ export function useResetCode (baseURL: string) {
   const service = useMemo(() => createAccountService(baseURL, platformID, emailEnabled), [baseURL])
   const validEmail = isValidEmail(email)
   const send = async (current: () => boolean) => {
-    await service.sendCode(email.trim(), 'encryptionReset', '')
+    // Refused at once where a reset cannot be confirmed by code (production with no real email):
+    // said here, not as 没有权限 only after the code is typed (2026-12-16).
+    await service.sendCode(email.trim(), 'encryptionReset', '').catch(error => {
+      throw error instanceof ServerError && error.errCode === 1002 ? new ProductError('e2ee.resetUnavailable') : error
+    })
     if (current()) {
       setSent(true)
       startCooldown()

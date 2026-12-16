@@ -1319,6 +1319,25 @@ test('a device another one removed while it was signed out waits for approval, a
   assert.equal(h.store.useOpenIM().deviceApproval.session.userID, 'me')
 })
 
+test('a sign-in that waited past its IM token grant goes back to the login page, saying so', async () => {
+  const urls = []
+  const h = harness(async url => {
+    urls.push(url.replace('http://test', ''))
+    return url.endsWith('/account/im_token')
+      ? { errCode: 1002, errMsg: 'no deferred sign-in to finish' }
+      : { errCode: 0, data: { userID: 'me', chatToken: 'chat-only' } }
+  }, { encryption: encryptionAt('restore') })
+  await h.store.login('me', 'password')
+  await h.store.finishDeviceApproval()
+  const state = h.store.useOpenIM()
+  assert.deepEqual(urls, ['/account/login', '/account/im_token'])
+  assert.equal(state.deviceApproval, undefined)
+  assert.equal(state.session, undefined)
+  assert.equal(state.busy, false)
+  assert.equal(state.error.key, 'deviceApproval.expired')
+  assert.equal(h.savedSession(), null)
+})
+
 test('going back from approval keeps nothing of that sign-in', async () => {
   const urls = []
   const h = harness(deferredLogin(urls), { encryption: encryptionAt('restore') })

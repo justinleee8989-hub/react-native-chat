@@ -34,7 +34,7 @@ let rooms = 0
 // Each test its own room: what a room's checks found is kept for the whole run.
 const invitation = () => formatCallInvitation({ room: `imcall-00000000-0000-4000-8000-${String(++rooms).padStart(12, '0')}`, expires: Date.now() + 900_000 })
 const answer = (status: string) => jest.mocked(callAuthority).mockResolvedValue([{ status, expires: Date.now() + 900_000 }] as never)
-const ENDED = '通话已结束，请重新发起通话，不要重发旧邀请'
+const ENDED = '通话已结束'
 
 beforeEach(() => {
   jest.useFakeTimers()
@@ -132,4 +132,45 @@ it('asks nothing after a restart about a call it found over', async () => {
     await jest.advanceTimersByTimeAsync(30_000) 
   })
   expect(callAuthority).toHaveBeenCalledTimes(1)
+})
+
+it('takes a call the server has forgotten (CallEnded) as over, and asks no more', async () => {
+  jest.mocked(callAuthority).mockRejectedValue(Object.assign(new Error('CallEnded'), { errCode: 20204 }))
+  const view = await render(<JoinCall text={invitation()} />)
+  await act(async () => {})
+  expect(view.getByText(ENDED)).toBeTruthy()
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(30_000)
+  })
+  expect(callAuthority).toHaveBeenCalledTimes(1)
+})
+
+it('keeps what it found when a later check fails', async () => {
+  answer('accepted')
+  const view = await render(<JoinCall text={invitation()} />)
+  await act(async () => {})
+  expect(view.getByText('加入通话')).toBeTruthy()
+  jest.mocked(callAuthority).mockRejectedValueOnce(new Error('fetch failed: offline'))
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(10_000)
+  })
+  expect(callAuthority).toHaveBeenCalledTimes(2)
+  expect(view.getByText('加入通话')).toBeTruthy()
+  expect(view.queryByText('连接暂时失败，请检查网络后重试')).toBeNull()
+})
+
+it('says 通话已结束 for an ending an earlier version kept as 不要重发旧邀请', async () => {
+  const text = invitation()
+  const room = text.match(/imcall-[a-f0-9-]{36}/)?.[0] ?? ''
+  mockDevice.set('openim-kept-v1:call-invitations-ended:me', JSON.stringify([[room, 'call.endedDontResend']]))
+  let Restarted: typeof JoinCall = JoinCall
+  jest.isolateModules(() => {
+    jest.doMock('react', () => React)
+    jest.doMock('react-native', () => ReactNative)
+    Restarted = (require('./CallControls') as typeof import('./CallControls')).JoinCall
+  })
+  const view = await render(<Restarted text={text} />)
+  await act(async () => {})
+  expect(view.getByText(ENDED)).toBeTruthy()
+  expect(callAuthority).not.toHaveBeenCalled()
 })

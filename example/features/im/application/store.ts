@@ -23,7 +23,7 @@ import { sealedStorage } from '../infrastructure/storage/sealed-storage'
 import { storage } from '../infrastructure/storage/storage'
 import { createMessageProjectionService } from '../messages/projection'
 import { fetchServerHistory, type ServerHistoryRequest } from '../messages/server-history'
-import { ProductError } from '../shared/product-error.ts'
+import { isProductError, ProductError, ServerError } from '../shared/product-error.ts'
 import { forgetRemembered } from '../shared/remembered'
 import { offlineStatus, provideConnectionStatus } from './connection-status'
 import { createConversationActions } from './conversation-actions'
@@ -497,7 +497,11 @@ async function needsDeviceApproval (session: Session, epoch: number) {
  */
 async function signIn ({ session: signedIn, account, deletionCanceled }: DeviceApproval, epoch: number) {
   const config = defaultConfig
-  const session = signedIn.imToken ? signedIn : await requestIMToken(signedIn, config.chat, platformID)
+  // The server keeps a deferred sign-in's grant for its IM token 30 minutes: past that it says no
+  // permission (1002), and every 继续登录 after said so again (2026-12-16).
+  const session = signedIn.imToken ? signedIn : await requestIMToken(signedIn, config.chat, platformID).catch(error => {
+    throw error instanceof ServerError && error.errCode === 1002 ? new ProductError('deviceApproval.expired') : error
+  })
   if (epoch !== runtime.generation)
     return epoch
   runtime.update({ deviceApproval: undefined })
@@ -531,6 +535,13 @@ export async function finishDeviceApproval () {
   try {
     epoch = await signIn(pending, epoch)
   } catch (error) {
+    // The sign-in lapsed: back to the login page to sign in again. This device's keys stay, so it
+    // goes straight in then.
+    if (epoch === runtime.generation && isProductError(error) && error.key === 'deviceApproval.expired') {
+      runtime.update({ deviceApproval: undefined, busy: false, error })
+      reclaimEncryption()
+      return
+    }
     if (epoch === runtime.generation)
       reportError(error)
   }
