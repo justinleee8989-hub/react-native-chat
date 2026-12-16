@@ -1995,7 +1995,10 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
       - 小米在群里发「readtest1」，iPhone 读过后显示「1 人已读」。
       - 小米停在群聊页时，iPhone 打来一对一电话；小米接听，日志确认通话已接通，然后挂断回到群里。
       - 回到群里后仍是「1 人已读」，15 秒后再看也没变。
-      - 注意：iPhone 上的 build15 还没有这个修复。
+      - 热更 v30（2026-12-16，6a30f13，test 渠道）：安卓 5cdd5170（runtime 7256314…），iOS 4ac6fcc1（runtime 01ecb38…）。
+        - 打包时临时换上 build15 源码快照里的 app.json 和 xim-e2ee Info.plist，运行时版本才和 build15 一致。打完已还原。
+        - 小米重新装回 build15 后拉到 v30，iPhone build15 也拉到了 v30，服务器两条都记 ok 1。
+        - 用热更版本又测了一遍：小米停在群里发「readtest2」，显示 1 人已读；iPhone 打来电话，小米接听后挂断回到群里，仍是 1 人已读。
 - **测试工具问题（不是 App 问题）**
   - iPhone 上同时有旧版 com.anonymous.example 和 build15，都登录 nox。遥控脚本 `runner-up.sh` 启动时会打开旧版 App，同一平台只能登录一处，于是把 build15 挤下线（「这里的登录已退出…」）。
   - 已把脚本改成只打开 build15。在 build15 里点击要用 springboard 坐标，否则会报 kAXErrorServerNotFound。
