@@ -1963,3 +1963,39 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
   - 步骤：小米先卸载 build7 再安装 fix9，用户登录后走「确认新设备登录 → 邮箱验证码重置」。
   - 结果：重置后直接进入消息列表，没有回到登录页，也不用再输密码。
   - 收藏夹的旧消息显示「这条消息暂时无法显示」，这是重置的预期结果（见第 6 项）。
+
+## build15 三端真机测试（2026-12-16 21:05–21:17）
+- **包**：`.artifacts/test-packages-20261216/packages-build15`（20:51–21:03 重新打的，含 e56a61f 的三处修复）。
+  - 小米：com.anonymous.example，versionCode 15，覆盖安装，登录 nox1。
+  - iPhone：com.forgelab.ximqa，build 15，重签名后安装，登录 nox。
+  - Mac：1.0.17，已公证，登录 nox。
+- **结果：通过**
+  - 文字：小米、Mac、iPhone 在 QA-Group-2048 各发一条，另外两端都收到。
+  - 语音：小米发 11 秒语音，Mac 和 iPhone 都收到，Mac 能解密播放。
+  - 群通话：小米发起，iPhone 点卡片「加入通话」，两边都是 2 人、计时一致；挂断后三端的新卡片都显示「通话已结束」，不再出现「不要重发旧邀请」。
+  - 一对一通话：小米（nox1）打给 nox，iPhone 接听，两边计时一致，挂断后记录为「音视频通话 00:12」。iPhone 的出口 IP 加入服务器白名单后，通话正常（之前一直「正在连接」就是白名单的原因）。
+  - 断网：小米关 Wi-Fi 冷启动，标题显示「未连接」，消息正常显示，三张通话卡片都还是「通话已结束」。
+- **新发现（待统一修复）**
+  - **7. iPhone 自己消息的已读人数从「1 人已读」变成「0 人已读」**
+    - 21:11 iPhone 发出「iphone」，下面显示「1 人已读」；21:15 一对一通话结束、回到群里后，变成「0 人已读」，21:16 仍是 0。
+    - 同一条消息在 Mac（同一账号 nox）上一直是「1 人已读」，小米（nox1）确实读过。
+    - 待查：已读人数在通话或重新进群后被重新计算成 0，还是被一个旧结果覆盖了。
+    - 根因（读代码确认）：
+      1. 通话页盖在群聊上面时，群聊失去焦点，`focusConversation` 的清理把 `runtime.activeID` 置空。
+      2. 这时一对一通话记录进了 nox1 的会话，`addMessages` → `boundMessages` → `trimMessageCache`：不在前台、超过 30 条的会话被截到最新 30 条，并且 `delete messageReadInfo[群]`，整个群的已读数据都丢了。最新那条自己的消息其实还在保留的 30 条里。
+      3. 回到群聊后，`useLatestGroupReaders` 的去重 key（消息 ID、seq、refreshToken）没变，不再向服务器重新查，已读人数退回 SDK 自带的 `hasReadCount`，也就是 0。要等有人再读或 App 回到前台才会变回来。
+    - 修法（2026-12-16 已改）：
+      - `application/runtime.ts` 的 `boundMessages`：截断会话缓存时，只删被截掉的消息的已读数据，保留下来的消息的已读数据不动。
+      - `messages/useLatestGroupReaders.ts`：同一条消息的已读数据「之前有、现在没了」时，重新向服务器查一次。
+      - 测试：
+        - store 新增 1 条。去掉修复后这条会失败，加上后通过。
+        - useLatestGroupReaders 新增 1 条。
+        - 全部检查：jest 625 条、openim 956 条，0 失败；tsc 和 eslint 通过。
+    - 真机验证（小米 test 环境正式包 fix10-test，versionCode 15）：
+      - 小米在群里发「readtest1」，iPhone 读过后显示「1 人已读」。
+      - 小米停在群聊页时，iPhone 打来一对一电话；小米接听，日志确认通话已接通，然后挂断回到群里。
+      - 回到群里后仍是「1 人已读」，15 秒后再看也没变。
+      - 注意：iPhone 上的 build15 还没有这个修复。
+- **测试工具问题（不是 App 问题）**
+  - iPhone 上同时有旧版 com.anonymous.example 和 build15，都登录 nox。遥控脚本 `runner-up.sh` 启动时会打开旧版 App，同一平台只能登录一处，于是把 build15 挤下线（「这里的登录已退出…」）。
+  - 已把脚本改成只打开 build15。在 build15 里点击要用 springboard 坐标，否则会报 kAXErrorServerNotFound。

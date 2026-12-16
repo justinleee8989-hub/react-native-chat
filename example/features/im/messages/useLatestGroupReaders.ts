@@ -19,15 +19,26 @@ export function useLatestGroupReaders ({ session, chatURL, conversationID, messa
   resolveSeq?: (messageID: string) => Promise<number>
 }) {
   const requested = useRef('')
+  // The message whose count the store had: if the store then drops it (its chat's cache cut, a
+  // cleared chat), it is asked again instead of showing the SDK's 0 until someone reads it next.
+  const counted = useRef('')
   const inFlight = useRef(new Map<string, Promise<void>>())
   const messageID = message?.clientMsgID
   const seq = message?.seq
   useEffect(() => {
     const synced = Number.isSafeInteger(seq) && (seq || 0) > 0
-    if (!enabled || !session?.chatToken || !messageID || (!synced && !resolveSeq) || (readInfo && refreshToken === 0))
+    if (!enabled || !session?.chatToken || !messageID || (!synced && !resolveSeq))
       return
     const key = `${session.userID}:${session.imToken}:${session.chatToken}:${conversationID}:${messageID}:${seq}:${refreshToken}`
     const identity = `${session.userID}:${session.imToken}:${session.chatToken}:${conversationID}:${messageID}:${seq}`
+    if (readInfo) {
+      counted.current = identity
+      if (refreshToken === 0)
+        return
+    } else if (counted.current === identity) {
+      counted.current = ''
+      requested.current = ''
+    }
     if (requested.current === key)
       return
     requested.current = key

@@ -174,8 +174,22 @@ export function createRuntime (config: ServerConfig) {
     const messageReadInfo = { ...state.messageReadInfo }
     for (const id of result.truncated) {
       historyEnd[id] = false
-      delete messageReadInfo[id]
-      if (!result.messages[id])
+      const kept = result.messages[id]
+      // Only what was cut goes: the newest rows stay, and their read counts with them. Dropping the
+      // whole chat's counts when a call's record trimmed the group behind the call screen left the
+      // latest own message at 0 人已读 (2026-12-16).
+      const counts = messageReadInfo[id]
+      if (kept && counts) {
+        const ids = new Set(kept.map(row => row.clientMsgID))
+        const left = Object.fromEntries(Object.entries(counts).filter(([messageID]) => ids.has(messageID)))
+        if (Object.keys(left).length)
+          messageReadInfo[id] = left
+        else
+          delete messageReadInfo[id]
+      } else {
+        delete messageReadInfo[id]
+      }
+      if (!kept)
         accesses.delete(id)
     }
     return { messages: result.messages, historyEnd, messageReadInfo }

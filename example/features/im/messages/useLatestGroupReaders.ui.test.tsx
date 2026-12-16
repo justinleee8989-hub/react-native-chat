@@ -128,3 +128,18 @@ it('asks for a just-sent message once its server seq is resolved', async () => {
   expect(mockFetchReaders).toHaveBeenCalledWith(session, 'http://chat', 'group-new', 'message-new', 21)
   expect(sync).toHaveBeenCalledWith('group-new', 'message-new', 1, 2, { readInfo: undefined, userID: 'me', imToken: 'im', chatToken: 'chat' })
 })
+
+it('asks again when the store drops a count it had, instead of falling back to the SDK 0', async () => {
+  mockFetchReaders.mockResolvedValue({ members: [], readCount: 1, unreadCount: 0, excludedJoinedLater: 0 })
+  const message = { clientMsgID: 'message-dropped', seq: 20 }
+  const view = await render(<Probe id='group-dropped' message={message} />)
+  expect(mockFetchReaders).toHaveBeenCalledTimes(1)
+  await view.rerender(<Probe id='group-dropped' message={message} readInfo={{ readCount: 1, unreadCount: 0 }} />)
+  expect(mockFetchReaders).toHaveBeenCalledTimes(1)
+  // The chat's cache was cut behind a call page and its counts went with it.
+  await view.rerender(<Probe id='group-dropped' message={message} />)
+  expect(mockFetchReaders).toHaveBeenCalledTimes(2)
+  // Not again for a page that never had it.
+  await view.rerender(<Probe id='group-dropped' message={message} />)
+  expect(mockFetchReaders).toHaveBeenCalledTimes(2)
+})

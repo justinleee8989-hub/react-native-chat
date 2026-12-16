@@ -860,6 +860,26 @@ test('authoritative group reader details synchronize the matching cached message
   assert.equal((h.store.useOpenIM().messages['chat-bob'] || []).some(item => item.clientMsgID === 'sent-group'), false)
 })
 
+test('a group chat trimmed behind another page keeps the read counts of the messages it keeps', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  h.events.get('onConversationChanged')([{ conversationID: 'group-chat', groupID: 'group-1', showName: 'Group', unreadCount: 0 }])
+  const leave = h.store.focusConversation('group-chat')
+  const rows = Array.from({ length: 40 }, (_, i) => ({ ...message, clientMsgID: `g-${i}`, sendID: 'me', recvID: '', groupID: 'group-1', status: 2, sendTime: 1000 + i }))
+  h.events.get('onRecvNewMessages')(rows)
+  h.store.syncMessageReaders('group-chat', 'g-39', 1, 0)
+  h.store.syncMessageReaders('group-chat', 'g-0', 1, 0)
+  assert.equal(h.store.useOpenIM().messages['group-chat'].length, 40)
+  await new Promise(resolve => setTimeout(resolve, 50))
+  // A call page over the chat: the group is no longer the open chat, and a call record lands elsewhere.
+  leave()
+  h.events.get('onRecvNewMessages')([{ ...message, clientMsgID: 'call-record' }])
+  const state = h.store.useOpenIM()
+  assert.equal(state.messages['group-chat'].length, 30)
+  assert.equal(state.messageReadInfo['group-chat']['g-39'].readCount, 1)
+  assert.equal(state.messageReadInfo['group-chat']['g-0'], undefined)
+})
+
 test('a stale reader request cannot overwrite a newer SDK receipt for the same message', async () => {
   const h = harness()
   await h.store.login('me', 'password', { chat: 'http://test' })
