@@ -1999,7 +1999,8 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
         - 打包时临时换上 build15 源码快照里的 app.json 和 xim-e2ee Info.plist，运行时版本才和 build15 一致。打完已还原。
         - 小米重新装回 build15 后拉到 v30，iPhone build15 也拉到了 v30，服务器两条都记 ok 1。
         - 用热更版本又测了一遍：小米停在群里发「readtest2」，显示 1 人已读；iPhone 打来电话，小米接听后挂断回到群里，仍是 1 人已读。
-      - 桌面端 1.0.18（2026-12-17，构建号 16，含 6a30f13）：已签名并公证。上传到 test 渠道时被 nginx 拒绝：上传接口上限在 60–120 MB 之间，zip 有 116 MB，返回 413。改为直接替换 Mac 上的 /Applications/XIM.app 来验证，旧的 1.0.17 备份在 .artifacts/desktop-1.0.18-20261217/previous-1.0.17。
+      - 桌面端 1.0.18（2026-12-17，构建号 16，含 6a30f13）：已签名并公证。上传到 test 渠道时被 nginx 拒绝：上传接口上限在 60–120 MB 之间，zip 有 116 MB，返回 413。改为直接替换 Mac 上的 /Applications/XIM.app 来验证。替换下来的 1.0.17 已于 2026-12-18 删除，需要时从 packages-build15 的公证 DMG 重新安装。
+        - 2026-12-18 清理：删除了 11 个旧桌面版 XIM.app（1.0.0–1.0.17，Bundle ID 都是 com.forgelab.xim.desktop），删除前先用 lsregister 注销。其中 10 个在 .artifacts 里（build6、build7、build15、app7、1.0.9、1.0.17 备份），另一个是 xim-macos-release/staging 里的 1.0.0。只保留 .artifacts/desktop-1.0.18-20261217/signed/XIM.app，它是待上传的包，也可当下次打包的模板。DMG 都没动。桌面端以后用 `open -a /Applications/XIM.app` 启动。
         - 第一次验证无效：`open -b com.forgelab.xim.desktop` 让 macOS 打开了 `.artifacts/desktop-test-20261215/app7/XIM.app` 这个旧包。它的代码里两处修复和 build7 的修复都没有，所以看到的「通话时变 0」就是原来的问题。
         - 改用 `open -a /Applications/XIM.app` 启动，用调试端口确认运行的是 1.0.18 的代码（bundle __common-b0ca5e4c）。复测过程：Mac 发「mactest4」，小米读后离开群，再给 Mac 打电话；Mac 接听，然后挂断。
           - 接听那一刻群缓存从 31 条截到 30 条。旧包在这一步把整个群的已读数据都清掉了；新包保留了 f83e82=1，通话期间和挂断后都显示 1 人已读。
