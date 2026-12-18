@@ -2037,6 +2037,7 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
     - 测试包：都在 `.artifacts/fix-20261218/`。小米装的是 `fix11-test.apk`（versionCode 15）；iPhone 是 Release 包，bundle 为 com.forgelab.ximqa，build 15，覆盖安装在原来的 App 上；Mac 原来的 1.0.18 备份为 `applications-XIM-1.0.18-build16-backup.zip`。
     - 代码整理（2026-12-19，/simplify）：`useParticipantNames` 改成每个人只查一次（原来每查到一个名字，其余还在查的请求会作废重发，N 个人要发约 N²/2 次）；缓存目录的删除逻辑合成 `deleteCacheFolder`；通话标签的判断简化。重新打正式包装到两台手机复测：群视频通话中 iPhone 显示「nox1」，小米显示「nox1（我）」，iPhone 自己显示「nox (我)」；iPhone 从相册发一张图后，缓存里出现 ImagePicker 副本，冷启动后被清掉，xim-e2ee 重建，已发的图片照常显示。注意：用 devicectl 杀进程后立刻启动，第一次可能接上还没退出的旧进程，需要确认是重新启动了再看。
     - 审查时提出、暂未处理：发送后立刻删除原文件（发送失败重试还要用，需要设计）；服务端把通话里的名字设成昵称（备注名因人而异，客户端仍要查）；系统通知改由提醒逻辑而不是横幅组件发出（App 锁定时也能发，算新行为）；被叫方在对方响铃中挂断时是否提醒。
+    - 热更新 v31（2026-12-19，提交 2eab9b6，test 通道，只给 build15）：iOS b8ab8964-ffdc-4af4-bb87-0a82abad7423（runtime 01ecb38…），Android 0ef166f0-0b98-486d-8f4d-35432225dbee（runtime 72563145…），用 build15 的 app.json 和 xcframework plist 打包，签名证书与 test 环境一致。验证：小米覆盖安装原版 build15 后冷启动，下载并启动了 v31，后台显示 Android ok 1。iPhone 现在装的是本地修复包（runtime 不同，收不到 v31），iOS 这条没有在真机上验证接收。
     - 验证时看到、暂未处理：第一次一对一通话时，iPhone 点了「接听」后双方都直接回到了聊天页，没有接通，留下一条没有时长的「音视频通话」记录；第二次正常接通。另外，被对方挂断时，iPhone 的通话页有一瞬间显示「音视频通话 / 连接已断开」和一个橙色的「音」字头像，而不是 nox1。
   - 补测（同日 16:06–16:14，用户配合）：iPhone 断网补齐、Mac 发送和查看、Mac 接听来电（计时、挂断、记录）都通过；Mac 关于页显示 1.0.18。
   - 新问题（低）：iPhone 断网期间 Mac(同账号 nox) 发「mac 手动 1」并被 nox1 读过；iPhone 恢复网络进群后，这条显示「0 人已读」，10 秒不变；点开已读详情显示「已读 1」，返回后才变成 1。Mac 上一直是 1。证据：`.artifacts/20261218-ait-0b9dc84d/shots/ios-80-offline-synced.png`、`ios-81-readcount-wait.png`、`ios-82-readers-mac-msg.png`。
