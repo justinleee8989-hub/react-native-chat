@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useEffectEvent, useRef } from 'react'
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native'
 import { createAudioPlayer } from 'expo-audio'
 import * as Haptics from 'expo-haptics'
@@ -18,6 +18,7 @@ import { ProductPressable as Pressable } from '../ui/ProductPressable'
 import { useProductTheme } from '../ui/theme'
 import { TopLayer } from '../ui/TopLayer'
 import { useMasterNavigation } from './DesktopNavigation'
+import { showSystemNotice } from './system-notice'
 import { HISTORY_WAIT } from './useChatEntry'
 
 let chime: ReturnType<typeof createAudioPlayer> | undefined
@@ -68,6 +69,37 @@ function Banner ({ notice }: { notice: InAppNotice }) {
   const text = preview
     ? (group ? `${sender}: ` : '') + (toMessage(message, tr).text || tr('inApp.newMessage'))
     : group ? tr('inApp.newMessageFrom', { name: sender }) : tr('inApp.newMessage')
+  const open = () => {
+    dismissInAppNotice()
+    // The sample from 消息通知 → 试一下 has no chat behind it.
+    const id = conversation.conversationID
+    if (!id)
+      return
+    const href = `/chats/${encodeURIComponent(id)}` as Href
+    // As from the list (`useChatEntry`): a chat not read yet waits a moment for its history,
+    // or it slid in empty for a frame before the messages came.
+    if (cached) {
+      openMaster(href)
+      return
+    }
+    void Promise.race([prefetchConversationHistory(id), new Promise(resolve => setTimeout(resolve, HISTORY_WAIT))])
+      .catch(() => {})
+      .then(() => openMaster(href))
+  }
+  const openFromSystem = useEffectEvent(open)
+  // On a computer the window may be behind others, where a banner in it is not seen: the system
+  // says it too, as the banner would. The Mac app said nothing then (2026-12-18).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined' || document.hasFocus())
+      return
+    // Kept after the banner goes: whoever was away has not seen it yet.
+    // Its sound only where the app's own chime does not play (a hidden window).
+    const silent = !noticePreferences.sound() || AppState.currentState === 'active'
+    showSystemNotice(conversation.showName, text, conversation.conversationID, silent, () => {
+      window.focus()
+      openFromSystem()
+    })
+  }, [conversation.showName, conversation.conversationID, text])
   useEffect(() => {
     if (alerted.current || AppState.currentState !== 'active')
       return
@@ -83,23 +115,7 @@ function Banner ({ notice }: { notice: InAppNotice }) {
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={`${conversation.showName}, ${text}`}
-          onPress={() => {
-            dismissInAppNotice()
-            // The sample from 消息通知 → 试一下 has no chat behind it.
-            const id = conversation.conversationID
-            if (!id)
-              return
-            const href = `/chats/${encodeURIComponent(id)}` as Href
-            // As from the list (`useChatEntry`): a chat not read yet waits a moment for its history,
-            // or it slid in empty for a frame before the messages came.
-            if (cached) {
-              openMaster(href)
-              return
-            }
-            void Promise.race([prefetchConversationHistory(id), new Promise(resolve => setTimeout(resolve, HISTORY_WAIT))])
-              .catch(() => {})
-              .then(() => openMaster(href))
-          }}
+          onPress={open}
           style={[styles.card, { backgroundColor: t.surface, boxShadow: t.shadow, borderColor: t.line }]}
         >
           <ProductAvatar

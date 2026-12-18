@@ -1,4 +1,5 @@
 import { parseCallInvitation } from '../calls/invitation'
+import { messageCallSignal } from '../calls/message-projection'
 import { belongsToConversation } from '../domain/model'
 import type { Conversation, IMMessage } from '../domain/types'
 import { valueStore } from '../shared/value-store'
@@ -46,6 +47,12 @@ function worthAnnouncing (message: IMMessage, self: string) {
     return false
   if (Date.now() - message.sendTime > fresh)
     return false
+  // A call is said by its own pages while it rings and runs; its record is no news, except a call
+  // here that went unanswered. Its record arrives while the call page still covers the chat, the
+  // chat then not the active one: 通话已结束 popped up over the very chat (2026-12-18).
+  const signal = messageCallSignal(message)
+  if (signal)
+    return signal.kind === 'missed' && signal.version === 2 && signal.callee === self
   return !parseCallInvitation(message.textElem?.content || '')
 }
 

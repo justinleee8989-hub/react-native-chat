@@ -4,14 +4,37 @@ import { originalCacheFolder, originalCacheLimit, previewCacheFolder, previewCac
 
 let initialized = false
 
-/** A process may die before disposal. Clear only this module's previous-session cache. */
+/**
+ * Where the system's pickers and the recorder leave their own plain copies of what was chosen or
+ * recorded for a message: photos and camera shots, files, voice (ExpoAudio on iOS, Audio on
+ * Android). A message reads its copy only until it is sent, in this process, and nothing else here
+ * keeps one (a wallpaper is copied out first), yet they stayed after restarts (2026-12-18).
+ */
+const pickedCopyFolders = ['ImagePicker', 'DocumentPicker', 'ExpoAudio', 'Audio']
+function deleteCacheFolder (name: string) {
+  const folder = new Directory(Paths.cache, name)
+  if (folder.exists)
+    folder.delete()
+}
+function clearPickedCopies () {
+  for (const name of pickedCopyFolders)
+    try {
+      deleteCacheFolder(name)
+    } catch {
+      // In use or already gone: the next start clears it.
+    }
+}
+
+/**
+ * A process may die before disposal. Clear this module's previous-session cache, and the plain
+ * copies the pickers left then.
+ */
 export function initializeEncryptedMediaCache (): void {
   if (initialized)
     return
-  const root = new Directory(Paths.cache, 'xim-e2ee')
-  if (root.exists)
-    root.delete()
-  root.create({ intermediates: true, idempotent: true })
+  clearPickedCopies()
+  deleteCacheFolder('xim-e2ee')
+  new Directory(Paths.cache, 'xim-e2ee').create({ intermediates: true, idempotent: true })
   initialized = true
 }
 
@@ -23,13 +46,10 @@ export function newAttachmentDirectory (): Directory {
 }
 
 export function clearEncryptedMediaCache (): void {
-  const root = new Directory(Paths.cache, 'xim-e2ee')
-  if (root.exists)
-    root.delete()
+  deleteCacheFolder('xim-e2ee')
+  clearPickedCopies()
   for (const kept of Object.values(keptCaches)) {
-    const folder = new Directory(Paths.cache, kept.folder)
-    if (folder.exists)
-      folder.delete()
+    deleteCacheFolder(kept.folder)
     kept.bytes = undefined
   }
   initialized = false

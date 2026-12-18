@@ -19,6 +19,7 @@ import { useLightStatusBar } from '../useLightStatusBar'
 import { CallMediaControls } from './CallMediaControls'
 import { readRoomSnapshot } from './room-snapshot'
 import { useCallConnection } from './useCallConnection'
+import { useParticipantNames } from './useParticipantNames'
 
 // LiveKit logs its own reconnect attempts and network failures as console warnings and errors,
 // which development builds put on screen. The call says what happened from the room's events.
@@ -145,6 +146,11 @@ function Call ({
       )
       : undefined
   const name = conversation?.showName || shown?.name || shown?.peer || tr(shown?.groupID ? 'call.group' : 'call.title')
+  const nameOf = useParticipantNames(
+    participants.map(({ participant }) => participant.name || ''),
+    shown?.groupID,
+    !shown?.groupID && shown?.peer && conversation?.showName ? { [shown.peer]: conversation.showName } : {}
+  )
   useCallKeepAlive(
     mediaSet && snapshot.state !== 'disconnected' && (!managed || active)
       ? {
@@ -226,7 +232,7 @@ function Call ({
                 <React.Fragment key={participant.identity || 'self'}>
                   {publications.some(publication => publication.kind === 'video') && (
                     <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>
-                      {participant.name || participant.identity || session.userID}
+                      {nameOf(participant.name || '') || participant.identity || session.userID}
                       {participant.isLocal ? tr('call.me') : ''}
                     </Text>
                   )}

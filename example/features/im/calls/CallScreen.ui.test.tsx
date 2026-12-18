@@ -66,6 +66,7 @@ jest.mock('../application/store', () => ({
   useOpenIM: () => mockOpenIM,
 }))
 jest.mock('../auth/LoginScreen', () => () => null)
+jest.mock('../application/directory', () => ({ directory: { member: () => Promise.resolve(undefined), users: () => Promise.resolve([]) } }))
 jest.mock('../shared/ProductToast', () => ({ ProductToast: () => null, showProductToast: jest.fn() }))
 jest.mock('../shared/useTask', () => ({ useTask: () => mockTask }))
 jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ children }: { children: React.ReactNode }) => children }))

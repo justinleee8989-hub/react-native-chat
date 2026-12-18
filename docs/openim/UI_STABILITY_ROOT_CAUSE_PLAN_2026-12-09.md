@@ -2008,3 +2008,53 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
 - **测试工具问题（不是 App 问题）**
   - iPhone 上同时有旧版 com.anonymous.example 和 build15，都登录 nox。遥控脚本 `runner-up.sh` 启动时会打开旧版 App，同一平台只能登录一处，于是把 build15 挤下线（「这里的登录已退出…」）。
   - 已把脚本改成只打开 build15。在 build15 里点击要用 springboard 坐标，否则会报 kAXErrorServerNotFound。
+- **2026-12-18 冒烟测试（ait-5b626055）**：三端都已登录；安卓 5cdd5170 和 iOS 4ac6fcc1 都是 v30；iPhone 和小米发的群消息，另外两端都收到了。
+  - 新问题（低）：小米（nox1）会话列表里「收藏夹」的预览是「这条消息暂时无法显示」（时间：周六）。没有深挖。证据：`.artifacts/20261218-ait-5b626055/shots/and-02-list.png`。
+  - 现象，未确认是问题：小米发出消息后约十几秒，停在群聊页的 iPhone 还没显示这条，Mac 列表已经显示了；随后 iPhone 也显示了。
+- **2026-12-18 三端全功能测试（ait-0b9dc84d）**：群聊文字/图片/文件/语音、已读人数、＠提及、撤回、单聊、一对一和群通话、Android 断网补齐、服务端密文、v30 热更新都通过。证据在 `.artifacts/20261218-ait-0b9dc84d/`。
+  - 新问题（中）：Mac 桌面端在后台收到新消息时没有系统通知。访达在前台、Android 发群消息，屏幕上没有横幅；macOS 通知设置里没有 com.forgelab.xim.desktop 的登记项。是没发通知还是没申请权限，未确认（Mac 本轮不能点击）。证据：`shots/mac-36-notify-a.png`、`mac-37-notify-b.png`。
+  - 新问题（低）：通话画面标签显示用户 ID「9255821889」而不是昵称 nox1（iPhone 远端画面、Android 本地画面都是）。证据：`shots/ios-66-video.png`、`and-53-camera.png`。
+  - 新问题（低）：iPhone 停在 nox1 单聊里，通话挂断后仍弹出同一会话的「通话已结束 00:29」横幅（文字消息在当前会话不弹）。证据：`shots/ios-60-hangup.png`。
+  - 新问题（低）：iPhone 发附件后，系统选择器拷贝的明文副本留在 App 缓存里（Library/Caches/DocumentPicker、ImagePicker、ExpoAudio），重启 App 后仍在。证据：`logs/ios-cache-plaintext-residue.txt`。
+  - 现象，未复现：iPhone 群聊键盘打开时，点状态栏回到顶部后聊天区整屏空白，滑动无效；收起键盘后可以滑动。之后两次复现都正常。证据：`shots/ios-37-r8.png`、`ios-38-blank2.png`。
+  - 现象：群通话全部挂断后，卡片约 15 秒内才从「加入通话」变为「通话已结束」。离线时发送失败的消息，联网后不会自动重发，要手动点感叹号。
+  - 测试工具：Mac 的 XIM 窗口被完全遮挡时，按窗口截图拿到的是旧画面，要先 `open -a /Applications/XIM.app` 再截。
+  - **复核（2026-12-18，对照代码和截图，小米上看了收藏夹）**
+    - Mac 无系统通知：属实，是功能没做，不是出了故障。三端代码里都没有调用系统通知（没有 `new Notification`，也没有 expo-notifications），只有 App 内横幅 `InAppNoticeBanner`。桌面外壳 `desktop/shell.cjs` 已允许 notifications 权限，但网页层从没调用。手机端 App 在后台时同样没有通知，和「后台推送暂缓」是同一类事。
+    - 通话标签显示 ID：属实。服务端 `rtcauthority/service.go` 的 `Token` 用 `SetName(user)` 填的是 userID，客户端 `CallScreen/index.tsx:229` 直接显示 `participant.name`。
+    - 同会话弹「通话已结束」横幅：属实。通话页压在聊天页上面时，`useFocusedConversation` 的失焦清理把 `activeID` 清空了，于是 `in-app-notice.ts` 判断不出这是当前会话。和问题 7（通话中已读数被清）是同一个机制：通话页一盖上，聊天就被当成已离开。
+    - iPhone 缓存里的明文副本：属实。`temporary-media.native.ts` 只清理 `xim-e2ee` 和预览缓存，不管 DocumentPicker、ImagePicker、ExpoAudio 这三个目录。Android 的选择器也会拷贝到缓存，这次没在 Android 上查。
+    - 收藏夹预览「暂时无法显示」：不是新问题。那是 12-12 21:40 第七轮测试 S 项「收藏转发失败」留下的一条解不开的消息，当时它是收藏夹里最新的一条。现在收藏夹有了新消息，预览已恢复正常（小米上已确认）。
+    - 离线发送失败不自动重发：是有意的设计，不算问题。`messaging.ts` 的注释写明「离线发出的消息……标为失败，直到用户重试」，这和中途汇报的「离线发送后重发：通过」说的是手动重发。
+    - 群通话卡片约 15 秒才显示结束：是设计如此。卡片每 10 秒问一次服务器（`CallControls.tsx` 的 `RECHECK_MS`），再加上服务器判定房间结束的时间。要做到立即显示，可以让卡片直接响应通话结束的信号，属于体验改进。
+    - 键盘打开时点状态栏后整屏空白、iPhone 收消息慢十几秒：都没复现，暂不认定为问题。
+  - **修复（2026-12-18，未提交；已用正式包在真机上验证）**
+    - 同会话弹「通话已结束」横幅：改为通话记录不弹横幅（`in-app-notice.ts`）。通话中的状态已经由通话页面自己显示，例外是别人打来、这台设备没接的未接来电，仍然弹出。没有改成「被通话页盖住也算当前会话」，因为那样会在没人看的时候把新消息标成已读。验证：iPhone 停在 nox1 单聊里，小米打来、接通、由小米挂断，iPhone 上没有出现横幅。
+    - 通话标签显示 ID：新增 `CallScreen/useParticipantNames.ts`。群里用群成员名，查不到再用好友备注或昵称；一对一用会话名；都查不到才显示 ID。验证：QA-Group-2048 视频通话中，iPhone 上显示「nox1」，小米上显示「nox1（我）」。
+    - iPhone 缓存里的明文副本：`temporary-media.native.ts` 在登录和退出登录时清掉 ImagePicker、DocumentPicker、ExpoAudio（iOS）、Audio（Android）这几个目录。这些副本只在发送过程中用到，壁纸会先复制出去，草稿只存文字，所以清掉不影响其他功能。验证：iPhone 装上新包后冷启动，原来残留的三个目录都没了。
+    - Mac 桌面端系统通知：新增 `navigation/system-notice.ts`。窗口不在前台时，App 内横幅出现的同时也发一条系统通知：内容是否显示按「预览」开关；App 自己会响提示音时，系统通知就静音；点击通知会打开对应的会话。验证：装上桌面 1.0.19（build 17，只签名、未公证、未上传）后，把访达放到前台，从小米发群消息，macOS 弹出了「XIM 想发送通知」的授权提示。用户点了「允许」后复测：App 发出了通知，系统回报已显示，通知中心里也能看到这条消息；但屏幕上没有弹出横幅，这由 macOS 里 XIM 的提醒样式决定，属于系统设置，不是 App 的问题。
+    - 测试：新增 `in-app-notice.ui.test.ts`（去掉修复后会失败）、`useParticipantNames.ui.test.ts`，并扩充了 `temporary-media.ui.test.ts`。IM UI 测试 120 组、OpenIM 测试 956 项全部通过，tsc 和 eslint 都通过。
+    - 测试包：都在 `.artifacts/fix-20261218/`。小米装的是 `fix11-test.apk`（versionCode 15）；iPhone 是 Release 包，bundle 为 com.forgelab.ximqa，build 15，覆盖安装在原来的 App 上；Mac 原来的 1.0.18 备份为 `applications-XIM-1.0.18-build16-backup.zip`。
+    - 代码整理（2026-12-19，/simplify）：`useParticipantNames` 改成每个人只查一次（原来每查到一个名字，其余还在查的请求会作废重发，N 个人要发约 N²/2 次）；缓存目录的删除逻辑合成 `deleteCacheFolder`；通话标签的判断简化。重新打正式包装到两台手机复测：群视频通话中 iPhone 显示「nox1」，小米显示「nox1（我）」，iPhone 自己显示「nox (我)」；iPhone 从相册发一张图后，缓存里出现 ImagePicker 副本，冷启动后被清掉，xim-e2ee 重建，已发的图片照常显示。注意：用 devicectl 杀进程后立刻启动，第一次可能接上还没退出的旧进程，需要确认是重新启动了再看。
+    - 审查时提出、暂未处理：发送后立刻删除原文件（发送失败重试还要用，需要设计）；服务端把通话里的名字设成昵称（备注名因人而异，客户端仍要查）；系统通知改由提醒逻辑而不是横幅组件发出（App 锁定时也能发，算新行为）；被叫方在对方响铃中挂断时是否提醒。
+    - 验证时看到、暂未处理：第一次一对一通话时，iPhone 点了「接听」后双方都直接回到了聊天页，没有接通，留下一条没有时长的「音视频通话」记录；第二次正常接通。另外，被对方挂断时，iPhone 的通话页有一瞬间显示「音视频通话 / 连接已断开」和一个橙色的「音」字头像，而不是 nox1。
+  - 补测（同日 16:06–16:14，用户配合）：iPhone 断网补齐、Mac 发送和查看、Mac 接听来电（计时、挂断、记录）都通过；Mac 关于页显示 1.0.18。
+  - 新问题（低）：iPhone 断网期间 Mac(同账号 nox) 发「mac 手动 1」并被 nox1 读过；iPhone 恢复网络进群后，这条显示「0 人已读」，10 秒不变；点开已读详情显示「已读 1」，返回后才变成 1。Mac 上一直是 1。证据：`.artifacts/20261218-ait-0b9dc84d/shots/ios-80-offline-synced.png`、`ios-81-readcount-wait.png`、`ios-82-readers-mac-msg.png`。
+- **2026-12-18 三端全功能回归（ait-f09efa3e，57 条用例）**：build15 + 热更 v30，Mac 1.0.18（构建号 16）。结果：通过 48、失败 5（TC-0032、0049、0017、0009、0015）、阻塞 4（TC-0028、0004、0043、0044）。证据在 `.artifacts/20261218-ait-f09efa3e/`（`result.json`、`report.md`、`shots/`、`logs/`）。
+  - 新问题（中）：Android 在群通话中第一次点「摄像头」，约 0.4 秒后直接退出通话、回到群聊页，iPhone 变成「1 人」。logcat 16:24:05 显示 CameraCapturer startCapture 后立刻 Stop capture，JS 侧 addTransceiver → removeTrack×4 → pc close。重新加入后再开摄像头正常（2 次里出现 1 次）。证据：`shots/x_0032c.png`、`logs/and-0032-app-logcat.txt`、`logs/and-0032-cam-logcat.txt`。
+  - 新问题（中）：Mac 点击引用块不跳到原消息。nox1 回复 nox 的旧消息「a18 t1 ios」后，Mac 单击引用块两次，列表只移动约 18 px，出现「回到底部」按钮；iPhone、Android 点同一引用都能跳到原消息（Android 有高亮）。证据：`shots/j_0017_mac.png`、`i_0017_jump.png`、`a_0017_jump.png`。
+  - 新问题（中）：免打扰会话的未读仍计入消息 Tab 红色角标。iPhone 和 Android 都是：开了免打扰的群不弹横幅、列表未读是灰色（正常），但 Tab 红色角标等于该群未读数（iPhone 2，Android 1）。证据：`shots/i_0009_list2.png`、`j_0009_and_muted.png`。
+  - 新问题（中）：Android 上传 52 MB 文件时点 ✕ 取消无效。选中文件 1.2 秒后点 ✕，6 秒后仍「发送中…」、✕ 还在；约 15 秒后上传完成，iPhone 收到文件。`example/components/chat-list/store.ts` 的 `cancelUpload` 设计是点 ✕ 后置为失败并显示红色标记。iOS 未测。证据：`shots/j_0015_retry.png`、`a_0015_r_end.png`、`i_0015_recv.png`。
+  - 新问题（低）：每次一对一通话让被叫的单聊未读 +2，但聊天里只多 1 条记录。接通（00:36）和未接通（超时「未接来电」）都一样；未接那次基准是 0，确定从 0 变成 2。证据：`shots/x_0030d.png`、`j_0035_dm.png`。
+  - 新问题（低）：同账号 iPhone 与 Mac 的归档单聊未读数始终差 1（Mac 2→3，iPhone 1→2），差额可能来自上面通话多算的未读。证据：`shots/m_archived.png`、`m_0006.png`、`i_0006_pair.png`。
+  - 新问题（低）：Android 发出约 4000 字的长文本后，输入框已经清空，但高度一直停在约 310 px（正常约 105 px），点进去再收起也不恢复。长文本本身三端都完整显示（iPhone 全文逐字一致）。证据：`shots/a_0014_sent.png`、`a_0014_composer2.png`。
+  - 复测：Mac 后台系统通知（中）仍未修复。Finder 在前台，nox1 发群消息，右上角没有 XIM 通知（`shots/m_0049_bg.png`）。切回 XIM 后，列表预览、未读和 Tab 角标立即正确（TC-0050 通过）。
+  - 复测：通话画面标签仍显示用户 ID「9255821889」，不是昵称（`shots/i_0032_cam2.png`）。
+  - 复测：离线时发送失败的消息，联网后仍不会自动重发，要手动点感叹号（TC-0038）。群通话结束后，卡片约 20 秒内变成「通话已结束」。
+  - 用例修正：TC-0028「超过撤回时限不能撤回」在当前系统里无法执行。`open-im-server/internal/rpc/msg/revoke.go` 的 RevokeMsg 不检查时间，1.5 小时前的消息仍能撤回。是否要加撤回时限，需要产品决定；修正后的用例在 `cases.json`。
+  - 阻塞：TC-0004（添加第二账号）和 TC-0043（新设备确认）：QA_Saved01 在小米上登录后进入「确认新设备登录」页，需要该账号的旧设备确认，或者用恢复码（按规则不能用），所以没能完成。返回后 nox1 不受影响。TC-0044 需要新建会话，超出本轮「只在 QA-Group-2048 发消息」的范围。
+  - 其他观察：
+    - Mac mini 接听来电时，macOS 用连续互通把同一 Apple ID 的 iPhone 当作麦克风，iPhone 显示「已连接 benjiamin 的 Mac Mini (2)」，挂断后自动断开（系统行为）。
+    - nox 名下设备列表有 7 台（多台旧 iPhone/Android/Mac 记录），交给用户判断是否清理。
+    - 服务器没有撤回时限。
+    - 转发到收藏夹的消息不显示「转发自」。
