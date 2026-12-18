@@ -2,7 +2,6 @@ import React from 'react'
 import { Pressable, Text, View, useWindowDimensions } from 'react-native'
 import { usePathname } from 'expo-router'
 import { useT } from '../../i18n'
-import { isDesktopApp } from '../../ui/desktopApp'
 import { useProductLayout, setPhonePreview } from '../../ui/preferences'
 import { useProductTheme } from '../../ui/theme'
 import { DesktopNavigationProvider } from '../DesktopNavigation'
@@ -17,8 +16,9 @@ export function ProductFrame ({ children }: React.PropsWithChildren) {
   const path = usePathname()
   const product = !path.startsWith('/explore') && !path.startsWith('/chat/')
   const phonePreview = product && layout.phonePreview
-  // In a browser tab the product stands in a frame; the desktop app's window is its frame.
-  const framed = isDesktopProduct(width) && product && (!isDesktopApp || phonePreview)
+  // The product fills the browser tab as it fills the desktop app's window; only the phone preview
+  // stands in a frame of a phone's size.
+  const framed = isDesktopProduct(width) && phonePreview
   return (
     <DesktopNavigationProvider>
       <View style={[styles.stage, { backgroundColor: t.stage }, framed && styles.stageDesktop]}>
