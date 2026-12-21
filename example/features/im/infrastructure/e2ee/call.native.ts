@@ -3,6 +3,7 @@ import { RTCKeyDerivationAlgorithm } from '@livekit/react-native-webrtc'
 import { createLocalAudioTrack, createLocalVideoTrack, RoomEvent, Track, type LocalTrack, type Room } from 'livekit-client'
 import { captureOpenIMSession } from '../../application/store'
 import type { CallEncryption } from '../../calls/encryption-types'
+import { diagnostic } from '../../shared/diagnostics'
 import { ProductError } from '../../shared/product-error'
 import { getEncryptionSession } from '../openim/client'
 import { pauseCallCapture, resumeCallCapture, stopCallCapture } from './call-capture'
@@ -35,9 +36,11 @@ export function createNativeCallEncryption (): CallEncryption {
     for (const track of captures)
       track.mediaStreamTrack.enabled = false
   }
-  function fail () {
+  function fail (error?: unknown) {
     if (closed || failed)
       return
+    // Which step of the frame encryption failed: its messages are fixed texts, without IDs or keys.
+    diagnostic('CallEncryption', { failed: error instanceof Error ? error.message.slice(0, 200) : typeof error })
     failed = true
     ready = false
     revision++

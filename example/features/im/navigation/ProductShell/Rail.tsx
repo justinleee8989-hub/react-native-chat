@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { profile } from '../../application/profile'
 import { useOpenIM } from '../../application/store'
+import { unreadTotal } from '../../domain/model'
 import type { SelfProfile } from '../../domain/profile'
 import { useT } from '../../i18n'
 import { badgeCount } from '../../ui/badge-count'
@@ -46,7 +47,7 @@ export function Rail ({ section }: { section: ProductSection }) {
       current = false
     }
   }, [userID, token])
-  const unread = conversations.reduce((total, item) => total + (item.unreadCount || 0), 0)
+  const unread = unreadTotal(conversations)
   return (
     <View
       accessibilityLabel={tr('shell.navigation')}

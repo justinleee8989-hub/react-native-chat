@@ -6,6 +6,7 @@ import { startWithDefaultAutoDelete } from '../../application/auto-delete'
 import { offlineStatus } from '../../application/connection-status'
 import { useLastSeen } from '../../application/last-seen'
 import {
+  cancelUpload,
   dismissError,
   reportError,
   retryMessage,
@@ -442,6 +443,13 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
           onForwardMessage={message =>
             setForward(rawMessages.find(item => item.clientMsgID === message._id))
           }
+          mediaTransfer={{
+            onCancel: message => {
+              const raw = rawMessages.find(item => item.clientMsgID === message._id)
+              if (raw)
+                cancelUpload(id, raw)
+            },
+          }}
           onRetryMessage={message => {
             const raw = rawMessages.find(item => item.clientMsgID === message._id)
             if (raw)

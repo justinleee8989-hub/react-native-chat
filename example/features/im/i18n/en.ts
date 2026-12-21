@@ -81,6 +81,7 @@ export const en: Record<MessageKey, Entry> = {
   'session.changedResend': 'Your sign-in changed. Please send again.',
   'session.invalid': 'This chat or your sign-in is no longer valid.',
   'send.inProgress': 'The message is still sending. Try again shortly.',
+  'send.canceled': 'Sending was canceled.',
   'send.notKept': 'Couldn\'t save the message on this device. It will be lost when the app restarts.',
   'send.quoteGone': 'The quoted message is no longer available. Cancel the reply and try again.',
   'send.invalidOrEmpty': 'Your sign-in is no longer valid, or the message is empty.',

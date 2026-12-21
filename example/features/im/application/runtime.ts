@@ -120,6 +120,9 @@ export function createRuntime (config: ServerConfig) {
    * 未连接, so offline only a failure the app words itself (the quoted message gone) is said.
    */
   function reportSendError (error: unknown) {
+    // A send the user stopped (✕) is not a failure to say: the message shows it failed, with its retry.
+    if (isProductError(error) && error.key === 'send.canceled')
+      return
     if (state.status !== offlineStatus || (isProductError(error) && error.key !== 'status.offline')) {
       reportError(error)
       lastSendError = state.error

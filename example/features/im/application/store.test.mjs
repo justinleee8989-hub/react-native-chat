@@ -287,6 +287,13 @@ test('a failed send is not said while offline: the message and the header say it
   assert.equal(store.useOpenIM().error.message, 'send failed')
 })
 
+test('a send the user stopped is not said as a failure', async () => {
+  const { store } = harness()
+  await store.login('me', 'password', { chat: 'http://test' })
+  store.reportSendError(new ProductError('send.canceled'))
+  assert.equal(store.useOpenIM().error, '')
+})
+
 test('a rejected refresh from a previous login cannot change the current account status', async () => {
   let logins = 0
   const h = harness(async () => ({ data: { userID: `account-${++logins}`, imToken: 'test-only', chatToken: 'chat-only' } }))

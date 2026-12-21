@@ -1365,3 +1365,23 @@ test('a jump whose page timed out reads it once more when the connection is up, 
   offline.client.history = async () => ({ messageList: [], isEnd: true })
   await assert.rejects(offline.ensureMessageLoaded('chat', 'missing'), /网络/)
 })
+test('✕ on an uploading attachment shows it failed at once and stops its send', async () => {
+  const h = setup()
+  let finish
+  const stopped = []
+  h.client.cancelSend = id => stopped.push(id)
+  h.client.send = message => new Promise((resolve, reject) => { finish = () => stopped.includes(message.clientMsgID) ? reject(new Error('canceled')) : resolve({ ...message, status: 2 }) })
+  const media = { clientMsgID: 'upload', contentType: 105, sendTime: 1 }
+  const sent = h.sendPreparedChecked('chat', media)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(h.runtime.state.messages.chat.find(item => item.clientMsgID === 'upload').status, 1)
+  h.cancelUpload('chat', media)
+  assert.deepEqual(stopped, ['upload'])
+  assert.equal(h.runtime.state.messages.chat.find(item => item.clientMsgID === 'upload').status, 3)
+  finish()
+  await assert.rejects(sent)
+  assert.equal(h.runtime.state.messages.chat.find(item => item.clientMsgID === 'upload').status, 3)
+  // Not sending any more: a second ✕ does nothing.
+  h.cancelUpload('chat', media)
+  assert.deepEqual(stopped, ['upload'])
+})

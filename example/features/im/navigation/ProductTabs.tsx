@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOpenIM } from '../application/store'
 import { useUpdateDeferred } from '../application/update-notice'
+import { unreadTotal } from '../domain/model'
 import { useT } from '../i18n'
 import { badgeCount } from '../ui/badge-count'
 import { useProductLayout } from '../ui/preferences'
@@ -31,10 +32,7 @@ export default function ProductTabs () {
   const colors = useProductColors()
   const updateDeferred = useUpdateDeferred()
   const { session, conversations } = useOpenIM('session', 'conversations')
-  const unread = conversations.reduce(
-    (total, conversation) => total + (conversation.unreadCount || 0),
-    0
-  )
+  const unread = unreadTotal(conversations)
   if (!session)
     return null
   return (

@@ -130,6 +130,8 @@ export interface IMClient {
   revoke: (conversationID: string, clientMsgID: string) => Promise<unknown>
   search: (conversationID: string, keyword: string, page: number) => Promise<{ messages: IMMessage[], total: number }>
   send: (message: IMMessage, conversation: Conversation) => Promise<IMMessage>
+  /** Stops a send still uploading its attachment before the message goes out; the send then fails. */
+  cancelSend?: (clientMsgID: string) => void
   protectsLocalOutbox?: (conversation: Conversation) => boolean
   createProtectedMediaForward?: (media: EncryptedAttachmentDescriptor) => Promise<IMMessage>
   createProtectedMedia?: (media: MediaInput) => Promise<IMMessage>

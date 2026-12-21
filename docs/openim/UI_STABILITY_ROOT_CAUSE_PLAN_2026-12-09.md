@@ -2059,3 +2059,32 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
     - nox 名下设备列表有 7 台（多台旧 iPhone/Android/Mac 记录），交给用户判断是否清理。
     - 服务器没有撤回时限。
     - 转发到收藏夹的消息不显示「转发自」。
+
+## 未完成事项第 1 批（2026-12-21，本地包，未提交、未热更）
+
+本地包在 `.artifacts/fix-20261221/`（小米 `fix12-diag.apk` 带诊断日志，`fix12-clean.apk` 是正式包，两台手机现在装的都是正式包；iPhone Release build 15，bundle com.forgelab.ximqa）。诊断日志只在 `EXPO_PUBLIC_OPENIM_ENTRY_TRACE=1` 的包里输出，日志标签是 `CallEnd` 和 `CallEncryption`（`CallRun` 试过后删掉了）。另外按代码规范调整：免打扰判断和 Tab 未读合计移到 `domain/model.ts`（`isMutedConversation`、`unreadTotal`），`ui/badge-count.ts` 恢复原样。截图在 `.artifacts/fix-20261221/shots/`。
+
+- **免打扰会话的未读不计入 Tab 角标（已修，真机通过）**
+  - 改动：`ui/badge-count.ts` 新增 `unreadTotal`，跳过 `recvMsgOpt === 2` 的会话；`ProductTabs` 和桌面 `Rail` 都用它。
+  - 真机：小米上 QA-Group-2048 开免打扰，iPhone 发 2 条，列表显示灰色 2，Tab 没有角标（`a15-muted-list.png`）。关掉免打扰再收 2 条，列表变蓝色 2，Tab 红色 2（`a16-unmuted-list.png`）。测试后免打扰已关回去。
+- **上传中点 ✕ 取消（已修，小米通过）**
+  - 改动：ChatScreen 把 `mediaTransfer.onCancel` 接到 `messaging.cancelUpload`。消息先标记为失败，加密发送在上传前后检查是否已取消，取消就抛 `send.canceled`，不发出去，也不弹错误。消息留在发件箱，可以重试。
+  - 限制：已经开始的原生上传停不下来，流量照样花掉。
+  - 真机：52 MB 文件点 ✕ 后立刻变成失败，iPhone 没收到；点重试只发出 1 份。
+- **对方挂断时通话页闪错头像和标题（已修，小米通过）**
+  - 改动：结束时保留最后的通话信息，并显示「通话已结束」。
+  - 新发现：挂断前还会一闪「对方网络中断，等待重连」，因为对方的媒体比结束消息早一点断开。现在对方媒体要断开 1.5 秒以上才显示这句。
+  - 测试：UI 测试 `when the other side hangs up…`。
+  - 真机：录屏逐帧看，结束帧显示 nox 头像、名字和「通话已结束」（`hang/pair.png`）。加了 1.5 秒延迟后，用正式包 `fix12-clean.apk`（无诊断日志）复测，iPhone 挂断时小米逐帧是「00:10 → nox · 通话已结束 → 聊天页」，不再闪「对方网络中断」（`hang2/`）。
+- **群通话中第一次开摄像头退出（未复现）**
+  - 小米单人 6 轮、iPhone 在通话中 9 轮，都在冷启动或加入后马上开摄像头，结果全部正常，没有 `CallEncryption` 错误。诊断日志留在 trace 包里，等再出现时看原因。
+- **一对一点接听没接通（未复现）**
+  - 双方冷启动后 3–12 秒内来电接听：小米接听 7 轮、iPhone 接听 8 轮，全部接通。
+  - iPhone 冷启动 3 秒就接听的那 1 轮，过了约 8 秒才从「正在连接…」变成接通。
+  - 从 12-18 那次的记录看，是某一端在媒体连上之前调用了 `calls.finish()`。
+- **一对一通话后被叫未读 +2（这轮不改，用户决定）**
+  - 根因：每次通话存了加密邀请消息，服务端 `chat/internal/api/chat/rtc_record.go` 又存了一条 v2 记录（Text，默认选项）。SDK 重新同步时用 MaxSeq − HasReadSeq 算未读，不看消息的 `IsUnreadCount`，所以只改服务端选项会被同步覆盖。
+  - 要修得让邀请、接听信令只走在线通道，不进会话序列。
+- **iPhone 自动化工具**：`xcodebuild test-without-building` 现在必定退出（code 74，IDE 通道被拒），改成用 `devicectl device process launch` 直接启动 runner（`runner-up.sh` 已改）。
+  - 在 App 里按文字找控件（`tapLabel` 配 `surface: springboard`）找不到，要按坐标点。
+  - 拼音键盘下不要用 `type`，改点按键。

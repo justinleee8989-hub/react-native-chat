@@ -6,6 +6,7 @@ import { calls } from '../../application/store'
 import { directConversationID } from '../../domain/conversation-id'
 import type { Session } from '../../domain/types'
 import type { MessageKey, Translate } from '../../i18n'
+import { diagnostic } from '../../shared/diagnostics'
 import { errorMessage } from '../../shared/error-message'
 import { ProductError } from '../../shared/product-error'
 import { showProductToast } from '../../shared/ProductToast'
@@ -44,7 +45,9 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
         return
       let active = true
       mediaActive.current = true
-      const stop = () => {
+      // Why this side ended the call (a call ended before it connected left no trace of it).
+      const stop = (reason: string) => {
+        diagnostic('CallEnd', { reason, state: room.state, joined: joined.current, managed, live: managed && calls.snapshot().active?.room === roomID })
         active = false
         endedHere.current = true
         calls.mediaReady(roomID, false)
@@ -104,10 +107,10 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
         // Never joined, and cannot: end the call at once, so the other side is not left counting a
         // call nobody joined until the server's lease runs out, and go back to the chat. Said once,
         // in the toast: the page is closing, so it is not also left on it.
-        const giveUp = (said: string) => {
+        const giveUp = (said: string, reason: string) => {
           if (!current() || !active)
             return false
-          stop()
+          stop(reason)
           showProductToast(said)
           if (!managed)
             leave()
@@ -119,7 +122,7 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
           credentials = await requestCallToken(session, roomID, chatURL)
         } catch (error) {
           // An expired invitation, or one the server will not let this user join.
-          if (giveUp(errorMessage(callJoinError(error), translate.current)))
+          if (giveUp(errorMessage(callJoinError(error), translate.current), 'token'))
             return
           throw error
         }
@@ -135,11 +138,11 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
             current: () => active && current() && mediaActive.current && calls.snapshot().active?.room === roomID,
             preferences: () => calls.snapshot().active?.media ?? { microphone: true, camera: false, speaker: true },
             failed: () => {
-              giveUp(translate.current('e2ee.callUnavailable'))
+              giveUp(translate.current('e2ee.callUnavailable'), 'encryption-failed')
             },
           })
         } catch (error) {
-          if (giveUp(errorMessage(error, translate.current)))
+          if (giveUp(errorMessage(error, translate.current), 'encryption-start'))
             return
           throw error
         }
@@ -152,7 +155,7 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
           await room.connect(credentials.serverUrl, credentials.token)
         } catch (error) {
           const failure = callConnectError(error)
-          if (giveUp(translate.current(failure.key)))
+          if (giveUp(translate.current(failure.key), 'connect'))
             return
           throw failure
         }
@@ -198,7 +201,7 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
           throw callError(mediaError)
       })
       return () => {
-        stop()
+        stop('page-cleanup')
         appState.remove()
         events.forEach(event => room.off(event, changed))
         room.off(RoomEvent.ConnectionStateChanged, stateChanged)

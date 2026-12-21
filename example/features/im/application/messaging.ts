@@ -946,6 +946,16 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
   async function runAttachmentBatch (batchID: string) {
     return attachmentBatches.run(batchID)
   }
+  /**
+   * ✕ on an attachment still uploading: it shows failed at once, with its retry. The upload already
+   * running finishes, but its message is not sent (`cancelSend`); one already being sent goes out.
+   */
+  function cancelUpload (id: string, message: IMMessage) {
+    if (!sending.has(message.clientMsgID) || !client.cancelSend)
+      return
+    client.cancelSend(message.clientMsgID)
+    runtime.addMessages(id, [{ ...message, status: 3 }])
+  }
   async function retryMessage (id: string, message: IMMessage) {
     const conversation = runtime.state.conversations.find(item => item.conversationID === id)
     if (!conversation || sending.has(message.clientMsgID))
@@ -1027,6 +1037,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
     restoreHeldMessages,
     ensureMessageLoaded,
     retryMessage,
+    cancelUpload,
     reset: () => {
       historyPending.clear()
       historyCursors.clear()

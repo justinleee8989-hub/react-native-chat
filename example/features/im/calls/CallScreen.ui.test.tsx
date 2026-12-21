@@ -171,12 +171,48 @@ it('says the other side lost connection while the server gives them time to come
   expect(view.queryByText('对方网络中断，等待重连')).toBeNull()
   room.remoteParticipants.set('peer', { identity: 'peer', trackPublications: new Map() })
   await emit('participantConnected')
-  room.remoteParticipants.clear()
-  await emit('participantDisconnected')
-  expect(view.getByText('对方网络中断，等待重连')).toBeTruthy()
+  jest.useFakeTimers()
+  try {
+    room.remoteParticipants.clear()
+    await emit('participantDisconnected')
+    // Not at once: when they hang up, their media leaves a moment before the call's end arrives.
+    expect(view.queryByText('对方网络中断，等待重连')).toBeNull()
+    await act(async () => jest.advanceTimersByTime(1500))
+    expect(view.getByText('对方网络中断，等待重连')).toBeTruthy()
+    room.remoteParticipants.set('peer', { identity: 'peer', trackPublications: new Map() })
+    await emit('participantConnected')
+    expect(view.queryByText('对方网络中断，等待重连')).toBeNull()
+  } finally {
+    jest.useRealTimers()
+  }
+})
+it('when the other side hangs up, says the call ended with their name, never that they dropped', async () => {
+  mockFocus = true
+  mockParams.managed = '1'
+  mockCallState.active = { room: mockParams.room, peer: 'peer', phase: 'connected', media: { microphone: true, camera: false, speaker: true } }
+  const view = await render(<CallScreen />)
+  await act(async () => {})
+  const room = mockRooms[mockRooms.length - 1]
+  const emit = async (event: string) => act(async () => room.handlers.get(event)?.forEach(handler => handler()))
+  room.state = 'connected'
   room.remoteParticipants.set('peer', { identity: 'peer', trackPublications: new Map() })
   await emit('participantConnected')
-  expect(view.queryByText('对方网络中断，等待重连')).toBeNull()
+  jest.useFakeTimers()
+  try {
+    room.remoteParticipants.clear()
+    await emit('participantDisconnected')
+    await act(async () => jest.advanceTimersByTime(300))
+    expect(view.queryByText('对方网络中断，等待重连')).toBeNull()
+    await act(async () => {
+      mockCallState = { active: undefined }
+      mockCallListeners.forEach(listener => listener())
+    })
+    await act(async () => jest.advanceTimersByTime(1500))
+    expect(view.queryByText('对方网络中断，等待重连')).toBeNull()
+    expect(view.getByText('通话已结束')).toBeTruthy()
+  } finally {
+    jest.useRealTimers()
+  }
 })
 it('says a dropped call on its page, then closes it by itself', async () => {
   mockFocus = true

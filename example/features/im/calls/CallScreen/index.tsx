@@ -6,6 +6,7 @@ import { calls, useOpenIM } from '../../application/store'
 import LoginScreen from '../../auth/LoginScreen'
 import type { MessageKey } from '../../i18n'
 import { useT } from '../../i18n'
+import { diagnostic } from '../../shared/diagnostics'
 import { ProductToast, showProductToast } from '../../shared/ProductToast'
 import { useTask } from '../../shared/useTask'
 import { ProductModal } from '../../ui/ProductModal'
@@ -27,6 +28,8 @@ setLogLevel('silent')
 
 /** How long a dropped call's page says so before it closes. */
 const DROPPED_NOTICE_MS = 2000
+/** How long the other side's media may be gone before the page says they dropped (`peerAway`). */
+const PEER_AWAY_GRACE_MS = 1500
 
 export default function CallScreen () {
   const {
@@ -134,11 +137,14 @@ function Call ({
   const snapshot = readRoomSnapshot(room, revision)
   const { participants } = snapshot
   const active = callState.active?.room === roomID ? callState.active : undefined
-  // The call this page shows, kept while it says the call dropped: the store has let it go by then.
+  // The call this page shows, kept while the page closes (and says the call dropped): the store has
+  // let it go by then, and without it the page showed the default title and avatar for a frame.
   const [lastActive, setLastActive] = useState(active)
   if (active && active !== lastActive)
     setLastActive(active)
-  const shown = active || (dropped ? lastActive : undefined)
+  const shown = active || lastActive
+  // The store let go of the call this page showed: it ended, and the page is closing.
+  const ended = managed && !active && !!lastActive
   const conversation =
     shown && (shown.groupID || shown.peer)
       ? conversations.find(item =>
@@ -162,14 +168,26 @@ function Call ({
   )
   // With one other person, their camera fills the page and yours sits in a corner; without
   // theirs, yours fills it. A group shows every camera in a list.
-  const oneOnOne = !active?.groupID && participants.length <= 2
+  const oneOnOne = !shown?.groupID && participants.length <= 2
   const own = snapshot.ownCamera
   const theirs = oneOnOne ? snapshot.remoteCamera : undefined
   const stage = oneOnOne ? theirs || own : undefined
   const inset = theirs && own
   const placed = new Set([stage?.publication, inset?.publication])
-  const peerAway = !!active && !active.groupID && peerSeen && snapshot.state === 'connected' && snapshot.remoteCount === 0
+  // The other side's media gone while the call goes on. Said only once it stays gone a moment: when they
+  // hang up, their media leaves just before the call's end reaches this page, and it flashed.
+  const peerGone = !!active && !active.groupID && peerSeen && snapshot.state === 'connected' && snapshot.remoteCount === 0
+  const [peerAway, setPeerAway] = useState(false)
+  useEffect(() => {
+    if (!peerGone) {
+      setPeerAway(false)
+      return
+    }
+    const timer = setTimeout(() => setPeerAway(true), PEER_AWAY_GRACE_MS)
+    return () => clearTimeout(timer)
+  }, [peerGone])
   const hangUp = () => {
+    diagnostic('CallEnd', { reason: 'hang-up', state: room.state, joined: joined.current, managed })
     endedHere.current = true
     mediaActive.current = false
     calls.mediaReady(roomID, false)
@@ -192,16 +210,18 @@ function Call ({
         status={
           dropped
             ? tr('call.droppedEnded')
-            : peerAway
-              ? tr('call.peerAway')
-              : snapshot.state === 'connected' && connectedAt
-                ? `${Math.floor(elapsed / 60)
-                  .toString()
-                  .padStart(
-                    2,
-                    '0'
-                  )}:${(elapsed % 60).toString().padStart(2, '0')}${active?.groupID ? ` · ${tr('chatInfo.memberCount', { count: participants.length })}` : ''}`
-                : tr(status)
+            : ended
+              ? tr('call.ended')
+              : peerAway
+                ? tr('call.peerAway')
+                : snapshot.state === 'connected' && connectedAt
+                  ? `${Math.floor(elapsed / 60)
+                    .toString()
+                    .padStart(
+                      2,
+                      '0'
+                    )}:${(elapsed % 60).toString().padStart(2, '0')}${active?.groupID ? ` · ${tr('chatInfo.memberCount', { count: participants.length })}` : ''}`
+                  : tr(status)
         }
         error={task.error}
         stage={stage && (

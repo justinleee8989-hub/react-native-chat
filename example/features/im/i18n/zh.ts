@@ -84,6 +84,7 @@ export const zh = {
   'session.changedResend': '登录已改变，请重新发送',
   'session.invalid': '会话或登录状态已失效',
   'send.inProgress': '消息正在发送，请稍后重试',
+  'send.canceled': '已取消发送',
   'send.notKept': '消息未能保存到本机，重新打开应用后将丢失',
   'send.quoteGone': '引用消息已不可用，请取消回复后重试',
   'send.invalidOrEmpty': '登录状态已失效或消息为空',

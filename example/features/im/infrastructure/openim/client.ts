@@ -268,6 +268,7 @@ export const client: IMClient = {
   synchronizeProtectedConversation: (conversation, membershipChanged) => inUse()?.chat.synchronize(conversation, membershipChanged) ?? Promise.resolve(),
   protectedPendingMessages: conversation => inUse()?.chat.pendingMessages(conversation) ?? Promise.resolve([]),
   stageProtectedMessage: (message, conversation) => protectedSession().chat.stage(message, conversation),
+  cancelSend: clientMsgID => inUse()?.chat.cancel(clientMsgID),
   async send (message, conversation) {
     if ([1, 2, 3].includes(conversation.conversationType)) {
       const chat = protectedSession().chat

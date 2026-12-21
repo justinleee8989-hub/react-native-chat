@@ -205,6 +205,14 @@ export function toMessage (message: IMMessage, tr: Translate, selfID?: string): 
     received: message.status === 2 && !!message.isRead,
   }, message.projection)
 }
+/** A muted chat (免打扰, recvMsgOpt 2): no alerts, and its unread count stays grey. */
+export function isMutedConversation (conversation: Pick<Conversation, 'recvMsgOpt'>) {
+  return conversation.recvMsgOpt === 2
+}
+/** The unread count the chats tab shows: a muted chat keeps its own count in the list, but is left out here. */
+export function unreadTotal (conversations: readonly Pick<Conversation, 'unreadCount' | 'recvMsgOpt'>[]) {
+  return conversations.reduce((total, item) => isMutedConversation(item) ? total : total + (item.unreadCount || 0), 0)
+}
 /** `held`: the conversation's newest message the SDK never had (`heldMessages`), shown when newer. */
 export function toChat (conversation: Conversation, tr: Translate, userID?: string, held?: IMMessage): ChatListItem & { avatarID: string, previewPending?: boolean } {
   let lastMessage: IMessage | undefined
@@ -230,7 +238,7 @@ export function toChat (conversation: Conversation, tr: Translate, userID?: stri
     unreadCount: conversation.unreadCount,
     draft: conversation.draftText,
     isPinned: conversation.isPinned,
-    isMuted: conversation.recvMsgOpt === 2,
+    isMuted: isMutedConversation(conversation),
     isArchived: userID ? isConversationArchived(conversation.ex, userID) : undefined,
     lastMessage,
     ...(previewPending ? { previewPending } : {}),

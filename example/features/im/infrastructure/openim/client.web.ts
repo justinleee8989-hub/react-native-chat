@@ -112,6 +112,7 @@ export const client: IMClient = {
   createProtectedMediaForward: async media => protectedSession().messages.mediaForward(media),
   createProtectedStructuredForward: async message => protectedSession().messages.structuredForward(message),
   stageProtectedMessage: (message, conversation) => protectedSession().chat.stage(message, conversation),
+  cancelSend: clientMsgID => inUse()?.chat.cancel(clientMsgID),
   protectedPendingMessages: conversation => protectedSession().chat.pendingMessages(conversation),
   synchronizeProtectedConversation: (conversation, membershipChanged) => protectedSession().chat.synchronize(conversation, membershipChanged),
   async synchronizeProtectedGroups() {

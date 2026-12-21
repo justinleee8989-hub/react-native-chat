@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mergeMessages, belongsToConversation, toMessage, toChat, messageSummary } from './model.ts'
+import { mergeMessages, belongsToConversation, toMessage, toChat, messageSummary, unreadTotal } from './model.ts'
 import { isConversationArchived, updateConversationArchiveEx } from './conversation-archive.ts'
 import { zhT } from '../i18n/test-modules.mjs'
 
@@ -202,4 +202,9 @@ test('an encrypted message read again and not opened keeps what was opened, and 
   const [other] = mergeMessages([opened], [{ ...sealed, customElem: { data: 'other' }, encryptedUnavailable: true }])
   assert.equal(other.encryptedUnavailable, true)
   assert.equal(other.contentType, 110)
+})
+
+test('a muted chat keeps its unread out of the tab total', () => {
+  assert.equal(unreadTotal([{ unreadCount: 2, recvMsgOpt: 2 }, { unreadCount: 3, recvMsgOpt: 0 }, { unreadCount: 1 }]), 4)
+  assert.equal(unreadTotal([{ unreadCount: 5, recvMsgOpt: 2 }]), 0)
 })

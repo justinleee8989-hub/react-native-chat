@@ -253,6 +253,7 @@ export const {
   sendMedia,
   sendAttachmentBatchChecked,
   retryMessage,
+  cancelUpload,
   sendQuote,
   forwardMessage,
   revokeMessage,

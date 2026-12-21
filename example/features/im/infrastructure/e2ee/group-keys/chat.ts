@@ -82,6 +82,13 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
     if (!current())
       throw new ProductError('session.changedResend')
   }
+  // Sends the user stopped (✕ on an uploading attachment), by clientMsgID. A running upload cannot be
+  // stopped, but the message is not sent after it: it stays in the outbox, failed, with its retry.
+  const canceled = new Set<string>()
+  const checkNotCanceled = (clientMsgID: string) => {
+    if (canceled.delete(clientMsgID))
+      throw new ProductError('send.canceled')
+  }
   const destination = (conversation: Pick<Conversation, 'conversationID' | 'userID' | 'groupID'>) => {
     const peer = conversationPeer(conversation, self)
     return { conversationID: conversation.conversationID, recvID: peer ?? '', groupID: peer ? '' : conversation.conversationID.slice(3) }
@@ -161,7 +168,9 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
       .flatMap(item => item.messageList ?? []).find(item => item?.clientMsgID === input.clientMsgID && item.sendID === self && item.status === 2)
     if (sent)
       return sent as unknown as IMMessage
+    checkNotCanceled(input.clientMsgID)
     const message = await uploaded(input, target.conversationID)
+    checkNotCanceled(input.clientMsgID)
     const body = bodyOf(message)
     let envelope: Awaited<ReturnType<GroupKeys['seal']>>
     try {
@@ -198,6 +207,7 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
     },
     receive,
     async send (message: IMMessage, conversation: Conversation) {
+      canceled.delete(message.clientMsgID)
       const fixed = structuredClone(message)
       const target = destination(conversation)
       await operations.stage(fixed, conversation)
@@ -208,6 +218,7 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
       return { ...await receive(sent, target.conversationID), encryptedPending: undefined }
     },
     async retryPending (message: IMMessage, conversation: Conversation) {
+      canceled.delete(message.clientMsgID)
       const target = destination(conversation)
       const queued = (await outbox.list(target.conversationID)).find(item => item.clientMsgID === message.clientMsgID)
       if (!queued)
@@ -279,6 +290,10 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
     stage: wrap(operations.stage),
     receive: wrap(operations.receive),
     send: wrap(operations.send),
+    /** Stops a send before its message goes out (see `canceled`). */
+    cancel: (clientMsgID: string) => {
+      canceled.add(clientMsgID)
+    },
     retryPending: wrap(operations.retryPending),
     pendingMessages: wrap(operations.pendingMessages),
     sealEdit: wrap(operations.sealEdit),
