@@ -2088,3 +2088,11 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
 - **iPhone 自动化工具**：`xcodebuild test-without-building` 现在必定退出（code 74，IDE 通道被拒），改成用 `devicectl device process launch` 直接启动 runner（`runner-up.sh` 已改）。
   - 在 App 里按文字找控件（`tapLabel` 配 `surface: springboard`）找不到，要按坐标点。
   - 拼音键盘下不要用 `type`，改点按键。
+- **热更新 v32**（2026-12-21，提交 eb2607c，test 通道，只给 build15）
+  - 两个更新：iOS ed53bca6-805c-4db4-8ef9-20d069a64bb2（runtime 01ecb38…），Android 4d0be78c-11e3-4dd8-b013-fe1012dd8c66（runtime 72563145…）。
+  - 打包方式和 v31 一样：用 build15 的 app.json 和 xcframework plist，证书与 test 环境一致。同时带上了 98e9fd8（网页铺满浏览器窗口，手机不受影响）。
+  - 小米验证：
+    - 覆盖安装原版 build15 后冷启动，下载了 v32，清单签名校验通过，再次启动提示「No update available」。
+    - 行为上：免打扰的群收到新消息，列表显示灰色 1，Tab 没有角标。原版 build15 会计入角标，说明跑的是 v32。
+    - 后台显示 Android ok 1。
+  - iPhone 装的是本地包，runtime 不同，iOS 这条没有在真机上验证接收。
