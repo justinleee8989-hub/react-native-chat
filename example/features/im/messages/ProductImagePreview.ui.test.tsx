@@ -5,7 +5,7 @@ import { ProductImagePreview } from './ProductImagePreview'
 
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProductLayout: () => ({ desktop: false }) }))
 jest.mock('../ui/ProductIcon', () => ({ ProductIcon: () => null }))
-jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ children }: { children: React.ReactNode }) => children }))
+jest.mock('../ui/ProductModal', () => ({ ProductDarkModal: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }))
 
 function findImageNode (node: any): any {

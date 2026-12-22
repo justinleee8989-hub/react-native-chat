@@ -15,7 +15,7 @@ jest.mock('../navigation/DesktopNavigation', () => ({ useMasterNavigation: () =>
 jest.mock('../shared/ProductToast', () => ({ showProductToast: jest.fn() }))
 jest.mock('./useRingtone', () => ({ useRingtone: () => () => {} }))
 jest.mock('../shared/useTask', () => ({ useTask: () => ({ run: (action: (...args: any[]) => unknown) => action(...(action.length ? [() => true] : [])), error: '', busy: false }) }))
-jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ visible, children }: { visible: boolean, children: React.ReactNode }) => visible ? children : null, ProductOverlayFrame: ({ children }: { children: React.ReactNode }) => children }))
+jest.mock('../ui/ProductModal', () => ({ ProductDarkModal: ({ visible, children }: { visible: boolean, children: React.ReactNode }) => visible ? children : null, ProductOverlayFrame: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('./CallPresentation', () => ({ CallPresentation: ({ name, status, children }: { name: string, status: string, children: React.ReactNode }) => {
   const { Text, View } = require('react-native'); return <View><Text>{name}</Text><Text>{status}</Text>{children}</View>
 }, CallControl: ({ label, onPress, disabled }: { label: string, onPress: () => void, disabled?: boolean }) => {

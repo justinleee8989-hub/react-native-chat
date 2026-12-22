@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useT } from '../i18n'
 import { useProductLayout } from '../ui/preferences'
 import { ProductIcon } from '../ui/ProductIcon'
-import { ProductModal } from '../ui/ProductModal'
+import { ProductDarkModal } from '../ui/ProductModal'
 
 /** `children`: what shows in place of an image at `uri` (the web build's protected media frame). */
 /** `loading`: `uri` is a stand-in (the thumbnail) while the full image is still coming. */
@@ -15,7 +15,7 @@ export function ProductImagePreview ({ uri, children, loading = false, onClose }
   if (!uri && !children && !loading)
     return null
   return (
-    <ProductModal onRequestClose={onClose}>
+    <ProductDarkModal onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: '#000' }}>
         <Pressable
           onPress={onClose}
@@ -46,7 +46,7 @@ export function ProductImagePreview ({ uri, children, loading = false, onClose }
         </Pressable>
         <CloseButton desktop={desktop} label={tr('imagePreview.close')} onPress={onClose} />
       </View>
-    </ProductModal>
+    </ProductDarkModal>
   )
 }
 

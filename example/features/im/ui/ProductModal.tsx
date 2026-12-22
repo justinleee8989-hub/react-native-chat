@@ -11,6 +11,7 @@ import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-c
 import { isDesktopApp } from './desktopApp'
 import { useProductLayout } from './preferences'
 import { productMetrics } from './tokens'
+import { useLightStatusBar } from './useLightStatusBar'
 
 export function productOverlayGeometry (
   width: number,
@@ -83,4 +84,14 @@ export function ProductModal ({ children, ...props }: ModalProps) {
       </ProductOverlayFrame>
     </Modal>
   )
+}
+
+/**
+ * A modal over a dark page that fills the screen (the ringing call, the image viewer): the status
+ * bar's clock and icons are light over it, and it opens only once they are (`useLightStatusBar`).
+ * Dark ones were all but invisible on Android.
+ */
+export function ProductDarkModal (props: ModalProps) {
+  const statusBarReady = useLightStatusBar()
+  return statusBarReady ? <ProductModal {...props} /> : null
 }

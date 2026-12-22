@@ -2315,3 +2315,16 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
 - iOS a66eee5d、Android fcfd0405，已发布。用 build15 的 app.json 和 xcframework Info.plist；config.ts、useCallConnection.ts 用 HEAD 的。
 - 指纹：d8f5e61 改了 `modules/xim-e2ee/web/media/player.css`（只用于网页和电脑端），它算在 `modules/xim-e2ee` 的指纹里，所以用现在的源码打出来的指纹和 build15 对不上（iOS 85ee34f… ≠ 01ecb38…）。打包时临时换回 407dc72 的 player.css（手机包里没有这个文件），打完恢复。以后再改 `modules/xim-e2ee/web` 下的文件也会这样；下次出原生包时可以考虑把 web 目录排除在指纹外。
 - 真机：小米装回 build15 apk、iPhone 装回重签的 build15，各启动两次，两条都是 ok 1。热更后小米打 iPhone，iPhone 接听，小米挂断，两边「00:08」✅
+
+## 安卓返回键、通话页和看图页底部浅色条、状态栏（2026-12-23，本地正式包 fix21，未提交）
+
+| 问题 | 原因 | 改动 | 真机 |
+|---|---|---|---|
+| 「+」或表情面板开着时按返回键直接退出聊天 | 聊天页没有处理返回键 | `usePanelSlot`：聊天页在前台、面板开着时，返回键先收起面板（和网页 Esc 同一处） | 小米：表情面板、「+」面板各按一次返回都只收起面板，再按才退出聊天 ✅ |
+| 通话页、看图页底部一条浅色带 | RN 的 Modal 是独立窗口，edge-to-edge 时读主题的 `enforceNavigationBarContrast`，没设就默认开，安卓在导航栏上盖一层跟随浅色模式的遮罩；白底页面看不出，深色页面就露出浅色条 | 插件 `withSystemBarsFollowNightMode`：AppTheme 关掉这个遮罩；关掉后 RN 不再设导航栏图标深浅，改由 MainActivity 在启动（`onPostCreate`）和切换外观时设置；弹窗用默认的浅色手势条。**原生改动，热更带不过去，要新安装包** | 小米：响铃页、接通页、看图页底部都是页面本身的深色，手势条白色；聊天页、底部菜单手势条深色清楚；深色外观下页面、菜单、看图页都正常，切回浅色后系统栏跟着变 ✅ |
+| 看图页、响铃页顶部时间和图标是黑色，在黑/深色背景上看不见 | 只有接通后的 CallScreen 切了白色图标；响铃页（`CallOverlay` 的 `ProductModal`）和看图页没有 | `ui/ProductModal.tsx` 新增 `ProductDarkModal`：先切白色状态栏图标、再开窗口（`useLightStatusBar`，从 `calls/` 挪到 `ui/`）；看图页、响铃页改用它 | 小米、iPhone：看图页、响铃页白色；关掉、拒接后恢复深色 ✅ |
+
+- 打包：`android/` 是生成目录，没有用 `prebuild --clean`（会把 versionCode 变回 1，装上就是降级、清掉加密密钥），而是用插件自己的两个函数改 `MainActivity.kt` 和 `styles.xml`。下次正式出包照常 prebuild 即可，插件已包含这些改动。
+- 测试：jest 555 + 645 条、node 953 条（新增返回键 1 条、插件 2 条），tsc、eslint 通过。
+- 顺便看到：录音中按返回键会退出聊天，录音被丢弃，没有发出去。
+- 现在小米装的是 fix21（versionCode 15，新原生指纹，收不到 v34 那条热更），iPhone 是 fix21 本地包。

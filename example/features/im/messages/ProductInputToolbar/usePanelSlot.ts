@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Keyboard, type LayoutChangeEvent, Platform } from 'react-native'
+import { BackHandler, Keyboard, type LayoutChangeEvent, Platform } from 'react-native'
 import { useChatKeyboard } from '@kesha-antonov/react-native-chat'
+import { useFocusEffect } from 'expo-router'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { Easing, useAnimatedStyle, withDelay, withTiming } from 'react-native-reanimated'
 
@@ -131,6 +132,17 @@ export function usePanelSlot (bottomInset = 0) {
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
   }, [panel, hide])
+  // Android's back key closes a panel first, as it closes the keyboard, before it leaves the chat.
+  // Only while the chat is in front: a page opened over it takes the key.
+  useFocusEffect(useCallback(() => {
+    if (!panel || Platform.OS !== 'android')
+      return
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      hide()
+      return true
+    })
+    return () => subscription.remove()
+  }, [panel, hide]))
 
   /** The composer took focus: the keyboard takes the panel's place. */
   // `focus` brings the keyboard up; called at once, or by the chat once it is ready for the keyboard

@@ -6,7 +6,7 @@ import { useMasterNavigation } from '../navigation/DesktopNavigation'
 import { errorMessage } from '../shared/error-message'
 import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
-import { ProductModal, ProductOverlayFrame } from '../ui/ProductModal'
+import { ProductDarkModal, ProductOverlayFrame } from '../ui/ProductModal'
 import { callPage } from './call-page'
 import { CallControl, CallMediaRow, CallPresentation } from './CallPresentation'
 import { useRingtone } from './useRingtone'
@@ -116,7 +116,7 @@ export default function CallOverlay () {
       void task.run(calls.finish)
   }
   return (
-    <ProductModal
+    <ProductDarkModal
       visible
       transparent
       animationType='fade'
@@ -212,6 +212,6 @@ export default function CallOverlay () {
           <CallControl label={tr('call.gotIt')} icon='check' onPress={calls.dismiss} />
         )}
       </CallPresentation>
-    </ProductModal>
+    </ProductDarkModal>
   )
 }
