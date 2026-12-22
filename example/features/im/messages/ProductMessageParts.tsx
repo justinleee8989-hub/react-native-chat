@@ -17,6 +17,7 @@ import { useProductLayout } from '../ui/preferences'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
+import { productMetrics } from '../ui/tokens'
 import { ProductImagePreview } from './ProductImagePreview'
 
 export function ProductMessageText (props: RenderMessageTextProps<IMessage>) {
@@ -190,7 +191,7 @@ export function ProductReplyPreview ({
         paddingLeft: desktop ? 20 : 16,
         paddingRight: desktop ? 20 : 8,
         width: '100%',
-        maxWidth: 920,
+        maxWidth: productMetrics.chatWidth,
         alignSelf: 'center',
       }}
     >

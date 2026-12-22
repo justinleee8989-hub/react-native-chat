@@ -2284,3 +2284,28 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
   - 消息通知：「App 内提醒」里仍有「振动」（小米、iPhone）✅
   - 已归档会话、新的朋友、群聊：仍是白底（小米、iPhone；小米 nox1 没有归档会话，用链接打开空的已归档页）✅
 - 审查后重构（同一批）：右侧详情区灰底改由外壳 `ProductShell` 用 `DetailPaneContext` 告诉页面（不再靠 `root` 推断）；外观页电脑端主题改用 flex 平分一行（去掉手算宽度）；`canVibrate` 统一判断能否振动；Esc 关面板移进 `usePanelSlot`。Mac 本地包复测：已归档、新的朋友、群聊页头灰底，主题 6 张全显示不滚动，Esc 关附件面板（输入栏 182→54）✅。jest 644、openim 967 全过，tsc、eslint 干净。
+- 重构后手机复测（d8f5e61 的本地正式包 fix18：小米 `.artifacts/fix-20261221/fix18.apk`，iPhone ximqa build 15）：外观主题行原尺寸可横滑到「石墨」、消息通知有「振动」、已归档/新的朋友/群聊白底，小米、iPhone 都和以前一样 ✅
+- **v33 iOS 热更新真机验证（2026-12-22 19:52）**：iPhone 装回 build15 正式包（未签名 archive 用本机开发证书和 ximqa 描述文件重签，`/Volumes/E/forge/cache/tmp/b15ios`），冷启动两次后后台 iOS 更新 d961f645 由 ok 0 变 ok 1，App 正常进入消息列表 ✅。小米也装回 build15 正式包，启动检查「No update available」（已是 v33，Android ok 1）。两台手机现在都是 build15 正式包 + v33。
+
+### 遗留整理 4 项 + 图片页报错排查（2026-12-22，本地正式包 fix19，未提交）
+
+| 项 | 改动 | 真机结果 |
+|---|---|---|
+| 图片页「历史消息加载失败，请返回聊天后重试」 | 没改代码。报错来自 `assets.ts` 翻页游标不动（`assets.cursorStuck`）。Mac 上 QA-Group-2048、收藏夹、和 nox1 的单聊，图片/文件/链接三栏都翻到「已加载全部可访问记录」，没再出现；小米、iPhone 的图片页也正常。推测是 Mac 刚启动、SDK 还在同步时两次给了同一页，页面按设计停下提示重试 | 复现不了，先观察 |
+| 删旧的通话邀请/接听处理 | `server-controller.receive` 不再处理聊天消息里的邀请和接听（三端都已是服务器通知版本）；挂断记录那段和「解不开的消息就问服务器」那段保留。删掉只剩测试在用的旧控制器 `signaling.ts` 的 `createCallController` 和它的测试 | 见下面通话 3 项 ✅ |
+| `subscribeEvents` 参数 | 后面 5 个位置参数改成一个对象 `{ epoch, logout, receiveCall, connected, callChanged }` | 收消息、断网重连见下 ✅ |
+| 聊天信息面板拆出 ChatScreen | 新文件 `ChatScreen/ChatInfo.tsx`（`useChatInfo` + `ChatWithInfo`），`index.tsx` 497 → 469 行 | Mac 面板开、再点关、面板里的关闭按钮都正常；手机打开是单独页面 ✅ |
+| 7 处写死的 920 | 输入栏、表情面板、录音条、消息气泡改用 `productMetrics.chatWidth` | 小米、iPhone「+」面板和表情面板正常，点聊天区收起；Mac 表情面板占满聊天区（412–1200），Esc 收起 ✅ |
+
+- 通话：小米打 iPhone，iPhone 和 Mac（同账号 nox）都响，iPhone 接听后 Mac 停止响铃，小米挂断两边结束、记录「音视频通话 00:16」；iPhone 打小米，小米接听，iPhone 挂断，两边「00:04」；小米在 QA-Group-2048 发起群通话，iPhone 点卡片加入，「2 人」，挂断后两边卡片「通话已结束」✅
+- 收消息和重连：Mac 发群消息小米立即收到；小米关 Wi-Fi（页头「未连接」）时 Mac 再发，开 Wi-Fi 后约 9 秒收到 ✅
+- 测试：jest 120 套件 644 条、node 951 条（删掉旧控制器和邀请消息的 16 条），tsc、eslint 通过。
+- 顺便看到（不是这次改出来的）：安卓聊天里「+」或表情面板开着时按返回键，直接退出聊天，不是先收起面板；代码里本来就没有处理返回键。
+- 现在三端装的都是 fix19 本地包（小米 versionCode 15，iPhone ximqa build 15，Mac 1.0.19 build 18 本地签名）。
+
+#### 补测 4 项（2026-12-22，fix19）
+
+- 拒接：小米打 iPhone，iPhone 点拒接 → 小米「对方已拒接」，Mac 同时停止响铃；iPhone、Mac 通话记录「呼入 · 已拒接」✅
+- 未接超时（服务器 `RingMS` 45 秒）：小米打 iPhone，没人接 → 约 45 秒后小米「对方未接听」，iPhone、Mac 停止响铃，记录「呼入 · 未接通话」✅
+- Mac 发起：Mac 通话记录「再次呼叫 nox1」→ 确认 → 小米响铃（同账号的 iPhone 不响），小米接听，Mac 挂断，两边「00:12」✅（Mac mini 没有麦克风和摄像头，只有收的方向有声音画面）
+- 旧版本打过来：小米上 12-16 的旧构建 `com.anonymous.example.local`（登录 nox）打给 nox1，切到新版本 fix19 → 照常响铃「邀请你进行音视频通话」，拒接后两边结束 ✅。原因：从 11-15 起客户端都是通过服务器发起通话（`callAuthority`），聊天消息只发通话结束后的记录；删掉的「把聊天消息当邀请」只有更早期那套控制器才会发。所以 Mac 1.0.17 等已发布的旧版本打过来同样会响，之前「旧版本打过来不响」的判断是错的。iPhone 上的旧 App `com.anonymous.example` 登录的是 QA449ef，不在允许测试通话的账号内，没用它测。

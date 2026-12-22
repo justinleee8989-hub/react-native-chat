@@ -354,12 +354,12 @@ export function createServerCallController ({ request, record, now = Date.now }:
       }
     },
     /**
-     * A one-to-one call's messages move the call on here at once; the server is asked only as a
-     * fallback (tick). Only the two people in the call can write to their chat, and the record
-     * of how it ended counts only as sent by its caller, which the server sends it as: one that
-     * is not true can do no more than either of them hanging up, and is ended with the server too.
-     * Invitations and answers come only from versions before the server's notices (notified):
-     * still taken up while those are in use.
+     * The record of how a one-to-one call ended ends it here at once (the server's notice, `notified`,
+     * may come after it). Only the two people in the call can write to their chat, and the record
+     * counts only as sent by its caller, which the server sends it as: one that is not true can do no
+     * more than either of them hanging up, and is ended with the server too. Invitations and answers
+     * are the server's notices; the chat messages for them, sent by versions before those, are not
+     * taken up (every app now has the notices, 2026-12-22).
      */
     receive (message: unknown) {
       const item = message as IMMessage
@@ -375,35 +375,12 @@ export function createServerCallController ({ request, record, now = Date.now }:
         return
       const signal = parseSignal(item.textElem?.content || '')
       const call = state.active
-      if (!signal)
+      if (!signal || signal.kind === 'invite' || signal.kind === 'accept')
         return
-      if (signal.kind === 'invite') {
-        // From the caller, still ringing, and not already over here; one from this user is theirs on another device.
-        if (item.recvID !== self || item.sendID === self || call || pending || ignored.has(signal.room) ||
-          signal.expires <= now() || signal.expires > now() + 60_000)
-          return
-        revision++; lastOK = now(); lastPoll = now()
-        update({ active: { room: signal.room, expires: signal.expires, kind: 'invite', peer: item.sendID, name: item.senderNickname || item.sendID,
-          media: { microphone: true, camera: false, speaker: true }, phase: 'incoming' }, error: '', notice: '' })
-        // Rung at once, then checked with the server: an invitation read late may be for a call already over.
-        void check()
-        return
-      }
       if (!call || call.groupID || call.room !== signal.room || call.expires !== signal.expires)
         return
       const fromPeer = item.sendID === call.peer && item.recvID === self
       const fromSelf = item.sendID === self && item.recvID === call.peer
-      if (signal.kind === 'accept') {
-        if (fromPeer && call.phase === 'outgoing') {
-          revision++
-          update({ active: { ...call, phase: 'connected' } })
-        } else if (fromSelf && call.phase === 'incoming' && !pending) {
-          // Answered on another of this user's devices: this one stops ringing, saying nothing.
-          revision++; ignored.add(call.room)
-          update({ active: undefined, notice: '' })
-        }
-        return
-      }
       if (signal.version === 2 && (fromPeer || fromSelf) && item.sendID === signal.caller && item.recvID === signal.callee)
         void leave(call, results[signal.status || ''] || 'call.ended').catch(() => {})
     },

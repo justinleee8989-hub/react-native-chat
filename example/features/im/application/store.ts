@@ -278,9 +278,15 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
   disposeEvents()
   runtime.link = 'unknown'
   runtime.update(quiet ? { config } : { busy: true, error: '', syncError: '', status: 'connecting', config })
-  disposeEvents = subscribeEvents(client, runtime, { ...messaging, refresh }, async reason => {
-    await logout(reason)
-  }, epoch, message => calls.receive(message), () => calls.recheck(), notice => calls.notified(notice))
+  disposeEvents = subscribeEvents(client, runtime, { ...messaging, refresh }, {
+    epoch,
+    logout: async reason => {
+      await logout(reason)
+    },
+    receiveCall: message => calls.receive(message),
+    connected: () => calls.recheck(),
+    callChanged: notice => calls.notified(notice),
+  })
   let sdkLoggedIn = false
   const slow = setTimeout(() => {
     if (epoch === runtime.generation)

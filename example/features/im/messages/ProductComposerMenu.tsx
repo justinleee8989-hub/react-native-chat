@@ -13,6 +13,7 @@ import { useT } from '../i18n'
 import { useProductLayout } from '../ui/preferences'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
+import { productMetrics } from '../ui/tokens'
 import { RichComposer } from './RichMessages'
 
 export function ProductComposerMenu ({
@@ -70,7 +71,7 @@ export function ProductComposerMenu ({
             <View
               style={{
                 width: '100%',
-                maxWidth: 920,
+                maxWidth: productMetrics.chatWidth,
                 alignSelf: 'center',
                 paddingHorizontal: desktop ? 28 : 12,
                 paddingTop: desktop ? 16 : 14,

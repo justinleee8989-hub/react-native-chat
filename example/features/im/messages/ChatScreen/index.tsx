@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Keyboard, Platform, type TextInput, useWindowDimensions, View } from 'react-native'
+import { Keyboard, Platform, type TextInput, View } from 'react-native'
 import { Chat, ReplyMessage } from '@kesha-antonov/react-native-chat'
 import { useRouter } from 'expo-router'
 import { startWithDefaultAutoDelete } from '../../application/auto-delete'
@@ -17,7 +17,6 @@ import {
 import LoginScreen from '../../auth/LoginScreen'
 import { CallConfirm } from '../../calls/CallConfirm'
 import { startConversationCall } from '../../calls/CallControls'
-import { ConversationInfoPanel } from '../../conversations/ConversationSettingsScreen'
 import { conversationAutoDelete, nothingSaidYet, unexpiredMessages } from '../../domain/auto-delete'
 import { isSavedConversation, savedConversation } from '../../domain/saved-messages'
 import type { IMMessage } from '../../domain/types'
@@ -38,7 +37,6 @@ import { usePhotoWallpaperRender } from '../../ui/ChatWallpaperView'
 import { useProductLayout, useProductScheme } from '../../ui/preferences'
 import { productChatLabels } from '../../ui/ProductChatLabels'
 import { productChatIcons, useProductChatTheme } from '../../ui/ProductChatTheme'
-import { useProductTheme } from '../../ui/theme'
 import { productMetrics } from '../../ui/tokens'
 import { useComposerEnhancements } from '../ComposerEnhancements'
 import { FileExportNotice } from '../file-export-notice'
@@ -54,6 +52,7 @@ import { useMessageExtras } from '../useMessageExtras'
 import { useMessageListLayout } from '../useMessageListLayout'
 import { useMessageLocation } from '../useMessageLocation'
 import { chatAttachments } from './attachments'
+import { ChatWithInfo, useChatInfo } from './ChatInfo'
 import { ChatNotices } from './ChatNotices'
 import { chatHistoryProps } from './history'
 import { chatStoreError, renderChatInputToolbar } from './inputToolbar'
@@ -76,9 +75,6 @@ export default function ChatScreen ({ id, messageID }: { id: string, messageID?:
 }
 
 const EMPTY_MESSAGES: IMMessage[] = []
-// The narrowest window that shows the chat's info beside the chat: the rail, the chat list and the
-// panel take 772px, and the chat keeps about 400.
-const INFO_BESIDE_MIN_WIDTH = 1180
 
 function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const tr = useT()
@@ -119,13 +115,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
   const theme = useProductChatTheme()
   const scheme = useProductScheme()
   const { desktop } = useProductLayout()
-  // On a desktop (the web and Mac apps) wide enough to keep the chat readable beside it, the chat's
-  // info opens in a panel beside the chat, which stays in view; elsewhere it is a page of its own.
-  const { width } = useWindowDimensions()
-  const desktopWeb = desktop && Platform.OS === 'web'
-  const infoBeside = desktopWeb && width >= INFO_BESIDE_MIN_WIDTH
-  const [infoOpen, setInfoOpen] = useState(false)
-  const productTheme = useProductTheme()
+  const info = useChatInfo(id)
   const background = theme.colors.background
   const renderWallpaper = usePhotoWallpaperRender()
   const sessionID = state.session?.userID
@@ -301,12 +291,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
             : ''
         }
         onCall={saved ? undefined : askCall}
-        onMore={() => {
-          if (infoBeside)
-            setInfoOpen(open => !open)
-          else
-            router.push(`/chats/conversation/${encodeURIComponent(id)}`)
-        }}
+        onMore={info.toggle}
       />
       {!!conversation.groupID && mentionOpen && (
         <MentionPicker
@@ -480,18 +465,5 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
       {front && <ProductToast />}
     </View>
   )
-  if (!desktopWeb)
-    return page
-  // Always in this row on a desktop, so opening the panel (or the window narrowing) does not mount
-  // the chat again.
-  return (
-    <View style={styles.withInfo}>
-      {page}
-      {infoBeside && infoOpen && (
-        <View style={[styles.info, { borderColor: productTheme.line }]}>
-          <ConversationInfoPanel id={id} onClose={() => setInfoOpen(false)} />
-        </View>
-      )}
-    </View>
-  )
+  return <ChatWithInfo info={info}>{page}</ChatWithInfo>
 }

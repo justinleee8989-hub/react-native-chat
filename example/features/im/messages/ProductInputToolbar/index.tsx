@@ -19,6 +19,7 @@ import { useT } from '../../i18n'
 import { useProductLayout } from '../../ui/preferences'
 import { ProductIcon } from '../../ui/ProductIcon'
 import { useProductTheme } from '../../ui/theme'
+import { productMetrics } from '../../ui/tokens'
 import { ProductReplyPreview } from '../ProductMessageParts'
 import { ProductRecording } from '../ProductRecording'
 import { EmojiPanel } from './EmojiPanel'
@@ -52,7 +53,7 @@ export function ProductInputToolbar (props: ProductInputToolbarProps) {
   // The emoji grid's columns come from this width. Starting from a guess (360), the panel opened with
   // 9 columns and reflowed to 8 a frame later, once it was measured: it starts from the window's.
   const { width: windowWidth } = useWindowDimensions()
-  const [panelWidth, setPanelWidth] = useState(() => Math.min(920, windowWidth))
+  const [panelWidth, setPanelWidth] = useState(() => Math.min(productMetrics.chatWidth, windowWidth))
   // iOS: a panel as tall as the keyboard it replaces, so trading one for the other leaves the
   // composer where it is. Shorter, the composer stood at the keyboard's height while the chat held
   // for the leaving keyboard, then dropped to the panel half a second later.

@@ -2,6 +2,7 @@ import React from 'react'
 import { Pressable, ScrollView, Text } from 'react-native'
 import { useProductLayout } from '../../ui/preferences'
 import { useProductTheme } from '../../ui/theme'
+import { productMetrics } from '../../ui/tokens'
 import { emojis } from './constants'
 import { styles } from './styles'
 import type { EmojiPanelProps } from './types'
@@ -13,7 +14,7 @@ export function EmojiPanel ({ panelWidth, setPanelWidth, height, text, onChangeT
   const emojiWidth = (panelWidth - (desktop ? 48 : 20) - (emojiColumns - 1) * 2) / emojiColumns
   return (
     <ScrollView
-      onLayout={event => setPanelWidth(Math.min(920, event.nativeEvent.layout.width))}
+      onLayout={event => setPanelWidth(Math.min(productMetrics.chatWidth, event.nativeEvent.layout.width))}
       keyboardShouldPersistTaps='handled'
       style={[styles.emojiPanel, { borderColor: t.line }, height ? { height, maxHeight: height } : null]}
       contentContainerStyle={[styles.emojiContent, {

@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { productMetrics } from '../../ui/tokens'
 
 export const styles = StyleSheet.create({
   container: { borderTopWidth: 0.5 },
@@ -9,10 +10,10 @@ export const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 2,
     width: '100%',
-    maxWidth: 920,
+    maxWidth: productMetrics.chatWidth,
     alignSelf: 'center',
   },
-  content: { width: '100%', maxWidth: 920, alignSelf: 'center' },
+  content: { width: '100%', maxWidth: productMetrics.chatWidth, alignSelf: 'center' },
   sendPlaceholder: { width: 40, height: 40 },
   sendButton: { width: 40, height: 40, minWidth: 40, minHeight: 40 },
   // Hangs from the composer's bottom, off screen until the chat lifts the composer by it.

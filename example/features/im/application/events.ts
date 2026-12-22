@@ -16,17 +16,22 @@ import type { Messaging } from './messaging'
 import type { Runtime } from './runtime'
 import { createUnavailableRetry } from './unavailable-retry'
 
+export interface EventHandlers {
+  /** The sign-in these events belong to (`runtime.generation`): later ones are dropped. */
+  epoch: number
+  logout: (reason?: MessageKey, options?: { keepEncryptionDevice?: boolean }) => Promise<void>
+  /** A new one-to-one message, for the call it may record the end of. */
+  receiveCall?: (message: IMMessage) => void
+  /** The IM connection is back: anything said while it was down may not arrive as a message. */
+  connected?: () => void
+  /** The chat server's word that a call changed: asked about at once rather than at the next check. */
+  callChanged?: (notice: CallNotice) => void
+}
 export function subscribeEvents (
   client: IMClient,
   runtime: Runtime,
   messaging: Messaging,
-  logout: (reason?: MessageKey, options?: { keepEncryptionDevice?: boolean }) => Promise<void>,
-  epoch: number,
-  receiveCall: (message: IMMessage) => void = () => {},
-  // The IM connection is back: anything said while it was down may not arrive as a message.
-  connected: () => void = () => {},
-  // The chat server's word that a call changed: asked about at once rather than at the next check.
-  callChanged: (notice: CallNotice) => void = () => {}
+  { epoch, logout, receiveCall = () => {}, connected = () => {}, callChanged = () => {} }: EventHandlers
 ) {
   const disposers: (() => void)[] = []
   const on = (event: string, handler: (data: unknown) => void) => {

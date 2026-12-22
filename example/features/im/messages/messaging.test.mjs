@@ -447,7 +447,7 @@ for (const stale of [false, true])
     h.runtime.drainMessages = () => {}
     // A background failure: said on the chat list (syncError), not inside the chat.
     h.runtime.reportSyncError = error => reported.push(error.message)
-    const unsubscribe = eventsExports.subscribeEvents(h.client, h.runtime, { refresh: async () => {} }, async () => {}, h.runtime.generation)
+    const unsubscribe = eventsExports.subscribeEvents(h.client, h.runtime, { refresh: async () => {} }, { logout: async () => {}, epoch: h.runtime.generation })
     handlers.get('onRecvNewMessage')(h.original)
     if (stale) h.runtime.generation++
     failRead(new Error('read failed'))

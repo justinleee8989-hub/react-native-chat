@@ -10,6 +10,7 @@ import { useT } from '../i18n'
 import { useProductLayout } from '../ui/preferences'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
+import { productMetrics } from '../ui/tokens'
 import { ProductPulse } from './ProductMotion'
 
 type ProductRecordingProps = Pick<VoiceMessageInputProps, 'config' | 'onSend'> & {
@@ -127,7 +128,7 @@ function ProductRecordingControl ({
         paddingVertical: 10,
         paddingHorizontal: desktop ? 20 : 12,
         width: '100%',
-        maxWidth: 920,
+        maxWidth: productMetrics.chatWidth,
         alignSelf: 'center',
       }}
     >

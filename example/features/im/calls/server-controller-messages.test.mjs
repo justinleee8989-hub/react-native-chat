@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createServerCallController } from './server-controller.ts'
 import { encodeSignal } from './signaling.ts'
 
-// A one-to-one call's messages move it on at once; the server is asked only as a fallback.
+// The record of how a one-to-one call ended moves it on at once; the server is asked only as a fallback.
 const room = 'imcall-22222222-2222-4222-8222-222222222222'
 const expires = 46000
 const ringing = { room, caller: 'peer', callee: 'me', status: 'ringing', created: 1000, expires, members: {} }
@@ -19,58 +19,37 @@ function controller (answer = () => [ringing], clock = { now: 1000 }) {
   return { c, actions, clock }
 }
 
-test('an invitation from the other side rings at once and is checked with this one call, not a list', async () => {
-  const { c, actions, clock } = controller()
-  c.receive(text('peer', 'me', { room, expires, kind: 'invite' }))
+// Rings as the server lists it (a sign-in lists the calls): what used to be an invitation message.
+async function rung ({ c, actions, clock }) {
+  clock.now += 11000; c.tick(); await settle()
   assert.equal(c.snapshot().active?.phase, 'incoming')
-  assert.equal(c.snapshot().active?.peer, 'peer')
-  await settle()
-  assert.deepEqual(actions, ['get'])
-  clock.now += 5000; c.tick(); await settle()
-  assert.deepEqual(actions, ['get'])
-  clock.now += 6000; c.tick(); await settle()
-  assert.deepEqual(actions, ['get', 'get'])
-})
+  actions.length = 0
+}
 
-test('no invitation rings that is this user\'s own, expired, for someone else, or for a call already over here', async () => {
-  const { c } = controller()
-  c.receive(text('me', 'peer', { room, expires, kind: 'invite' }))
-  c.receive(text('peer', 'me', { room, expires: 1000, kind: 'invite' }))
-  c.receive(text('peer', 'other', { room, expires, kind: 'invite' }))
-  c.receive({ ...text('peer', 'me', { room, expires, kind: 'invite' }), groupID: 'group' })
+// Versions before the server's notices sent invitations and answers as chat messages (2026-12-22).
+test('an invitation or an answer sent as a chat message changes nothing and asks nothing', async () => {
+  const { c, actions } = controller(() => [])
+  c.receive(text('peer', 'me', { room, expires, kind: 'invite' }))
   assert.equal(c.snapshot().active, undefined)
-})
-
-test('the other side answering connects the caller at once', async () => {
   const outgoing = { ...ringing, caller: 'me', callee: 'peer' }
-  const { c } = controller(() => [outgoing])
-  await c.start('peer', 'Peer', 'id')
-  c.receive(text('other', 'me', { room, expires, kind: 'accept' }))
-  c.receive(text('peer', 'me', { room, expires: expires + 1, kind: 'accept' }))
-  assert.equal(c.snapshot().active?.phase, 'outgoing')
-  c.receive(text('peer', 'me', { room, expires, kind: 'accept' }))
-  assert.equal(c.snapshot().active?.phase, 'connected')
-})
-
-test('answered on another of this user\'s devices, this one stops ringing without a word', async () => {
-  const { c, actions } = controller()
-  c.receive(text('peer', 'me', { room, expires, kind: 'invite' }))
-  c.receive(text('me', 'peer', { room, expires, kind: 'accept' }))
-  assert.equal(c.snapshot().active, undefined)
-  assert.equal(c.snapshot().notice, '')
-  c.receive(text('peer', 'me', { room, expires, kind: 'invite' }))
-  assert.equal(c.snapshot().active, undefined)
-  assert.deepEqual(actions, ['get'])
+  const caller = controller(() => [outgoing])
+  await caller.c.start('peer', 'Peer', 'id')
+  caller.actions.length = 0
+  caller.c.receive(text('peer', 'me', { room, expires, kind: 'accept' }))
+  assert.equal(caller.c.snapshot().active?.phase, 'outgoing')
+  await settle()
+  assert.deepEqual([...actions, ...caller.actions], [])
 })
 
 test('the record of how the call ended ends it here at once, and with the server too', async () => {
-  const { c, actions } = controller(req => req.action === 'reject' ? [{ ...ringing, status: 'canceled', ended: 5000, serverRecordDelivery: true }] : [ringing])
-  c.receive(text('peer', 'me', { room, expires, kind: 'invite' }))
+  const calls = controller(req => req.action === 'reject' ? [{ ...ringing, status: 'canceled', ended: 5000, serverRecordDelivery: true }] : [ringing])
+  const { c, actions } = calls
+  await rung(calls)
   c.receive(text('peer', 'me', record('canceled', 'cancel')))
   assert.equal(c.snapshot().active, undefined)
   assert.equal(c.snapshot().notice, 'call.canceled')
   await settle()
-  assert.deepEqual(actions, ['get', 'reject'])
+  assert.deepEqual(actions, ['reject'])
   assert.equal(c.snapshot().outcomes[room]?.kind, 'cancel')
 })
 
@@ -84,14 +63,15 @@ test('the caller\'s own copy of the record, sent as them by the server, ends the
 })
 
 test('a record not sent as its caller, or for another call, changes nothing', async () => {
-  const { c, actions } = controller()
-  c.receive(text('peer', 'me', { room, expires, kind: 'invite' }))
+  const calls = controller()
+  const { c, actions } = calls
+  await rung(calls)
   // From the callee, who the server never sends it as.
   c.receive(text('me', 'peer', record('ended', 'end')))
   c.receive(text('peer', 'me', { ...record('ended', 'end'), expires: expires + 1 }))
   c.receive(text('peer', 'me', { room, expires, kind: 'end' }))
   assert.equal(c.snapshot().active?.phase, 'incoming')
-  assert.deepEqual(actions, ['get'])
+  assert.deepEqual(actions, [])
 })
 
 test('with no call on, calls are listed once a sign-in, a return to the app or a reconnect asks, never every few seconds', async () => {
