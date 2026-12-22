@@ -11,6 +11,7 @@ import { useProductLayout } from '../ui/preferences'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { productMetrics } from '../ui/tokens'
+import { useAndroidBack } from '../ui/useAndroidBack'
 import { ProductPulse } from './ProductMotion'
 
 type ProductRecordingProps = Pick<VoiceMessageInputProps, 'config' | 'onSend'> & {
@@ -92,6 +93,9 @@ function ProductRecordingControl ({
           setSettling(false)
       })
   }
+  // Android's back key cancels a recording, as 取消 does, before it leaves the chat: leaving, it
+  // dropped the recording with the page.
+  useAndroidBack(active, () => finish(false))
   if (!active)
     return (
       <View

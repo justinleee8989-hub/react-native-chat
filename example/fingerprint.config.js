@@ -9,7 +9,11 @@
 // - The app version (version, ios.buildNumber, android.versionCode) stays in. An update carries
 //   app.json in its manifest and the upgrade prompt reads the version from there, so an update
 //   made after a version bump must not reach builds of the old version.
-// Native dependencies, config plugins, the rest of app.json and the ios/android sources count.
+// - The e2ee module's web/ (the web's worker and media player) is left out: no native build reads
+//   it, yet a change to its CSS cut every installed build off from the next update (v34, 2026-12-21).
+// Native dependencies, config plugins, the rest of app.json and the ios/android sources count. A
+// plugin that changes only one platform still counts for both: the config cannot tell which
+// platform a fingerprint is for, and leaving it out would let an update reach builds without it.
 const { SourceSkips } = require('@expo/fingerprint')
 
 /** @type {import('@expo/fingerprint').Config} */
@@ -22,4 +26,5 @@ module.exports = {
     | SourceSkips.AutolinkingConfigPaths
     | SourceSkips.PackageJsonScriptsAll
     | SourceSkips.GitIgnore,
+  ignorePaths: ['modules/xim-e2ee/web/**/*'],
 }

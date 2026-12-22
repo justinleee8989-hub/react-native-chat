@@ -15,6 +15,12 @@ jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProd
 jest.mock('../ui/theme', () => ({ useProductTheme: () => ({ text: '#111', text2: '#666', accent: '#06f', onAccent: '#fff', danger: '#f00' }) }))
 jest.mock('../ui/ProductIcon', () => ({ ProductIcon: () => null }))
 jest.mock('../application/store', () => ({ reportError: jest.fn() }))
+let mockBack: { enabled: boolean, onBack: () => void } | undefined
+jest.mock('../ui/useAndroidBack', () => ({
+  useAndroidBack: (enabled: boolean, onBack: () => void) => {
+    mockBack = { enabled, onBack }
+  },
+}))
 
 const makeControls = () => ({
   isRecording: false,
@@ -107,4 +113,18 @@ it('unlocks the recorder and reports a stop failure instead of leaving it disabl
   await act(async () => rejectStop(Object.assign(new Error('Voice recorder stop timed out'), { code: 'VOICE_RECORDER_STOP_TIMEOUT' })))
   await fireEvent.press(view.getByLabelText('录制语音消息'))
   await waitFor(() => expect(onStart).toHaveBeenCalledTimes(1))
+})
+
+// Android's back key cancels the recording, as 取消 does, and is the chat's again once it is cancelled.
+it('cancels a recording on Android\'s back key instead of leaving the chat', async () => {
+  mockControls = makeControls()
+  mockControls.isRecording = true
+  const onActiveChange = jest.fn()
+  await render(<ProductRecording idleVisible onStart={jest.fn()} onActiveChange={onActiveChange} onSend={jest.fn()} />)
+  expect(mockBack?.enabled).toBe(true)
+  await act(async () => mockBack!.onBack())
+  expect(mockControls.onCancel).toHaveBeenCalledTimes(1)
+  expect(mockControls.onSend).not.toHaveBeenCalled()
+  await waitFor(() => expect(onActiveChange).toHaveBeenLastCalledWith(false))
+  expect(mockBack?.enabled).toBe(false)
 })

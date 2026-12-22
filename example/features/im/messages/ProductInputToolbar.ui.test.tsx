@@ -1,11 +1,16 @@
 import React from 'react'
-import { BackHandler, Platform, Pressable as MockPressable, Text as MockText, View as MockView } from 'react-native'
+import { Pressable as MockPressable, Text as MockText, View as MockView } from 'react-native'
 import { afterEach, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { ProductInputToolbar } from './ProductInputToolbar'
 
 jest.mock('../application/store', () => ({ reportError: jest.fn() }))
-jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void | (() => void)) => require('react').useEffect(effect, [effect]) }))
+let mockBack: { enabled: boolean, onBack: () => void } | undefined
+jest.mock('../ui/useAndroidBack', () => ({
+  useAndroidBack: (enabled: boolean, onBack: () => void) => {
+    mockBack = { enabled, onBack }
+  },
+}))
 jest.mock('../ui/theme', () => ({ useProductTheme: () => ({}) }))
 jest.mock('../ui/ProductIcon', () => ({ ProductIcon: () => null }))
 const mockKeyboardListeners: Record<string, Array<() => void>> = {}
@@ -37,7 +42,6 @@ const mockPhoneKeyboard = (): MockChatKeyboard => ({
 afterEach(() => {
   mockChatKeyboard = null
   jest.useRealTimers()
-  jest.restoreAllMocks()
 })
 jest.mock('react-native-keyboard-controller', () => ({
   useReanimatedKeyboardAnimation: () => ({ height: { value: 0 } }),
@@ -182,24 +186,14 @@ it('lets the chat bring the keyboard in the panel\'s place', async () => {
 
 // Android's back key closes the panel, and is the chat's again once the panel is closed.
 it('closes an open panel on Android\'s back key instead of leaving the chat', async () => {
-  jest.replaceProperty(Platform, 'OS', 'android')
-  const listeners: (() => boolean)[] = []
-  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
-    listeners.push(listener as () => boolean)
-    return { remove: () => listeners.splice(listeners.indexOf(listener as () => boolean), 1) }
-  })
   const view = await render(<ProductInputToolbar text='' />)
-  expect(listeners).toHaveLength(0)
+  expect(mockBack?.enabled).toBe(false)
   await fireEvent.press(view.getByText('表情'))
   expect(view.getByLabelText('😀')).toBeTruthy()
-  expect(listeners).toHaveLength(1)
-  let handled: boolean | undefined
-  await act(async () => {
-    handled = listeners[0]!()
-  })
-  expect(handled).toBe(true)
+  expect(mockBack?.enabled).toBe(true)
+  await act(async () => mockBack!.onBack())
   expect(view.queryByLabelText('😀')).toBeNull()
-  expect(listeners).toHaveLength(0)
+  expect(mockBack?.enabled).toBe(false)
 })
 
 // The web has no keyboard to trade with: the panel goes at once, as before.
