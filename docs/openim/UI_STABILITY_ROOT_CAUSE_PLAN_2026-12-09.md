@@ -2309,3 +2309,9 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
 - 未接超时（服务器 `RingMS` 45 秒）：小米打 iPhone，没人接 → 约 45 秒后小米「对方未接听」，iPhone、Mac 停止响铃，记录「呼入 · 未接通话」✅
 - Mac 发起：Mac 通话记录「再次呼叫 nox1」→ 确认 → 小米响铃（同账号的 iPhone 不响），小米接听，Mac 挂断，两边「00:12」✅（Mac mini 没有麦克风和摄像头，只有收的方向有声音画面）
 - 旧版本打过来：小米上 12-16 的旧构建 `com.anonymous.example.local`（登录 nox）打给 nox1，切到新版本 fix19 → 照常响铃「邀请你进行音视频通话」，拒接后两边结束 ✅。原因：从 11-15 起客户端都是通过服务器发起通话（`callAuthority`），聊天消息只发通话结束后的记录；删掉的「把聊天消息当邀请」只有更早期那套控制器才会发。所以 Mac 1.0.17 等已发布的旧版本打过来同样会响，之前「旧版本打过来不响」的判断是错的。iPhone 上的旧 App `com.anonymous.example` 登录的是 QA449ef，不在允许测试通话的账号内，没用它测。
+
+## 热更 v34（test 渠道，2026-12-22，5427a6f）
+
+- iOS a66eee5d、Android fcfd0405，已发布。用 build15 的 app.json 和 xcframework Info.plist；config.ts、useCallConnection.ts 用 HEAD 的。
+- 指纹：d8f5e61 改了 `modules/xim-e2ee/web/media/player.css`（只用于网页和电脑端），它算在 `modules/xim-e2ee` 的指纹里，所以用现在的源码打出来的指纹和 build15 对不上（iOS 85ee34f… ≠ 01ecb38…）。打包时临时换回 407dc72 的 player.css（手机包里没有这个文件），打完恢复。以后再改 `modules/xim-e2ee/web` 下的文件也会这样；下次出原生包时可以考虑把 web 目录排除在指纹外。
+- 真机：小米装回 build15 apk、iPhone 装回重签的 build15，各启动两次，两条都是 ok 1。热更后小米打 iPhone，iPhone 接听，小米挂断，两边「00:08」✅
