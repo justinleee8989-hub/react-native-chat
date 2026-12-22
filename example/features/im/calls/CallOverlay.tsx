@@ -1,8 +1,8 @@
 import React, { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import { AppState, Platform, StyleSheet, View } from 'react-native'
-import { useRouter } from 'expo-router'
 import { calls, useOpenIM } from '../application/store'
 import { useT } from '../i18n'
+import { useMasterNavigation } from '../navigation/DesktopNavigation'
 import { errorMessage } from '../shared/error-message'
 import { showProductToast } from '../shared/ProductToast'
 import { useTask } from '../shared/useTask'
@@ -22,7 +22,11 @@ export default function CallOverlay () {
   const state = useSyncExternalStore(calls.subscribe, calls.snapshot, calls.snapshot)
   const covered = useSyncExternalStore(callPage.subscribe, callPage.covered, callPage.covered)
   const task = useTask()
-  const router = useRouter()
+  // The chat list keeps the chat it expects to open next laid out off-screen, as a /chats page:
+  // pushed plainly, the call page went on top of it, and closing the call opened that chat
+  // instead of going back to the list (2026-12-22). This lets it go first, as every page opened
+  // from the list does.
+  const openPage = useMasterNavigation()
   const navigated = useRef('')
   const call = state.active
   const ringing = call?.phase === 'incoming' || call?.phase === 'outgoing'
@@ -68,12 +72,12 @@ export default function CallOverlay () {
     }
     if (call.phase === 'connected' && navigated.current !== call.room) {
       navigated.current = call.room
-      router.push({
+      openPage({
         pathname: '/chats/call',
         params: { room: call.room, expires: Date.now() + 15 * 60 * 1000, managed: '1' },
       })
     }
-  }, [call, router])
+  }, [call, openPage])
   const conversation =
     call && (call.groupID || call.peer)
       ? conversations.find(item =>

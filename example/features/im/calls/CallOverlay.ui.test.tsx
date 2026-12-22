@@ -9,11 +9,13 @@ import { callPage } from './call-page'
 import CallOverlay from './CallOverlay'
 const mockSnapshot: { active: undefined, notice: string, error: unknown } = { active: undefined, notice: 'call.canceled', error: '' }
 jest.mock('../application/store', () => ({ calls: { snapshot: () => mockSnapshot, subscribe: () => () => {}, tick: () => {}, recheck: () => {}, finish: jest.fn(() => Promise.resolve()), accept: jest.fn(() => Promise.resolve()), setMediaPreference: jest.fn(), dismiss: () => {} }, useOpenIM: () => ({ session: { userID: 'me' }, conversations: [{ conversationID: 'c', userID: 'peer', showName: '真实联系人' }] }) }))
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: () => {} }) }))
+// The way pages are opened from the list, which first drops the chat the list laid out off-screen.
+const mockOpenPage = jest.fn()
+jest.mock('../navigation/DesktopNavigation', () => ({ useMasterNavigation: () => mockOpenPage }))
 jest.mock('../shared/ProductToast', () => ({ showProductToast: jest.fn() }))
 jest.mock('./useRingtone', () => ({ useRingtone: () => () => {} }))
 jest.mock('../shared/useTask', () => ({ useTask: () => ({ run: (action: (...args: any[]) => unknown) => action(...(action.length ? [() => true] : [])), error: '', busy: false }) }))
-jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ visible, children }: { visible: boolean, children: React.ReactNode }) => visible ? children : null }))
+jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ visible, children }: { visible: boolean, children: React.ReactNode }) => visible ? children : null, ProductOverlayFrame: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('./CallPresentation', () => ({ CallPresentation: ({ name, status, children }: { name: string, status: string, children: React.ReactNode }) => {
   const { Text, View } = require('react-native'); return <View><Text>{name}</Text><Text>{status}</Text>{children}</View>
 }, CallControl: ({ label, onPress, disabled }: { label: string, onPress: () => void, disabled?: boolean }) => {
@@ -64,7 +66,7 @@ it('says a dropped call in a toast when no call page is open, with nothing to ac
   mockSnapshot.notice = 'call.canceled'
 })
 
-const mockCall = (phase: 'incoming' | 'outgoing') => ({
+const mockCall = (phase: 'incoming' | 'outgoing' | 'connected') => ({
   room: 'imcall-room-1',
   expires: Date.now() + 30_000,
   kind: 'invite' as const,
@@ -82,6 +84,23 @@ it('routes incoming accept and decline buttons to answering and finishing the ca
   expect(calls.accept).toHaveBeenCalledTimes(1)
   await fireEvent.press(view.getByRole('button', { name: '拒接' }))
   expect(calls.finish).toHaveBeenCalledTimes(1)
+})
+
+it('opens the call page as pages from the list open, once, when the call connects', async () => {
+  jest.useFakeTimers()
+  try {
+    mockOpenPage.mockClear()
+    mockSnapshot.active = mockCall('connected') as any
+    const view = await render(<CallOverlay />)
+    await view.rerender(<CallOverlay />)
+    expect(mockOpenPage).toHaveBeenCalledTimes(1)
+    expect(mockOpenPage).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/chats/call', params: expect.objectContaining({ room: 'imcall-room-1', managed: '1' }) }))
+    await view.unmount()
+  } finally {
+    jest.runOnlyPendingTimers()
+    jest.useRealTimers()
+    mockSnapshot.active = undefined
+  }
 })
 
 it('waits on iOS until the call page has closed, so it never opens over it', async () => {

@@ -2,6 +2,7 @@ import type { IMMessage } from '../domain/types'
 import type { MessageKey } from '../i18n/translate.ts'
 import { diagnostic } from '../shared/diagnostics.ts'
 import { isProductError, ProductError } from '../shared/product-error.ts'
+import type { CallNotice } from './call-notice.ts'
 import { isCallServiceUnavailable } from './errors.ts'
 import { type ActiveCall, type CallSignal, parseSignal, type SignalKind } from './signaling.ts'
 import { terminalMetadata } from './terminal-metadata.ts'
@@ -61,6 +62,8 @@ export function createServerCallController ({ request, record, now = Date.now }:
   // Set when the user's calls are to be listed once (sign-in, back in the app, the IM connection
   // back), for a call that rang while no message could arrive. Cleared once a list is answered.
   let listDue = false
+  // Counts the server's notices (notified): a list asked for before the latest one may not show it, and leaves the list due.
+  let notices = 0
   // The call whose connect time is being asked for (peerJoined), how many times so far, and when next.
   let connectRoom = ''; let connectChecks = 0; let nextConnectCheck = 0
   // Set when the server has no call service: polling stops instead of asking every two seconds for
@@ -68,6 +71,12 @@ export function createServerCallController ({ request, record, now = Date.now }:
   // calls (the 通话 page, starting or joining a call) gets an answer.
   let unavailable = false
   const ignored = new Set<string>()
+  // Calls answered on this device: any other ringing here that the server says is answered was
+  // answered on another of this user's devices.
+  const answeredHere = new Set<string>()
+  // Those showing a call that is not this device's (a group call's invitation card), by room:
+  // told when the server says it changed.
+  const roomWatchers = new Map<string, Set<() => void>>()
   const listeners = new Set<() => void>()
   // Those waiting for a call's media to connect here (whenMediaReady): told of every change.
   const mediaWaiters = new Set<() => void>()
@@ -103,6 +112,13 @@ export function createServerCallController ({ request, record, now = Date.now }:
       const unseen = previous?.phase === 'outgoing' && existing.status === 'ended'
       update({ active: undefined, notice: unseen ? 'call.endedBeforeConnect' : results[existing.status], ...withOutcome(existing) })
     }
+    // Ringing here and answered, but not here: answered on another of this user's devices, whose
+    // call it is now. This one stops ringing, saying nothing, rather than joining it.
+    if (previous?.phase === 'incoming' && existing?.status === 'accepted' && !answeredHere.has(existing.room)) {
+      ignored.add(existing.room)
+      update({ active: undefined, notice: '' })
+      return
+    }
     // Dialed or answered on another of this user's devices: that device's call, not this one's.
     const elsewhere = (c: ServerCall) => listed && c.room !== previous?.room && !(!c.groupID && c.status === 'ringing' && c.callee === self)
     const active = calls.find(c => !ignored.has(c.room) && (c.status === 'ringing' || c.status === 'accepted') && (!c.groupID || !!c.members[self]) && !elsewhere(c))
@@ -135,7 +151,7 @@ export function createServerCallController ({ request, record, now = Date.now }:
   async function poll () {
     if (!self || polling || pending)
       return
-    const generation = epoch; const pollRevision = revision
+    const generation = epoch; const pollRevision = revision; const noticesBefore = notices
     polling = true
     try {
       const calls = await request({ action: 'list' })
@@ -145,7 +161,7 @@ export function createServerCallController ({ request, record, now = Date.now }:
         return
       }
       apply(calls, true)
-      listDue = false; lastOK = now()
+      listDue = notices !== noticesBefore; lastOK = now()
     } catch (error) {
       failed(error, generation)
     }
@@ -290,12 +306,46 @@ export function createServerCallController ({ request, record, now = Date.now }:
       }
     },
     reset (user: string) {
-      self = user; mediaRoom = ''; connectRoom = ''; epoch++; pending = false; polling = false; lastPoll = 0; lastOK = now(); listDue = !!user; unavailable = false; ignored.clear(); provisional.clear(); update({ active: undefined, error: '', notice: '', outcomes: {} })
+      self = user; mediaRoom = ''; connectRoom = ''; epoch++; pending = false; polling = false; lastPoll = 0; lastOK = now(); listDue = !!user; unavailable = false; ignored.clear(); answeredHere.clear(); provisional.clear(); update({ active: undefined, error: '', notice: '', outcomes: {} })
     },
     dismiss: () => update({ error: '', notice: '' }),
     /** The call service answered a request made outside the controller (the 通话 page's list). */
     serviceAnswered () {
       unavailable = false
+    },
+    /**
+     * The chat server says a call changed (call-notice.ts). The call on here is checked at once; with
+     * none on here, the user's calls are listed, so a call to them rings. That is how a call rings
+     * and connects now: its invitation and answer are no longer chat messages, each of which counted
+     * as unread. A check already under way may have been answered before the change, so the next
+     * tick asks again.
+     */
+    notified (notice: CallNotice) {
+      if (!self)
+        return
+      unavailable = false; notices++
+      roomWatchers.get(notice.room)?.forEach(fn => fn())
+      const active = state.active
+      if (active ? active.room !== notice.room : !!notice.groupID)
+        return
+      if (!active)
+        listDue = true
+      if (polling || pending) {
+        lastPoll = 0
+        return
+      }
+      lastPoll = now(); void (active ? check() : poll())
+    },
+    /** Calls `fn` whenever the server says call `room` changed, until the returned function is called. */
+    watchRoom (room: string, fn: () => void) {
+      const watchers = roomWatchers.get(room) ?? new Set()
+      watchers.add(fn)
+      roomWatchers.set(room, watchers)
+      return () => {
+        watchers.delete(fn)
+        if (!watchers.size && roomWatchers.get(room) === watchers)
+          roomWatchers.delete(room)
+      }
     },
     /** Lists the user's calls on the next tick: back in the app, or the IM connection back. */
     recheck () {
@@ -308,6 +358,8 @@ export function createServerCallController ({ request, record, now = Date.now }:
      * fallback (tick). Only the two people in the call can write to their chat, and the record
      * of how it ended counts only as sent by its caller, which the server sends it as: one that
      * is not true can do no more than either of them hanging up, and is ended with the server too.
+     * Invitations and answers come only from versions before the server's notices (notified):
+     * still taken up while those are in use.
      */
     receive (message: unknown) {
       const item = message as IMMessage
@@ -370,23 +422,19 @@ export function createServerCallController ({ request, record, now = Date.now }:
       if (pending || state.active)
         throw new ProductError('call.alreadyActive')
       const generation = epoch; revision++; pending = true
-      let active: State['active']
       try {
+        // The server tells the callee's devices it rings (notified); no invitation is sent.
         const calls = await request({ action: 'create', peer, requestID: requestID.replace(/^imcall-/, '') })
         if (generation !== epoch)
           return
         lastOK = now(); apply(calls)
-        active = currentCall()
+        const active = currentCall()
         if (active)
           update({ active: { ...active, name }, error: '', notice: '' })
       } finally {
         if (generation === epoch)
           pending = false
       }
-      // Recorded once the call is on here and no longer pending, so its checks and heartbeats go on
-      // however long the message takes to send.
-      if (active)
-        await remember(active, 'invite', generation)
     },
     async group (groupID: string, requestID: string) {
       if (pending || state.active)
@@ -423,11 +471,12 @@ export function createServerCallController ({ request, record, now = Date.now }:
       if (!call || call.phase !== 'incoming' || pending)
         return
       const generation = epoch; revision++; pending = true
-      let accepted = false
+      answeredHere.add(call.room)
       try {
+        // The server tells the caller, and this user's other devices, that it is answered (notified).
         const calls = await request({ action: 'accept', room: call.room })
         if (generation === epoch && !ignored.has(call.room)) {
-          lastOK = now(); apply(calls); accepted = true
+          lastOK = now(); apply(calls)
         }
       } catch (error) {
         if (generation !== epoch || !isProductError(error) || error.key !== 'call.encryptionRequired')
@@ -439,9 +488,6 @@ export function createServerCallController ({ request, record, now = Date.now }:
         if (generation === epoch)
           pending = false
       }
-      // As for an invitation: the call's checks, which bring its connect time, never wait on this message.
-      if (accepted)
-        await remember(call, 'accept', generation)
     },
     /** Ends the call on here: cancels, rejects, ends or leaves it, as its phase calls for. */
     async finish () {

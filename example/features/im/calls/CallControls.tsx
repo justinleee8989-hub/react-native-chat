@@ -103,6 +103,7 @@ function invitationLabel (error: unknown): Error {
     return new ProductError('call.ended')
   return error instanceof Error ? error : new ProductError('call.failed')
 }
+// The server says when a group call ends (calls.watchRoom); this is for when that word is lost.
 const RECHECK_MS = 10000
 
 function useInvitationStatus (room: string | undefined) {
@@ -125,6 +126,9 @@ function useInvitationStatus (room: string | undefined) {
       return
     let current = true
     let timer: ReturnType<typeof setTimeout> | undefined
+    // A check under way when the server says the call changed may have been answered before: asked again once it is.
+    let checking = false
+    let again = false
     const show = (next: InvitationStatus) => {
       // Kept even when the card has gone meanwhile: it is shown again from this.
       invitationStatuses.set(key, next)
@@ -132,6 +136,8 @@ function useInvitationStatus (room: string | undefined) {
         setStatus(next)
     }
     const check = async () => {
+      checking = true
+      clearTimeout(timer)
       let next: InvitationStatus
       try {
         const result = await callAuthority(session, config.chat, { action: 'inspect', room })
@@ -147,9 +153,24 @@ function useInvitationStatus (room: string | undefined) {
       const before = invitationStatuses.get(key)
       if (ended || next.available || !before || before === CHECKING)
         show(next)
-      if (current && !ended)
+      checking = false
+      if (!current || ended)
+        return
+      if (again) {
+        again = false
+        void check()
+      } else {
         timer = setTimeout(check, RECHECK_MS)
+      }
     }
+    const unwatch = calls.watchRoom(room, () => {
+      if (!current)
+        return
+      if (checking)
+        again = true
+      else
+        void check()
+    })
     void (async () => {
       // Found over on an earlier run: shown as it was, and not asked about.
       const ended = await settledInvitations.load(account, room)
@@ -161,6 +182,7 @@ function useInvitationStatus (room: string | undefined) {
     return () => {
       current = false
       clearTimeout(timer)
+      unwatch()
     }
   }, [account, key, room, session, config.chat])
   return status

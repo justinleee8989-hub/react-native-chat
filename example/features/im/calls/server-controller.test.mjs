@@ -57,12 +57,13 @@ test('concurrent group join attempts issue only one authority request', async ()
 
 test('a call record failure says the call is saved, without the SDK wording', async () => {
  const c = createServerCallController({
-  request: async () => [call],
+  request: async req => [req.action === 'cancel' ? { ...call, status: 'canceled' } : call],
   record: async () => { throw new Error('message rejected by policy') },
   now: () => 1000,
  })
  c.reset('me')
  await c.start('peer', 'Peer', 'id')
+ await c.finish()
  assert.match(errorMessage(c.snapshot().error, zhT), /^通话记录发送失败，请检查网络$/)
  assert.doesNotMatch(errorMessage(c.snapshot().error, zhT), /policy/)
  // Why it failed is kept on the error for logs.
@@ -81,7 +82,8 @@ test('records the server terminal outcome, not one guessed here', async () => {
  const recorded = []
  const c = createServerCallController({ request: async req => [req.action === 'cancel' ? { ...call, status: 'canceled' } : call], record: async (_peer, signal) => recorded.push(signal.kind), now: () => 1000 })
  c.reset('me'); await c.start('peer', 'Peer', 'id'); await c.finish()
- assert.deepEqual(recorded, ['invite', 'cancel'])
+ // No invitation is sent: the server tells the callee (notified).
+ assert.deepEqual(recorded, ['cancel'])
 })
 
 test('polling stops while the server has no call service and resumes after it answers again', async () => {
@@ -312,18 +314,18 @@ test('a message this device cannot open has the server asked, so a call it could
  c.tick(); await new Promise(r => setTimeout(r, 0))
  assert.deepEqual(actions, [])
 })
-test('the callee gets the connect time while its answer is still being recorded in the chat', async () => {
+test('the callee answers without a chat message and gets the connect time', async () => {
  const incoming = { ...call, caller: 'peer', callee: 'me' }
  const answered = { ...incoming, status: 'accepted' }
- let clock = 1000; let data = [incoming]; let sent
+ const clock = 1000; let data = [incoming]; const recorded = []
  const c = createServerCallController({ request: async req => req.action === 'accept' ? [answered] : data,
-  record: () => new Promise(resolve => { sent = resolve }), now: () => clock })
+  record: async (_peer, signal) => { recorded.push(signal.kind) }, now: () => clock })
  c.reset('me'); await c.poll()
- const accepting = c.accept(); await flush()
+ await c.accept()
  assert.equal(c.snapshot().active.phase, 'connected')
+ assert.deepEqual(recorded, [])
  c.mediaReady(call.room, true)
  data = [{ ...answered, connectedAt: 1500 }]
  c.peerJoined(call.room); await flush()
  assert.equal(c.snapshot().active.connectedAt, 1500)
- sent(); await accepting
 })

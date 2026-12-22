@@ -1,3 +1,4 @@
+import { callNotice, type CallNotice } from '../calls/call-notice.ts'
 import { MENTION_ALL_ID } from '../domain/mention'
 import { mergeMessages } from '../domain/model'
 import type { Conversation, IMClient, IMMessage } from '../domain/types'
@@ -23,7 +24,9 @@ export function subscribeEvents (
   epoch: number,
   receiveCall: (message: IMMessage) => void = () => {},
   // The IM connection is back: anything said while it was down may not arrive as a message.
-  connected: () => void = () => {}
+  connected: () => void = () => {},
+  // The chat server's word that a call changed: asked about at once rather than at the next check.
+  callChanged: (notice: CallNotice) => void = () => {}
 ) {
   const disposers: (() => void)[] = []
   const on = (event: string, handler: (data: unknown) => void) => {
@@ -346,6 +349,11 @@ export function subscribeEvents (
     const keyConversationID = e2eeGroupKeyConversation(data)
     if (keyConversationID) {
       void synchronizeEncryption(keyConversationID, false).catch(reportEncryptionFailure)
+      return
+    }
+    const call = callNotice(data)
+    if (call) {
+      callChanged(call)
       return
     }
     const notice = groupReadNotice(data)

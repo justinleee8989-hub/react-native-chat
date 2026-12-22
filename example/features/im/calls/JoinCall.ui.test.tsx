@@ -4,10 +4,20 @@ import { afterEach, beforeEach, expect, it, jest } from '@jest/globals'
 import { act, render } from '@testing-library/react-native'
 import { callAuthority } from './authority-api'
 import { JoinCall } from './CallControls'
-import { formatCallInvitation } from './invitation'
+import { formatCallInvitation, parseCallInvitation } from './invitation'
 
+// Those watching a room for the server's word that it changed (calls.watchRoom).
+const mockWatchers = new Map<string, Set<() => void>>()
 jest.mock('../application/store', () => ({
-  calls: { join: jest.fn() },
+  calls: {
+    join: jest.fn(),
+    watchRoom: (room: string, fn: () => void) => {
+      const watchers = mockWatchers.get(room) ?? new Set()
+      watchers.add(fn)
+      mockWatchers.set(room, watchers)
+      return () => watchers.delete(fn)
+    },
+  },
   sendTextChecked: jest.fn(),
   useOpenIM: () => mockState,
 }))
@@ -90,6 +100,26 @@ it('keeps checking a call that can be joined, from what it last found', async ()
     await jest.advanceTimersByTimeAsync(30_000) 
   })
   expect(callAuthority).toHaveBeenCalledTimes(3)
+})
+
+it('asks again at once when the server says the call changed, and says it ended', async () => {
+  answer('accepted')
+  const text = invitation()
+  const room = parseCallInvitation(text)!.room
+  const view = await render(<JoinCall text={text} />)
+  await act(async () => {})
+  expect(view.getByText('加入通话')).toBeTruthy()
+  answer('ended')
+  await act(async () => mockWatchers.get(room)?.forEach(fn => fn()))
+  expect(view.getByText(ENDED)).toBeTruthy()
+  expect(callAuthority).toHaveBeenCalledTimes(2)
+  // Over: no more checks, and nothing watched once the card has gone.
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(30_000)
+  })
+  expect(callAuthority).toHaveBeenCalledTimes(2)
+  await view.unmount()
+  expect(mockWatchers.get(room)?.size ?? 0).toBe(0)
 })
 
 it('keeps checking after a failed check', async () => {
