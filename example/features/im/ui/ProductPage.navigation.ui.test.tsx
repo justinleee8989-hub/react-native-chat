@@ -3,6 +3,7 @@ import { StyleSheet, Text } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import type { ConnectionStatus } from '../application/connection-status'
+import { DetailPaneContext } from '../navigation/detail-pane'
 import { ProductIconButton, ProductPage } from './ProductPage'
 
 let mockDesktop = true
@@ -13,7 +14,7 @@ const mockReplace = jest.fn()
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual<object>('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }))
 jest.mock('../navigation/DesktopNavigation', () => ({ useDesktopNavigation: () => ({ canGoBackInSection: mockCanGoBack }) }))
 jest.mock('./preferences', () => ({ useLanguageChoice: () => 'auto', useProductLayout: () => ({ desktop: mockDesktop }) }))
-jest.mock('./theme', () => ({ useProductTheme: () => ({}) }))
+jest.mock('./theme', () => ({ useProductTheme: () => ({ page: 'white', bg: 'grey' }) }))
 jest.mock('../shared/ProductToast', () => ({ ProductToast: () => null }))
 jest.mock('./primitives', () => {
   const { Pressable, Text, View } = jest.requireActual<typeof import('react-native')>('react-native')
@@ -46,6 +47,19 @@ it('shows a close button in place of back for a panel', async () => {
   expect(view.queryByLabelText('返回')).toBeNull()
   await fireEvent.press(view.getByLabelText('关闭'))
   expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+// 已归档、新的朋友、群聊 opened beside the list on a desktop were white, every other page there grey.
+it.each([
+  [false, 'white'],
+  [true, 'grey'],
+])('draws a white list page white unless it is in the detail pane (%s): %s', async (inDetailPane, color) => {
+  const view = await render(
+    <DetailPaneContext value={inDetailPane}>
+      <ProductPage title='群聊' white busy={false} error='' />
+    </DetailPaneContext>
+  )
+  expect(view.root).toHaveStyle({ backgroundColor: color })
 })
 
 it('keeps a long service error accessible while the page is busy', async () => {

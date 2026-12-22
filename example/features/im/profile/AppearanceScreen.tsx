@@ -25,7 +25,7 @@ import { useProductTheme } from '../ui/theme'
 const schemes = [{ value: 'light', labelKey: 'appearance.light' }, { value: 'dark', labelKey: 'appearance.dark' }] as const
 
 /** A chat theme as it would look over the current wallpaper: a received and a sent bubble. */
-function ThemeCard ({ preset, selected, onPress }: { preset: ChatThemePreset, selected: boolean, onPress: () => void }) {
+function ThemeCard ({ preset, selected, fill, onPress }: { preset: ChatThemePreset, selected: boolean, fill: boolean, onPress: () => void }) {
   const tr = useT()
   const t = useProductTheme()
   const look = preset[useProductScheme()]
@@ -39,10 +39,10 @@ function ThemeCard ({ preset, selected, onPress }: { preset: ChatThemePreset, se
       accessibilityLabel={tr(preset.labelKey)}
       accessibilityState={{ selected, checked: selected }}
       onPress={onPress}
-      style={styles.themeOption}
+      style={[styles.themeOption, fill && styles.themeOptionFill]}
     >
-      <View style={[styles.themeRing, { borderColor: selected ? t.accent : 'transparent' }]}>
-        <View style={[styles.themeCard, { borderColor: t.line }]}>
+      <View style={[styles.themeRing, fill && styles.themeRingFill, { borderColor: selected ? t.accent : 'transparent' }]}>
+        <View style={[styles.themeCard, fill && styles.themeCardFill, { borderColor: t.line }]}>
           <ChatWallpaperOf id={wallpaper} />
           <View
             style={[
@@ -92,12 +92,15 @@ export default function AppearanceScreen () {
             <View style={styles.preview}>
               <ChatAppearancePreview wallpaper={wallpaper} theme={theme} />
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.themes}>
+            {/* A phone scrolls the row, the last theme showing in part as a hint. On a desktop, where a
+                row scrolls only by dragging, all of them fit: the last one was cut off (2026-12-15). */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.themes, desktop && styles.themesDesktop]}>
               {chatThemes.map(item => (
                 <ThemeCard
                   key={item.id}
                   preset={item}
                   selected={item.id === theme}
+                  fill={desktop}
                   onPress={() => setChatTheme(item.id)}
                 />
               ))}
@@ -142,8 +145,12 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingBottom: 24 },
   preview: { paddingHorizontal: 12, paddingTop: 12 },
   themes: { paddingHorizontal: 12, paddingVertical: 12, gap: 10 },
+  // A desktop's row: the themes share the card's width, each card as narrow as that makes it.
+  themesDesktop: { flexGrow: 1, gap: 4 },
   themeOption: { alignItems: 'center', gap: 6 },
+  themeOptionFill: { flex: 1 },
   themeRing: { borderRadius: 14, borderWidth: 2, padding: 2 },
+  themeRingFill: { alignSelf: 'stretch' },
   themeCard: {
     width: 76,
     height: 100,
@@ -154,6 +161,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     gap: 8,
   },
+  themeCardFill: { width: '100%' },
   themeBubble: { height: 18 },
   themeOut: { width: '78%', alignSelf: 'flex-end' },
   themeIn: { width: '62%', alignSelf: 'flex-start' },

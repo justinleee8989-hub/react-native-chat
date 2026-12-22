@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { useWindowDimensions } from 'react-native'
+import { Platform, useWindowDimensions } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useColorScheme } from '@/hooks/use-color-scheme'
 import { type LanguageChoice, parseLanguageChoice } from '../i18n/translate.ts'
@@ -87,6 +87,8 @@ export const noticePreferences = {
 }
 export const setNoticeSound = (on: boolean) => noticeSound.set(on ? 'on' : 'off')
 export const useNoticeSound = () => useStored(noticeSound) === 'on'
+/** Only a phone vibrates for a notice: a browser or the desktop app has nothing to vibrate. */
+export const canVibrate = Platform.OS !== 'web'
 export const setNoticeVibrate = (on: boolean) => noticeVibrate.set(on ? 'on' : 'off')
 export const useNoticeVibrate = () => useStored(noticeVibrate) === 'on'
 export const setNoticePreview = (on: boolean) => noticePreview.set(on ? 'on' : 'off')

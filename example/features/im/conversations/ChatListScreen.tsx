@@ -19,6 +19,7 @@ import { parseCallInvitation } from '../calls/invitation'
 import { toChat } from '../domain/model'
 import { useT } from '../i18n'
 import { useDesktopNavigation, useMasterNavigation } from '../navigation/DesktopNavigation'
+import { useInDetailPane } from '../navigation/detail-pane'
 import { traceChatEntry } from '../navigation/entry-performance'
 import { startupDiagnostics } from '../navigation/startup-diagnostics'
 import { sessionKey, useStartupReadiness } from '../navigation/StartupReadiness'
@@ -81,6 +82,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
   const theme = useProductChatTheme()
   const scheme = useProductScheme()
   const { desktop } = useProductLayout()
+  const inDetailPane = useInDetailPane()
   const { markReady } = useStartupReadiness()
   const [pullRefreshing, setPullRefreshing] = useState(false)
   const [query, setQuery] = useState('')
@@ -245,9 +247,11 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
       },
     ]
   }
+  // 已归档 on a desktop opens in the detail pane: the pane's grey, as `ProductPage` there.
+  const background = inDetailPane ? t.bg : t.page
   return (
     // A touch anywhere on the page closes a chat row left open by a swipe, but in that row.
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.page }} onTouchStart={swipeGroup.touchStart}>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: background }} onTouchStart={swipeGroup.touchStart}>
       <View
         testID={diagnosticsEnabled && startupEligible ? 'xim-startup-list' : undefined}
         style={{
@@ -292,7 +296,7 @@ function SessionChatList ({ archived, autoRefresh }: { archived: boolean, autoRe
             subtitle={archived ? notice : undefined}
             live={Platform.OS === 'web'}
             large={!archived}
-            backgroundColor={t.page}
+            backgroundColor={background}
             onBack={
               archived && navigation?.canGoBackInSection !== false
                 ? leaveArchive

@@ -5,6 +5,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useT } from '../i18n'
 import { useDesktopNavigation } from '../navigation/DesktopNavigation'
+import { useInDetailPane } from '../navigation/detail-pane'
 import { ProductToast } from '../shared/ProductToast'
 import { useAwaitingServer, useShownError, useUnreachable } from '../shared/useConnectionNotice'
 import { EndReachedProvider, useEndReached } from './end-reached'
@@ -116,6 +117,7 @@ export function ProductPage ({
   const router = useRouter()
   const navigation = useDesktopNavigation()
   const { desktop } = useProductLayout()
+  const inDetailPane = useInDetailPane()
   const t = useProductTheme()
   // The inset is padded from JS, not by SafeAreaView: a native SafeAreaView applies it a frame after
   // it mounts, so a tab opened for the first time drew its title under the status bar, then jumped.
@@ -167,8 +169,11 @@ export function ProductPage ({
     })
     return () => subscription.remove()
   }, [headerHidden]))
+  // A list page is white on a phone and in a desktop's list column. In the detail pane beside it, it
+  // has the pane's grey, as every other page there: its rows stay white.
+  const background = white && !inDetailPane ? t.page : t.bg
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: white ? t.page : t.bg }}>
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: background }}>
       <View
         style={{
           flex: 1,
@@ -179,7 +184,7 @@ export function ProductPage ({
       >
         {!headerHidden && <ProductHeader
           detail={!root}
-          backgroundColor={white ? t.page : t.bg}
+          backgroundColor={background}
           title={title}
           subtitle={unreachable ? tr('status.offlineShort') : subtitle}
           large={root}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Keyboard, type LayoutChangeEvent } from 'react-native'
+import { Keyboard, type LayoutChangeEvent, Platform } from 'react-native'
 import { useChatKeyboard } from '@kesha-antonov/react-native-chat'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { Easing, useAnimatedStyle, withDelay, withTiming } from 'react-native-reanimated'
@@ -119,6 +119,18 @@ export function usePanelSlot (bottomInset = 0) {
     if (drawnRef.current)
       leave()
   }, [leave])
+
+  // In a browser (the web and desktop apps) Esc closes a panel, as it closes a menu or a sheet.
+  useEffect(() => {
+    if (!panel || Platform.OS !== 'web' || typeof document === 'undefined')
+      return
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented)
+        hide()
+    }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [panel, hide])
 
   /** The composer took focus: the keyboard takes the panel's place. */
   // `focus` brings the keyboard up; called at once, or by the chat once it is ready for the keyboard

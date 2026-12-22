@@ -8,6 +8,7 @@ import { ProductHint } from '../groups/group-ui'
 import { useT } from '../i18n'
 import { useTask } from '../shared/useTask'
 import {
+  canVibrate,
   setNoticePreview,
   setNoticeSound,
   setNoticeVibrate,
@@ -89,7 +90,7 @@ function NotificationSettings () {
       <ProductInset>
         <ProductCard>
           {switchRow(tr('notifications.sound'), sound, setNoticeSound)}
-          {switchRow(tr('notifications.vibrate'), vibrate, setNoticeVibrate)}
+          {canVibrate && switchRow(tr('notifications.vibrate'), vibrate, setNoticeVibrate)}
           {switchRow(tr('notifications.preview'), preview, setNoticePreview)}
         </ProductCard>
       </ProductInset>

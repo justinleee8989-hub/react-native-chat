@@ -12,7 +12,7 @@ import { deletionCancelNoticeShown, prefetchConversationHistory, useOpenIM, useO
 import { toMessage } from '../domain/model'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
-import { noticePreferences, useProductLayout } from '../ui/preferences'
+import { canVibrate, noticePreferences, useProductLayout } from '../ui/preferences'
 import { ProductAvatar } from '../ui/primitives'
 import { ProductPressable as Pressable } from '../ui/ProductPressable'
 import { useProductTheme } from '../ui/theme'
@@ -106,7 +106,7 @@ function Banner ({ notice }: { notice: InAppNotice }) {
     alerted.current = true
     if (noticePreferences.sound())
       playChime()
-    if (noticePreferences.vibrate() && Platform.OS !== 'web')
+    if (canVibrate && noticePreferences.vibrate())
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
   }, [])
   return (

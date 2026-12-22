@@ -10,6 +10,7 @@ import { useProductLayout } from '../../ui/preferences'
 import { ProductIcon } from '../../ui/ProductIcon'
 import { useProductTheme } from '../../ui/theme'
 import { useDesktopNavigation } from '../DesktopNavigation'
+import { DetailPaneContext } from '../detail-pane'
 import { productSection } from '../layout'
 import MyScreen from '../MyScreen'
 import { Rail } from './Rail'
@@ -82,7 +83,7 @@ export default function ProductShell ({
             {desktop && section === 'chats' && <ProductToast />}
           </View>
         ) : (
-          children
+          <DetailPaneContext value={desktop}>{children}</DetailPaneContext>
         )}
       </View>
     </View>

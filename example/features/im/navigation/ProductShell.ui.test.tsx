@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
-import { TextInput } from 'react-native'
+import { Text, TextInput } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { showProductToast } from '../shared/ProductToast'
+import { useInDetailPane } from './detail-pane'
 import ProductShell from './ProductShell'
 let mockDesktop = false
 let mockPath = '/chats/id'
@@ -49,4 +50,17 @@ it.each([
   await act(async () => jest.runAllTimers())
   jest.useRealTimers()
   mockPath = '/chats/id'
+})
+function Pane () {
+  return <Text>{useInDetailPane() ? 'detail' : 'not detail'}</Text>
+}
+// Pages read it for their colour: a desktop's detail pane is grey (`ProductPage`).
+it.each([
+  [true, false, 'detail'],
+  [false, false, 'not detail'],
+  [true, true, 'not detail'],
+])('desktop=%s master=%s: the page is told it is %s', async (desktop, master, said) => {
+  mockDesktop = desktop
+  const view = await render(<ProductShell master={master}><Pane /></ProductShell>)
+  expect(view.getByText(said)).toBeTruthy()
 })
