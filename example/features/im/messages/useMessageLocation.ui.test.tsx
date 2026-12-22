@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
 import { act, renderHook } from '@testing-library/react-native'
 import { useMessageLocation } from './useMessageLocation'
@@ -20,6 +21,32 @@ it('loads a quote target before scrolling to it', async () => {
   await act(async () => resolveLoad())
   await act(async () => new Promise(resolve => setTimeout(resolve, 260)))
   expect(scrollToMessage).toHaveBeenCalledWith('message-1', { animated: true, isHighlighted: true })
+})
+
+// A smooth scroll in a browser is stopped by the list's own position fixes as rows get measured,
+// and an instant one lands where the rows were guessed to end, so it goes again once they are measured.
+it('jumps without animation in a browser, then again once the rows are measured', async () => {
+  jest.useFakeTimers()
+  const originalPlatform = Platform.OS
+  Platform.OS = 'web'
+  try {
+    mockEnsureMessageLoaded.mockResolvedValueOnce(undefined)
+    const view = await renderHook(() => useMessageLocation('chat-1'))
+    const scrollToMessage = jest.fn()
+    view.result.current.chatRef.current = { scrollToMessage } as any
+    await act(async () => view.result.current.requestLocation('message-1'))
+    await act(() => jest.advanceTimersByTime(250))
+    expect(scrollToMessage).toHaveBeenCalledWith('message-1', { animated: false, isHighlighted: true })
+    // Once the rows it passed are measured, it goes there again, and only then lets the list go.
+    expect(view.result.current.isLocatingMessage).toBe(true)
+    await act(() => jest.advanceTimersByTime(200))
+    expect(scrollToMessage).toHaveBeenCalledTimes(2)
+    expect(scrollToMessage).toHaveBeenLastCalledWith('message-1', { animated: false })
+    expect(view.result.current.isLocatingMessage).toBe(false)
+  } finally {
+    Platform.OS = originalPlatform
+    jest.useRealTimers()
+  }
 })
 
 it('allows the same quote to be located again', async () => {

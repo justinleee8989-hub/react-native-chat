@@ -16,6 +16,12 @@ let everConnected = false
 // is still on its way, before that wait was said, is usually followed by the SDK's next attempt
 // connecting within a second: said at once, 未连接 flashed over a list that was about to connect.
 const failureWhileConnecting = 3000
+// A reconnect goes connecting → connected → syncing. Each step was timed from its own start, and the
+// moment of 已连接 between them started the wait again: coming back to the app after ~10 minutes, the
+// iPhone took about 5 s to catch up without a word (2026-12-13). Catching up that follows 已连接 this
+// soon is timed as part of the same round; a new attempt to connect, or a failure, waits afresh.
+const sameRound = 1000
+const catchingUp: ReadonlySet<ConnectionStatus> = new Set(['fetching', 'syncing'])
 const failures: ReadonlySet<ConnectionStatus> = new Set(['syncFailed', 'offline'])
 const keys: Partial<Record<ConnectionStatus, MessageKey>> = {
   connecting: 'status.connecting',
@@ -67,16 +73,21 @@ export function useConnectionNotice (status: ConnectionStatus | undefined, annou
   const key = status && keys[status]
   const since = useRef(0)
   const startedBy = useRef<ConnectionStatus>(undefined)
+  const settledAt = useRef(0)
   const [due, setDue] = useState(false)
   useEffect(() => {
     if (status === 'connected')
       everConnected = true
     if (!key) {
-      since.current = 0
-      startedBy.current = undefined
+      settledAt.current = since.current ? Date.now() : 0
       setDue(false)
       return
     }
+    if (settledAt.current && (Date.now() - settledAt.current >= sameRound || !catchingUp.has(status!))) {
+      since.current = 0
+      startedBy.current = undefined
+    }
+    settledAt.current = 0
     if (!since.current) {
       since.current = Date.now()
       startedBy.current = status

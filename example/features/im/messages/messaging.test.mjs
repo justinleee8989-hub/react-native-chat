@@ -128,6 +128,38 @@ test('ensureMessageLoaded pages older history without marking it read', async ()
   assert.ok(h.runtime.state.messages.chat.some(item => item.clientMsgID === 'target'))
 })
 
+// Found in the oldest page read, the jump would land at the top of the list, which then reads the
+// page above by itself just after it; in a browser that page once pushed the message out of sight.
+test('ensureMessageLoaded reads one page above a message found at the top of what it read', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = []
+  h.runtime.update = patch => { h.runtime.state = { ...h.runtime.state, ...patch } }
+  const pages = {
+    '': { messageList: [{ ...h.original, clientMsgID: 'target', sendTime: 10 }], isEnd: false },
+    target: { messageList: [{ ...h.original, clientMsgID: 'older', sendTime: 5 }], isEnd: false },
+  }
+  const reads = []
+  h.client.history = async (_id, cursor) => { reads.push(cursor); return pages[cursor] }
+  await h.ensureMessageLoaded('chat', 'target')
+  assert.deepEqual(reads, ['', 'target'])
+  assert.ok(h.runtime.state.messages.chat.some(item => item.clientMsgID === 'older'))
+})
+
+test('ensureMessageLoaded still finds the message when the page above it fails', async () => {
+  const h = setup()
+  h.runtime.state.messages.chat = []
+  h.runtime.update = patch => { h.runtime.state = { ...h.runtime.state, ...patch } }
+  const reads = []
+  h.client.history = async (_id, cursor) => {
+    reads.push(cursor)
+    if (cursor)
+      throw new Error('page above failed')
+    return { messageList: [{ ...h.original, clientMsgID: 'target', sendTime: 10 }], isEnd: false }
+  }
+  await h.ensureMessageLoaded('chat', 'target')
+  assert.deepEqual(reads, ['', 'target'])
+})
+
 test('ensureMessageLoaded stops when the page asking has closed, without reading on', async () => {
   const h = setup()
   h.runtime.state.messages.chat = []

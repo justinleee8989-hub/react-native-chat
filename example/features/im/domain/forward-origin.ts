@@ -23,6 +23,14 @@ export function forwardOriginOf (message?: IMMessage): { userID: string, name: s
   }
 }
 
+/**
+ * Whom a copy saved to 收藏夹 came from: the origin it already carries (a saved copy saved again),
+ * otherwise its sender.
+ */
+export function savedCopyOrigin (message: IMMessage): { userID: string, name: string } {
+  return forwardOriginOf(message) ?? { userID: message.sendID || '', name: message.senderNickname || message.sendID || '' }
+}
+
 export function withForwardOrigin (ex: string | undefined, origin: { userID: string, name: string }) {
   let extensions: Record<string, unknown> = {}
   try {

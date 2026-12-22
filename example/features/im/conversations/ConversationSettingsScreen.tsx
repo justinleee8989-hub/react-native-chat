@@ -37,7 +37,14 @@ export default function ConversationSettingsScreen () {
     <LoginScreen />
   )
 }
-function Settings ({ id }: { id: string }) {
+/** The same page as a panel beside the chat (on a desktop), closed by `onClose`. */
+export function ConversationInfoPanel ({ id, onClose }: { id: string, onClose: () => void }) {
+  const state = useOpenIM('session')
+  return state.session ? (
+    <Settings key={`${state.session.userID}:${state.session.imToken}:${id}`} id={id} onClose={onClose} />
+  ) : null
+}
+function Settings ({ id, onClose }: { id: string, onClose?: () => void }) {
   const tr = useT()
   const state = useOpenIM('config', 'conversations', 'session')
   const router = useRouter()
@@ -77,7 +84,7 @@ function Settings ({ id }: { id: string }) {
   const managesGroup = !!group && (group.ownerUserID === selfID || selfRole >= 60)
   const canSetAutoDelete = !groupID || managesGroup
   return (
-    <ProductPage title={tr('chatInfo.title')} {...task} error={task.error || errorMessage(toggleError, tr)} backHref='/chats'>
+    <ProductPage title={tr('chatInfo.title')} {...task} error={task.error || errorMessage(toggleError, tr)} backHref='/chats' onClose={onClose}>
       {!conversation ? (
         <Text style={{ color: t.text2, padding: 20 }}>{tr('chatInfo.notFound')}</Text>
       ) : (

@@ -3,13 +3,17 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import type { ComposerInputNode, ComposerSize, ProductInputToolbarProps } from './types'
 
+/** The field's height: one line, and the most it grows to before it scrolls. */
+const MIN_HEIGHT = 40
+const MAX_HEIGHT = 118
+
 export function useComposerSize ({ text, textInputProps }: ProductInputToolbarProps): ComposerSize {
-  const [composerHeight, setComposerHeight] = useState(40)
+  const [composerHeight, setComposerHeight] = useState(MIN_HEIGHT)
   const [inputWidth, setInputWidth] = useState<number>()
   const inputNodeRef = useRef<ComposerInputNode | null>(null)
   const textInputRef = (textInputProps as { ref?: Ref<unknown> } | undefined)?.ref
   const resizeComposer = useCallback((height: number) => {
-    setComposerHeight(Math.max(40, Math.min(118, Math.ceil(height))))
+    setComposerHeight(Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, Math.ceil(height))))
   }, [])
   const measureWebComposer = useCallback(() => {
     if (Platform.OS !== 'web')
@@ -38,12 +42,18 @@ export function useComposerSize ({ text, textInputProps }: ProductInputToolbarPr
   useLayoutEffect(() => {
     measureWebComposer()
   }, [text, inputWidth, measureWebComposer])
+  // Android reports no content size when the text is cleared from outside (a sent message): a
+  // tall draft left the empty field at its full height.
+  useLayoutEffect(() => {
+    if (Platform.OS === 'android' && !text)
+      setComposerHeight(MIN_HEIGHT)
+  }, [text])
 
   return {
     ref: attachInputRef,
     // iOS (Fabric) reports a content size only from Yoga's measure, which a fixed height skips: the
     // field never grew past one line. There it sizes itself between the composer's min and this max.
-    style: [textInputProps?.style, Platform.OS === 'ios' ? { minHeight: 40, maxHeight: 118 } : { height: composerHeight }],
+    style: [textInputProps?.style, Platform.OS === 'ios' ? { minHeight: MIN_HEIGHT, maxHeight: MAX_HEIGHT } : { height: composerHeight }],
     onLayout: event => {
       textInputProps?.onLayout?.(event)
       const width = event.nativeEvent.layout.width

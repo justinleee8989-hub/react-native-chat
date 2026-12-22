@@ -7,6 +7,7 @@ import { toMessage } from '@/features/im/domain/model'
 import type { GroupMessageReadInfo, IMMessage } from '@/features/im/domain/types'
 import { parseCallInvitation } from '../calls/invitation'
 import { messageCallSignal, projectCallMessages } from '../calls/message-projection'
+import { savedCopyOrigin } from '../domain/forward-origin'
 import { parseGroupInvitation } from '../domain/group-invitation'
 import { useT } from '../i18n'
 import { isProductError } from '../shared/product-error'
@@ -209,7 +210,7 @@ export function useChatRows ({
           showProductToast(tr('message.saving'))
           void (async () => {
             const saved = await openConversation(selfID)
-            await forwardMessage(saved, raw, id, { userID: raw.sendID || '', name: raw.senderNickname || raw.sendID || '' })
+            await forwardMessage(saved, raw, id, savedCopyOrigin(raw))
             showProductToast(tr('message.saved'))
           })().catch(error => {
             // The copy is in 收藏夹, marked failed with its retry: said as that, once.

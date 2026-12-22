@@ -29,6 +29,8 @@ export interface MessageProjectionService {
 }
 const SEARCH_PAGE_SIZE = 30
 const SEARCH_MAX_PAGES = 10000
+/** Messages a jump wants above the one it goes to, read beyond it if fewer (`ensureMessageLoaded`). */
+const ROOM_ABOVE_TARGET = 20
 /** The longest a page of history is waited for (`loadHistory`); the SDK's own server wait is 10s. */
 export const HISTORY_TIMEOUT = 12000
 /** The longest a jump to a message waits for the connection coming up (`ensureMessageLoaded`). */
@@ -467,14 +469,33 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       }
       return 'limit'
     }
+    /**
+     * Found in the oldest page read: one page more above it, so the jump does not land at the top of
+     * the list. There the list reads the page above by itself, just after the jump, and in a browser
+     * (2026-12-21) that page once pushed the message about a page down out of sight. Not reading it is
+     * no failure: the jump goes on as before.
+     */
+    async function readAboveTarget () {
+      const messages = runtime.state.messages[id] || []
+      const target = messages.find(message => message.clientMsgID === messageID)
+      if (!target || runtime.state.historyEnd?.[id])
+        return
+      const above = messages.filter(message => message.sendTime < target.sendTime).length
+      if (above >= ROOM_ABOVE_TARGET)
+        return
+      await loadHistory(id, true).catch(() => {})
+      check()
+    }
     await settled()
     let outcome = await scan(false)
     if (outcome === 'end' || outcome === 'stuck') {
       await settled()
       outcome = await scan(true)
     }
-    if (outcome === 'found')
+    if (outcome === 'found') {
+      await readAboveTarget()
       return
+    }
     if (runtime.state.status === offlineStatus)
       throw new ProductError('error.network')
     if (outcome === 'stuck')

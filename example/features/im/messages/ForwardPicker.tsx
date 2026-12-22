@@ -5,7 +5,8 @@ import LoginScreen from '@/features/im/auth/LoginScreen'
 import type { Conversation, IMMessage } from '@/features/im/domain/types'
 import { Confirm } from '@/features/im/shared/shared'
 import { useTask } from '@/features/im/shared/useTask'
-import { savedConversation } from '../domain/saved-messages'
+import { savedCopyOrigin } from '../domain/forward-origin'
+import { isSavedConversation, savedConversation } from '../domain/saved-messages'
 import { useT } from '../i18n'
 import { ProductAvatar } from '../ui/primitives'
 import { ProductListRow } from '../ui/ProductListRow'
@@ -91,7 +92,9 @@ function SessionForwardPicker ({ sourceConversationID, message, onClose }: Props
           onCancel={() => setTarget(undefined)}
           onConfirm={() => {
             void task.run(async current => {
-              await forwardMessage(target.conversationID, message, sourceConversationID)
+              // To 收藏夹 it says whom it came from, as 收藏 does; other chats get the message alone.
+              const origin = isSavedConversation(target, state.session?.userID) ? savedCopyOrigin(message) : undefined
+              await forwardMessage(target.conversationID, message, sourceConversationID, origin)
               if (current())
                 onClose()
             })

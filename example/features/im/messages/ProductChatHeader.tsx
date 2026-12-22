@@ -9,6 +9,7 @@ import { useProductLayout } from '../ui/preferences'
 import { ProductAvatar } from '../ui/primitives'
 import { ProductIconButton } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
+import { productMetrics } from '../ui/tokens'
 
 export function ProductChatHeader ({
   conversation,
@@ -38,8 +39,6 @@ export function ProductChatHeader ({
   const navigation = useDesktopNavigation()
   const { desktop } = useProductLayout()
   const insets = useSafeAreaInsets()
-  const info = () =>
-    router.push(`/chats/conversation/${encodeURIComponent(conversation.conversationID)}`)
   return (
     <View
       style={{
@@ -52,6 +51,8 @@ export function ProductChatHeader ({
       <View
         style={{
           height: desktop ? 60 : 52,
+          // On a desktop the bar lines up with the messages under it (`messagesContainerStyle` in ChatScreen).
+          ...(desktop && { maxWidth: productMetrics.chatWidth, width: '100%', alignSelf: 'center' }),
           flexDirection: 'row',
           alignItems: 'center',
           paddingLeft: desktop ? 16 : 6,
@@ -69,7 +70,8 @@ export function ProductChatHeader ({
           <Pressable
             accessibilityRole='button'
             accessibilityLabel={tr('chatInfo.title')}
-            onPress={info}
+            // The avatar and the name open the chat's info as the button does: a page, or on a desktop the panel.
+            onPress={onMore}
             style={{ marginLeft: 4 }}
           >
             <ProductAvatar
@@ -82,7 +84,7 @@ export function ProductChatHeader ({
           </Pressable>
         )}
         <Pressable
-          onPress={info}
+          onPress={onMore}
           accessibilityRole='button'
           accessibilityLabel={tr('chatInfo.title')}
           style={{

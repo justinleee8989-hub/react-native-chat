@@ -61,6 +61,27 @@ it('says a slow sync after the connection, counted from when the wait began', as
   expect(title()).toBe('收取中…')
 })
 
+it('times the catch-up right after connecting as part of the same reconnect', async () => {
+  const view = await render(<Header status='connected' />)
+  await view.rerender(<Header status='connecting' />)
+  await wait(1000)
+  await view.rerender(<Header status='connected' />)
+  await wait(300)
+  await view.rerender(<Header status='syncing' />)
+  await wait(1600)
+  expect(title()).toBe('消息')
+  // 3 s since the reconnect began, not since the sync did.
+  await wait(200)
+  expect(title()).toBe('同步中')
+  await view.rerender(<Header status='connected' />)
+  expect(title()).toBe('消息')
+  // A sync long after waits afresh.
+  await wait(2000)
+  await view.rerender(<Header status='syncing' />)
+  await wait(2000)
+  expect(title()).toBe('消息')
+})
+
 it('says a lost connection at once', async () => {
   const view = await render(<Header status='connected' />)
   await view.rerender(<Header status='offline' />)

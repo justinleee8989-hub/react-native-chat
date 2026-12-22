@@ -17,7 +17,7 @@ jest.mock('./theme', () => ({ useProductTheme: () => ({}) }))
 jest.mock('../shared/ProductToast', () => ({ ProductToast: () => null }))
 jest.mock('./primitives', () => {
   const { Pressable, Text, View } = jest.requireActual<typeof import('react-native')>('react-native')
-  return { ProductHeader: ({ title, subtitle, onBack }: { title: string, subtitle?: string, onBack?: () => void }) => <View><Text>{title}</Text>{subtitle && <Text>{subtitle}</Text>}{onBack && <Pressable accessibilityLabel='返回' onPress={onBack} />}</View> }
+  return { ProductHeader: ({ title, subtitle, onBack, right }: { title: string, subtitle?: string, onBack?: () => void, right?: React.ReactNode }) => <View><Text>{title}</Text>{subtitle && <Text>{subtitle}</Text>}{onBack && <Pressable accessibilityLabel='返回' onPress={onBack} />}{right}</View> }
 })
 jest.mock('expo-router', () => ({ useFocusEffect: () => {}, useNavigationContainerRef: () => ({ isReady: () => false }), useRouter: () => ({ canGoBack: () => mockRouterCanGoBack, back: mockBack, replace: mockReplace }) }))
 
@@ -35,6 +35,17 @@ it.each([
     await fireEvent.press(back)
     expect(mockBack).toHaveBeenCalledTimes(1)
   }
+})
+
+// The chat's info as a panel beside the chat on a desktop: it closes, it does not go back.
+it('shows a close button in place of back for a panel', async () => {
+  mockDesktop = true
+  mockCanGoBack = true
+  const onClose = jest.fn()
+  const view = await render(<ProductPage title='聊天信息' busy={false} error='' onClose={onClose} />)
+  expect(view.queryByLabelText('返回')).toBeNull()
+  await fireEvent.press(view.getByLabelText('关闭'))
+  expect(onClose).toHaveBeenCalledTimes(1)
 })
 
 it('keeps a long service error accessible while the page is busy', async () => {

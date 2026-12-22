@@ -13,7 +13,7 @@ jest.mock('react-native/Libraries/Modal/Modal', () => {
 })
 const mockForward = jest.fn<(...args: unknown[]) => Promise<void>>()
 let mockDesktop = false
-jest.mock('../application/store', () => ({ useOpenIM: () => ({ session: { userID: 'self', imToken: 'token' }, conversations: [{ conversationID: 'c1', showName: '小林' }, { conversationID: 'c2', showName: '小周' }] }), forwardMessage: (...args: unknown[]) => mockForward(...args) }))
+jest.mock('../application/store', () => ({ useOpenIM: () => ({ session: { userID: 'self', imToken: 'token' }, conversations: [{ conversationID: 'c1', showName: '小林' }, { conversationID: 'c2', showName: '小周' }, { conversationID: 'saved', userID: 'self', showName: 'self' }] }), forwardMessage: (...args: unknown[]) => mockForward(...args) }))
 jest.mock('../auth/LoginScreen', () => () => null)
 jest.mock('expo-router', () => ({ useRouter: () => ({}) }))
 jest.mock('../ui/preferences', () => ({ useLanguageChoice: () => 'auto', useProductLayout: () => ({ desktop: mockDesktop }), useProductScheme: () => 'light' }))
@@ -35,9 +35,19 @@ it('confirms the selected recipient and blocks dismissal and duplicate sends whi
   })
   expect(close).not.toHaveBeenCalled()
   expect(mockForward).toHaveBeenCalledTimes(1)
-  expect(mockForward).toHaveBeenCalledWith('c1', message, 'source-chat')
+  expect(mockForward).toHaveBeenCalledWith('c1', message, 'source-chat', undefined)
   await act(async () => finish())
   await waitFor(() => expect(close).toHaveBeenCalledTimes(1))
+})
+
+it('says whom a message came from when it is forwarded to 收藏夹', async () => {
+  mockForward.mockReset()
+  mockForward.mockResolvedValue(undefined)
+  const message = { clientMsgID: 'm3', contentType: 101, sendTime: 1000, status: 2, sendID: 'u1', senderNickname: '小林' }
+  const view = await render(<ForwardPicker sourceConversationID='source-chat' message={message} onClose={jest.fn()} />)
+  await fireEvent.press(view.getByText('收藏夹'))
+  await fireEvent.press(view.getByText('转发'))
+  await waitFor(() => expect(mockForward).toHaveBeenCalledWith('saved', message, 'source-chat', { userID: 'u1', name: '小林' }))
 })
 
 it('uses the transparent desktop picker surface, rounded corners, and visible inset row separators', async () => {

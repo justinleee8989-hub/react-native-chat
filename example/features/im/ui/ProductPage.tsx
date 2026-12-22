@@ -42,6 +42,7 @@ export function ProductPage ({
   backHref = '/(tabs)/contacts',
   headerHidden = false,
   onBack,
+  onClose,
   onEndReached,
 }: React.PropsWithChildren<{
   title: string
@@ -96,6 +97,11 @@ export function ProductPage ({
    * page that read only a few rows fills itself). It may run again before the last read ends.
    */
   onEndReached?: () => void
+  /**
+   * The page is a panel beside another page (a chat's info, on a desktop): a close button in place of
+   * 返回, and no toast of its own, as the page beside it shows them.
+   */
+  onClose?: () => void
 }>) {
   const PageScrollView = adjustForKeyboard ? KeyboardAwareScrollView : ScrollView
   // Reads on near the end: `onEndReached`, and any 加载更多 (`LoadMore`) in the page.
@@ -136,7 +142,7 @@ export function ProductPage ({
     reconnect()
   }, [awaiting, quietFailure])
   const back = onBack ?? (
-    !alwaysShowBack && (root || (desktop && navigation?.canGoBackInSection === false))
+    onClose ? undefined : !alwaysShowBack && (root || (desktop && navigation?.canGoBackInSection === false))
       ? undefined
       : () => {
         if (router.canGoBack())
@@ -177,7 +183,7 @@ export function ProductPage ({
           title={title}
           subtitle={unreachable ? tr('status.offlineShort') : subtitle}
           large={root}
-          right={right}
+          right={onClose ? <ProductIconButton name='close' label={tr('common.close')} onPress={onClose} /> : right}
           onBack={back}
         />}
         {headerContent}
@@ -216,7 +222,7 @@ export function ProductPage ({
             <ActivityIndicator accessibilityLabel={tr('common.processing')} color={t.accent} style={styles.busy} pointerEvents='none' />
           )}
         </View>
-        <ProductToast />
+        {!onClose && <ProductToast />}
       </View>
     </View>
   )

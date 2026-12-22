@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 import type { ChatHandle } from '@kesha-antonov/react-native-chat'
 import { ensureMessageLoaded, reportError } from '../application/store'
+
+/** How long a browser's jump to a message waits for the rows it brought into view to be measured. */
+const SETTLE_MS = 200
 
 /**
  * Load a message's history before asking the list to scroll to it and highlight it. `locating` while
@@ -42,9 +46,23 @@ export function useMessageLocation (id: string, messageID?: string) {
     if (!located)
       return
     let active = true
+    let settle: ReturnType<typeof setTimeout> | undefined
     const timer = setTimeout(() => {
-      const scroll = chatRef.current?.scrollToMessage(located.messageID, { animated: true, isHighlighted: true })
-      void Promise.resolve(scroll).finally(() => {
+      // In a browser (the web and Mac apps) the jump is instant: the list keeps what is on screen
+      // in place with `scrollBy` as rows come into view and get measured, and the first of those
+      // stops a smooth scroll, which over a long history left the list near where it started.
+      const browser = Platform.OS === 'web'
+      const scroll = chatRef.current?.scrollToMessage(located.messageID, { animated: !browser, isHighlighted: true })
+      void Promise.resolve(scroll).then(() => browser ? new Promise<void>(resolve => {
+        // The jump goes where the rows it passes were guessed to end; measured as they come into
+        // view, they moved the message out of it (2026-12-21). Once they are, it goes there again.
+        settle = setTimeout(() => {
+          if (active)
+            void Promise.resolve(chatRef.current?.scrollToMessage(located.messageID, { animated: false })).finally(resolve)
+          else
+            resolve()
+        }, SETTLE_MS)
+      }) : undefined).finally(() => {
         if (active)
           setIsLocatingMessage(false)
       })
@@ -52,6 +70,7 @@ export function useMessageLocation (id: string, messageID?: string) {
     return () => {
       active = false
       clearTimeout(timer)
+      clearTimeout(settle)
     }
   }, [located])
 

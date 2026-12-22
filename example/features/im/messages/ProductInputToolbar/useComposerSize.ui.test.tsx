@@ -24,3 +24,18 @@ it('does not collapse an existing multiline draft for a frame when its text chan
     Platform.OS = platform
   }
 })
+
+it('shrinks back to one line on Android when the text is cleared', async () => {
+  const platform = Platform.OS
+  Platform.OS = 'android'
+  try {
+    const view = await renderHook(({ text }: { text: string }) => useComposerSize({ text }), { initialProps: { text: 'long draft' } })
+    await act(() => view.result.current.onContentSizeChange?.({ nativeEvent: { contentSize: { width: 300, height: 300 } } } as never))
+    expect(StyleSheet.flatten(view.result.current.style)?.height).toBe(118)
+    // Sent: the field is emptied from outside and Android says nothing about its size.
+    await view.rerender({ text: '' })
+    await waitFor(() => expect(StyleSheet.flatten(view.result.current.style)?.height).toBe(40))
+  } finally {
+    Platform.OS = platform
+  }
+})
