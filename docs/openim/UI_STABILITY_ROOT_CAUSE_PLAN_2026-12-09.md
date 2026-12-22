@@ -2328,3 +2328,10 @@ iPhone 另外验证：在归档页，从屏幕左边缘右滑返回，起点落�
 - 测试：jest 555 + 645 条、node 953 条（新增返回键 1 条、插件 2 条），tsc、eslint 通过。
 - 顺便看到：录音中按返回键会退出聊天，录音被丢弃，没有发出去。
 - 现在小米装的是 fix21（versionCode 15，新原生指纹，收不到 v34 那条热更），iPhone 是 fix21 本地包。
+
+## 安卓 build16 安装包 + iOS 热更 v35（2026-12-23，ac80e74）
+
+- 安卓 build16：`.artifacts/test-packages-20261216/packages-build16/XIM-1.0.0-beta.6-build16-test-arm64.apk`，versionCode 16 / 1.0.0-beta.6，sha256 2be6c179…3526，运行时指纹 b99c3088…。用的是正式测试包的环境变量（common.py），打包用的 app.json 存在 `android-build16-app.json`，以后给 build16 打热更要用它。脚本 `/Volumes/E/forge/cache/tmp/build-android-build16.sh`。
+- iOS 热更 v35（a536e042，只发 iOS）：给 build15。打包时临时换回 407dc72 的 `player.css` 和 `withSystemBarsFollowNightMode.cjs`（只影响安卓原生，但算在 iOS 指纹里），指纹回到 01ecb38…。
+- 真机：小米从 fix21 覆盖装 build16（不清数据、聊天记录照常解开）；iPhone 装回 build15，两次启动后 v35 ok 1。小米打 iPhone：两边响铃页白色状态栏，小米底部无浅色条；iPhone 接听，两边接通页正常，iPhone 挂断，记录「00:13」；小米表情面板开着按返回只收起面板 ✅
+- Mac 不受这次改动影响（没有状态栏和返回键），不出新包。
