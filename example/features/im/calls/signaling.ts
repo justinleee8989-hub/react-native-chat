@@ -3,7 +3,6 @@ import { formatCallDuration, terminalMetadata, type TerminalMetadata } from './t
 
 export type SignalKind = 'invite' | 'accept' | 'reject' | 'busy' | 'cancel' | 'end' | 'missed' | 'disconnected'
 export interface CallSignal extends Partial<TerminalMetadata> { room: string, expires: number, kind: SignalKind, name?: string }
-export interface ActiveCall extends CallSignal { peer: string, phase: 'incoming' | 'outgoing' | 'accepting' | 'connected' }
 // Wire format the chat server also matches: never shown, never translated.
 const prefix = '[OpenIM 呼叫] ' // i18n-ignore
 const labels: Record<SignalKind, MessageKey> = { invite: 'call.incoming', accept: 'call.answered', reject: 'call.rejected', busy: 'call.peerBusy', cancel: 'call.canceled', end: 'call.ended', missed: 'call.missed', disconnected: 'call.interrupted' }

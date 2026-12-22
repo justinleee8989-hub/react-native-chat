@@ -4,7 +4,7 @@ import { diagnostic } from '../shared/diagnostics.ts'
 import { isProductError, ProductError } from '../shared/product-error.ts'
 import type { CallNotice } from './call-notice.ts'
 import { isCallServiceUnavailable } from './errors.ts'
-import { type ActiveCall, type CallSignal, parseSignal, type SignalKind } from './signaling.ts'
+import { type CallSignal, parseSignal, type SignalKind } from './signaling.ts'
 import { terminalMetadata } from './terminal-metadata.ts'
 export interface ServerCall {
   room: string
@@ -22,6 +22,8 @@ export interface ServerCall {
 }
 export interface CallRequest { action: string, room?: string, peer?: string, groupID?: string, requestID?: string }
 const results: Record<string, MessageKey> = { ended: 'call.ended', canceled: 'call.canceled', rejected: 'call.rejected', missed: 'call.missed', disconnected: 'call.droppedEnded' }
+/** The call on this device, as this device sees it. */
+interface ActiveCall extends CallSignal { peer: string, phase: 'incoming' | 'outgoing' | 'accepting' | 'connected' }
 export interface MediaPreferences { microphone: boolean, camera: boolean, speaker: boolean }
 /**
  * `notice` names what happened to the last call; `error` is a failure, put into words by the screen.
@@ -374,14 +376,15 @@ export function createServerCallController ({ request, record, now = Date.now }:
       if (item.contentType !== 101)
         return
       const signal = parseSignal(item.textElem?.content || '')
-      const call = state.active
-      if (!signal || signal.kind === 'invite' || signal.kind === 'accept')
+      // Only the record of how a call ended (version 2) is taken up.
+      if (signal?.version !== 2)
         return
+      const call = state.active
       if (!call || call.groupID || call.room !== signal.room || call.expires !== signal.expires)
         return
       const fromPeer = item.sendID === call.peer && item.recvID === self
       const fromSelf = item.sendID === self && item.recvID === call.peer
-      if (signal.version === 2 && (fromPeer || fromSelf) && item.sendID === signal.caller && item.recvID === signal.callee)
+      if ((fromPeer || fromSelf) && item.sendID === signal.caller && item.recvID === signal.callee)
         void leave(call, results[signal.status || ''] || 'call.ended').catch(() => {})
     },
     tick () {

@@ -28,7 +28,8 @@ export function useChatInfo (id: string) {
     else
       router.push(`/chats/conversation/${encodeURIComponent(id)}`)
   }, [beside, id, router])
-  return { id, desktopWeb, shown: beside && open, toggle, close: useCallback(() => setOpen(false), []) }
+  const close = useCallback(() => setOpen(false), [])
+  return { id, desktopWeb, shown: beside && open, toggle, close }
 }
 
 /** The chat, with its info beside it while that is open (`useChatInfo`). */
