@@ -167,13 +167,17 @@ function Call ({
       : undefined
   )
   // With one other person, their camera fills the page and yours sits in a corner; without
-  // theirs, yours fills it. A group shows every camera in a list.
+  // theirs, yours fills it. A group shows every camera in a grid.
   const oneOnOne = !shown?.groupID && participants.length <= 2
   const own = snapshot.ownCamera
   const theirs = oneOnOne ? snapshot.remoteCamera : undefined
   const stage = oneOnOne ? theirs || own : undefined
   const inset = theirs && own
   const placed = new Set([stage?.publication, inset?.publication])
+  const listed = participants.flatMap(({ publications }) => publications.filter(item => !placed.has(item.publication)))
+  const cameras = listed.filter(item => item.publication.kind === 'video')
+  const sounds = listed.filter(item => item.publication.kind !== 'video')
+  const grid = cameras.length > 1
   // The other side's media gone while the call goes on. Said only once it stays gone a moment: when they
   // hang up, their media leaves just before the call's end reaches this page, and it flashed.
   const peerGone = !!active && !active.groupID && peerSeen && snapshot.state === 'connected' && snapshot.remoteCount === 0
@@ -224,6 +228,7 @@ function Call ({
                   : tr(status)
         }
         error={task.error}
+        cameras={cameras.length > 0}
         stage={stage && (
           <MediaTrack
             audible={active?.media.speaker !== false}
@@ -246,28 +251,36 @@ function Call ({
         )}
         media={
           <View style={{ width: '100%', marginTop: 12 }}>
-            {participants.map(({ participant, publications: tracks }) => {
-              const publications = tracks.filter(item => !placed.has(item.publication))
-              return (
-                <React.Fragment key={participant.identity || 'self'}>
-                  {publications.some(publication => publication.kind === 'video') && (
-                    <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>
-                      {nameOf(participant.name || '') || participant.identity || session.userID}
-                      {participant.isLocal ? tr('call.me') : ''}
-                    </Text>
-                  )}
-                  {publications.map(({ publication, track }) => (
+            {/* Audio draws nothing on the phone; on the web it plays through here. */}
+            {sounds.map(({ participant, publication, track }) => (
+              <MediaTrack
+                audible={active?.media.speaker !== false}
+                key={publication.trackSid}
+                participant={participant}
+                publication={publication}
+                track={track}
+              />
+            ))}
+            {/* One camera spans the page; more sit two to a row, so a group's fit above the controls. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
+              {cameras.map(({ participant, publication, track }) => (
+                <View key={publication.trackSid} style={{ width: grid ? '48.5%' : '100%' }}>
+                  <Text numberOfLines={1} style={{ color: '#fff', fontSize: 12, marginBottom: 4 }}>
+                    {nameOf(participant.name || '') || participant.identity || session.userID}
+                    {participant.isLocal ? tr('call.me') : ''}
+                  </Text>
+                  <View style={{ width: '100%', aspectRatio: grid ? 3 / 4 : 4 / 3, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000' }}>
                     <MediaTrack
                       audible={active?.media.speaker !== false}
-                      key={publication.trackSid}
+                      layout='stage'
                       participant={participant}
                       publication={publication}
                       track={track}
                     />
-                  ))}
-                </React.Fragment>
-              )
-            })}
+                  </View>
+                </View>
+              ))}
+            </View>
           </View>
         }
       >

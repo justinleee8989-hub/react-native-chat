@@ -146,7 +146,8 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
             return
           throw error
         }
-        await prepareAudio()
+        // The speaker or the receiver, as the call was answered or placed, before any audio plays.
+        await prepareAudio(calls.snapshot().active?.media.speaker !== false)
         if (!active) {
           await releaseAudio()
           return

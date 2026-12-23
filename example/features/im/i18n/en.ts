@@ -187,7 +187,7 @@ export const en: Record<MessageKey, Entry> = {
   'e2ee.reportConfirmHint': 'Confirm sharing this message and your reason with the moderation team.',
   'e2ee.reportSent': 'Report submitted.',
   'e2ee.reportReload': 'Reload message',
-  'e2ee.callUnavailable': 'Calling is unavailable. Finish confirming this device and try again.',
+  'e2ee.callUnavailable': 'Calling is unavailable right now. Try again later.',
   'e2ee.callChanging': 'The call is getting ready. Try again shortly.',
   'e2ee.devices': 'Confirmed devices',
   'e2ee.unknownPlatform': 'Unknown device',

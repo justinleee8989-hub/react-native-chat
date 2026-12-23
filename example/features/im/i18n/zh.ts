@@ -190,7 +190,7 @@ export const zh = {
   'e2ee.reportConfirmHint': '\u786e\u8ba4\u5411\u7ba1\u7406\u56e2\u961f\u63d0\u4ea4\u4e0a\u8ff0\u6d88\u606f\u5185\u5bb9\u548c\u4e3e\u62a5\u539f\u56e0\uff1f',
   'e2ee.reportSent': '\u4e3e\u62a5\u5df2\u63d0\u4ea4\u3002',
   'e2ee.reportReload': '\u91cd\u65b0\u8bfb\u53d6\u6d88\u606f',
-  'e2ee.callUnavailable': '当前无法发起通话，请先完成本设备确认后重试',
+  'e2ee.callUnavailable': '当前无法发起通话，请稍后重试',
   'e2ee.callChanging': '通话正在准备，请稍后重试',
   'e2ee.devices': '已确认的设备',
   'e2ee.unknownPlatform': '未知设备',

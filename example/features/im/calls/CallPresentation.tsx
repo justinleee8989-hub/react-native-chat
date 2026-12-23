@@ -129,6 +129,7 @@ export function CallPresentation ({
   media,
   stage,
   inset,
+  cameras = false,
 }: React.PropsWithChildren<{
   name: string
   id: string
@@ -141,10 +142,13 @@ export function CallPresentation ({
   stage?: React.ReactNode
   /** A small video in the corner, over the stage. */
   inset?: React.ReactNode
+  /** The media shows cameras: they take the avatar's place, as the stage does. */
+  cameras?: boolean
 }>) {
   const { desktop } = useProductLayout()
   const { height } = useProductOverlayBounds()
   const insets = useSafeAreaInsets()
+  const avatar = !stage && !cameras
   return (
     <View
       style={{
@@ -202,16 +206,18 @@ export function CallPresentation ({
             <Rect width='100%' height='100%' fill='url(#callGradient)' />
           </Svg>
         )}
+        {/* Only the name and the cameras scroll: the controls stay on the page however many
+            cameras a group call shows. */}
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={{
-            flexGrow: 1,
             alignItems: 'center',
-            paddingTop: stage ? (desktop ? 32 : insets.top + 24) : desktop ? 64 : insets.top + 72,
+            paddingTop: avatar ? (desktop ? 64 : insets.top + 72) : desktop ? 32 : insets.top + 24,
             paddingHorizontal: 24,
-            paddingBottom: desktop ? 48 : insets.bottom + 48,
+            paddingBottom: 24,
           }}
         >
-          {!stage && (
+          {avatar && (
             <View style={{ width: 112, height: 112 }}>
               <View
                 pointerEvents='none'
@@ -243,7 +249,7 @@ export function CallPresentation ({
               fontSize: 28,
               lineHeight: 34,
               fontWeight: '700',
-              marginTop: stage ? 0 : 26,
+              marginTop: avatar ? 26 : 0,
               textAlign: 'center',
             }}
           >
@@ -269,9 +275,10 @@ export function CallPresentation ({
             </Text>
           )}
           {media}
-          <View style={{ flex: 1, minHeight: 24 }} />
-          {children}
         </ScrollView>
+        <View style={{ alignItems: 'center', paddingHorizontal: 24, paddingBottom: desktop ? 48 : insets.bottom + 48 }}>
+          {children}
+        </View>
         {inset && (
           <View
             style={{

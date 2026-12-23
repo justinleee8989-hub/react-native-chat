@@ -56,6 +56,12 @@ it('uses the group avatar shape for group calls', async () => {
   expect(view.getByTestId('call-avatar').props.group).toBe(true)
 })
 
+it('gives the avatar\'s place to the cameras when a group call shows them', async () => {
+  const view = await render(<CallPresentation group cameras name='QA 群' id='group-1' status='00:12 · 2 人' />)
+  expect(view.queryByTestId('call-avatar')).toBeNull()
+  expect(view.getByText('QA 群')).toBeTruthy()
+})
+
 it.each([
   ['connected', '已连接'],
   ['connecting', '正在连接…'],

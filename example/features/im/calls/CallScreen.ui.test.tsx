@@ -72,8 +72,8 @@ jest.mock('../shared/useTask', () => ({ useTask: () => mockTask }))
 jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('./CallPresentation', () => ({
   callConnectionLabel: () => 'call.preparing',
-  CallPresentation: ({ children, status, media, stage, inset }: { children: React.ReactNode, status: string, media?: React.ReactNode, stage?: React.ReactNode, inset?: React.ReactNode }) => {
-    const { Text } = require('react-native'); return <>{status ? <Text>{status}</Text> : null}{stage}{inset}{media}{children}</>
+  CallPresentation: ({ children, status, media, stage, inset, cameras }: { children: React.ReactNode, status: string, media?: React.ReactNode, stage?: React.ReactNode, inset?: React.ReactNode, cameras?: boolean }) => {
+    const { Text } = require('react-native'); return <>{status ? <Text>{status}</Text> : null}{cameras ? <Text>cameras</Text> : null}{stage}{inset}{media}{children}</>
   },
   CallControl: ({ label, onPress, disabled }: { label: string, onPress: () => void, disabled?: boolean }) => {
     const { Pressable, Text } = require('react-native'); return <Pressable accessibilityRole='button' disabled={disabled} onPress={onPress}><Text>{label}</Text></Pressable>
@@ -293,7 +293,7 @@ it('fills the page with the other camera, keeps your own in the corner, and drop
   await changed()
   expect(view.getByText('stage TR_theirs')).toBeTruthy()
 })
-it('lists every camera in a group call', async () => {
+it('shows every camera in a group call', async () => {
   mockFocus = true
   mockParams.managed = '1'
   mockCallState.active = { room: mockParams.room, groupID: 'group', phase: 'connected', media: { microphone: true, camera: false, speaker: true } }
@@ -304,7 +304,8 @@ it('lists every camera in a group call', async () => {
   room.remoteParticipants.set('a', { identity: 'a', trackPublications: new Map([['TR_a', { kind: 'video', trackSid: 'TR_a', isMuted: false, track: {} }]]) })
   room.remoteParticipants.set('b', { identity: 'b', trackPublications: new Map([['TR_b', { kind: 'video', trackSid: 'TR_b', isMuted: true, track: {} }]]) })
   await act(async () => room.handlers.get('participantConnected')?.forEach(handler => handler()))
-  expect(view.getByText('list TR_a')).toBeTruthy()
+  expect(view.getByText('stage TR_a')).toBeTruthy()
+  expect(view.getByText('cameras')).toBeTruthy()
   expect(view.getByText('a')).toBeTruthy()
   expect(view.queryByText(/TR_b/)).toBeNull()
   expect(view.queryByText('b')).toBeNull()

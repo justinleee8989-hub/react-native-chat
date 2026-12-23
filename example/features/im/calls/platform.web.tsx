@@ -5,7 +5,9 @@ import {
   type Participant,
   type TrackPublication,
 } from 'livekit-client'
-export async function prepareAudio () {}
+export async function prepareAudio (speaker: boolean) {
+  void speaker
+}
 export async function releaseAudio () {}
 // Browsers do not expose earpiece routing; MediaTrack applies the playback gain.
 export async function setCallSpeaker (enabled: boolean) {
@@ -41,8 +43,6 @@ export function MediaTrack ({
     if (layout) {
       element.style.height = '100%'
       element.style.objectFit = 'cover'
-    } else {
-      element.style.maxHeight = '280px'
     }
     if (element instanceof HTMLVideoElement)
       element.playsInline = true

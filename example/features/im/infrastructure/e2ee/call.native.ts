@@ -175,7 +175,7 @@ export function createNativeCallEncryption (): CallEncryption {
           started = true
         })
       } catch (error) {
-        fail()
+        fail(error)
         throw error
       }
     },
