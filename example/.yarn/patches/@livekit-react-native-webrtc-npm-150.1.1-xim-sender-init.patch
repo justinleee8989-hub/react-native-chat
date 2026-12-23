@@ -1,3 +1,30 @@
+diff --git a/android/build.gradle b/android/build.gradle
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -31,7 +31,9 @@
+ 
+ dependencies {
+     implementation "com.facebook.react:react-android:+"
+-    api 'io.github.webrtc-sdk:android-prefixed:150.7871.04'
++    // XIM: 150.7871.10 drops encrypted frames too short to decrypt (livekit/libwebrtc 2a0b27762);
++    // .04 crashed the receiver on the blank frames the SFU injects when the other side mutes.
++    api 'io.github.webrtc-sdk:android-prefixed:150.7871.10'
+     implementation "androidx.core:core:1.7.0"
+ }
+ 
+diff --git a/livekit-react-native-webrtc.podspec b/livekit-react-native-webrtc.podspec
+--- a/livekit-react-native-webrtc.podspec
++++ b/livekit-react-native-webrtc.podspec
+@@ -19,7 +19,8 @@
+   s.libraries           = 'c', 'sqlite3', 'stdc++'
+   s.framework           = 'AudioToolbox','AVFoundation', 'CoreAudio', 'CoreGraphics', 'CoreVideo', 'GLKit', 'VideoToolbox'
+   s.dependency          'React-Core'
+-  s.dependency          'LiveKitWebRTC', '= 150.7871.04'
++  # XIM: same fix as android/build.gradle (short encrypted frames crash the receiver in .04).
++  s.dependency          'LiveKitWebRTC', '= 150.7871.10'
+   
+   # Swift/Objective-C compatibility
+   s.pod_target_xcconfig = {
 diff --git a/android/src/main/java/com/oney/WebRTCModule/RTCCryptoManager.java b/android/src/main/java/com/oney/WebRTCModule/RTCCryptoManager.java
 --- a/android/src/main/java/com/oney/WebRTCModule/RTCCryptoManager.java
 +++ b/android/src/main/java/com/oney/WebRTCModule/RTCCryptoManager.java
@@ -63,6 +90,23 @@ diff --git a/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java b/and
                  promise.resolve(true);
              } catch (Exception e) {
                  Log.d(TAG, "senderReplaceTrack(): " + e.getMessage());
+@@ -1475,7 +1482,15 @@
+ 
+     @ReactMethod(isBlockingSynchronousMethod = true)
+     public String frameCryptorFactoryCreateFrameCryptor(ReadableMap config) {
+-        return frameCryptor.frameCryptorFactoryCreateFrameCryptor(config);
++        // XIM: on the PeerConnection thread. getSenders()/getReceivers() dispose the wrappers they
++        // returned before, and the stats calls on that thread list them; from the JS thread the
++        // sender found here could be disposed before its cryptor is made ("RtpSender has been disposed").
++        try {
++            return ThreadUtils.submitToExecutor(() -> frameCryptor.frameCryptorFactoryCreateFrameCryptor(config)).get();
++        } catch (ExecutionException | InterruptedException e) {
++            Log.w(TAG, "frameCryptorFactoryCreateFrameCryptor(): " + e.getMessage());
++            return null;
++        }
+     }
+ 
+     @ReactMethod
 diff --git a/ios/RCTWebRTC/WebRTCModule+RTCFrameCryptor.m b/ios/RCTWebRTC/WebRTCModule+RTCFrameCryptor.m
 --- a/ios/RCTWebRTC/WebRTCModule+RTCFrameCryptor.m
 +++ b/ios/RCTWebRTC/WebRTCModule+RTCFrameCryptor.m
