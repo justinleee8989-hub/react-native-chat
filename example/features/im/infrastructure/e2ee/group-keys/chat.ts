@@ -184,7 +184,9 @@ export function createGroupKeyChat ({ self, current, keys, outbox, sdk: loadSDK,
     const result = (await sdk.sendMessage({
       recvID: target.recvID, groupID: target.groupID,
       message: { ...custom, clientMsgID: message.clientMsgID, ...envelope },
-      offlinePushInfo: { title: notification, desc: notification, ex: '', iOSPushSound: 'default', iOSBadgeCount: true },
+      // The server's notification says only that something came (in the receiver's language); `ex`
+      // is the conversation it opens (`push-notice.ts`), as both sides name it.
+      offlinePushInfo: { title: notification, desc: notification, ex: JSON.stringify({ conversationID: target.conversationID }), iOSPushSound: 'default', iOSBadgeCount: true },
     })).data
     check()
     if (result.clientMsgID !== message.clientMsgID || result.sendID !== self || result.status !== 2)

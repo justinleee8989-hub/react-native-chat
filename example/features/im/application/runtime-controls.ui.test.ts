@@ -42,3 +42,18 @@ it('says nothing for an update or a conversation merge that changes nothing', ()
   expect(told).toBe(2)
   expect(runtime.state.conversations).toHaveLength(2)
 })
+
+it('tells the chat on screen\'s listeners when it changes, and only then', () => {
+  const runtime = createRuntime(config)
+  let told = 0
+  const stop = runtime.subscribeActive(() => told++)
+  runtime.activeID = 'si_a_b'
+  runtime.activeID = 'si_a_b'
+  expect(runtime.activeID).toBe('si_a_b')
+  expect(told).toBe(1)
+  runtime.activeID = ''
+  expect(told).toBe(2)
+  stop()
+  runtime.activeID = 'sg_g'
+  expect(told).toBe(2)
+})

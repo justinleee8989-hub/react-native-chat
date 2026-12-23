@@ -89,6 +89,8 @@ export function createRuntime (config: ServerConfig) {
     historyPaging: {},
   }
   const listeners = new Set<() => void>()
+  let activeID = ''
+  const activeListeners = new Set<() => void>()
   const accesses = new Map<string, true>()
   /**
    * Per conversation and target, the encrypted edits and revocations seen so far. History comes
@@ -273,7 +275,16 @@ export function createRuntime (config: ServerConfig) {
       return state
     },
     generation: 0,
-    activeID: '',
+    /** The chat on screen, '' for none. Not part of the state: `subscribeActive` hears it change. */
+    get activeID() {
+      return activeID
+    },
+    set activeID(id: string) {
+      if (id === activeID)
+        return
+      activeID = id
+      activeListeners.forEach(listener => listener())
+    },
     /**
      * Where the SDK's own connection to the server stands, from its events. A refresh answered from
      * the SDK's local database says nothing about it, and must not say 已连接 over it (`refresh`).
@@ -301,6 +312,12 @@ export function createRuntime (config: ServerConfig) {
       }
     },
     snapshot: () => state,
+    subscribeActive: (listener: () => void) => {
+      activeListeners.add(listener)
+      return () => {
+        activeListeners.delete(listener)
+      }
+    },
   }
   return runtime
 }

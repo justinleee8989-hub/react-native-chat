@@ -153,6 +153,15 @@ export interface IMClient {
   catchUp?: () => Promise<void>
   /** Called as soon as the connection is back, before anything waiting for it is sent. */
   reconnected?: () => void
+  /** iOS: the device's APNs token, for the server's offline notifications. */
+  registerPushToken?: (token: string) => Promise<unknown>
+  /**
+   * iOS: in the background the server notifies the device (APNs) instead of sending over the
+   * connection, which iOS suspends with the app.
+   */
+  setBackground?: (background: boolean) => Promise<unknown>
+  /** The app icon's count, which the server also counts on from for its next notification. */
+  setBadge?: (count: number) => Promise<unknown>
 }
 
 export interface MediaInput {

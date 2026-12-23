@@ -14,6 +14,7 @@ const mockReplace = jest.fn()
 jest.mock('../../../modules/xim-startup-clock', () => ({ readStartupClock: () => undefined }))
 jest.mock('../application/store', () => ({ useOpenIM: () => mockState, resumeConnection: () => {} }))
 jest.mock('../application/foreground', () => ({ subscribeForeground: () => () => {} }))
+jest.mock('../application/push-notifications', () => ({ usePushNotifications: () => {} }))
 jest.mock('expo-router', () => ({ useSegments: () => mockSegments, useRootNavigationState: () => ({ key: 'root' }), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('expo-splash-screen', () => ({ hide: jest.fn() }))
 let mockDesktop = false

@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "Localizable.strings": {
+      "XIM_PUSH_TITLE": "XIM",
+      "XIM_PUSH_NEW_MESSAGE": "You have a new message",
+      "XIM_PUSH_INCOMING_CALL": "You have an incoming call"
+    }
+  }
+}

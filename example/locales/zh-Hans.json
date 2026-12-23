@@ -5,6 +5,11 @@
     "NSPhotoLibraryUsageDescription": "需要访问相册，用于发送照片和在附件菜单中显示最近的照片。",
     "NSPhotoLibraryAddUsageDescription": "用于把你选择的照片保存到相册。",
     "NSLocationWhenInUseUsageDescription": "需要获取你的位置，用于在聊天中发送位置。",
-    "NSFaceIDUsageDescription": "开启密码锁后，可以用面容 ID 解锁 App。"
+    "NSFaceIDUsageDescription": "开启密码锁后，可以用面容 ID 解锁 App。",
+    "Localizable.strings": {
+      "XIM_PUSH_TITLE": "XIM",
+      "XIM_PUSH_NEW_MESSAGE": "你有一条新消息",
+      "XIM_PUSH_INCOMING_CALL": "你有一个来电"
+    }
   }
 }

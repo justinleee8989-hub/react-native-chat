@@ -89,6 +89,12 @@ export function protectedSession () {
   return owner
 }
 
+/**
+ * How long, in seconds, the server keeps a push token (`updateFcmToken`'s expireTime). It is sent
+ * again on every connection, so only a device that stopped opening the app runs out.
+ */
+const PUSH_TOKEN_LIFETIME = 30 * 24 * 60 * 60
+
 export const client: IMClient = {
   login(session, config) {
     return withSessionLifecycle(async () => {
@@ -285,6 +291,9 @@ export const client: IMClient = {
   reconnected() {
     void inUse()?.chat.reconnected().catch(() => {})
   },
+  registerPushToken: token => SDK.updateFcmToken(token, PUSH_TOKEN_LIFETIME),
+  setBackground: background => SDK.setAppBackgroundStatus(background),
+  setBadge: count => SDK.setAppBadge(count),
   async catchUp() {
     // Saying the app is in the foreground makes the SDK pull missed messages. Only when it is: the
     // server stops offline pushes to a foreground app.

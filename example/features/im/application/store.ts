@@ -838,6 +838,35 @@ export function captureOpenIMSession (userID: string): () => boolean {
   return () => generation === runtime.generation && runtime.state.session?.userID === userID
 }
 
+/**
+ * What the iOS notifications (`push-notifications.ios.ts`) tell the server, while someone is signed
+ * in. Best effort: a failure leaves the server as it was (the token is sent again on the next
+ * connection; the foreground is said again with every catch-up).
+ */
+export const pushNotifications = {
+  register: (token: string) => whileSignedIn(() => client.registerPushToken?.(token)),
+  background: (background: boolean) => whileSignedIn(() => client.setBackground?.(background)),
+  badge: (count: number) => whileSignedIn(() => client.setBadge?.(count)),
+}
+
+/**
+ * The chat on screen. Its messages are read as they arrive, but its unread count in the store stays
+ * at what came until the user leaves it; the icon's count leaves it out.
+ */
+export function useShownConversationID () {
+  return useSyncExternalStore(runtime.subscribeActive, () => runtime.activeID, () => runtime.activeID)
+}
+
+async function whileSignedIn (call: () => Promise<unknown> | undefined) {
+  if (!runtime.state.session)
+    return
+  try {
+    await call()
+  } catch {
+    /* Said again later; see `pushNotifications`. */
+  }
+}
+
 type OpenIMState = typeof runtime.state
 
 /**
