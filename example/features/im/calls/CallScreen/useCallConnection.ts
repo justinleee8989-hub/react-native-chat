@@ -8,10 +8,11 @@ import type { Session } from '../../domain/types'
 import type { MessageKey, Translate } from '../../i18n'
 import { diagnostic } from '../../shared/diagnostics'
 import { errorMessage } from '../../shared/error-message'
-import { ProductError } from '../../shared/product-error'
+import { isProductError, ProductError } from '../../shared/product-error'
 import { showProductToast } from '../../shared/ProductToast'
 import type { useTask } from '../../shared/useTask'
 import { callConnectionLabel } from '../CallPresentation'
+import { DEFAULT_MEDIA } from '../default-media'
 import type { CallEncryption } from '../encryption-types'
 import { callConnectError, callError, callJoinError } from '../errors'
 import { assertActiveInvitation } from '../invitation'
@@ -71,10 +72,18 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
           calls.peerJoined(roomID)
         }
       }
+      // The other side hung up, maybe: they left, or the room closed under this side (the server
+      // closes it once the call ends). The server is asked at once (peerLeft).
+      const left = () => {
+        if (active)
+          calls.peerLeft(roomID)
+      }
       const stateChanged = () => {
         if (room.state === 'connected')
           joined.current = true
         calls.mediaReady(roomID, active && room.state === 'connected')
+        if (room.state === 'disconnected')
+          left()
         if (active) {
           setRevision(value => value + 1)
           setStatus(callConnectionLabel(room.state))
@@ -92,6 +101,7 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
       ]
       events.forEach(event => room.on(event, changed))
       room.on(RoomEvent.ConnectionStateChanged, stateChanged)
+      room.on(RoomEvent.ParticipantDisconnected, left)
       // The camera the user has on is off while the app is in the background (cameraForAppState).
       const appState = AppState.addEventListener('change', status => {
         const enabled = cameraForAppState(status, calls.snapshot().active?.media.camera === true, Platform.OS === 'web')
@@ -136,7 +146,7 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
           await encryption.start(room, {
             session, baseURL: chatURL, roomID, conversationID, peerID: call.groupID ? undefined : call.peer,
             current: () => active && current() && mediaActive.current && calls.snapshot().active?.room === roomID,
-            preferences: () => calls.snapshot().active?.media ?? { microphone: true, camera: false, speaker: true },
+            preferences: () => calls.snapshot().active?.media ?? DEFAULT_MEDIA,
             failed: () => {
               giveUp(translate.current('e2ee.callUnavailable'), 'encryption-failed')
             },
@@ -164,11 +174,7 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
           await room.disconnect()
           return
         }
-        const preferences = calls.snapshot().active?.media || {
-          microphone: true,
-          camera: false,
-          speaker: true,
-        }
+        const preferences = calls.snapshot().active?.media || DEFAULT_MEDIA
         let mediaError: unknown
         try {
           await applyInitialMedia(
@@ -189,8 +195,18 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
         }
         if (active && current() && mediaActive.current)
           try {
-            await setCallSpeaker(preferences.speaker)
-            if (preferences.speaker && active && mediaActive.current)
+            let speaker = preferences.speaker
+            try {
+              await setCallSpeaker(speaker)
+            } catch (error) {
+              // A call starts at the ear; a device without a receiver (a tablet) takes it on the speaker.
+              if (speaker || !isProductError(error) || error.key !== 'call.noEarpiece')
+                throw error
+              speaker = true
+              calls.setMediaPreference(roomID, 'speaker', true)
+              await setCallSpeaker(true)
+            }
+            if (speaker && active && mediaActive.current)
               await room.startAudio()
           } catch (error) {
             mediaError = mediaError || error
@@ -206,6 +222,7 @@ export function useCallConnection ({ room, encryption, roomID, expires, session,
         appState.remove()
         events.forEach(event => room.off(event, changed))
         room.off(RoomEvent.ConnectionStateChanged, stateChanged)
+        room.off(RoomEvent.ParticipantDisconnected, left)
       }
     }, [room, encryption, roomID, expires, session, chatURL, run, managed, leave, translate, mediaActive, endedHere, joined, setMediaSet, setRevision, setPeerSeen, setStatus])
   )

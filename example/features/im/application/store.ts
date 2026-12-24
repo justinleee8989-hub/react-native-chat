@@ -3,6 +3,7 @@ import { authenticate, requestIMToken } from '../auth/api'
 import { normalizeAccount, normalizeEmail } from '../auth/email'
 import { isInvalidSDKLoginError } from '../auth/sdk-login-error'
 import { callAuthority } from '../calls/authority-api'
+import { DEFAULT_MEDIA } from '../calls/default-media'
 import { assertJoinableInvitation, parseCallInvitation } from '../calls/invitation.ts'
 import { retryRecord } from '../calls/record-retry'
 import { createServerCallController } from '../calls/server-controller'
@@ -202,7 +203,7 @@ async function assertCallsEncrypted (session: Session, chatURL: string) {
   if (status?.enrollment === 'active')
     callsAllowed.add(key)
 }
-export const calls = createServerCallController({ request: async request => {
+export const calls = createServerCallController({ media: DEFAULT_MEDIA, request: async request => {
   const epoch = runtime.generation
   const { session, config } = runtime.state
   if (!session)
@@ -785,6 +786,20 @@ export function rememberAccountProfile (userID: string, name: string, faceURL?: 
     return
   void saveAccounts(withAccount(accounts, { ...entry, name, ...(faceURL ? { faceURL } : {}) }))
 }
+/** Told before a session goes, with it (`onSigningOut`). */
+const signingOut = new Set<(session: Session, chatURL: string) => Promise<void>>()
+/** How long signing out waits for them: it goes on regardless. */
+const SIGNING_OUT_WAIT = 3000
+/**
+ * `listener` runs as someone signs out, while their session still works: what it gave the server
+ * for this device (`system-calls.ios.ts`: the VoIP token) is taken back. Returns its removal.
+ */
+export function onSigningOut (listener: (session: Session, chatURL: string) => Promise<void>) {
+  signingOut.add(listener)
+  return () => {
+    signingOut.delete(listener)
+  }
+}
 /**
  * Signs the account in use out and forgets it. `reason`: why, said on the login page (kept through
  * a reload). Signed out by the user, the app goes on with the next account signed in here, if any;
@@ -799,6 +814,19 @@ export async function logout (reason?: MessageKey, { everyone = false, keepEncry
   if (!reason && previousSession && client.prepareLogout) {
     const generation = runtime.generation
     await client.prepareLogout()
+    if (generation !== runtime.generation || runtime.state.session !== previousSession)
+      return false
+  }
+  // Authentication lost (expired or kicked): the session no longer works, nothing can be taken back.
+  if (!keepEncryptionDevice && previousSession && signingOut.size) {
+    const generation = runtime.generation
+    const listeners = [...signingOut].map(listener => listener(previousSession, previousConfig.chat).catch(() => {}))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([Promise.all(listeners), new Promise(resolve => {
+      timer = setTimeout(resolve, SIGNING_OUT_WAIT)
+    })])
+    clearTimeout(timer)
+    // Something else signed in or out meanwhile: that one goes on.
     if (generation !== runtime.generation || runtime.state.session !== previousSession)
       return false
   }

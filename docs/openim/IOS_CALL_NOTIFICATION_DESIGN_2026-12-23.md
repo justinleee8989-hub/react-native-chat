@@ -1,4 +1,4 @@
-# iOS 来电通知加强（方案 B）设计（2026-12-23，待确认）
+# iOS 来电通知加强（方案 B）设计（2026-12-23）
 
 ## 目标
 
@@ -149,8 +149,34 @@ iPhone 上 XIM 在后台、锁屏或被系统关掉时，单聊来电不再只�
 - App 一天。
 - 真机测试一天（含上面三项先验证的实验）。
 
-## 待你确认
+## 决定（2026-12-23）
 
-1. 铃声：直接把现在 App 里的来电铃声（2 秒）循环成约 28 秒，可以吗？还是另外换一段铃声？
-2. 推送里带房间号（随机 ID，不含任何身份或内容），可以吗？
-3. 结束后的几条通知文案（「未接来电」「来电已在其他设备接听」「来电已拒接」）可以吗？
+用户说「先推送然后再做B方案」，三个待确认项按文档建议做：铃声用 App 现有来电铃声循环成 28 秒；推送带房间号；结束文案按上表。
+
+## 实现（2026-12-23，未提交）
+
+- open-im-server `internal/push/offlinepush/apns/push.go`：`Ex` 加 `room`、`outcome`；`call` 加 category `XIM_CALL`、`time-sensitive`；`callEnded` 按结果选文案、`passive`、无声音无角标；两者合并 ID 都是 `call:<room>`。单测 `TestCallRingsThroughAFocusWithItsActions`、`TestCallEndedReplacesTheRingingSilently`。
+- chat `rtcauthority/notice.go`：`CallNotice` 加 `Callee`、`Rang`（之前是否在响，不进 JSON）。`internal/api/chat/rtc_notice.go`：`callPush` 只给被叫：响铃推 `{"kind":"call","room"}` + `xim_ring.caf`；从响铃变为别的状态时推 `callEnded`（`accepted`→answered，`rejected`→declined，其他→missed）。接通后再挂断不推。
+- App：
+  - `plugins/withIosPushNotifications.cjs`：`sounds: [assets/sounds/xim_ring.caf]`（28 秒，ima4）、时效性授权项。
+  - `locales/*.json`：三条新文案。
+  - `push-notice.ts`：`notifiedCall`。
+  - `push-notifications.ios.ts`：注册 `XIM_CALL` 两个按钮（跟随 App 语言）；拒接 → `calls.decline(room)` 并清掉这条通知；接听 → 等这通来电出现在本机（最多 15 秒）后 `calls.accept()`；回到前台清掉来电类通知。
+  - `server-controller.ts`：`decline(room)`：本机已显示这通来电时按来电页的拒接走；还没列出时直接发一次 `reject`（服务器会记录并通知主叫），失败时不再忽略这通来电。
+- 读代码确认：expo-notifications 58 把按钮点击交给 JS 后立刻调用系统的 completionHandler；后台启动时登录态最晚 5 秒（`SDK_LOGIN_SLOW`）才可用。后台拒接能否送达要真机确认。
+
+## 真机测试（2026-12-23 20:38–20:45，本地 docker + 真实 APNs）
+
+环境：server `push3`、chat `push2` 镜像（当前源码）；iPhone 15 装 XIM本地 Release（prebuild + pod install 后重编，登录 alice）；小米 bob 拨打。
+
+| 场景 | 结果 |
+|---|---|
+| App 在后台，来电 | ✅ 横幅标「即时通知」，「XIM / 你有一个来电」 |
+| 长按横幅 | ✅ 出现「接听」「拒接」，拒接是红字 |
+| 后台点「拒接」 | ✅ App 没打开，小米马上显示「对方已拒接」 |
+| App 被关掉后点「拒接」 | ✅ iOS 在后台拉起 App，3 秒内小米显示「对方已拒接」。后台拒接不需要退路 |
+| 后台点「接听」 | ✅ 打开 App 直接进通话页，2 秒内计时开始（第一次试时 App 没打开，没截到点之前的画面，推测是点的时机不对；之后两次都正常） |
+| App 被关掉后点「接听」 | ✅ 冷启动后直接接通，8 秒内开始计时 |
+| 超时没接 | 小米显示「对方未接听」；iPhone 上的替换通知没能查看（测试工具打不开通知中心） |
+
+还要用户在手机上看或听的：铃声是否响满约 28 秒、对方取消或超时后铃声是否停止、通知是否变成「未接来电」、锁屏、专注模式、从桌面图标打开时铃声是否停止、英文。

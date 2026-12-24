@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { subscribeForeground } from '../application/foreground'
 import { usePushNotifications } from '../application/push-notifications'
 import { resumeConnection, useOpenIM } from '../application/store'
+import { useSystemCalls } from '../calls/system-calls'
 import { isDesktopApp } from '../shared/desktop-app'
 import { LAUNCH_SCREEN_MIN_MS, launchScreenMinLeft } from './launch-screen'
 import { startupDiagnostics } from './startup-diagnostics'
@@ -18,6 +19,7 @@ export default function SessionGuard () {
   // Back in the front, a connection that was lost is tried again at once.
   useEffect(() => subscribeForeground(resumeConnection), [])
   usePushNotifications()
+  useSystemCalls()
   const router = useRouter()
   const navigation = useRootNavigationState()
   const auth = segments[0] === 'auth'

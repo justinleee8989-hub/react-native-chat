@@ -16,7 +16,7 @@ import { CallPresentation } from '../CallPresentation'
 import { createCallEncryption } from '../encryption'
 import { stopLocalCapture } from '../media-setup'
 import { MediaTrack } from '../platform'
-import { useCallKeepAlive } from '../useCallKeepAlive'
+import { putAwayCall } from '../put-away'
 import { CallMediaControls } from './CallMediaControls'
 import { readRoomSnapshot } from './room-snapshot'
 import { useCallConnection } from './useCallConnection'
@@ -39,8 +39,8 @@ export default function CallScreen () {
   } = useLocalSearchParams<{ room: string, expires: string, managed?: string }>()
   const { session, config } = useOpenIM('session', 'config')
   const statusBarReady = useLightStatusBar()
-  if (!statusBarReady)
-    return null
+  // The call itself starts at once, only its page waits for the status bar: in the background
+  // Android draws no frames, and a call answered while the app was there never connected.
   return session ? (
     <Call
       key={`${session.userID}:${session.imToken}:${roomID}`}
@@ -49,10 +49,11 @@ export default function CallScreen () {
       expires={Number(expires)}
       session={session}
       chatURL={config.chat}
+      visible={statusBarReady}
     />
-  ) : (
+  ) : statusBarReady ? (
     <LoginScreen />
-  )
+  ) : null
 }
 function Call ({
   roomID,
@@ -60,7 +61,10 @@ function Call ({
   session,
   chatURL,
   managed,
+  visible,
 }: {
+  /** Whether its page shows yet: the call connects meanwhile. */
+  visible: boolean
   managed: boolean
   roomID: string
   expires: number
@@ -157,15 +161,6 @@ function Call ({
     shown?.groupID,
     !shown?.groupID && shown?.peer && conversation?.showName ? { [shown.peer]: conversation.showName } : {}
   )
-  useCallKeepAlive(
-    mediaSet && snapshot.state !== 'disconnected' && (!managed || active)
-      ? {
-        title: name,
-        microphone: snapshot.microphone,
-        camera: snapshot.camera,
-      }
-      : undefined
-  )
   // With one other person, their camera fills the page and yours sits in a corner; without
   // theirs, yours fills it. A group shows every camera in a grid.
   const oneOnOne = !shown?.groupID && participants.length <= 2
@@ -205,7 +200,7 @@ function Call ({
   }
   return (
     // Opened from a ringing call, it shows at once: what it looks like is already on screen.
-    <ProductModal animationType={managed ? 'none' : 'fade'} onShow={callPage.markShown} onRequestClose={dropped ? () => router.back() : hangUp}>
+    <ProductModal visible={visible} animationType={managed ? 'none' : 'fade'} onShow={callPage.markShown} onRequestClose={dropped ? () => router.back() : putAwayCall ?? hangUp}>
       <CallPresentation
         group={!!shown?.groupID}
         name={name}

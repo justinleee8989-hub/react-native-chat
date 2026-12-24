@@ -1,36 +1,26 @@
-import { AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, CryptoDigestAlgorithm, digestStringAsync, getRandomBytesAsync } from 'expo-crypto'
+import { type AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
-import { getItemAsync, setItemAsync, WHEN_UNLOCKED_THIS_DEVICE_ONLY } from 'expo-secure-store'
-import { encodeHex } from '../../e2ee/binary'
+import { deviceKey } from './keychain'
 
 /**
  * Storage for what the app shows before it has signed in (the home list, with its decrypted
- * previews). Each value is a file sealed with AES-GCM under a key that stays in the keychain (this
- * device only, readable while unlocked), its storage key bound as associated data: what is shown
- * at once does not lie on the disk in plain text. A value that does not open throws, and the home
- * list then starts without it.
+ * previews). Each value is a file sealed with AES-GCM under a key that stays in the keychain
+ * (`deviceKey`), its storage key bound as associated data: what is shown at once does not lie on
+ * the disk in plain text. A value that does not open throws, and the home list then starts
+ * without it.
  */
 const keyName = 'xim.home.key'
-const keyOptions = { keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 const maximumValue = 8 * 1024 * 1024
 const folder = () => new Directory(Paths.document, 'xim-home')
 
 let pendingKey: Promise<AESEncryptionKey> | undefined
 function key () {
-  pendingKey ??= (async () => {
-    let stored = await getItemAsync(keyName, keyOptions)
-    if (stored === null || !/^[a-f0-9]{64}$/.test(stored)) {
-      // Values sealed under a lost key can never be read again.
-      const files = folder()
-      if (files.exists)
-        files.delete()
-      const random = await getRandomBytesAsync(32)
-      stored = encodeHex(random)
-      random.fill(0)
-      await setItemAsync(keyName, stored, keyOptions)
-    }
-    return AESEncryptionKey.import(stored, 'hex')
-  })().catch(error => {
+  pendingKey ??= deviceKey(keyName, () => {
+    // Values sealed under a lost key can never be read again: only shown before signing in, they go.
+    const files = folder()
+    if (files.exists)
+      files.delete()
+  }).catch(error => {
     pendingKey = undefined
     throw error
   })

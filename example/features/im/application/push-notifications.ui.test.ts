@@ -14,6 +14,12 @@ const mockToken = jest.fn()
 const mockSetBadge = jest.fn()
 const mockDismiss = jest.fn()
 const mockPush = { register: jest.fn(), background: jest.fn(), badge: jest.fn() }
+const mockCategory = jest.fn()
+const mockDismissOne = jest.fn()
+let mockPresented: any[] = []
+let mockCall: any
+const mockCallListeners = new Set<() => void>()
+const mockCalls = { accept: jest.fn(), decline: jest.fn(), recheck: jest.fn() }
 let appStateListener: ((state: string) => void) | undefined
 
 jest.mock('expo-notifications', () => ({
@@ -35,7 +41,11 @@ jest.mock('expo-notifications', () => ({
   dismissAllNotificationsAsync: async () => {
     mockDismiss()
   },
+  setNotificationCategoryAsync: async (...args: unknown[]) => mockCategory(...args),
+  getPresentedNotificationsAsync: async () => mockPresented,
+  dismissNotificationAsync: async (id: string) => mockDismissOne(id),
 }))
+jest.mock('../i18n', () => ({ useT: () => (key: string) => key }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }))
 jest.mock('./store', () => ({
   pushNotifications: {
@@ -44,6 +54,16 @@ jest.mock('./store', () => ({
     badge: async (count: number) => mockPush.badge(count),
   },
   useShownConversationID: () => mockShown,
+  calls: {
+    snapshot: () => ({ active: mockCall }),
+    subscribe: (listener: () => void) => {
+      mockCallListeners.add(listener)
+      return () => mockCallListeners.delete(listener)
+    },
+    recheck: () => mockCalls.recheck(),
+    accept: async () => mockCalls.accept(),
+    decline: async (room: string) => mockCalls.decline(room),
+  },
   useOpenIMSelector: (select: (state: any) => unknown) => select(mockState),
 }))
 
@@ -51,6 +71,9 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockResponse = null
   mockShown = ''
+  mockPresented = []
+  mockCall = undefined
+  mockCallListeners.clear()
   mockPermission = { granted: false, canAskAgain: true }
   mockState = { session: { userID: 'nox' }, status: 'connected', conversations: [{ unreadCount: 2, recvMsgOpt: 0 }, { unreadCount: 1, recvMsgOpt: 0 }] }
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
@@ -91,6 +114,17 @@ it('tells the server when the app goes to the background and comes back', async 
   appStateListener!('inactive')
   appStateListener!('active')
   expect(mockPush.background.mock.calls).toEqual([[true], [false]])
+})
+
+it('tells the server the app is in the background when it connects there, started by a call', async () => {
+  const previous = AppState.currentState
+  ;(AppState as { currentState: unknown }).currentState = 'background'
+  try {
+    await renderHook(() => usePushNotifications())
+    expect(mockPush.background.mock.calls).toEqual([[true]])
+  } finally {
+    ;(AppState as { currentState: unknown }).currentState = previous
+  }
 })
 
 it('opens the conversation of a tapped notification, once', async () => {
@@ -138,4 +172,72 @@ it('leaves out the chat on screen, whose messages are read as they come', async 
   await renderHook(() => usePushNotifications())
   expect(mockSetBadge).toHaveBeenLastCalledWith(2)
   expect(mockPush.badge).toHaveBeenLastCalledWith(2)
+})
+
+const callResponse = (actionIdentifier: string, kind = 'call') => ({
+  actionIdentifier,
+  notification: { request: { identifier: 'call:r1', trigger: { type: 'push', payload: { ex: `{"kind":"${kind}","room":"r1"}` } } } },
+})
+
+it('gives a ringing call\'s notification its 接听 and 拒接', async () => {
+  await renderHook(() => usePushNotifications())
+  expect(mockCategory).toHaveBeenCalledWith('XIM_CALL', [
+    { identifier: 'accept', buttonTitle: 'call.accept', options: { opensAppToForeground: true } },
+    { identifier: 'decline', buttonTitle: 'call.decline', options: { opensAppToForeground: false, isDestructive: true, isAuthenticationRequired: true } },
+  ])
+})
+
+it('declines the call from 拒接 without waiting for it to be listed, once', async () => {
+  mockResponse = callResponse('decline')
+  const { rerender } = await renderHook(() => usePushNotifications())
+  await rerender({})
+  expect(mockCalls.decline.mock.calls).toEqual([['r1']])
+  expect(mockDismissOne).toHaveBeenCalledWith('call:r1')
+  expect(mockNavigate).not.toHaveBeenCalled()
+})
+
+it('answers the call from 接听 once it is listed here', async () => {
+  jest.useFakeTimers()
+  try {
+    mockResponse = callResponse('accept')
+    await renderHook(() => usePushNotifications())
+    expect(mockCalls.recheck).toHaveBeenCalled()
+    expect(mockCalls.accept).not.toHaveBeenCalled()
+    mockCall = { room: 'other', phase: 'incoming' }
+    mockCallListeners.forEach(listener => listener())
+    expect(mockCalls.accept).not.toHaveBeenCalled()
+    mockCall = { room: 'r1', phase: 'incoming' }
+    mockCallListeners.forEach(listener => listener())
+    mockCallListeners.forEach(listener => listener())
+    expect(mockCalls.accept).toHaveBeenCalledTimes(1)
+    expect(mockCallListeners.size).toBe(0)
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
+it('stops waiting to answer a call that is not listed in time', async () => {
+  jest.useFakeTimers()
+  try {
+    mockResponse = callResponse('accept')
+    await renderHook(() => usePushNotifications())
+    jest.advanceTimersByTime(30000)
+    expect(mockCallListeners.size).toBe(0)
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
+it('takes no action from a call that already stopped ringing', async () => {
+  mockResponse = callResponse('decline', 'callEnded')
+  await renderHook(() => usePushNotifications())
+  expect(mockCalls.decline).not.toHaveBeenCalled()
+})
+
+it('clears the calls\' notifications on the way back to the front, and only those', async () => {
+  mockPresented = [callResponse('').notification, { request: { identifier: 'm1', trigger: { type: 'push', payload: { ex: '{"conversationID":"si_1_2"}' } } } }]
+  await renderHook(() => usePushNotifications())
+  appStateListener!('active')
+  await act(async () => {})
+  expect(mockDismissOne.mock.calls).toEqual([['call:r1']])
 })

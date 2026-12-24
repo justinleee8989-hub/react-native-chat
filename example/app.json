@@ -57,6 +57,7 @@
       "./plugins/withSystemBarsFollowNightMode.cjs",
       "./plugins/withBackKeepsAppAlive.cjs",
       "./plugins/withIosPushNotifications.cjs",
+      "./plugins/withIosCallKit.cjs",
       [
         "expo-splash-screen",
         {

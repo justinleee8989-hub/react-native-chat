@@ -1,8 +1,9 @@
-import { AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, CryptoDigestAlgorithm, digestStringAsync, getRandomBytesAsync } from 'expo-crypto'
+import { type AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
-import { deleteItemAsync, getItemAsync, setItemAsync, WHEN_UNLOCKED_THIS_DEVICE_ONLY } from 'expo-secure-store'
+import { deleteItemAsync } from 'expo-secure-store'
 import type { IMMessage } from '../../domain/types'
-import { decodeBytes, encodeBytes, encodeHex } from '../../e2ee/binary'
+import { decodeBytes, encodeBytes } from '../../e2ee/binary'
+import { deviceKey, keychainOptions } from '../storage/keychain'
 import type { AccountStore, StoredAccount } from './group-keys/account-keys'
 import type { OutboxStore } from './group-keys/chat'
 import type { ContactSafetyStore } from './group-keys/contact-safety'
@@ -10,9 +11,7 @@ import { decodeDirectoryRecord, encodeDirectoryRecord, type DirectoryStore } fro
 import type { GroupKeyStore } from './group-keys/group-keys'
 
 /** This device's account secrets, opened group keys, outbox, contact records and the devices last read of each account, each a file
- * sealed with AES-GCM under a per-account key that stays in the keychain (this device only,
- * readable while unlocked). The record's name is bound as associated data. */
-const keyOptions = { keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY }
+ * sealed with AES-GCM under a per-account key that stays in the keychain (`deviceKey`). The record's name is bound as associated data. */
 const maximumRecord = 4 * 1024 * 1024
 
 const b64 = (value: Uint8Array) => encodeBytes(new Uint8Array(value).buffer)
@@ -30,20 +29,13 @@ export async function createNativeKeyStores (input: { userID: string, baseURL: s
   }
   let pendingKey: Promise<AESEncryptionKey> | undefined
   const key = () => {
-    pendingKey ??= (async () => {
-      let stored = await getItemAsync(keyName, keyOptions)
-      if (stored !== null && !/^[a-f0-9]{64}$/.test(stored))
+    // The account's keys are never thrown away here: without its key, the store stops.
+    pendingKey ??= deviceKey(keyName, invalid => {
+      if (invalid)
         throw new Error('The encryption key store key is invalid')
-      if (stored === null) {
-        if (folder.exists && folder.list().length)
-          throw new Error('The encryption key store key is missing')
-        const random = await getRandomBytesAsync(32)
-        stored = encodeHex(random)
-        random.fill(0)
-        await setItemAsync(keyName, stored, keyOptions)
-      }
-      return AESEncryptionKey.import(stored, 'hex')
-    })().catch(error => {
+      if (folder.exists && folder.list().length)
+        throw new Error('The encryption key store key is missing')
+    }).catch(error => {
       pendingKey = undefined
       throw error
     })
@@ -116,7 +108,7 @@ export async function createNativeKeyStores (input: { userID: string, baseURL: s
       if (folder.exists)
         folder.delete()
       pendingKey = undefined
-      await deleteItemAsync(keyName, keyOptions)
+      await deleteItemAsync(keyName, keychainOptions)
     },
   }
   const groupStore: GroupKeyStore = {

@@ -1,5 +1,5 @@
 import React from 'react'
-import { AppState } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import { beforeEach, expect, it, jest } from '@jest/globals'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { ServerError } from '../shared/product-error'
@@ -7,6 +7,7 @@ import { showProductToast } from '../shared/ProductToast'
 import CallScreen from './CallScreen'
 import { createCallEncryption } from './encryption'
 import type { CallEncryption } from './encryption-types'
+import { systemMicrophone } from './system-microphone'
 
 const mockRouter = { canGoBack: jest.fn(() => true), back: jest.fn(), replace: jest.fn() }
 const mockConnect = jest.fn(() => Promise.resolve())
@@ -18,10 +19,17 @@ let mockCallState: { active?: object, notice?: string } = { active: undefined }
 const mockCallListeners = new Set<() => void>()
 const mockTask = { run: (action: (current: () => boolean) => unknown) => Promise.resolve(action(() => true)), error: '', busy: false }
 let mockFocus = false
-const mockKeepAlive = jest.fn()
+const mockPeerLeft = jest.fn()
 const mockParams: { room: string, expires: string, managed?: string } = { room: 'imcall-00000000-0000-4000-8000-000000000001', expires: String(Date.now() + 600_000) }
 type MockRoom = { state: string, remoteParticipants: Map<string, object>, handlers: Map<string, (() => void)[]> }
 const mockRooms: MockRoom[] = []
+// Back puts the app away only where put-away.android.ts says so; elsewhere it is undefined.
+let mockPutAway: (() => void) | undefined
+jest.mock('./put-away', () => ({
+  get putAwayCall () {
+    return mockPutAway
+  },
+}))
 jest.mock('./encryption', () => ({ createCallEncryption: jest.fn() }))
 
 jest.mock('expo-router', () => {
@@ -62,14 +70,18 @@ jest.mock('../application/store', () => ({
     mockCallListeners.add(listener); return () => {
       mockCallListeners.delete(listener)
     }
-  }, mediaReady: () => {}, peerJoined: () => {}, finish: () => Promise.resolve(), setMediaPreference: () => {} },
+  }, mediaReady: () => {}, peerJoined: () => {}, peerLeft: (room: string) => mockPeerLeft(room), finish: () => Promise.resolve(), setMediaPreference: () => {} },
   useOpenIM: () => mockOpenIM,
 }))
 jest.mock('../auth/LoginScreen', () => () => null)
 jest.mock('../application/directory', () => ({ directory: { member: () => Promise.resolve(undefined), users: () => Promise.resolve([]) } }))
 jest.mock('../shared/ProductToast', () => ({ ProductToast: () => null, showProductToast: jest.fn() }))
 jest.mock('../shared/useTask', () => ({ useTask: () => mockTask }))
-jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ children }: { children: React.ReactNode }) => children }))
+let mockRequestClose: (() => void) | undefined
+jest.mock('../ui/ProductModal', () => ({ ProductModal: ({ children, onRequestClose, visible }: { children: React.ReactNode, onRequestClose: () => void, visible?: boolean }) => {
+  mockRequestClose = onRequestClose
+  return visible === false ? null : children
+} }))
 jest.mock('./CallPresentation', () => ({
   callConnectionLabel: () => 'call.preparing',
   CallPresentation: ({ children, status, media, stage, inset, cameras }: { children: React.ReactNode, status: string, media?: React.ReactNode, stage?: React.ReactNode, inset?: React.ReactNode, cameras?: boolean }) => {
@@ -89,7 +101,6 @@ jest.mock('./platform', () => ({
   MediaTrack: ({ publication, layout }: { publication: { kind: string, trackSid: string, track?: { id?: string } }, layout?: string }) => {
     const { Text } = require('react-native'); return publication.kind === 'video' ? <Text>{`${layout || 'list'} ${publication.trackSid}`}</Text> : <Text>{publication.track?.id || 'audio pending'}</Text>
   }, prepareAudio: () => Promise.resolve(), releaseAudio: () => Promise.resolve(), setCallSpeaker: () => Promise.resolve() }))
-jest.mock('./useCallKeepAlive', () => ({ useCallKeepAlive: (call: unknown) => mockKeepAlive(call) }))
 jest.mock('./token-api', () => ({ requestCallToken: () => mockToken() }))
 jest.mock('./media-setup', () => ({ applyInitialMedia: () => Promise.resolve(), stopLocalCapture: () => {} }))
 
@@ -119,12 +130,48 @@ it('hangs up back to the page it came from', async () => {
   expect(mockRouter.replace).not.toHaveBeenCalled()
 })
 
+it('on Android, puts the app away on Back, and the call goes on', async () => {
+  mockPutAway = jest.fn()
+  try {
+    await render(<CallScreen />)
+    const disconnect = jest.spyOn(mockRooms.at(-1) as MockRoom & { disconnect (): Promise<void> }, 'disconnect')
+    await act(() => mockRequestClose!())
+    expect(mockPutAway).toHaveBeenCalledTimes(1)
+    expect(mockRouter.back).not.toHaveBeenCalled()
+    expect(disconnect).not.toHaveBeenCalled()
+  } finally {
+    mockPutAway = undefined
+  }
+})
+
+it('ends the call on closing its page elsewhere (Escape on the web and the desktop)', async () => {
+  await render(<CallScreen />)
+  await act(() => mockRequestClose!())
+  expect(mockRouter.back).toHaveBeenCalledTimes(1)
+})
+
 it('hangs up to the chat list when the call page was opened on its own', async () => {
   mockRouter.canGoBack.mockReturnValue(false)
   const view = await render(<CallScreen />)
   await fireEvent.press(view.getByText('挂断'))
   expect(mockRouter.back).not.toHaveBeenCalled()
   expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/chats')
+})
+
+it('on Android, connects the call before its page shows, as in the background, where no frame comes', async () => {
+  const os = Platform.OS
+  Platform.OS = 'android'
+  try {
+    mockFocus = true
+    const view = await render(<CallScreen />)
+    await act(async () => {})
+    expect(mockToken).toHaveBeenCalledTimes(1)
+    expect(view.queryByText('挂断')).toBeNull()
+    await act(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    expect(view.getByText('挂断')).toBeTruthy()
+  } finally {
+    Platform.OS = os
+  }
 })
 
 it('leaves to the chat list when a call page opened on its own fails to connect', async () => {
@@ -237,26 +284,6 @@ it('says a dropped call on its page, then closes it by itself', async () => {
   } finally {
     jest.useRealTimers()
   }
-})
-it('keeps the call going in the background once its media connects, through reconnecting, until the room is gone', async () => {
-  mockFocus = true
-  mockParams.managed = '1'
-  mockCallState.active = { room: mockParams.room, peer: 'peer', phase: 'connected', media: { microphone: true, camera: false, speaker: true } }
-  await render(<CallScreen />)
-  await act(async () => {})
-  expect(mockKeepAlive).toHaveBeenLastCalledWith(undefined)
-  const room = mockRooms[mockRooms.length - 1]
-  // Connection events must update render state even when their translated label stays the same.
-  const stateChanged = (state: string) => {
-    room.state = state
-    return act(async () => room.handlers.get('connectionStateChanged')?.forEach(handler => handler()))
-  }
-  await stateChanged('connected')
-  expect(mockKeepAlive).toHaveBeenLastCalledWith({ title: 'peer', microphone: false, camera: false })
-  await stateChanged('reconnecting')
-  expect(mockKeepAlive).toHaveBeenLastCalledWith({ title: 'peer', microphone: false, camera: false })
-  await stateChanged('disconnected')
-  expect(mockKeepAlive).toHaveBeenLastCalledWith(undefined)
 })
 it('fills the page with the other camera, keeps your own in the corner, and drops a camera turned off', async () => {
   mockFocus = true
@@ -398,4 +425,50 @@ it('updates microphone controls when LiveKit mutates the same participant', asyn
   room.localParticipant.isMicrophoneEnabled = false
   await act(async () => room.handlers.get('trackMuted')?.forEach(handler => handler()))
   expect(view.getByText('已静音')).toBeTruthy()
+})
+
+it('follows the microphone switched in the system call banner, and tells it the page\'s own', async () => {
+  mockFocus = true
+  mockCallState.active = { room: mockParams.room, peer: 'peer', phase: 'connected', media: { microphone: true, camera: false, speaker: false } }
+  const setMicrophone = jest.fn<CallEncryption['setMicrophone']>()
+  const encryption: CallEncryption = { options: {}, start: () => Promise.resolve(), setMicrophone, setCamera: jest.fn<CallEncryption['setCamera']>(), close: jest.fn<CallEncryption['close']>().mockResolvedValue(undefined) }
+  jest.mocked(createCallEncryption).mockReturnValueOnce(encryption)
+  const report = jest.fn()
+  systemMicrophone.setReport(report)
+  try {
+    const view = await render(<CallScreen />)
+    await act(async () => {})
+    const room = mockRooms[mockRooms.length - 1] as MockRoom & { localParticipant: { isMicrophoneEnabled: boolean } }
+    room.state = 'connected'
+    room.localParticipant.isMicrophoneEnabled = true
+    setMicrophone.mockClear()
+    await act(async () => systemMicrophone.changed(mockParams.room, false))
+    expect(setMicrophone).toHaveBeenCalledWith(false, expect.any(Function))
+    expect(report).not.toHaveBeenCalled()
+    room.localParticipant.isMicrophoneEnabled = false
+    await act(async () => systemMicrophone.changed('another-room', true))
+    expect(setMicrophone).toHaveBeenCalledTimes(1)
+    await act(async () => room.handlers.get('trackMuted')?.forEach(handler => handler()))
+    await act(async () => fireEvent.press(view.getByText('已静音')))
+    expect(setMicrophone).toHaveBeenLastCalledWith(true, expect.any(Function))
+    expect(report).toHaveBeenCalledWith(mockParams.room, true)
+    await view.unmount()
+  } finally {
+    systemMicrophone.setReport(undefined)
+  }
+})
+
+it('asks the server after the call at once when the other side leaves or the room closes', async () => {
+  mockFocus = true
+  mockCallState.active = { room: mockParams.room, peer: 'peer', phase: 'connected', media: { microphone: true, camera: false, speaker: false } }
+  const view = await render(<CallScreen />)
+  await act(async () => {})
+  const room = mockRooms[mockRooms.length - 1]
+  mockPeerLeft.mockClear()
+  await act(async () => room.handlers.get('participantDisconnected')?.forEach(handler => handler()))
+  expect(mockPeerLeft).toHaveBeenLastCalledWith(mockParams.room)
+  room.state = 'disconnected'
+  await act(async () => room.handlers.get('connectionStateChanged')?.forEach(handler => handler()))
+  expect(mockPeerLeft).toHaveBeenCalledTimes(2)
+  await view.unmount()
 })

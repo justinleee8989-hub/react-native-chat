@@ -9,6 +9,8 @@ import { useTask } from '../shared/useTask'
 import { ProductDarkModal, ProductOverlayFrame } from '../ui/ProductModal'
 import { callPage } from './call-page'
 import { CallControl, CallMediaRow, CallPresentation } from './CallPresentation'
+import { putAwayCall } from './put-away'
+import { useCallKeepAlive } from './useCallKeepAlive'
 import { useRingtone } from './useRingtone'
 
 /** How long the hand-over may cover the app if the call page never opens. */
@@ -51,7 +53,9 @@ export default function CallOverlay () {
     if (state.notice === 'call.endedBeforeConnect' || (state.notice === 'call.droppedEnded' && !callPage.covered()))
       sayNotice(state.notice)
   }, [state.notice])
-  const playRingtone = useRingtone(ringing && call?.media.speaker !== false)
+  // A phone rings aloud whether the call is to be at the ear or on the speaker; on the web the
+  // same button turns the call's sound, ringing included, off.
+  const playRingtone = useRingtone(ringing && (Platform.OS !== 'web' || call?.media.speaker !== false))
   // Between the ringing modal closing and the call page showing, the chat under them would show
   // for a moment. A plain view that looks like the call page covers the app meanwhile, from the
   // very render the call connects in: on iOS no modal may open while another is open or closing,
@@ -85,6 +89,10 @@ export default function CallOverlay () {
       )
       : undefined
   const callName = conversation?.showName || call?.name || call?.peer || tr(call?.groupID ? 'call.group' : 'call.title')
+  // Placed or answered with the app in front, the call keeps the app running from then on: Android
+  // lets the service start only there, and a call answered while the caller had gone to the
+  // background connected only once the app came back, its microphone silenced meanwhile.
+  useCallKeepAlive(call && call.phase !== 'incoming' ? { title: callName, microphone: call.media.microphone, camera: call.media.camera } : undefined)
   if (session && call && handingOver)
     return (
       <View style={[StyleSheet.absoluteFill, { zIndex: 1000 }]}>
@@ -122,7 +130,7 @@ export default function CallOverlay () {
       animationType='fade'
       onRequestClose={() => {
         if (call)
-          finish()
+          (putAwayCall ?? finish)()
         else
           calls.dismiss()
       }}

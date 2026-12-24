@@ -54,10 +54,12 @@ export function serverOutcome (call: ServerCall): CallSignal | undefined {
 /** An error's kind for a log line: never its message, which may hold a server's words. */
 const errorName = (error: unknown) => error instanceof Error ? error.name : typeof error
 
-export function createServerCallController ({ request, record, now = Date.now }: {
+export function createServerCallController ({ request, record, now = Date.now, media = { microphone: true, camera: false, speaker: true } }: {
   request: (request: CallRequest) => Promise<ServerCall[]>
   record: (peer: string, signal: CallSignal) => Promise<void>
   now?: () => number
+  /** The media a new call starts with (`default-media.ts`). */
+  media?: MediaPreferences
 }) {
   let self = ''; let epoch = 0; let revision = 0; let state: State = { error: '', notice: '', outcomes: {} }
   let pending = false; let polling = false; let lastPoll = 0; let lastOK = 0; let mediaRoom = ''
@@ -129,7 +131,7 @@ export function createServerCallController ({ request, record, now = Date.now }:
       const same = previous?.room === active.room
       update({ active: { room: active.room, expires: active.expires, kind: 'invite', peer, groupID: active.groupID,
         connectedAt: active.connectedAt, caller: active.caller, callee: active.callee,
-        media: same ? previous.media : { microphone: true, camera: false, speaker: true },
+        media: same ? previous.media : { ...media },
         name: same ? previous.name : peer,
         phase: active.status === 'accepted' ? 'connected' : active.caller === self ? 'outgoing' : 'incoming' },
       // A new call: what happened to an earlier one is no longer news, and the same ending said again
@@ -209,6 +211,18 @@ export function createServerCallController ({ request, record, now = Date.now }:
     if (generation === epoch)
       polling = false
   }
+  /**
+   * Asks the server now (the call on here, else the user's calls); one already asked for answers
+   * first, and the next tick asks again. Returns the asking, if it did.
+   */
+  function askNow () {
+    if (polling || pending) {
+      lastPoll = 0
+      return
+    }
+    lastPoll = now()
+    return state.active ? check() : poll()
+  }
   /** Asks for the call's connect time when one of those checks is due. */
   function checkConnected () {
     const active = state.active
@@ -286,6 +300,20 @@ export function createServerCallController ({ request, record, now = Date.now }:
       connectRoom = room; connectChecks = 0; nextConnectCheck = 0
       checkConnected()
     },
+    /**
+     * Someone left the call's media, or its room closed: they may have hung up. The server's notice
+     * does not reach an iPhone app in the background (a call answered from the lock screen), so the
+     * call is asked after at once, and again on the next tick: the hang-up may reach the server a
+     * moment after the media left.
+     */
+    peerLeft (room: string) {
+      if (state.active?.room !== room)
+        return
+      void askNow()?.finally(() => {
+        if (state.active?.room === room)
+          lastPoll = 0
+      })
+    },
     /** Whether this call's media connects here (true) or the call ends here first (false). */
     whenMediaReady (room: string) {
       return new Promise<boolean>(resolve => {
@@ -332,11 +360,7 @@ export function createServerCallController ({ request, record, now = Date.now }:
         return
       if (!active)
         listDue = true
-      if (polling || pending) {
-        lastPoll = 0
-        return
-      }
-      lastPoll = now(); void (active ? check() : poll())
+      void askNow()
     },
     /** Calls `fn` whenever the server says call `room` changed, until the returned function is called. */
     watchRoom (room: string, fn: () => void) {
@@ -467,6 +491,28 @@ export function createServerCallController ({ request, record, now = Date.now }:
       } finally {
         if (generation === epoch)
           pending = false
+      }
+    },
+    /**
+     * Declines the call ringing in `room` from its notification (its 拒接), listed here or not yet:
+     * the app may have been started in the background for it, and has only a few seconds. The
+     * server records it, and tells the caller.
+     */
+    async decline (room: string) {
+      const call = state.active
+      if (call?.room === room && call.phase === 'incoming')
+        return leave(call, 'call.rejected')
+      if (!room || ignored.has(room))
+        return
+      const generation = epoch
+      ignored.add(room); revision++
+      try {
+        await request({ action: 'reject', room })
+      } catch (error) {
+        // Not declined after all, unless another account has come in meanwhile (reset).
+        if (generation === epoch)
+          ignored.delete(room)
+        throw error
       }
     },
     /** Ends the call on here: cancels, rejects, ends or leaves it, as its phase calls for. */

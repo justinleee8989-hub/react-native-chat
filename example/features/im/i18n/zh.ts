@@ -727,6 +727,7 @@ export const zh = {
   'call.hangUp': '挂断',
   'call.ongoing': '通话进行中，点按返回通话',
   'call.channel': '通话',
+  'call.incomingChannel': '来电',
   'call.noSpeaker': '当前设备没有可用扬声器',
   'call.noEarpiece': '当前设备没有可用听筒或耳机',
   'call.invitationExpired': '通话邀请已过期或无效，请重新发起',

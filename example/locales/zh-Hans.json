@@ -9,7 +9,11 @@
     "Localizable.strings": {
       "XIM_PUSH_TITLE": "XIM",
       "XIM_PUSH_NEW_MESSAGE": "你有一条新消息",
-      "XIM_PUSH_INCOMING_CALL": "你有一个来电"
+      "XIM_PUSH_INCOMING_CALL": "你有一个来电",
+      "XIM_PUSH_MISSED_CALL": "未接来电",
+      "XIM_PUSH_CALL_ANSWERED": "来电已在其他设备接听",
+      "XIM_PUSH_CALL_DECLINED": "来电已拒接",
+      "XIM_CALL_UNKNOWN_CALLER": "XIM 来电"
     }
   }
 }

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Platform } from 'react-native'
-import { AudioSession, registerGlobals, setupIOSAudioManagement, VideoTrack, type AppleAudioCategoryOption, type AppleAudioConfiguration } from '@livekit/react-native'
+import { AudioDeviceModule, AudioEngineMuteMode, AudioSession, registerGlobals, setupIOSAudioManagement, VideoTrack, type AppleAudioCategoryOption, type AppleAudioConfiguration } from '@livekit/react-native'
 import { Track, type Participant, type TrackPublication } from 'livekit-client'
 import { ProductError } from '../shared/product-error'
 registerGlobals()
@@ -29,6 +29,13 @@ function setIOSCallPolicy (speaker: boolean) {
 export async function prepareAudio (speaker: boolean) {
   // setupIOSAudioManagement does nothing elsewhere, as in releaseAudio.
   setIOSCallPolicy(speaker)
+  // The microphone is muted in WebRTC's own input mixer, not as the iPhone's input (voice
+  // processing): iOS mirrors that one in the system's call screen (CallKit), whose mute the app
+  // does not follow, and the two then undid each other without end (the button flashed).
+  if (Platform.OS === 'ios')
+    try {
+      await AudioDeviceModule.setMuteMode(AudioEngineMuteMode.InputMixer)
+    } catch {}
   await AudioSession.startAudioSession()
 }
 export async function releaseAudio () {

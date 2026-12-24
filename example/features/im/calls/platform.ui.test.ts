@@ -1,8 +1,8 @@
 import { Platform } from 'react-native'
 import { expect, it, jest } from '@jest/globals'
-import { AudioSession, setupIOSAudioManagement, type AppleAudioConfiguration } from '@livekit/react-native'
+import { AudioDeviceModule, AudioEngineMuteMode, AudioSession, setupIOSAudioManagement, type AppleAudioConfiguration } from '@livekit/react-native'
 import { prepareAudio, setCallSpeaker } from './platform'
-jest.mock('@livekit/react-native', () => ({ registerGlobals: () => {}, setupIOSAudioManagement: jest.fn(), VideoTrack: () => null, AudioSession: { getAudioOutputs: jest.fn(), selectAudioOutput: jest.fn(), setAppleAudioConfiguration: jest.fn(), startAudioSession: jest.fn(), stopAudioSession: jest.fn() } }))
+jest.mock('@livekit/react-native', () => ({ AudioDeviceModule: { setMuteMode: jest.fn(async () => {}) }, AudioEngineMuteMode: { InputMixer: 2 }, registerGlobals: () => {}, setupIOSAudioManagement: jest.fn(), VideoTrack: () => null, AudioSession: { getAudioOutputs: jest.fn(), selectAudioOutput: jest.fn(), setAppleAudioConfiguration: jest.fn(), startAudioSession: jest.fn(), stopAudioSession: jest.fn() } }))
 jest.mock('livekit-client', () => ({ Track: { Kind: { Video: 'video' } } }))
 it('selects actual Android speaker and earpiece routes; fails without a receiver', async () => {
   const previous = Platform.OS
@@ -33,6 +33,8 @@ it('installs the call\'s receiver or speaker policy, muted included, and routes 
       playout: receiver,
     })
     expect(AudioSession.startAudioSession).toHaveBeenCalled()
+    // Muting stays inside WebRTC, off the system's call screen (CallKit).
+    expect(AudioDeviceModule.setMuteMode).toHaveBeenCalledWith(AudioEngineMuteMode.InputMixer)
     await setCallSpeaker(true)
     const speaker: AppleAudioConfiguration = { ...receiver, audioCategoryOptions: [...receiver.audioCategoryOptions!, 'defaultToSpeaker'], audioMode: 'videoChat' }
     expect(setupIOSAudioManagement).toHaveBeenLastCalledWith(true, expect.objectContaining({ recording: speaker, playout: speaker }))

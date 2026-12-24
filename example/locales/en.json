@@ -3,7 +3,11 @@
     "Localizable.strings": {
       "XIM_PUSH_TITLE": "XIM",
       "XIM_PUSH_NEW_MESSAGE": "You have a new message",
-      "XIM_PUSH_INCOMING_CALL": "You have an incoming call"
+      "XIM_PUSH_INCOMING_CALL": "You have an incoming call",
+      "XIM_PUSH_MISSED_CALL": "Missed call",
+      "XIM_PUSH_CALL_ANSWERED": "Call answered on another device",
+      "XIM_PUSH_CALL_DECLINED": "Call declined",
+      "XIM_CALL_UNKNOWN_CALLER": "XIM call"
     }
   }
 }

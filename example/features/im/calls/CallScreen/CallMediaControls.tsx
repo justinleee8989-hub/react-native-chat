@@ -1,4 +1,4 @@
-import React, { type Dispatch, type RefObject, type SetStateAction } from 'react'
+import React, { useEffect, useEffectEvent, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import type { Room } from 'livekit-client'
 import { calls } from '../../application/store'
 import { useT } from '../../i18n'
@@ -9,6 +9,7 @@ import { callError } from '../errors'
 import { stopLocalCapture } from '../media-setup'
 import { setCallSpeaker } from '../platform'
 import type { MediaPreferences } from '../server-controller'
+import { systemMicrophone } from '../system-microphone'
 import type { CallRoomSnapshot } from './room-snapshot'
 
 type Source = 'microphone' | 'camera'
@@ -38,14 +39,22 @@ export function CallMediaControls ({ room, encryption, task, mediaActive, active
   // An encrypted call publishes capture only once its key and sender are confirmed.
   const setCapture = (source: Source, enabled: boolean, current: () => boolean) =>
     source === 'microphone' ? encryption.setMicrophone(enabled, current) : encryption.setCamera(enabled, current)
-  const toggle = (source: Source) => {
+  // `choose` picks the state from the current one. `tellSystem`: the microphone's state is said to
+  // the system's call banner (iOS), except when it was switched there, or it would echo back.
+  const switchMedia = (source: Source, choose: (now: boolean) => boolean, tellSystem: boolean) => {
     void task.run(async current => {
       const still = () => current() && mediaActive.current
       try {
-        const enabled = !(source === 'microphone' ? room.localParticipant.isMicrophoneEnabled : room.localParticipant.isCameraEnabled)
-        await setCapture(source, enabled, still)
-        if (still())
-          calls.setMediaPreference(roomID, source, enabled)
+        const now = source === 'microphone' ? room.localParticipant.isMicrophoneEnabled : room.localParticipant.isCameraEnabled
+        const next = choose(now)
+        if (next === now)
+          return
+        await setCapture(source, next, still)
+        if (still()) {
+          calls.setMediaPreference(roomID, source, next)
+          if (source === 'microphone' && tellSystem)
+            systemMicrophone.report(roomID, next)
+        }
       } catch (error) {
         throw callError(error)
       }
@@ -58,6 +67,13 @@ export function CallMediaControls ({ room, encryption, task, mediaActive, active
       setRevision(value => value + 1)
     })
   }
+  const toggle = (source: Source) => switchMedia(source, now => !now, true)
+  // The microphone switched in the system's call banner (iOS).
+  const followSystem = useEffectEvent((enabled: boolean) => switchMedia('microphone', () => enabled, false))
+  useEffect(() => systemMicrophone.subscribe((changed, enabled) => {
+    if (changed === roomID)
+      followSystem(enabled)
+  }), [roomID])
   return <>
     <CallMediaRow
       microphone={microphone}

@@ -329,3 +329,63 @@ test('the callee answers without a chat message and gets the connect time', asyn
  c.peerJoined(call.room); await flush()
  assert.equal(c.snapshot().active.connectedAt, 1500)
 })
+test('a notification\'s 拒接 declines a call not listed yet, and it is not shown once listed', async () => {
+ const incoming = { ...call, caller: 'peer', callee: 'me' }
+ const sent = []
+ const c = createServerCallController({ request: async req => {
+  sent.push(req)
+  return req.action === 'reject' ? [{ ...incoming, status: 'rejected' }] : [incoming]
+ }, record: async () => {}, now: () => 1000 })
+ c.reset('me')
+ await c.decline('imcall-test')
+ await c.decline('imcall-test')
+ assert.deepEqual(sent, [{ action: 'reject', room: 'imcall-test' }])
+ await c.poll()
+ assert.equal(c.snapshot().active, undefined)
+})
+test('a notification\'s 拒接 on a call listed here declines it as the page would', async () => {
+ const incoming = { ...call, caller: 'peer', callee: 'me' }
+ let data = [incoming]
+ const sent = []
+ const c = createServerCallController({ request: async req => {
+  sent.push(req.action)
+  if (req.action === 'reject')
+   data = [{ ...incoming, status: 'rejected', serverRecordDelivery: true }]
+  return data
+ }, record: async () => {}, now: () => 1000 })
+ c.reset('me')
+ await c.poll()
+ assert.equal(c.snapshot().active.phase, 'incoming')
+ await c.decline('imcall-test')
+ assert.deepEqual(sent, ['list', 'reject'])
+ assert.equal(c.snapshot().active, undefined)
+})
+test('a 拒接 that did not reach the server leaves the call to be listed again', async () => {
+ let fail = true
+ const c = createServerCallController({ request: async req => {
+  if (req.action === 'reject' && fail)
+   throw new Error('offline')
+  return [{ ...call, caller: 'peer', callee: 'me' }]
+ }, record: async () => {}, now: () => 1000 })
+  c.reset('me')
+  await assert.rejects(c.decline('imcall-test'))
+  fail = false
+  await c.poll()
+  assert.equal(c.snapshot().active.phase, 'incoming')
+})
+test('the other side leaving the media asks after the call at once, and again on the next tick', async () => {
+ let t = 100000; let data = { ...call, status: 'accepted', connectedAt: 1500, expires: 900000 }; const asked = []
+ const c = createServerCallController({ request: async req => {
+  asked.push(req.action); return [data]
+ }, record: async () => {}, now: () => t })
+ c.reset('me'); await c.start('peer', 'Peer', 'id'); asked.length = 0
+ c.peerLeft('another-room')
+ assert.deepEqual(asked, [])
+ c.peerLeft(call.room); await flush()
+ assert.equal(asked.length, 1)
+ t += 1000; c.tick(); await flush()
+ assert.equal(asked.length, 2)
+ data = { ...data, status: 'hungup', ended: 3000 }
+ c.peerLeft(call.room); await flush()
+ assert.equal(c.snapshot().active, undefined)
+})

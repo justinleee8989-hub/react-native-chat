@@ -1,6 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef } from 'react'
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native'
-import { createAudioPlayer } from 'expo-audio'
 import * as Haptics from 'expo-haptics'
 import { type Href } from 'expo-router'
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated'
@@ -12,6 +11,7 @@ import { deletionCancelNoticeShown, prefetchConversationHistory, useOpenIM, useO
 import { toMessage } from '../domain/model'
 import { useT } from '../i18n'
 import { showProductToast } from '../shared/ProductToast'
+import { playSound } from '../shared/sound'
 import { canVibrate, noticePreferences, useProductLayout } from '../ui/preferences'
 import { ProductAvatar } from '../ui/primitives'
 import { ProductPressable as Pressable } from '../ui/ProductPressable'
@@ -20,14 +20,6 @@ import { TopLayer } from '../ui/TopLayer'
 import { useMasterNavigation } from './DesktopNavigation'
 import { showSystemNotice } from './system-notice'
 import { HISTORY_WAIT } from './useChatEntry'
-
-let chime: ReturnType<typeof createAudioPlayer> | undefined
-function playChime () {
-  // Created on first use: Expo's web player needs a document, never there during SSR.
-  if (!chime)
-    chime = createAudioPlayer(require('./notice.wav'))
-  void chime.seekTo(0).then(() => chime?.play()).catch(() => {})
-}
 
 /** 消息通知 → App 内提醒: the top banner for a message that arrives while its chat is not open. */
 export default function InAppNoticeBanner () {
@@ -105,7 +97,7 @@ function Banner ({ notice }: { notice: InAppNotice }) {
       return
     alerted.current = true
     if (noticePreferences.sound())
-      playChime()
+      playSound('notice')
     if (canVibrate && noticePreferences.vibrate())
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
   }, [])

@@ -17,6 +17,8 @@ import androidx.core.content.ContextCompat
 // Keeps a call's microphone, camera and connection running while the app is in the background,
 // with an ongoing notification that brings the call back.
 class CallService : Service() {
+  private var foreground = false
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -46,9 +48,12 @@ class CallService : Service() {
       .build()
     try {
       ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, types)
+      foreground = true
     } catch (error: Exception) {
       // A permission withdrawn since the call started, or the app sent to the background first.
-      stopSelf()
+      // Already running (started as the call rang, the app in front), it goes on as it was.
+      if (!foreground)
+        stopSelf()
     }
     return START_NOT_STICKY
   }

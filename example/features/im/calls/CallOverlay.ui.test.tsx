@@ -8,14 +8,27 @@ import { showProductToast } from '../shared/ProductToast'
 import { callPage } from './call-page'
 import CallOverlay from './CallOverlay'
 const mockSnapshot: { active: undefined, notice: string, error: unknown } = { active: undefined, notice: 'call.canceled', error: '' }
+// Back puts the app away only where put-away.android.ts says so; elsewhere it is undefined.
+let mockPutAway: (() => void) | undefined
+jest.mock('./put-away', () => ({
+  get putAwayCall () {
+    return mockPutAway
+  },
+}))
 jest.mock('../application/store', () => ({ calls: { snapshot: () => mockSnapshot, subscribe: () => () => {}, tick: () => {}, recheck: () => {}, finish: jest.fn(() => Promise.resolve()), accept: jest.fn(() => Promise.resolve()), setMediaPreference: jest.fn(), dismiss: () => {} }, useOpenIM: () => ({ session: { userID: 'me' }, conversations: [{ conversationID: 'c', userID: 'peer', showName: '真实联系人' }] }) }))
 // The way pages are opened from the list, which first drops the chat the list laid out off-screen.
 const mockOpenPage = jest.fn()
 jest.mock('../navigation/DesktopNavigation', () => ({ useMasterNavigation: () => mockOpenPage }))
 jest.mock('../shared/ProductToast', () => ({ showProductToast: jest.fn() }))
 jest.mock('./useRingtone', () => ({ useRingtone: () => () => {} }))
+const mockKeepAlive = jest.fn()
+jest.mock('./useCallKeepAlive', () => ({ useCallKeepAlive: (call: unknown) => mockKeepAlive(call) }))
 jest.mock('../shared/useTask', () => ({ useTask: () => ({ run: (action: (...args: any[]) => unknown) => action(...(action.length ? [() => true] : [])), error: '', busy: false }) }))
-jest.mock('../ui/ProductModal', () => ({ ProductDarkModal: ({ visible, children }: { visible: boolean, children: React.ReactNode }) => visible ? children : null, ProductOverlayFrame: ({ children }: { children: React.ReactNode }) => children }))
+let mockRequestClose: (() => void) | undefined
+jest.mock('../ui/ProductModal', () => ({ ProductDarkModal: ({ visible, children, onRequestClose }: { visible: boolean, children: React.ReactNode, onRequestClose: () => void }) => {
+  mockRequestClose = onRequestClose
+  return visible ? children : null
+}, ProductOverlayFrame: ({ children }: { children: React.ReactNode }) => children }))
 jest.mock('./CallPresentation', () => ({ CallPresentation: ({ name, status, children }: { name: string, status: string, children: React.ReactNode }) => {
   const { Text, View } = require('react-native'); return <View><Text>{name}</Text><Text>{status}</Text>{children}</View>
 }, CallControl: ({ label, onPress, disabled }: { label: string, onPress: () => void, disabled?: boolean }) => {
@@ -139,4 +152,28 @@ it('keeps a call going while the app is in the background', async () => {
   changed('active')
   expect(calls.finish).not.toHaveBeenCalled()
   expect(view.getByText('正在呼叫…')).toBeTruthy()
+})
+
+it('on Android, puts the app away on Back while a call rings, never ending the call', async () => {
+  mockPutAway = jest.fn()
+  try {
+    for (const phase of ['incoming', 'outgoing'] as const) {
+      mockSnapshot.active = mockCall(phase) as any
+      await render(<CallOverlay />)
+      await act(() => mockRequestClose!())
+    }
+    expect(mockPutAway).toHaveBeenCalledTimes(2)
+    expect(calls.finish).not.toHaveBeenCalled()
+  } finally {
+    mockPutAway = undefined
+  }
+})
+
+it('keeps the app running from when a call is placed, not while one only rings here', async () => {
+  mockSnapshot.active = mockCall('incoming') as any
+  await render(<CallOverlay />)
+  expect(mockKeepAlive).toHaveBeenLastCalledWith(undefined)
+  mockSnapshot.active = mockCall('outgoing') as any
+  await render(<CallOverlay />)
+  expect(mockKeepAlive).toHaveBeenLastCalledWith({ title: '真实联系人', microphone: true, camera: false })
 })

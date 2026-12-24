@@ -16,10 +16,9 @@ async function allowNotifications () {
 }
 
 // Keeps an Android call going while the app is in the background, with a notification that brings
-// it back. Android lets it start only while the app is in front, so it starts once the call's
-// media is set up on the call page, its permission prompts answered: a prompt still open would take
-// the notification one's place. It starts again when the microphone or camera changes, so media
-// allowed only later in the call is covered too.
+// it back. Its one user is CallOverlay, from when the call is placed or answered: Android lets it
+// start only while the app is in front. It starts again when the microphone or camera changes, so
+// media allowed only later in the call is covered too (the service covers what is permitted).
 export function useCallKeepAlive (call?: { title: string, microphone: boolean, camera: boolean }) {
   const tr = useT()
   const on = !!call && !!CallKeepAlive

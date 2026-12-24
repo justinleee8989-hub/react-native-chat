@@ -404,6 +404,21 @@ test('duplicate retry taps do not issue concurrent SDK sends', async () => {
 })
 
 
+test('a sign-out that waited on its listeners leaves a session started meanwhile alone', async () => {
+  let logins = 0
+  const h = harness(async () => ({ data: { userID: `account-${++logins}`, imToken: 'test-only', chatToken: 'chat-only' } }))
+  await h.store.login('first', 'password', { chat: 'http://test' })
+  let release
+  h.store.onSigningOut(() => new Promise(resolve => { release = resolve }))
+  const first = h.store.logout()
+  await settle()
+  await h.store.logout(undefined, { keepEncryptionDevice: true })
+  await h.store.login('second', 'password', { chat: 'http://test' })
+  release()
+  assert.equal(await first, false)
+  assert.equal(h.store.useOpenIM().session.userID, 'account-2')
+})
+
 test('logout during pending HTTP login prevents late response from resurrecting session', async () => {
   let finish
   const response = new Promise(resolve => { finish = resolve })
