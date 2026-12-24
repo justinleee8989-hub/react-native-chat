@@ -56,6 +56,7 @@
       "./plugins/withOpenIMNativeCore.cjs",
       "./plugins/withSystemBarsFollowNightMode.cjs",
       "./plugins/withBackKeepsAppAlive.cjs",
+      "./plugins/withReleaseSigning.cjs",
       "./plugins/withIosPushNotifications.cjs",
       "./plugins/withIosCallKit.cjs",
       [

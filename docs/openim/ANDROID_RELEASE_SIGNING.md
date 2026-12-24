@@ -1,0 +1,65 @@
+# Android 正式签名
+
+背景：build17 之前的 Android 包都用 React Native 模板自带的 `debug.keystore` 签名。这个文件人人都能下载，任何人都能用它做出同签名的「升级包」，覆盖安装后接管 XIM 的数据和 Keystore 里的 E2EE 密钥（`FRONTEND_SECURITY_REVIEW_2026-12-24.md` 高-1）。现在 release 构建只用 XIM 自己的密钥。
+
+## 1. 构建怎么拿到密钥
+
+`example/plugins/withReleaseSigning.cjs` 在 prebuild 时改写 `android/app/build.gradle`：
+
+- release 使用 `signingConfigs.release`，密钥从 Gradle 属性（`-P`）或环境变量读取：
+
+  | 名字 | 含义 |
+  |---|---|
+  | `XIM_ANDROID_KEYSTORE` | keystore 文件路径（PKCS12，只放在发布机上） |
+  | `XIM_ANDROID_KEYSTORE_PASSWORD` | keystore 密码 |
+  | `XIM_ANDROID_KEY_ALIAS` | 密钥别名 |
+  | `XIM_ANDROID_KEY_PASSWORD` | 密钥密码（PKCS12 与 keystore 密码相同） |
+
+- 打 release 包（`packageRelease`、`bundleRelease`）时，这四项缺任何一项、文件不存在，或者指向 `debug.keystore`，构建直接失败。不会再退回 debug 签名。
+- debug 构建不受影响。
+- 密钥和密码绝不进仓库，也不写进 `gradle.properties`。
+
+改了插件或者第一次用，要重新 prebuild：`npx expo prebuild --platform android`。
+
+## 2. 生成密钥（发布负责人做一次）
+
+```bash
+mkdir -p ~/.xim-release/android && chmod 700 ~/.xim-release/android
+```
+
+```bash
+keytool -genkeypair -v -storetype PKCS12 -keystore ~/.xim-release/android/xim-release.p12 -alias xim-release -keyalg RSA -keysize 4096 -validity 10000
+```
+
+- 密码由你自己输入，并存进密码管理器。
+- keystore 文件和密码都要离线备份两份。**密钥丢了就再也发不了能覆盖安装的升级包**，所有用户只能卸载重装。
+- 记下证书指纹，出包检查要用：
+
+```bash
+keytool -list -v -keystore ~/.xim-release/android/xim-release.p12 -alias xim-release
+```
+
+## 3. 出包后检查
+
+每个交付的 APK 或 AAB 都要过一遍：
+
+```bash
+node example/scripts/check-android-signing.mjs <app.apk> --expect <证书 SHA-256>
+```
+
+用 debug 证书签的包、或者签名者和 `--expect` 不一致的包，都会被拒绝，退出码 1。也可以用环境变量 `XIM_ANDROID_CERT_SHA256` 代替 `--expect`。
+
+## 4. 分发渠道（需要决定）
+
+- **只上 Google Play**：这把密钥作为「上传密钥」，开启 Play App Signing，由 Google 保管真正的签名密钥。
+- **同时直接下载 APK（国内商店、官网、测试环境）**：所有渠道必须用同一把签名密钥，否则不同渠道的包不能互相覆盖安装。这种情况下就用这把密钥直接签名；如果也上 Play，就把它作为 app signing key 上传给 Play。
+
+## 5. 已装测试版的手机
+
+签名一换，系统不允许覆盖安装旧包：
+
+1. 先让测试人员在旧版里确认恢复码还能找到。
+2. 卸载旧版（会清掉本机 E2EE 密钥和本地历史）。
+3. 安装新签名的包，用恢复码恢复。
+
+versionCode 照常继续往上加。
