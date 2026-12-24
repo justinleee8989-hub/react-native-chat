@@ -4,6 +4,7 @@ const { installEncryptedMedia } = require('./e2ee/media-ipc.cjs')
 const { installEncryptionKeyring } = require('./e2ee/ipc.cjs')
 const { externalURL, isLocalAppURL } = require('./origin.cjs')
 const { createAppProtocol } = require('./protocol.cjs')
+const { refuseDebugging } = require('./debug-switches.cjs')
 
 const allowedPermissions = new Set(['media', 'notifications', 'clipboard-sanitized-write', 'fullscreen'])
 /**
@@ -15,6 +16,9 @@ const pageBackground = { light: '#F4F4F6', dark: '#0B0B0D' }
 
 function startDesktopShell (electron, { directory = __dirname, platform = process.platform } = {}) {
   const { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, session, shell } = electron
+  // Started with a debugger attached: quit before any window, key or session exists.
+  if (refuseDebugging(app))
+    return { ready: new Promise(() => {}) }
   const windows = new Set()
   let media
   let disposeKeyring

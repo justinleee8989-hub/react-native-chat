@@ -180,11 +180,15 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
 3. 打包、签名、公证（版本号必须比线上的高，electron-updater 不降级）：
 
    ```bash
-   node package.mjs --template <Electron 37.2.6 的 .app 或上一版 XIM.app> --resources <资源目录> \
+   node package.mjs --template <官方 Electron 45.8.2 的 Electron.app> --resources <资源目录> \
      --out <新目录> --notary-profile <公证配置名>
    ```
 
    脚本把可执行文件和 4 个 Helper 改名为 XIM（Electron 靠这个名字判断是不是正式包），写入 Bundle ID（默认 `com.forgelab.xim.desktop`，不能改，Keychain 里的设备密钥和自动更新都依赖它）和版本号，用 Developer ID 由内向外签名（hardened runtime，权限见 `entitlements.plist`，含摄像头和麦克风，之前的包缺这两项，通话拿不到摄像头和麦克风），再公证、装订，并生成公证过的 dmg。
+
+   模板必须是官方 `electron-v45.8.2-darwin-arm64.zip` 解压出的 `Electron.app`，不能再用上一版 XIM.app：后者已经打过 asar、翻过 fuses，脚本会拒绝。
+   资源会打进 `Resources/app.asar`，头部哈希写进 Info.plist 的 `ElectronAsarIntegrity`；签名前翻转 Electron fuses：关闭 RunAsNode、NODE_OPTIONS 和 --inspect，只加载校验过的 app.asar。正式包启动时如果带了 `--remote-debugging-port` 等调试参数，会直接退出（`desktop/debug-switches.cjs`）。
+   Electron 45 最低要求 macOS 13，macOS 12 的用户无法升级到这一版。
 
    公证配置只需在发布机上建一次（会自己询问 App 专用密码，脚本看不到）：
 

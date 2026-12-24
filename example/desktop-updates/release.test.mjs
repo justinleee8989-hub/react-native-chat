@@ -45,3 +45,26 @@ test('helpers follow the executable name and get their own bundle IDs', async ()
   assert.equal(helperBundleID('com.forgelab.xim.desktop', 'XIM Helper (GPU).app'), 'com.forgelab.xim.desktop.helper.gpu')
   assert.equal(helperBundleID('com.forgelab.xim.desktop', 'XIM Helper.app'), 'com.forgelab.xim.desktop.helper')
 })
+
+test('the packaged app cannot run as Node or under an inspector, and loads only its own app.asar', async () => {
+  const { desktopFuses } = await import('./package.mjs')
+  const { FuseV1Options } = await import('@electron/fuses')
+  const fuses = desktopFuses(FuseV1Options)
+  assert.equal(fuses[FuseV1Options.RunAsNode], false)
+  assert.equal(fuses[FuseV1Options.EnableNodeOptionsEnvironmentVariable], false)
+  assert.equal(fuses[FuseV1Options.EnableNodeCliInspectArguments], false)
+  assert.equal(fuses[FuseV1Options.EnableEmbeddedAsarIntegrityValidation], true)
+  assert.equal(fuses[FuseV1Options.OnlyLoadAppFromAsar], true)
+  // Left as released: changing them would alter existing profiles or how pages load.
+  assert.ok(!(FuseV1Options.EnableCookieEncryption in fuses))
+  assert.ok(!(FuseV1Options.GrantFileProtocolExtraPrivileges in fuses))
+})
+
+test('app.asar integrity is the SHA-256 of its header, as Electron checks it', async () => {
+  const { asarIntegrity } = await import('./package.mjs')
+  const { createHash } = await import('node:crypto')
+  const header = '{"files":{"main.cjs":{"size":1,"offset":"0"}}}'
+  assert.deepEqual(asarIntegrity(header), {
+    'Resources/app.asar': { algorithm: 'SHA256', hash: createHash('sha256').update(header).digest('hex') },
+  })
+})
