@@ -213,6 +213,16 @@ async function uploadFile (channel, name, path, type) {
     fail(`upload ${name}: ${result.errDlt || result.errMsg || `HTTP ${response.status}`}`)
 }
 
+/** The staged package.json inside a packaged app: in Resources/app.asar, or Resources/app before it. */
+export async function stagedPackage (app) {
+  const resources = join(app, 'Contents', 'Resources')
+  if (existsSync(join(resources, 'app.asar'))) {
+    const { extractFile } = await import('@electron/asar')
+    return JSON.parse(extractFile(join(resources, 'app.asar'), 'package.json').toString('utf8'))
+  }
+  return JSON.parse(readFileSync(join(resources, 'app', 'package.json'), 'utf8'))
+}
+
 async function upload (appPath, flags) {
   const app = resolve(appPath)
   if (!app.endsWith('.app') || !lstatSync(app).isDirectory())
@@ -224,7 +234,7 @@ async function upload (appPath, flags) {
   const version = plist(app, 'CFBundleShortVersionString')
   if (!versionPattern.test(version))
     fail(`the app's version ${version} is not a release version`)
-  const pkg = JSON.parse(readFileSync(join(app, 'Contents', 'Resources', 'app', 'package.json'), 'utf8'))
+  const pkg = await stagedPackage(app)
   if (pkg.version !== version || !pkg.ximUpdates?.url)
     fail('the app was not staged with self-update (release.mjs stage), or its versions differ')
   const authority = checkSigned(app)

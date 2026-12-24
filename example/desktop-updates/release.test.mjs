@@ -68,3 +68,25 @@ test('app.asar integrity is the SHA-256 of its header, as Electron checks it', a
     'Resources/app.asar': { algorithm: 'SHA256', hash: createHash('sha256').update(header).digest('hex') },
   })
 })
+
+test('upload reads the staged package.json from app.asar, and from Resources/app in older builds', async () => {
+  const { stagedPackage } = await import('./release.mjs')
+  const { createPackage } = await import('@electron/asar')
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const { tmpdir } = await import('node:os')
+  const root = mkdtempSync(join(tmpdir(), 'xim-staged-'))
+  try {
+    const pkg = { name: 'xim-desktop', version: '1.0.21', ximUpdates: { url: 'https://chat.example.com/app_update/desktop/test/' } }
+    mkdirSync(join(root, 'staged'))
+    writeFileSync(join(root, 'staged', 'package.json'), JSON.stringify(pkg))
+    mkdirSync(join(root, 'New.app', 'Contents', 'Resources'), { recursive: true })
+    await createPackage(join(root, 'staged'), join(root, 'New.app', 'Contents', 'Resources', 'app.asar'))
+    assert.deepEqual(await stagedPackage(join(root, 'New.app')), pkg)
+    mkdirSync(join(root, 'Old.app', 'Contents', 'Resources', 'app'), { recursive: true })
+    writeFileSync(join(root, 'Old.app', 'Contents', 'Resources', 'app', 'package.json'), JSON.stringify(pkg))
+    assert.deepEqual(await stagedPackage(join(root, 'Old.app')), pkg)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
