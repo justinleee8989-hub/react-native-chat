@@ -26,6 +26,8 @@ import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import * as asar from '@electron/asar'
+import * as fuses from '@electron/fuses'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const entitlements = join(here, 'entitlements.plist')
@@ -93,7 +95,6 @@ export function asarIntegrity (headerString) {
 
 /** Packs the staged resources into Resources/app.asar and records its integrity in Info.plist. */
 async function packApp (resources, contents, info) {
-  const asar = await import('@electron/asar')
   const archive = join(contents, 'Resources', 'app.asar')
   await asar.createPackageWithOptions(resources, archive, { unpack: '*.node' })
   const [[file, { algorithm, hash }]] = Object.entries(asarIntegrity(asar.getRawHeader(archive).headerString))
@@ -103,9 +104,8 @@ async function packApp (resources, contents, info) {
 }
 
 async function flipFuses (app) {
-  const { flipFuses, FuseV1Options, FuseVersion } = await import('@electron/fuses')
   // The signature is replaced right after (sign), so the ad-hoc one need not be redone here.
-  await flipFuses(app, { version: FuseVersion.V1, resetAdHocDarwinSignature: false, ...desktopFuses(FuseV1Options) })
+  await fuses.flipFuses(app, { version: fuses.FuseVersion.V1, resetAdHocDarwinSignature: false, ...desktopFuses(fuses.FuseV1Options) })
 }
 
 async function assemble (flags) {
@@ -161,6 +161,8 @@ async function assemble (flags) {
     plistSet(helperInfo, 'CFBundleName', renamed.replace(/\.app$/, ''))
     plistSet(helperInfo, 'CFBundleIdentifier', helperBundleID(bundleID, renamed))
   }
+  // Packed, integrity recorded and fused in one place: whoever assembles an app gets all three.
+  await flipFuses(app)
   return { app, out, name, version: pkg.version }
 }
 
@@ -221,7 +223,6 @@ if (isMain) {
   const flags = parseArgs(process.argv.slice(2))
   const identity = flags.identity || 'Developer ID Application'
   const { app, out, name, version } = await assemble(flags)
-  await flipFuses(app)
   sign(app, identity)
   console.log(`signed ${app}`)
   if (flags['notary-profile']) {
