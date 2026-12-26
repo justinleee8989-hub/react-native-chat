@@ -24,6 +24,9 @@ node desktop/stage.cjs /absolute/path/to/completed-web-export /absolute/path/to/
 - 密钥IPC接受本壳创建且存活的窗口主frame；远程页面、子frame、关闭窗口和退出后的迟到调用拒绝。Web worker接线契约见[e2ee/README.md](./e2ee/README.md)。协议9资产已在实际浏览器及Electron各完成140项OPFS恢复；完整跨端、安全和性能验收仍未闭合，不能启用release加密门控。
 - 本地协议校验精确host、方法、真实文件路径；不存在的脚本不返回SPA首页，越界符号链接拒绝；HTTP Range向本地文件读取转发。主页面离开app origin时阻止内嵌导航，普通HTTP(S)链接交系统浏览器；不执行任意外部协议。
 - 相机/麦克风、通知、剪贴板写和全屏仍走应用现有功能，仅本地主frame允许权限请求和检查。真实摄像头/麦克风、通知权限和平台授权对话框仍需验收。
+- 主页面的 HTML 响应带 CSP（`csp.cjs`）：脚本只能来自 app://xim 本身（另允许 wasm），不能内联、不能 eval；`connect-src` 只放行本地、blob:/data: 和打包时记录的服务器（`package.json` 的 `ximConnect`）；`object-src`、`base-uri`、`form-action`、`frame-ancestors` 全部禁止。`player.html` 保留自己 meta 里的 CSP，响应头只加 `frame-ancestors 'self'`。
+- `stage.cjs` 按 `features/im/config.ts` 同样的规则读取 `EXPO_PUBLIC_OPENIM_CHAT_URL`、`EXPO_PUBLIC_OPENIM_API_URL`、`EXPO_PUBLIC_OPENIM_WS_URL`（未设置时用同样的本地默认值），每个主机同时放行 https 和 wss，写进 `ximConnect`。暂存时必须用导出 Web 时的同一组值：任何一个地址不在导出的 JS 里，暂存直接失败。对象存储或 LiveKit 不在这几个主机上时，用 `XIM_DESKTOP_CONNECT_ORIGINS`（逗号或空格分隔的 origin）补上，否则页面连不上它们。没有 `ximConnect` 的资源目录，页面连不上任何服务器。
+- 「打开」收到的文件：只有常见图片、音视频、PDF、文本和 Office/iWork 文档会直接用默认应用打开；其他类型（程序、脚本、`.command`、`.terminal`、`.webloc` 等链接、安装包、磁盘映像、压缩包、网页、svg）只在访达/资源管理器中显示，IPC 返回 `'revealed'`（`e2ee/open-policy.cjs`）。Mac 上文件创建后马上写 `com.apple.quarantine`（格式同浏览器：`0081;<十六进制时间>;XIM;<UUID>`），从访达启动时 Gatekeeper 照常检查；写失败只记日志，不影响打开。
 
 协议与窗口策略参考[Electron protocol](https://www.electronjs.org/docs/latest/api/protocol)、[webContents导航事件](https://www.electronjs.org/docs/latest/api/web-contents)、[session权限处理](https://www.electronjs.org/docs/latest/api/session)。
 

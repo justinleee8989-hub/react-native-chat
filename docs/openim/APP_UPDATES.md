@@ -170,6 +170,7 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
 发布（在 `example/desktop-updates`，先 `yarn install`）：
 
 1. 照常导出 Web，用 `desktop/stage.cjs` 生成资源目录（未签名）。
+   暂存时的 `EXPO_PUBLIC_OPENIM_CHAT_URL`、`EXPO_PUBLIC_OPENIM_API_URL`、`EXPO_PUBLIC_OPENIM_WS_URL` 必须和导出 Web 时相同：它们决定页面 CSP 放行哪些服务器（`package.json` 的 `ximConnect`），不一致时暂存失败。对象存储或 LiveKit 在别的主机上时，另设 `XIM_DESKTOP_CONNECT_ORIGINS`（见 `example/desktop/README.md`）。
 2. 加入自更新：
 
    ```bash
@@ -189,6 +190,7 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
    模板必须是官方 `electron-v45.8.2-darwin-arm64.zip` 解压出的 `Electron.app`，不能再用上一版 XIM.app：后者已经打过 asar、翻过 fuses，脚本会拒绝。
    资源会打进 `Resources/app.asar`，头部哈希写进 Info.plist 的 `ElectronAsarIntegrity`；签名前翻转 Electron fuses：关闭 RunAsNode、NODE_OPTIONS 和 --inspect，只加载校验过的 app.asar。正式包启动时如果带了 `--remote-debugging-port` 等调试参数，会直接退出（`desktop/debug-switches.cjs`）。
    Electron 45 最低要求 macOS 13，macOS 12 的用户无法升级到这一版。
+   `entitlements.plist` 只保留 `allow-jit`、摄像头和麦克风；`allow-unsigned-executable-memory` 已去掉（Electron 45 不需要，2026-12-26 打包启动验证过）。
 
    公证配置只需在发布机上建一次（会自己询问 App 专用密码，脚本看不到）：
 
