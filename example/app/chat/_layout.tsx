@@ -1,8 +1,9 @@
 import { TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Stack, useRouter } from 'expo-router'
+import { demoRoute } from '@/components/demo-route'
 
-export default function ChatLayout () {
+function ChatLayout () {
   const router = useRouter()
 
   return (
@@ -106,3 +107,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
 })
+
+export default demoRoute(ChatLayout)

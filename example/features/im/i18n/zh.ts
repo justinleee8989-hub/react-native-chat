@@ -1010,6 +1010,7 @@ export const zh = {
   'lock.enter': '输入密码',
   'lock.wrong': '密码错误',
   'lock.wait': '输错次数过多，请 {seconds} 秒后重试',
+  'lock.waitMinutes': '输错次数过多，请 {minutes} 分钟后重试',
   'lock.forgot': '忘记密码？',
   'lock.forgotTitle': '退出登录？',
   'lock.forgotMessage': '密码只保存在本机，无法找回。退出登录后密码锁会关闭，重新登录即可继续使用。',

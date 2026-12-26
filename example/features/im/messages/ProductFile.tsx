@@ -13,6 +13,7 @@ import { useT } from '../i18n'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
+import { productFileURL } from './assets'
 import { isUserCancel, openChatFile } from './chat-file'
 import { AudioControls } from './ProductAudio'
 import { ProtectedMedia } from './ProtectedMedia'
@@ -120,5 +121,10 @@ async function openProductFile (file: NonNullable<IMessage['file']>) {
       // Some native providers cannot share a URI; keep the SDK's open fallback.
     }
 
-  await Linking.openURL(file.uri)
+  // A file message's link comes from the sender: only a web address or this device's own copy is
+  // opened, never tel:, sms: or another app's scheme (FRONTEND_SECURITY_REVIEW_2026-12-24.md 低-3).
+  const target = productFileURL(file.uri)
+  if (!target)
+    throw new Error('unsupported file link')
+  await Linking.openURL(target)
 }

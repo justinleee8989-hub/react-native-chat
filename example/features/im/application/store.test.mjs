@@ -87,7 +87,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
         if (name.endsWith('/openim/composer-storage')) return { setDraftStorageScope: () => {} }
         if (name.endsWith('/storage/storage')) return { storage }
         // Sealed on the device; the test keeps the home snapshot in the same map.
-        if (name.endsWith('/storage/sealed-storage')) return { sealedStorage: storage }
+        if (name.endsWith('/storage/sealed-storage')) return { sealedStorage: storage, secretStorage: options.secretStorage || storage }
         if (name.startsWith('.')) return load(new URL(name.endsWith('.ts') ? name : name + '.ts', url))
         throw new Error(`Unexpected dependency ${name}`)
       },
@@ -762,7 +762,8 @@ test('explicit expired or invalid OpenIM login tokens clear saved credentials', 
   await h.store.login('me', 'password', { chat: 'http://test' })
   assert.equal(h.store.useOpenIM().session, undefined)
   assert.equal(h.savedSession(), null)
-  assert.equal(h.removeCount(), 1)
+  // Removed sealed, and from plain storage where an older build may have left it (one map here).
+  assert.equal(h.removeCount(), 2)
   assert.equal(logouts, 1)
   assert.equal(errorMessage(h.store.useOpenIM().error, zhT), '登录已失效，请重新登录')
   // The login page is filled in with the account, so only the password is asked.
@@ -801,7 +802,8 @@ test('explicit invalid-token event clears saved login', async () => {
   await settle()
   assert.equal(h.store.useOpenIM().session, undefined)
   assert.equal(h.savedSession(), null)
-  assert.equal(h.removeCount(), 1)
+  // Removed sealed, and from plain storage where an older build may have left it (one map here).
+  assert.equal(h.removeCount(), 2)
   assert.equal(h.store.useOpenIM().lastAccount.account, 'me')
 })
 
@@ -961,7 +963,9 @@ test('session initialization waits for storage before allowing an unauthenticate
   // Hold only the saved-session read: after it the store also reads the sign-out reason, and a
   // stub that never answers that one kept initialization pending forever.
   const getItem = h.storage.getItem
-  h.storage.getItem = key => key === 'openim-example-session-v1' ? new Promise(resolve => { finishRead = resolve }) : getItem(key)
+  // Only the first read is held: the sealed login is read, then a plain one left by an older build.
+  let held = false
+  h.storage.getItem = key => key === 'openim-example-session-v1' && !held ? (held = true, new Promise(resolve => { finishRead = resolve })) : getItem(key)
   assert.equal(h.store.useOpenIM().initialized, false)
   h.mount()
   assert.equal(h.store.useOpenIM().initialized, false)
@@ -971,6 +975,25 @@ test('session initialization waits for storage before allowing an unauthenticate
   assert.equal(h.store.useOpenIM().initialized, true)
   assert.equal(h.store.useOpenIM().busy, false)
   assert.equal(h.store.useOpenIM().session, undefined)
+})
+
+test('a login an older build left in plain storage moves to sealed storage when read', async () => {
+  const sealed = new Map()
+  const secretStorage = {
+    getItem: async key => sealed.get(key) ?? null,
+    setItem: async (key, value) => { sealed.set(key, value) },
+    removeItem: async key => { sealed.delete(key) },
+  }
+  const first = harness()
+  await first.store.login('alice@example.com', 'password', { chat: 'http://test' })
+  const saved = first.savedSession()
+  assert.ok(saved)
+  const h = harness(undefined, { savedSession: saved, secretStorage })
+  h.mount()
+  await settle()
+  await settle()
+  assert.equal(sealed.get('openim-example-session-v1'), saved)
+  assert.equal(await h.storage.getItem('openim-example-session-v1'), null)
 })
 
 test('an unreadable saved login is read again once, then leaves the plain login page', async () => {

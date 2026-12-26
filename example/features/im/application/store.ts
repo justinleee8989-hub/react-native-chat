@@ -20,7 +20,8 @@ import { conversationService } from '../infrastructure/openim/conversation-clien
 import { attachmentOutbox } from '../infrastructure/storage/attachment-outbox'
 import { createHomeSnapshots } from '../infrastructure/storage/home-snapshot'
 import { messageOutbox } from '../infrastructure/storage/message-outbox'
-import { sealedStorage } from '../infrastructure/storage/sealed-storage'
+import { movingSealedStorage } from '../infrastructure/storage/moving-sealed-storage'
+import { sealedStorage, secretStorage } from '../infrastructure/storage/sealed-storage'
 import { storage } from '../infrastructure/storage/storage'
 import { createMessageProjectionService } from '../messages/projection'
 import { fetchServerHistory, type ServerHistoryRequest } from '../messages/server-history'
@@ -51,6 +52,12 @@ const lastAccountKey = 'openim-example-last-account-v1'
 /** 多账号: every account signed in on this device (`SavedAccount`), the current one among them. */
 const accountsKey = 'openim-example-accounts-v1'
 const homeSnapshots = createHomeSnapshots(sealedStorage)
+/**
+ * The saved logins (`key`, `accountsKey`) hold the chat and IM tokens: they are kept sealed under a
+ * keychain key, never in plain storage (docs/openim/FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-4). One
+ * that a build before this left in plain storage moves over the first time it is read.
+ */
+const savedLogins = movingSealedStorage(secretStorage, storage)
 // The saved account could not reach the IM server for a reason other than its credentials. The user
 // stays in the app on the cached list and is told only that; the store connects again by itself,
 // waiting 2s, then twice as long each time up to 30s. A pull, the chat list's periodic sync or
@@ -523,7 +530,7 @@ async function signIn ({ session: signedIn, account, deletionCanceled }: DeviceA
   await saveAccounts(withAccount(runtime.state.accounts || [], { session, account }))
   runtime.update({ lastAccount: { account } })
   await storage.setItem(lastAccountKey, JSON.stringify({ account })).catch(() => {})
-  await storage.setItem(key, JSON.stringify({ session, config, platformID }))
+  await savedLogins.setItem(key, JSON.stringify({ session, config, platformID }))
   await storage.removeItem(signOutReasonKey)
   if (epoch !== runtime.generation)
     return epoch
@@ -624,7 +631,7 @@ async function restore (retry = false) {
   void storage.getItem(lastAccountKey).then(loadLastAccount, () => {})
   try {
     // Read twice before giving up: a failed read is rarely the data, and there is no choice to offer.
-    const saved = await storage.getItem(key).catch(() => storage.getItem(key))
+    const saved = await savedLogins.getItem(key).catch(() => savedLogins.getItem(key))
     if (epoch !== runtime.generation)
       return
     if (saved) {
@@ -640,7 +647,7 @@ async function restore (retry = false) {
         return
       }
       const config = defaultConfig
-      const accounts = readSavedAccounts(await storage.getItem(accountsKey).catch(() => null))
+      const accounts = readSavedAccounts(await savedLogins.getItem(accountsKey).catch(() => null))
       runtime.update({ accounts: accounts.some(item => item.session.userID === session.userID)
         ? accounts
         : withAccount(accounts, { session, account: runtime.state.lastAccount?.account || '' }) })
@@ -652,7 +659,7 @@ async function restore (retry = false) {
       await connect(session, config)
       return
     }
-    runtime.update({ accounts: readSavedAccounts(await storage.getItem(accountsKey).catch(() => null)) })
+    runtime.update({ accounts: readSavedAccounts(await savedLogins.getItem(accountsKey).catch(() => null)) })
     // A lost reason must not turn into "could not read the saved login".
     const reason = await storage.getItem(signOutReasonKey).catch(() => null)
     if (reason)
@@ -755,12 +762,12 @@ async function leave (patch: Parameters<typeof runtime.update>[0] = {}, { keepEn
 }
 async function saveAccounts (accounts: SavedAccount[]) {
   runtime.update({ accounts })
-  await storage.setItem(accountsKey, JSON.stringify(accounts)).catch(() => {})
+  await savedLogins.setItem(accountsKey, JSON.stringify(accounts)).catch(() => {})
 }
 /** Opens a saved account: its home snapshot at once, then its connection. */
 async function enter (target: SavedAccount, epoch: number) {
   const config = defaultConfig
-  await storage.setItem(key, JSON.stringify({ session: target.session, config })).catch(() => {})
+  await savedLogins.setItem(key, JSON.stringify({ session: target.session, config })).catch(() => {})
   await storage.setItem(lastAccountKey, JSON.stringify({ account: target.account })).catch(() => {})
   const startupSnapshot = await homeSnapshots.load(target.session.userID, config).catch(() => undefined)
   if (epoch !== runtime.generation)
@@ -837,7 +844,7 @@ export async function logout (reason?: MessageKey, { everyone = false, keepEncry
   const forgetting = previousSession && forgetRemembered(storage, previousSession.userID).catch(() => {})
   await saveAccounts(rest)
   try {
-    await storage.removeItem(key)
+    await savedLogins.removeItem(key)
     if (reason)
       await storage.setItem(signOutReasonKey, reason)
     if (previousSession)

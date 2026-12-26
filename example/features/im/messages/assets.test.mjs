@@ -251,3 +251,12 @@ test('known to be offline, the page does not ask for the edits at all', async ()
   assert.deepEqual(JSON.parse(JSON.stringify(first.assets.map(asset => asset.uri))), ['https://first.example/'])
   assert.equal(asked, 0)
 })
+
+test('a file message opens only a web address or a copy on this device', () => {
+  const { productFileURL } = exports
+  assert.equal(productFileURL('https://files.test/a.pdf'), 'https://files.test/a.pdf')
+  assert.equal(productFileURL('file:///data/a.pdf'), 'file:///data/a.pdf')
+  assert.equal(productFileURL('content://media/1'), 'content://media/1')
+  for (const link of ['tel:123', 'sms:123', 'xim://chats/people/a', 'intent://x#Intent;end', 'javascript:alert(1)', '', undefined])
+    assert.equal(productFileURL(link), undefined)
+})

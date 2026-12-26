@@ -89,7 +89,7 @@ function LockScreen ({ biometrics, waitUntil }: { biometrics: boolean, waitUntil
       })
   }
   const message = waiting
-    ? tr('lock.wait', { seconds: Math.ceil((waitUntil - now) / 1000) })
+    ? (waitUntil - now > 60_000 ? tr('lock.waitMinutes', { minutes: Math.ceil((waitUntil - now) / 60_000) }) : tr('lock.wait', { seconds: Math.ceil((waitUntil - now) / 1000) }))
     : wrong ? tr('lock.wrong') : ''
   return (
     <Cover>

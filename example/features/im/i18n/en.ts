@@ -1007,6 +1007,7 @@ export const en: Record<MessageKey, Entry> = {
   'lock.enter': 'Enter passcode',
   'lock.wrong': 'Wrong passcode',
   'lock.wait': 'Too many tries. Try again in {seconds} s.',
+  'lock.waitMinutes': 'Too many tries. Try again in {minutes} min.',
   'lock.forgot': 'Forgot passcode?',
   'lock.forgotTitle': 'Sign out?',
   'lock.forgotMessage': 'The passcode is kept only on this device and can\'t be recovered. Signing out turns the lock off; sign in again to keep using the app.',

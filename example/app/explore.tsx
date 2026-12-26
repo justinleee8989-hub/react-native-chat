@@ -4,6 +4,7 @@ import { Href, useRouter } from 'expo-router'
 import { Touchable } from 'react-native-gesture-handler'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { demoRoute } from '@/components/demo-route'
 import { ThemedText } from '@/components/themed-text'
 import { ThemedView } from '@/components/themed-view'
 import { useThemeColor } from '@/hooks/use-theme-color'
@@ -28,7 +29,7 @@ const examples: Array<{ id: ChatExample, title: string, description: string }> =
   { id: 'aligned-top', title: 'Top Aligned (short chat)', description: 'isAlignedTop false / true / auto on a short chat, with optional very tall bubbles' },
 ]
 
-export default function ExploreScreen () {
+function ExploreScreen () {
   const router = useRouter()
   const backgroundColor = useThemeColor({}, 'background')
   const borderColor = useThemeColor({ light: '#e0e0e0', dark: '#444' }, 'icon')
@@ -113,3 +114,5 @@ const styles = StyleSheet.create({
     marginTop: 'auto',
   },
 })
+
+export default demoRoute(ExploreScreen)

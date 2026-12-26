@@ -50,8 +50,8 @@ beforeEach(() => {
 
 it('opens the profile of a scanned 我的二维码 code, once however often it is read', async () => {
   await render(<ScanScreen />)
-  mockScanned?.('example:///chats/people/bob')
-  mockScanned?.('example:///chats/people/bob')
+  mockScanned?.('xim:///chats/people/bob')
+  mockScanned?.('xim:///chats/people/bob')
   expect(mockReplace).toHaveBeenCalledTimes(1)
   expect(mockReplace).toHaveBeenCalledWith('/chats/people/bob')
 })
@@ -70,7 +70,7 @@ it('reads a code from an album photo, and says when the photo has none', async (
   await render(<ScanScreen />)
   await fireEvent.press(screen.getByRole('button', { name: '从相册选择二维码' }))
   await waitFor(() => expect(showProductToast).toHaveBeenCalledWith('图片中没有识别到二维码'))
-  jest.mocked(scanQRInPhoto).mockResolvedValueOnce('example:///chats/people/carol')
+  jest.mocked(scanQRInPhoto).mockResolvedValueOnce('xim:///chats/people/carol')
   await fireEvent.press(screen.getByRole('button', { name: '从相册选择二维码' }))
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/chats/people/carol'))
 })

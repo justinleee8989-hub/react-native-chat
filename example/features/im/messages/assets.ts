@@ -45,6 +45,13 @@ export function safeExternalHttpURL (value?: string) {
   }
 }
 
+/** A file message's link that may be opened: a web address, or a copy on this device. */
+export function productFileURL (value?: string) {
+  if (value && /^(file|content|blob):/i.test(value))
+    return value
+  return safeExternalHttpURL(value)
+}
+
 function messageText (message: IMMessage, extras: Record<string, MessageExtra>) {
   const edited = extras[message.clientMsgID]?.text ?? message.projection?.text
   if (edited !== undefined)
