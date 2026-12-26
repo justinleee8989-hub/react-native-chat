@@ -28,3 +28,14 @@ test('no signer, or a malformed fingerprint, is not accepted', () => {
   assert.equal(normalizeFingerprint('xyz'), null)
   assert.equal(normalizeFingerprint(own.toUpperCase().match(/../g).join(':')), own)
 })
+
+test('a release APK has no cleartext, no backups and no local or plain-http servers', async () => {
+  const { releaseProblems } = await import('./check-android-signing.mjs')
+  const manifest = (backup, extra = '') => `E: application (line=40)\n        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=${backup}\n${extra}`
+  assert.deepEqual(releaseProblems({ manifest: manifest('false'), bundle: 'fetch("https://im.example.test") http://localhost:8081/assets http://www.w3.org' }), [])
+  assert.deepEqual(releaseProblems({ manifest: manifest('true'), bundle: '' }), ['allowBackup is on'])
+  assert.match(releaseProblems({ manifest: manifest('false', '        A: http://schemas.android.com/apk/res/android:networkSecurityConfig(0x01010527)=@0x7f150001\n'), bundle: '' })[0], /network security config/)
+  assert.match(releaseProblems({ manifest: manifest('false', '        A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=true\n'), bundle: '' })[0], /Cleartext/)
+  assert.match(releaseProblems({ manifest: manifest('false'), bundle: 'ws://192.168.2.238:10001' })[0], /local server/)
+  assert.match(releaseProblems({ manifest: manifest('false'), bundle: 'http://im.example.test/api' })[0], /plain-http/)
+})
