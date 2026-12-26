@@ -1,25 +1,12 @@
-const fs = require('fs')
-const path = require('path')
-
-const root = path.resolve(__dirname, '..')
-const rootPak = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
-
+// The library itself (`@kesha-antonov/react-native-chat`) resolves to its source in metro.config.js,
+// not through a Babel alias: an alias rewrites the import to an absolute path on the build machine,
+// and Metro keeps import names in the bundle.
 module.exports = function (api) {
   api.cache(true)
 
   return {
     presets: ['babel-preset-expo'],
     plugins: [
-      [
-        'module-resolver',
-        {
-          extensions: ['.tsx', '.ts', '.js', '.json'],
-          alias: {
-            // For development, we want to alias the library to the source
-            [rootPak.name]: path.join(root, rootPak.main),
-          },
-        },
-      ],
       [
         'react-native-worklets/plugin',
         {

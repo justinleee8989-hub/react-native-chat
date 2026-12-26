@@ -67,6 +67,11 @@ export function releaseProblems ({ manifest, bundle }) {
   const plain = /(?:http|ws):\/\/(?:im|chat|api|openim)[\w.-]*\.[a-z]{2,}/i.exec(bundle)
   if (plain)
     problems.push(`the bundle names a plain-http server (${plain[0]})`)
+  // A TURN server in the bundle is a call relay (EXPO_PUBLIC_CALL_RELAY_ICE_SERVERS, QA builds only):
+  // its account would ship to everyone. The SDP parser's own "turns:" strings have no host after them.
+  const relay = /turns?:(?:\[[0-9a-f:]+\]|\d{1,3}(?:\.\d{1,3}){3}|[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::\d+)?/i.exec(bundle)
+  if (relay)
+    problems.push(`the bundle names a TURN relay (${relay[0]}): unset EXPO_PUBLIC_CALL_RELAY_ICE_SERVERS`)
   return problems
 }
 

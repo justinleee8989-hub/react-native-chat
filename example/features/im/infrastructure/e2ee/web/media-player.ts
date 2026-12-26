@@ -73,6 +73,12 @@ export function mountProtectedMediaPlayer (
   }
   window.addEventListener('message', ready)
   frame.referrerPolicy = 'no-referrer'
+  // Not an isolation boundary: with allow-scripts and allow-same-origin the player could lift its own
+  // sandbox (Chromium warns about this). It has to stay same-origin: it registers the media service
+  // worker in its own origin, and on desktop it only plays app://xim capabilities. What keeps it
+  // safe is that it is the app's own static file under its own CSP (script-src 'self'); media bytes
+  // only reach <video>, <audio> and <img>. The sandbox still keeps it from popups, forms and
+  // navigating the app. Real isolation would need the player on another site (2026-12-26).
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin')
   frame.src = protectedPlayerPath + '#' + token
   return close

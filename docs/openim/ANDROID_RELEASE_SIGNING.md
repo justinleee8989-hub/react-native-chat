@@ -53,6 +53,7 @@ APK 还会多查几项，有任何一项就拒绝：
 - 允许明文流量（`usesCleartextTraffic`），或带了网络安全配置（说明打进了本地 QA 网络插件 `OPENIM_LOCAL_QA=1`）；
 - 允许备份（`allowBackup`）；
 - JS bundle 里有本机或局域网地址（127.0.0.1、10.0.2.2、192.168.x.x 等，React Native 自带的 `localhost:8081` 除外），或者 http/ws 明文的服务器地址。
+- JS bundle 里有 TURN 中继地址（`turn:` / `turns:` 后面跟主机名或 IP）：说明打包时设置了只给 QA 包用的 `EXPO_PUBLIC_CALL_RELAY_ICE_SERVERS`，中继账号会跟着包发给所有人。
 
 所以连本地服务的 QA 包过不了这个检查，这是预期的：它只用来检查要交出去的正式包。
 

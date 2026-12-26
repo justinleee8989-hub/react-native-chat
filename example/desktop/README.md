@@ -30,6 +30,12 @@ node desktop/stage.cjs /absolute/path/to/completed-web-export /absolute/path/to/
 
 协议与窗口策略参考[Electron protocol](https://www.electronjs.org/docs/latest/api/protocol)、[webContents导航事件](https://www.electronjs.org/docs/latest/api/web-contents)、[session权限处理](https://www.electronjs.org/docs/latest/api/session)。
 
+## Windows 上的设备密钥保护（未处理，需要知道）
+
+这个入口的 Keychain 部分只支持 macOS。Windows 版如果改用 Electron 的 `safeStorage` 保存设备密钥，要知道它在 Windows 上只用 DPAPI：密钥只和当前 Windows 用户绑定，不和应用绑定。同一用户下运行的任何程序都能调用 DPAPI 解出这个密钥，不需要弹窗或确认。macOS 的 Keychain 则会按应用签名限制访问。所以在 Windows 上，同一账户里的恶意程序可以读出 XIM 的设备密钥。
+
+这是平台限制，审查报告（`FRONTEND_SECURITY_REVIEW_2026-12-24.md` 低-8）决定只记录、不处理。如果以后要加强，可选的方向是：用 TPM 支持的密钥（Windows Hello / CNG）包装设备密钥，或者要求输入应用锁密码才能解出密钥。
+
 ## 待验证
 
 串行窗口内依次运行protocol.test.cjs、shell.test.cjs及e2ee/keyring.test.cjs；它们不替代真实Electron、Keychain、OPFS、WASM、媒体权限和签名升级验收。现有测试源码覆盖路径越界、范围请求、资源暂存失败、旧产物保留、窗口来源、导航、权限与退出后IPC拒绝，已运行26项全部通过。实际运行证据见[验收记录](../../docs/openim/XIM_E2EE_VALIDATION_2026-11-26.md)。

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { normalizeFingerprint, parseSigners, signingProblem, templateDebugCertificate } from './check-android-signing.mjs'
+import { normalizeFingerprint, parseSigners, releaseProblems, signingProblem, templateDebugCertificate } from './check-android-signing.mjs'
 
 const own = 'ab'.repeat(32)
 const apksigner = digest => `Signer #1 certificate DN: CN=XIM Release, O=Forgelab\nSigner #1 certificate SHA-256 digest: ${digest}\nSigner #1 certificate SHA-1 digest: 00\n`
@@ -45,4 +45,11 @@ test('Hermes bytecode: a URL glued to the end of another string is still found',
   const manifest = '        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false\n'
   assert.match(releaseProblems({ manifest, bundle: 'Nieuw berichttp://im.example.test[1-36]' })[0], /plain-http/)
   assert.match(releaseProblems({ manifest, bundle: 'Spraakberichttp://127.0.0.1:1000800' })[0], /local server/)
+})
+
+test('a release APK has no TURN relay, but the SDP parser\'s own strings pass', () => {
+  const manifest = 'A: android:allowBackup(0x01010280)=false'
+  assert.deepEqual(releaseProblems({ manifest, bundle: 'turn:Tik turns:^ice-ufrag:(\\S*)' }), [])
+  assert.match(releaseProblems({ manifest, bundle: '[{"urls":"turn:relay.example.test:3478","username":"u"}]' })[0], /TURN relay \(turn:relay\.example\.test:3478\)/)
+  assert.match(releaseProblems({ manifest, bundle: 'xturns:203.0.113.7:5349' })[0], /TURN relay/)
 })

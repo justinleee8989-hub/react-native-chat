@@ -86,9 +86,16 @@ security 分支导出的 Web 包经 `desktop/stage.cjs` 打包（CSP 来自 `xim
 - SDK 自己写在手机里的日志文件：release 包不能 run-as，读不到。
 - Windows 桌面版：按要求没测。
 
-## 另外看到的（未修）
+## 剩下的四个小项（2026-12-26 晚）
 
-- 加密媒体播放器的 iframe 用了 `sandbox="allow-scripts allow-same-origin"`（`features/im/infrastructure/e2ee/web/media-player.ts:75`），Chromium 提示这样的组合可以自己去掉 sandbox。播放器页面是 App 自己的文件，并且有单独的 CSP，所以风险不大，但这个 sandbox 实际上不起作用。这是原有代码，不在这次的审查报告里。
+| 项目 | 处理 | 验证 |
+|---|---|---|
+| 服务-低-4：正式包带 TURN 中继账号 | `check-android-signing.mjs` 发现 bundle 里有 `turn:`/`turns:` 加主机名或 IP 就拒绝（SDP 解析库自带的 `turns:` 字符串不算）。目前这个设置只在 main 的未提交改动里，security 分支没有 | 单元测试 7/7；真实 APK 没有误报 |
+| 低-8：Windows safeStorage 只有 DPAPI | 写进 `example/desktop/README.md`：同一 Windows 用户下的任何程序都能解出设备密钥；以后可选 TPM 包装或应用锁密码 | 文档 |
+| 低-1：bundle 里带着构建机路径 | 原因是 Babel 别名把 `@kesha-antonov/react-native-chat` 改写成本机绝对路径，Metro 又把 import 名字留在 bundle 里。改成在 `metro.config.js` 的 `resolveRequest` 里映射，import 名字保持包名 | 重新打的 Android 包和桌面 Web 包里 `/Volumes/` 都是 0 处（之前 Android 1 处）；小米上选文件并发送正常（就是原来带路径的那个 import），桌面版启动无 CSP 违规 |
+| 加密媒体播放器 iframe 的 sandbox | **没法只改属性**：播放器要在自己的源里注册媒体 service worker，桌面上只接受 `app://xim` 的地址，所以必须同源，去掉 `allow-same-origin` 会让所有加密媒体放不了。真正隔离要把播放器放到另一个站点，是设计改动。现在在 `media-player.ts` 里写明它不是隔离边界、靠什么保证安全 | 只加注释，行为不变 |
+
+OpenIM 测试 983 个通过，桌面测试 45 个通过。
 
 ## 测试后现场
 

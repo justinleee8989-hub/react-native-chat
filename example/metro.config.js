@@ -40,6 +40,12 @@ module.exports = getBundleModeMetroConfig({
       acc[name] = path.join(__dirname, 'node_modules', name)
       return acc
     }, {}),
+    // The library resolves to its source here, so the import keeps its package name in the bundle
+    // (a Babel alias would put this machine's absolute path there).
+    resolveRequest: (context, moduleName, platform) =>
+      moduleName === rootPak.name
+        ? { type: 'sourceFile', filePath: path.join(root, rootPak.main) }
+        : context.resolveRequest(context, moduleName, platform),
     // Left at Metro's default (on): Expo SDK 58 packages reach each other through
     // `exports` subpaths, e.g. @expo/metro-runtime importing `@expo/log-box/LogBox`.
   },
