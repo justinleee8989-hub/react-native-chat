@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Message, type MessageProps, type IMessage } from '@kesha-antonov/react-native-chat'
+import type { ProductMessage as ProductMessageData } from '../../domain/model'
 import { useT } from '../../i18n'
 import { useRowRenderCount } from '../../navigation/entry-performance'
 import { useProductLayout } from '../../ui/preferences'
@@ -67,7 +68,7 @@ export function ProductMessage ({
     next.user._id !== message.user._id ||
     new Date(next.createdAt).getTime() - date.getTime() > 5 * 60 * 1000
   const status = message.isFailed
-    ? tr('message.sendFailed')
+    ? (message as ProductMessageData).failedReason || tr('message.sendFailed')
     : message.pending
       ? tr('message.sending')
       : message._id === lastOwnID

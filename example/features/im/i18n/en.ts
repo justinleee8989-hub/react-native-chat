@@ -11,6 +11,8 @@ export const en: Record<MessageKey, Entry> = {
 
   // Chat server error codes
   'serverError.1002': 'You don\'t have permission to do this.',
+  'serverError.1302': 'Sent, but the recipient declined it.',
+  'serverError.1303': 'You\'re not friends yet. Add them as a friend first.',
   'serverError.20001': 'Incorrect account or password.',
   'serverError.20002': 'Account not found.',
   'serverError.20003': 'This phone number is already registered.',
@@ -872,6 +874,7 @@ export const en: Record<MessageKey, Entry> = {
   'access.allMuted': 'Everyone is muted',
   'access.youMuted': 'You\'ve been muted and can\'t send messages for now.',
   'access.blocked': 'You blocked this user, so you can\'t send messages.',
+  'access.notFriend': 'You\'re not friends yet. Add them as a friend first.',
   'access.unconfirmed': 'Couldn\'t confirm chat permissions. Please try again.',
   'typing.peer': 'Typing',
   'message.edited': 'Edited',

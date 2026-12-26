@@ -45,6 +45,13 @@ function compareMessagesNewestFirst (a: IMMessage, b: IMMessage) {
   return (b.sendTime || b.createTime || 0) - (a.sendTime || a.createTime || 0) || b.clientMsgID.localeCompare(a.clientMsgID)
 }
 
+
+/** OpenIM's refusal of a single-chat message by the peer: blocked (1302) or not a friend (1303). */
+function refusedByPeer (error: unknown): 1302 | 1303 | undefined {
+  const value = error as { errCode?: unknown, code?: unknown } | undefined
+  const code = Number(value?.errCode ?? value?.code)
+  return code === 1302 || code === 1303 ? code : undefined
+}
 export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry?: (message: IMMessage) => Promise<void>, projection?: MessageProjectionService, persistence?: AttachmentPersistence, reconcile?: (conversationID: string, message: IMMessage) => Promise<boolean>, outbox?: MessageOutbox) {
   const historyPending = new Set<string>()
   const historyCursors = new Map<string, string>()
@@ -720,7 +727,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       runtime.sendSucceeded()
     } catch (error) {
       if (epoch === runtime.generation)
-        runtime.addMessages(id, [{ ...message, status: 3 }])
+        runtime.addMessages(id, [{ ...message, status: 3, sendRefused: refusedByPeer(error) }])
       throw error
     } finally {
       sending.delete(message.clientMsgID)
@@ -1008,7 +1015,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       }
     } catch (error) {
       if (epoch === runtime.generation) {
-        runtime.addMessages(id, [{ ...message, status: 3 }])
+        runtime.addMessages(id, [{ ...message, status: 3, sendRefused: refusedByPeer(error) }])
         runtime.reportSendError(error)
       }
     } finally {

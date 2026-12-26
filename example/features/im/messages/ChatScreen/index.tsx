@@ -255,6 +255,7 @@ function SessionChat ({ id, messageID }: { id: string, messageID?: string }) {
     lastOwnMessageID,
     requestCall: askCall,
     onRevoke: setRevoke,
+    peerFriend: access.friend,
   })
   // The menu and this dialog are windows of their own and took the keyboard away; the composer
   // kept its focus, and showed a cursor with no keyboard. Without one it lets the focus go too.

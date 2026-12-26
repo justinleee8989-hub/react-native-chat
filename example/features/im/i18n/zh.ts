@@ -14,6 +14,8 @@ export const zh = {
 
   // Chat server error codes (chat pkg/eerrs, openimsdk/tools errs); a code not listed reads as error.generic
   'serverError.1002': '当前账号没有权限执行此操作',
+  'serverError.1302': '消息已发出，但被对方拒收了',
+  'serverError.1303': '你们还不是好友，请先添加对方为好友',
   'serverError.20001': '账号或密码错误',
   'serverError.20002': '账号不存在',
   'serverError.20003': '该手机号已注册',
@@ -875,6 +877,7 @@ export const zh = {
   'access.allMuted': '全员禁言中',
   'access.youMuted': '你已被禁言，暂时无法发送消息',
   'access.blocked': '已加入黑名单，无法发送消息',
+  'access.notFriend': '你们还不是好友，请先添加对方为好友',
   'access.unconfirmed': '会话权限暂未确认，请重试',
   'typing.peer': '对方正在输入',
   'message.edited': '已编辑',

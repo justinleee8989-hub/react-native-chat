@@ -208,3 +208,11 @@ test('a muted chat keeps its unread out of the tab total', () => {
   assert.equal(unreadTotal([{ unreadCount: 2, recvMsgOpt: 2 }, { unreadCount: 3, recvMsgOpt: 0 }, { unreadCount: 1 }]), 4)
   assert.equal(unreadTotal([{ unreadCount: 5, recvMsgOpt: 2 }]), 0)
 })
+
+test('a failed message the peer refused says why in place of 发送失败; other failures and sent messages do not', () => {
+  const base = { clientMsgID: 'a', sendID: 'me', sendTime: 10, contentType: 101, textElem: { content: 'hello' } }
+  assert.equal(toMessage({ ...base, status: 3, sendRefused: 1303 }, zhT).failedReason, '你们还不是好友，请先添加对方为好友')
+  assert.equal(toMessage({ ...base, status: 3, sendRefused: 1302 }, zhT).failedReason, '消息已发出，但被对方拒收了')
+  assert.equal(toMessage({ ...base, status: 3 }, zhT).failedReason, undefined)
+  assert.equal(toMessage({ ...base, status: 2, sendRefused: 1303 }, zhT).failedReason, undefined)
+})

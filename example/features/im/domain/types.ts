@@ -44,6 +44,11 @@ export interface IMMessage {
    */
   encryptedControl?: { target: string, type: 'edit' | 'revoke', text?: string, at: number }
   encryptedPending?: true
+  /**
+   * The peer did not accept this message (OpenIM 1302: the peer blocked the sender; 1303: not the
+   * peer's friend). Kept in memory only, beside status 3, to say why it failed.
+   */
+  sendRefused?: 1302 | 1303
   encryptedForward?: true
   /** Could not be opened: `unverified` when it failed its signature or decryption check, which no retry fixes. */
   encryptedUnavailable?: true | 'unverified'

@@ -94,6 +94,8 @@ export type ProductMessage = IMessage & {
   attachmentKind?: NonNullable<IMMessage['quotedAttachmentKind']>
   /** The names a mention message marks with @ (as written when it was sent), @所有人 included. */
   mentions?: string[]
+  /** Why sending failed, when the peer refused it (1302, 1303): said in place of 发送失败. */
+  failedReason?: string
 }
 
 /** A message without words in a quote or the reply bar: [图片], [文件] name… */
@@ -192,6 +194,7 @@ export function toMessage (message: IMMessage, tr: Translate, selfID?: string): 
       }
       : undefined,
     isFailed: message.status === 3,
+    failedReason: message.status === 3 && message.sendRefused ? tr(`serverError.${message.sendRefused}`) : undefined,
     transfer:
       message.status === 1 && [102, 103, 104, 105].includes(message.contentType)
         ? {

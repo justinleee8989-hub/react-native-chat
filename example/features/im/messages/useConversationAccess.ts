@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { directory, groupDirectoryEvents, subscribeDirectory } from '../application/directory'
+import { contactDirectoryEvents, directory, groupDirectoryEvents, subscribeDirectory } from '../application/directory'
 import { profile } from '../application/profile'
 import type { Conversation } from '../domain/types'
 import type { MessageKey } from '../i18n'
 import { ProductError } from '../shared/product-error.ts'
 
-const accessEvents = [...groupDirectoryEvents, 'onBlackAdded', 'onBlackDeleted']
+const accessEvents = [...new Set([...groupDirectoryEvents, ...contactDirectoryEvents, 'onBlackAdded', 'onBlackDeleted'])]
 /**
  * Why sending (or calling) here is refused, to say to the user. Offline, an access that is still
  * syncing or could not be confirmed is only the connection: it is said as that, not as a retry that
@@ -18,7 +18,9 @@ export function accessRefusal (notice: MessageKey | '', error: unknown, offline:
 }
 export function useConversationAccess (conversation: Conversation | undefined, userID: string) {
   // `notice`: why this user cannot send here, as a text's key; `error`: a failure to check, put into words by the screen.
-  const [state, setState] = useState<{ notice: MessageKey | '', count?: number, error: unknown }>({ notice: 'access.syncing', error: '' })
+  // `friend`: in a single chat, whether the peer is this user's friend (undefined until known).
+  // Only friends message each other (OpenIM friendVerify): sending, editing and revoking.
+  const [state, setState] = useState<{ notice: MessageKey | '', count?: number, friend?: boolean, error: unknown }>({ notice: 'access.syncing', error: '' })
   const revision = useRef(0)
   const alive = useRef(false)
   const groupID = conversation?.groupID
@@ -26,7 +28,7 @@ export function useConversationAccess (conversation: Conversation | undefined, u
   const refresh = useCallback(async () => {
     const version = ++revision.current
     try {
-      let notice: MessageKey | '' = '', count: number | undefined
+      let notice: MessageKey | '' = '', count: number | undefined, friend: boolean | undefined
       if (groupID) {
         const [group, self] = await Promise.all([directory.group(groupID), directory.member(groupID, userID)])
         count = group?.memberCount
@@ -43,12 +45,16 @@ export function useConversationAccess (conversation: Conversation | undefined, u
         else if ((self?.muteEndTime || 0) / ((self?.muteEndTime || 0) > 100000000000 ? 1000 : 1) > Date.now() / 1000)
           notice = 'access.youMuted'
       } else if (peer) {
-        const blocked = await profile.blacklist()
-        if (blocked.some(person => person.userID === peer))
+        const [blocked, person] = await Promise.all([profile.blacklist(), peer === userID ? undefined : profile.person(peer)])
+        // The chat with oneself (收藏夹) has no peer to be friends with.
+        friend = peer === userID || !!person?.isFriend
+        if (blocked.some(item => item.userID === peer))
           notice = 'access.blocked'
+        else if (!friend)
+          notice = 'access.notFriend'
       }
       if (alive.current && version === revision.current)
-        setState({ notice, count, error: '' })
+        setState({ notice, count, friend, error: '' })
     } catch (failure) {
       // A re-check that fails keeps the last answer: access confirmed once stays open (the server
       // still refuses a send it should), so a poor network does not lock a chat that worked.
