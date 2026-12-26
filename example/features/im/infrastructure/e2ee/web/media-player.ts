@@ -12,9 +12,10 @@ export const protectedPlayerPath = '/xim-e2ee/v9/media/player.html'
  */
 export function mountProtectedMediaPlayer (
   frame: HTMLIFrameElement, media: EncryptedAttachmentDescriptor,
-  read: AuthenticatedMediaReader, current: () => boolean, failed: () => void = () => {}, desktop?: DesktopMediaBridge
+  read: AuthenticatedMediaReader, current: () => boolean, failed: () => void = () => {}, desktop?: DesktopMediaBridge,
+  protocols: readonly string[] = ['https:']
 ) {
-  encodeWebMediaDescriptor(media).fill(0)
+  encodeWebMediaDescriptor(media, protocols).fill(0)
   const token = encodeHex(crypto.getRandomValues(new Uint8Array(16)))
   let active = true
   let connected = false

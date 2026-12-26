@@ -6,7 +6,7 @@ import type { E2EETransport } from '../api-transport.ts'
 import { ciphertextSize } from '../attachment-object.ts'
 import type { DeliverySDK } from '../group-keys/chat.ts'
 import { createGroupKeySession, type EncryptionDevice, type EncryptionStatus } from '../group-keys/session.ts'
-import { createMediaObjectAccess } from '../media-object-access.ts'
+import { createMediaObjectAccess, mediaURLProtocols } from '../media-object-access.ts'
 import { bindAccountTransport } from './account-context.ts'
 import { createWebComposerDrafts } from './composer-drafts.ts'
 import type { DesktopMediaBridge } from './desktop-media.ts'
@@ -123,7 +123,7 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
         const resolved = await kept ? media : await resolveMedia(media, role, signal)
         check()
         return worker.readMedia(resolved, start, length, role, signal, previewKey)
-      }, alive, failed, desktop ? mediaBridge : undefined)
+      }, alive, failed, desktop ? mediaBridge : undefined, mediaURLProtocols(objectAPIURL))
       const close = () => {
         release(); players.delete(close)
       }

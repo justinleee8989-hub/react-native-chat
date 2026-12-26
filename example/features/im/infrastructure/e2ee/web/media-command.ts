@@ -16,14 +16,15 @@ export function decodeWebMediaRange (json: string): WebMediaRangeRequest {
   encodeWebMediaRange(value)
   return value
 }
-export function encodeWebMediaDescriptor (media: EncryptedAttachmentDescriptor): Uint8Array<ArrayBuffer> {
+/** `protocols`: mediaURLProtocols(apiURL) — HTTPS only unless the app's own API is plain HTTP. */
+export function encodeWebMediaDescriptor (media: EncryptedAttachmentDescriptor, protocols: readonly string[] = ['https:']): Uint8Array<ArrayBuffer> {
   const value = encryptedAttachment({ v: 1, type: media.kind ?? 'file', media }).media
   const url = new URL(value.url)
-  if (value.size < 0 || url.username || url.password || url.hash || url.protocol !== 'https:')
+  if (value.size < 0 || url.username || url.password || url.hash || !protocols.includes(url.protocol))
     throw new Error('Encrypted media requires an HTTPS object URL')
   if (value.thumb) {
     const thumbnail = new URL(value.thumb)
-    if (thumbnail.protocol !== 'https:' || thumbnail.username || thumbnail.password || thumbnail.hash)
+    if (!protocols.includes(thumbnail.protocol) || thumbnail.username || thumbnail.password || thumbnail.hash)
       throw new Error('Encrypted preview requires an HTTPS object URL')
   }
   const encoded = new TextEncoder().encode(JSON.stringify(value))

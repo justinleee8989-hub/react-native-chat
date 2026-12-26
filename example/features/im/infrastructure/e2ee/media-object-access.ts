@@ -7,9 +7,22 @@ interface Options {
   fetch?: typeof globalThis.fetch
 }
 
-function secureURL (value: string) {
+/**
+ * Schemes an encrypted object URL may use. HTTPS only, unless the app itself talks to its API over
+ * plain HTTP (a local or test server, which release builds refuse): then every message, token and
+ * object already travels that way, and refusing http objects only left received photos unshown.
+ */
+export function mediaURLProtocols (apiURL?: string): readonly string[] {
+  try {
+    return apiURL && new URL(apiURL).protocol === 'http:' ? ['https:', 'http:'] : ['https:']
+  } catch {
+    return ['https:']
+  }
+}
+
+function secureURL (value: string, protocols: readonly string[]) {
   const url = new URL(value)
-  if (url.protocol !== 'https:' || url.username || url.password || url.hash || value.length > 8192)
+  if (!protocols.includes(url.protocol) || url.username || url.password || url.hash || value.length > 8192)
     throw new Error('Invalid encrypted object URL')
   return url
 }
@@ -22,6 +35,7 @@ export function createMediaObjectAccess (options: Options) {
   const request = options.fetch ?? globalThis.fetch
   const base = apiURL ? new URL(`${apiURL.replace(/\/$/, '')}/`) : undefined
   const prefix = base ? `${base.pathname}object/` : undefined
+  const protocols = mediaURLProtocols(apiURL)
   const cache = new Map<string, { url: string, until: number }>()
   const check = (signal?: AbortSignal) => {
     if (!current() || signal?.aborted)
@@ -29,10 +43,10 @@ export function createMediaObjectAccess (options: Options) {
   }
   const resolve = async (value: string, signal?: AbortSignal): Promise<string> => {
     check(signal)
-    const url = secureURL(value)
+    const url = secureURL(value, protocols)
     if (!base || url.origin !== base.origin || !url.pathname.startsWith(prefix!))
       return value
-    if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash || !token || url.search)
+    if (!protocols.includes(base.protocol) || base.username || base.password || base.search || base.hash || !token || url.search)
       throw new Error('Invalid encrypted object API')
     const name = decodeURIComponent(url.pathname.slice(prefix!.length))
     if (!name || name.length > 4096 || /[\u0000-\u001f\u007f]/.test(name))
@@ -58,7 +72,7 @@ export function createMediaObjectAccess (options: Options) {
       if (!response.ok || result?.errCode !== 0 || typeof result.data?.url !== 'string')
         throw new Error('Encrypted object access failed')
       const direct = result.data.url as string
-      const target = secureURL(direct)
+      const target = secureURL(direct, protocols)
       if (target.origin === base.origin && target.pathname.startsWith(prefix!))
         throw new Error('Encrypted object API returned another redirect entry')
       const expires = result.data.expireTime

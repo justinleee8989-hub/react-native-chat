@@ -116,3 +116,25 @@ test('failed access is not cached and a later explicit retry can resolve', async
   assert.equal((await f.resolve(media())).url, direct)
   assert.equal(attempts, 2)
 })
+
+test('plain http objects are accepted only when the app itself uses a plain http API', async () => {
+  const local = 'http://127.0.0.1:10002'
+  const stored = `${local}/object/opaque/photo.bin`
+  const returned = 'http://127.0.0.1:10005/openim/ciphertext?signature=fixture'
+  const f = fixture({ apiURL: local, fetch: async (url, init) => {
+    f.calls.push({ url, init })
+    return { ok: true, json: async () => ({ errCode: 0, data: { url: returned, expireTime: Date.now() + 3600000 } }) }
+  } })
+  assert.equal((await f.resolve({ ...media(), url: stored })).url, returned)
+  assert.equal(f.calls[0].url, `${local}/object/access_url`)
+  // The same descriptor stays refused by an app on an https API.
+  await assert.rejects(fixture().resolve({ ...media(), url: stored }), /Invalid encrypted object URL/)
+})
+
+test('mediaURLProtocols allows http only for a plain http API', async () => {
+  const { mediaURLProtocols } = await import('./media-object-access.ts')
+  assert.deepEqual(mediaURLProtocols('https://im.example.test/im-api'), ['https:'])
+  assert.deepEqual(mediaURLProtocols('http://127.0.0.1:10002'), ['https:', 'http:'])
+  assert.deepEqual(mediaURLProtocols(undefined), ['https:'])
+  assert.deepEqual(mediaURLProtocols('not a url'), ['https:'])
+})
