@@ -2,6 +2,7 @@ const { randomBytes } = require('node:crypto')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { isTrustedAppFrame } = require('../origin.cjs')
+const { opensDirectly, quarantine } = require('./open-policy.cjs')
 
 const createChannel = 'xim:file:create'
 const writeChannel = 'xim:file:write'
@@ -22,7 +23,7 @@ function safeFileName (name) {
  * then hands it to the file's default app. The page never names a path; the folder is emptied when
  * the shell starts and quits, since the opening app reads the file after this call returns.
  */
-function installFileOpen ({ app, ipcMain, shell, isTrustedWebContents }) {
+function installFileOpen ({ app, ipcMain, shell, isTrustedWebContents, platform = process.platform }) {
   const root = path.join(app.getPath('temp'), 'xim-open')
   const leases = new Map()
   let active = true
@@ -65,6 +66,9 @@ function installFileOpen ({ app, ipcMain, shell, isTrustedWebContents }) {
     item.drop = () => void discard(item)
     event.sender.once('destroyed', item.drop)
     leases.set(token, item)
+    // Marked as downloaded while still writable (Gatekeeper checks it if it is started from Finder).
+    if (platform === 'darwin')
+      await quarantine(file)
     return token
   })
   ipcMain.handle(writeChannel, async (event, request) => {
@@ -93,9 +97,15 @@ function installFileOpen ({ app, ipcMain, shell, isTrustedWebContents }) {
     await release(item)
     // Read-only, so an app that opens it does not save changes into the temporary folder unnoticed.
     await fs.chmod(item.file, 0o400).catch(() => {})
+    // Programs, scripts, links and archives are not started from a chat: shown in their folder.
+    if (!opensDirectly(item.file)) {
+      shell.showItemInFolder(item.file)
+      return 'revealed'
+    }
     const failure = await shell.openPath(item.file)
     if (failure)
       throw new Error('No app opens this file')
+    return 'opened'
   })
   ipcMain.handle(discardChannel, async (event, token) => {
     await discard(lease(event, token))

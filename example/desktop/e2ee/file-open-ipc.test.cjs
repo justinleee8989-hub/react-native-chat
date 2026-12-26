@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict')
+const { execFileSync } = require('node:child_process')
 const { EventEmitter } = require('node:events')
 const fs = require('node:fs')
 const os = require('node:os')
@@ -6,21 +7,22 @@ const path = require('node:path')
 const test = require('node:test')
 const { installFileOpen, safeFileName } = require('./file-open-ipc.cjs')
 
-function fixture (t) {
+function fixture (t, platform = 'darwin') {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'xim-file-open-'))
   const handlers = new Map()
   const ipcMain = { handle: (name, handler) => handlers.set(name, handler), removeHandler: name => handlers.delete(name) }
   const opened = []
+  const revealed = []
   const frame = { url: 'app://xim/chats' }
   const sender = Object.assign(new EventEmitter(), { mainFrame: frame, isDestroyed: () => false })
-  const files = installFileOpen({ app: { getPath: () => temp }, ipcMain, shell: { openPath: async file => { opened.push(file); return '' } }, isTrustedWebContents: value => value === sender })
+  const files = installFileOpen({ app: { getPath: () => temp }, ipcMain, shell: { openPath: async file => { opened.push(file); return '' }, showItemInFolder: file => revealed.push(file) }, isTrustedWebContents: value => value === sender, platform })
   t.after(async () => {
     await files.dispose()
     fs.rmSync(temp, { recursive: true, force: true })
   })
   const event = { sender, senderFrame: frame }
   const call = (name, request, from = event) => handlers.get(`xim:file:${name}`)(from, request)
-  return { temp, call, opened, sender, event, files }
+  return { temp, call, opened, revealed, sender, event, files }
 }
 
 test('writes the decrypted parts under the shell temporary folder and opens them in the default app', async t => {
@@ -64,4 +66,28 @@ test('file names keep no folders or control characters', () => {
   assert.equal(safeFileName('a/b\\c.txt'), 'c.txt')
   assert.equal(safeFileName('..'), 'file')
   assert.equal(safeFileName('x\u0000y?.txt'), 'x_y_.txt')
+})
+
+test('starts only documents and media; anything else is shown in its folder', async t => {
+  for (const platform of ['darwin', 'win32']) {
+    const f = fixture(t, platform)
+    const names = ['Run.command', 'a.terminal', 'b.fileloc', 'c.inetloc', 'd.webloc', 'e.app', 'f.pkg', 'g.dmg', 'h.zip', 'i.sh', 'j.html', 'k.svg', 'README', 'x.py', 'y.url', 'z.lnk']
+    for (const name of [...names, '报告.PDF', 'photo.jpeg', 'notes.docx']) {
+      const token = await f.call('create', { name, size: 1 })
+      await f.call('write', { token, bytes: Uint8Array.of(1) })
+      assert.equal(await f.call('open', token), names.includes(name) ? 'revealed' : 'opened', name)
+    }
+    assert.deepEqual(f.revealed.map(file => path.basename(file)), names)
+    assert.deepEqual(f.opened.map(file => path.basename(file)), ['报告.PDF', 'photo.jpeg', 'notes.docx'])
+  }
+})
+
+test('on macOS a received file carries the quarantine mark', { skip: process.platform !== 'darwin' }, async t => {
+  const f = fixture(t, 'darwin')
+  const token = await f.call('create', { name: 'tool.command', size: 1 })
+  await f.call('write', { token, bytes: Uint8Array.of(1) })
+  await f.call('open', token)
+  const mark = execFileSync('/usr/bin/xattr', ['-p', 'com.apple.quarantine', f.revealed[0]], { encoding: 'utf8' }).trim()
+  assert.match(mark, /^0081;[0-9a-f]{8};XIM;[0-9A-F-]{36}$/)
+  assert.equal(fs.statSync(f.revealed[0]).mode & 0o777, 0o400)
 })

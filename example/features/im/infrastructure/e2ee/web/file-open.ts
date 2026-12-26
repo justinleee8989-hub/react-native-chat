@@ -4,7 +4,8 @@ interface DesktopFiles {
   version: 1
   create: (name: string, size: number) => Promise<string>
   write: (token: string, bytes: Uint8Array) => Promise<void>
-  open: (token: string) => Promise<void>
+  /** 'revealed': a type the shell does not start (a program, an archive…) is shown in Finder instead. */
+  open: (token: string) => Promise<'opened' | 'revealed' | undefined>
   discard: (token: string) => Promise<void>
 }
 const bridge = () => (globalThis as { ximDesktopFiles?: DesktopFiles }).ximDesktopFiles

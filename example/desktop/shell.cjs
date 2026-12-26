@@ -79,7 +79,7 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     media = installEncryptedMedia({ ipcMain, isTrustedWebContents: trusted })
     protocol.handle('app', request => media?.handle(request) ?? handler(request))
     disposeKeyring = installEncryptionKeyring({ app, ipcMain, safeStorage, isTrustedWebContents: trusted, platform })
-    files = installFileOpen({ app, ipcMain, shell, isTrustedWebContents: trusted })
+    files = installFileOpen({ app, ipcMain, shell, isTrustedWebContents: trusted, platform })
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
       callback(permissionAllowed(contents, permission, details?.requestingUrl, details))
     })
