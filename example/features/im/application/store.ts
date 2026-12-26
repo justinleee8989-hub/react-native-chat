@@ -494,8 +494,10 @@ export function captureDeviceApproval (session: Session): () => boolean {
  * Whether a new sign-in has to wait on the approval page. The server says when the account has
  * encryption (`approvalRequired`): then the sign-in reaches nothing, IM token included, until a
  * device of the account approves it. A device that still holds its keys approves itself at once
- * (signIn); any other waits for another device, the recovery code or a reset. There is no going on
- * without: not knowing, or a page where encryption cannot run, is an error (2026-12-26).
+ * (signIn); any other waits for another device, the recovery code or a reset. That includes keys of
+ * a first-device setup that stopped half way ('new'): the server already has the account, the keys
+ * were never registered, and they cannot approve anything. There is no going on without: not
+ * knowing, or a page where encryption cannot run, is an error (2026-12-26).
  */
 async function needsDeviceApproval ({ session, approvalRequired }: DeviceApproval, epoch: number) {
   if (!approvalRequired)
@@ -505,9 +507,7 @@ async function needsDeviceApproval ({ session, approvalRequired }: DeviceApprova
   const owner = await pendingEncryption(session, epoch)
   const { enrollment } = await owner.actions.status()
   // Keys left here from before are checked first: another device may have removed this one.
-  if (enrollment === 'active')
-    return await owner.actions.forgetIfRevoked() && (await owner.actions.status()).enrollment === 'restore'
-  return enrollment === 'restore'
+  return enrollment !== 'active' || await owner.actions.forgetIfRevoked()
 }
 /**
  * Takes the IM token if the sign-in has none yet, then makes the account the one in use: saved,

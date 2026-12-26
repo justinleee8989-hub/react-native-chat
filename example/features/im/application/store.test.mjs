@@ -1387,6 +1387,17 @@ for (const [name, enrollment, approval, expected] of [
   })
 }
 
+test('a pending sign-in whose first-device setup stopped half way waits for approval', async () => {
+  // The server has the account (approvalRequired) but these keys were never registered ('new'):
+  // they cannot approve the sign-in, so it waits for pairing, the recovery code or a reset.
+  const urls = []
+  const h = harness(deferredLogin(urls, true), { encryption: encryptionAt('new', undefined, false, urls) })
+  await h.store.login('me', 'password')
+  assert.deepEqual(urls, ['/account/login'])
+  assert.equal(h.store.useOpenIM().deviceApproval.session.userID, 'me')
+  assert.ok(!h.store.useOpenIM().error)
+})
+
 test('a pending sign-in that cannot tell where its keys are does not go on without approval', async () => {
   const urls = []
   const h = harness(deferredLogin(urls, true), { encryption: encryptionAt(new Error('offline'), undefined, false, urls) })
