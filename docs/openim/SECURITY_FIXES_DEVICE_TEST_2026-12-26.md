@@ -52,7 +52,7 @@ security 分支导出的 Web 包经 `desktop/stage.cjs` 打包（CSP 来自 `xim
 
 ## 测试中发现并修掉的
 
-- 第一次打的桌面包缺少 `xim-e2ee/v9`（worktree 里没生成这些文件），App 能登录，但一直停在「正在准备本设备…」，没有任何错误提示（keys-worker 404，Electron 报成 COEP 拦截）。现在 `desktop/stage.cjs` 发现 Web 包里缺 E2EE 文件就拒绝打包（commit 见下）。
+- 第一次打的桌面包缺少 `xim-e2ee/v9`（worktree 里没生成这些文件），App 能登录，但一直停在「正在准备本设备…」，没有任何错误提示（keys-worker 404，Electron 报成 COEP 拦截）。现在 `desktop/stage.cjs` 发现 Web 包里缺 E2EE 文件就拒绝打包（commit `27cf634`）。
 - release 检查脚本在 Hermes 字节码里找不到「明文 http 服务器」：Hermes 的字符串表会共用前缀，网址前面可能紧跟别的字母，正则里的 `\b` 就匹配不上。已去掉（commit `063bb7f`）。
 
 ## 没有测到的
