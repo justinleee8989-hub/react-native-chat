@@ -150,6 +150,8 @@ export async function unlockApp (code: string) {
     tries = 0
     waitUntil = 0
     locked = false
+    // Clearing the count can be saved after the answer: losing that write only keeps old wrong
+    // tries. A wrong try below is saved first, so closing the app cannot undo it.
     emit()
     void saveTries()
     return true

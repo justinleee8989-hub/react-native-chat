@@ -203,8 +203,8 @@ export function useChatRows ({
         label: tr(`file.${action}`),
         onPress: () => {
           void runChatFileAction(action, file).then(done => {
-            if (done === 'saved')
-              showProductToast(tr('file.saved'))
+            if (done === 'saved' || done === 'revealed')
+              showProductToast(tr(done === 'saved' ? 'file.saved' : 'file.revealed'))
           }, error => {
             if (!isUserCancel(error))
               reportError(error)

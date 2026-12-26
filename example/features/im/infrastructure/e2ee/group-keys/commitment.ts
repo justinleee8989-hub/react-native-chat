@@ -5,10 +5,14 @@
  * copy cannot hold another key than the members' (FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-7).
  * Built on the platform's SHA-256: React Native has no crypto.subtle.
  */
+/** A platform hash function over bytes (SHA-256 here; SHA-512 for safety numbers). */
+export type Digest = (bytes: Uint8Array) => Promise<Uint8Array>
+export type Sha256 = Digest
+
 const label = new TextEncoder().encode('xim-group-key-commit-v1')
 const block = 64
 
-export async function groupKeyCommitment (sha256: (bytes: Uint8Array) => Promise<Uint8Array>, groupKey: Uint8Array) {
+export async function groupKeyCommitment (sha256: Sha256, groupKey: Uint8Array) {
   if (groupKey.length !== 32)
     throw new Error('A group key is 32 bytes')
   const inner = new Uint8Array(block + label.length)
@@ -29,7 +33,7 @@ export async function groupKeyCommitment (sha256: (bytes: Uint8Array) => Promise
 }
 
 /** Whether `commitment` is the commitment of `groupKey`, in constant time over its 32 bytes. */
-export async function commitsTo (sha256: (bytes: Uint8Array) => Promise<Uint8Array>, groupKey: Uint8Array, commitment: Uint8Array) {
+export async function commitsTo (sha256: Sha256, groupKey: Uint8Array, commitment: Uint8Array) {
   const expected = await groupKeyCommitment(sha256, groupKey)
   if (commitment.length !== expected.length)
     return false

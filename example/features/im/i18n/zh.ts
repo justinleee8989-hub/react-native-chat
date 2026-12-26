@@ -45,6 +45,7 @@ export const zh = {
   'serverError.20220': '账号安全信息已更新，请稍后重试',
   'serverError.20221': '群聊已解散',
   'serverError.20222': '密码输错次数过多，请 {minutes} 分钟后再试',
+  'serverError.20223': '这次登录还在等待已登录设备确认',
 
   // System notices in a chat, by message type (domain/model.ts)
   'notice.revoked': '{name} 撤回了一条消息',
@@ -805,6 +806,7 @@ export const zh = {
   'file.saveToPhone': '保存到手机',
   'file.saveAs': '另存为…',
   'file.saved': '已保存',
+  'file.revealed': '这类文件不会直接打开，已在文件夹中显示',
   'file.exportNoticeTitle': '保存到 XIM 之外',
   'file.exportNoticeContinue': '继续',
   'assets.image': '图片',
@@ -877,7 +879,6 @@ export const zh = {
   'access.allMuted': '全员禁言中',
   'access.youMuted': '你已被禁言，暂时无法发送消息',
   'access.blocked': '已加入黑名单，无法发送消息',
-  'access.notFriend': '你们还不是好友，请先添加对方为好友',
   'access.unconfirmed': '会话权限暂未确认，请重试',
   'typing.peer': '对方正在输入',
   'message.edited': '已编辑',

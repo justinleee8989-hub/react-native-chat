@@ -1,3 +1,4 @@
+import type { PeerRefusal } from '../domain/types.ts'
 import { type MessageKey, type Params, translate } from '../i18n/translate.ts'
 
 /**
@@ -34,8 +35,8 @@ export class ServerError extends Error {
   }
 }
 
-/** OpenIM's refusal of a single-chat message by the peer: blocked (1302) or not a friend (1303). */
-export function refusedByPeer (error: unknown): 1302 | 1303 | undefined {
+/** The peer's refusal of a single-chat message (`PeerRefusal`), if `error` is one. */
+export function refusedByPeer (error: unknown): PeerRefusal | undefined {
   const value = error as { errCode?: unknown, code?: unknown } | undefined
   const code = Number(value?.errCode ?? value?.code)
   return code === 1302 || code === 1303 ? code : undefined

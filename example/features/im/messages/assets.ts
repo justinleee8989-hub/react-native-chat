@@ -45,10 +45,18 @@ export function safeExternalHttpURL (value?: string) {
   }
 }
 
-/** A file message's link that may be opened: a web address, or a copy on this device. */
-export function productFileURL (value?: string) {
-  if (value && /^(file|content|blob):/i.test(value))
-    return value
+/**
+ * A file message's link that may be opened. The link is whatever the message carries
+ * (`fileElem.sourceUrl` or `filePath`), so a received one is written by its sender: only a web
+ * address passes, or a copy this device made of a file it sent, under one of `localRoots`
+ * (`sentFileRoots`). Any other local path (the app's keys or databases, another app's content: URI)
+ * is refused, as is a path that climbs out of its root.
+ */
+export function productFileURL (value?: string, localRoots: readonly string[] = []) {
+  if (value && /^(file|content|blob):/i.test(value)) {
+    const climbs = /(?:^|[/\\])(?:\.|%2e){2}(?:[/\\?#]|$)/i.test(value)
+    return !climbs && localRoots.some(root => value.startsWith(root)) ? value : undefined
+  }
   return safeExternalHttpURL(value)
 }
 

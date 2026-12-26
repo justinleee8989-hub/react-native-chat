@@ -10,6 +10,7 @@ import type { E2EETransport } from '../api-transport.ts'
 import { pollPairingInbox, sendPairSignal } from '../pairing-api.ts'
 import { createAccountKeys, type AccountStore, type StoredAccount } from './account-keys.ts'
 import { createGroupKeyChat, type DeliverySDK, type OutboxStore } from './chat.ts'
+import type { Digest, Sha256 } from './commitment.ts'
 import { checkMemberIdentities, inspectContactSafety, type ContactSafetyAction, type ContactSafetyStore } from './contact-safety.ts'
 import { createDeviceDirectory, type DirectoryStore } from './device-directory.ts'
 import { createGroupKeys, type GroupKeyStore } from './group-keys.ts'
@@ -42,8 +43,8 @@ interface Options {
   sdk: () => Promise<DeliverySDK>
   notification: string
   upload: (message: IMMessage) => Promise<EncryptedAttachmentDescriptor>
-  sha256: (bytes: Uint8Array) => Promise<Uint8Array>
-  sha512: (bytes: Uint8Array) => Promise<Uint8Array>
+  sha256: Sha256
+  sha512: Digest
 }
 
 /** One signed-in account on group keys (design 2026-12-02), shared by Web and native. */
@@ -67,7 +68,7 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
     sha256,
     // A member's changed account key shows in their chat (ContactIdentityNotice); a contact the
     // user had verified gets no group key until the user looks at the safety number again.
-    identities: async members => {
+    beforeSeal: async members => {
       const changes = await checkMemberIdentities(store.contacts, self, members)
       for (const change of changes)
         publishContactSecurity(auth, change.userID, true, change.verified)

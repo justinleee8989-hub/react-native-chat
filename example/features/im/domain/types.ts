@@ -1,3 +1,6 @@
+/** OpenIM's refusal of a single-chat message by the peer: blocked (1302) or not a friend (1303). */
+export type PeerRefusal = 1302 | 1303
+
 export interface EncryptedAttachmentDescriptor {
   url: string
   thumb?: string
@@ -48,7 +51,7 @@ export interface IMMessage {
    * The peer did not accept this message (OpenIM 1302: the peer blocked the sender; 1303: not the
    * peer's friend). Kept in memory only, beside status 3, to say why it failed.
    */
-  sendRefused?: 1302 | 1303
+  sendRefused?: PeerRefusal
   encryptedForward?: true
   /** Could not be opened: `unverified` when it failed its signature or decryption check, which no retry fixes. */
   encryptedUnavailable?: true | 'unverified'

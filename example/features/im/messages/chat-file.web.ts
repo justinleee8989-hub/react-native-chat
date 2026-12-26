@@ -11,16 +11,25 @@ export const chatFileMenu: ChatFileAction[] = hasDesktopFileOpen() ? ['open', 's
 
 const visible = () => document.visibilityState === 'visible'
 
-/** A click: the desktop app opens it in the file's default app; a browser saves it. */
-export async function openChatFile (media: EncryptedAttachmentDescriptor) {
-  await runChatFileAction(hasDesktopFileOpen() ? 'open' : 'saveAs', media)
+/**
+ * A click: the desktop app opens it in the file's default app; a browser saves it. 'revealed' when
+ * the desktop app only showed it in its folder (a program or script is never started), for the
+ * screen to say so.
+ */
+export async function openChatFile (media: EncryptedAttachmentDescriptor): Promise<'revealed' | undefined> {
+  const done = await runChatFileAction(hasDesktopFileOpen() ? 'open' : 'saveAs', media)
+  return done === 'revealed' ? done : undefined
 }
 
-/** Resolves false when the user stops it (the notice, the picker), 'saved' once it is saved; 'done' once opened. */
-export async function runChatFileAction (action: ChatFileAction, media: EncryptedAttachmentDescriptor): Promise<'saved' | 'done' | false> {
+/**
+ * Resolves false when the user stops it (the notice, the picker), 'saved' once it is saved; 'done'
+ * once opened, 'revealed' when the desktop app showed it in its folder instead.
+ */
+export async function runChatFileAction (action: ChatFileAction, media: EncryptedAttachmentDescriptor): Promise<'saved' | 'done' | 'revealed' | false> {
   if (action === 'open' && hasDesktopFileOpen()) {
-    await protectedSession().exportFile(media, await desktopOpenSink(media.name, media.size), visible)
-    return 'done'
+    const sink = await desktopOpenSink(media.name, media.size)
+    await protectedSession().exportFile(media, sink, visible)
+    return sink.result() === 'revealed' ? 'revealed' : 'done'
   }
   if (!await confirmFileExport())
     return false

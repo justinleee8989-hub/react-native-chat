@@ -177,7 +177,7 @@ function memoryStore () {
   } }
 }
 
-async function device (keys, server, user, deviceID, clock, stateTTL = 0, identities) {
+async function device (keys, server, user, deviceID, clock, stateTTL = 0, beforeSeal) {
   let stored
   const api = server.api(user)
   const accounts = createAccountKeys({ keys, api, userID: user, platform: 'Web', now: clock,
@@ -187,7 +187,7 @@ async function device (keys, server, user, deviceID, clock, stateTTL = 0, identi
       stored = undefined
     } } })
   const groupKeys = createGroupKeys({ keys, api, directory: createDeviceDirectory(api, keys, { now: clock }), store: memoryStore(), stateTTL, now: clock,
-    account: async () => stored, refreshAccount: () => accounts.refresh(), identities, sha256 })
+    account: async () => stored, refreshAccount: () => accounts.refresh(), beforeSeal, sha256 })
   return { user, deviceID, accounts, groupKeys, account: () => stored }
 }
 
@@ -201,7 +201,7 @@ async function world () {
   server.audit.public = await keys.publicKey(server.audit.secret)
   let time = 1767225600000
   const clock = () => ++time
-  return { keys, server, clock, device: (user, deviceID, stateTTL, identities) => device(keys, server, user, deviceID, clock, stateTTL, identities) }
+  return { keys, server, clock, device: (user, deviceID, stateTTL, beforeSeal) => device(keys, server, user, deviceID, clock, stateTTL, beforeSeal) }
 }
 
 const send = async (from, conversation, id, body) => ({ id, from: from.user, data: (await from.groupKeys.seal(conversation, id, text(body))).customElem.data, sentAt: Date.now() + 10 ** 7 })

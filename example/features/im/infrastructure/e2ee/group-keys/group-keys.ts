@@ -1,5 +1,5 @@
 import { E2EERequestError } from '../api-transport.ts'
-import { commitsTo, groupKeyCommitment } from './commitment.ts'
+import { commitsTo, groupKeyCommitment, type Sha256 } from './commitment.ts'
 import type { DeviceDirectory } from './device-directory.ts'
 import { readEnvelope, writeEnvelope, type Envelope } from './envelope.ts'
 import type { GroupKeyCopy, GroupKeyWrap, GroupState, KeyAPI, MemberAccount } from './key-api.ts'
@@ -41,12 +41,13 @@ interface Options {
   /** How long a group state read is reused for sending; notices clear it sooner. */
   stateTTL?: number
   /**
-   * Members whose account signing key changed since this device recorded it (`checkMemberIdentities`),
-   * told before a group key is sealed to anyone; it may throw to stop the sealing.
+   * Called with the members a group key is about to be sealed to, before any copy is made: the
+   * session checks their account signing keys against the recorded ones (`checkMemberIdentities`).
+   * It may throw to stop the sealing.
    */
-  identities?: (members: MemberAccount[]) => Promise<void>
+  beforeSeal?: (members: MemberAccount[]) => Promise<void>
   /** The platform's SHA-256, for key commitments (`commitment.ts`). */
-  sha256: (bytes: Uint8Array) => Promise<Uint8Array>
+  sha256: Sha256
   now?: () => number
 }
 
@@ -60,7 +61,7 @@ const missingRetry = 10000
 // How long a conversation's key state is trusted without asking the server again: 60 s spares a
 // round trip on most sends. A member change notice, a reconnect or a rekey drops it at once
 // (`refresh`, `forgetStates`, rotate); only a notice lost while the connection stays up waits it out.
-export function createGroupKeys ({ keys, api, directory, store, account, refreshAccount, stateTTL = 60000, now = () => Date.now(), identities = async () => {}, sha256 }: Options) {
+export function createGroupKeys ({ keys, api, directory, store, account, refreshAccount, stateTTL = 60000, now = () => Date.now(), beforeSeal = async () => {}, sha256 }: Options) {
   const opened = new Map<string, Map<number, Uint8Array>>()
   const loads = new Map<string, Promise<Map<number, Uint8Array>>>()
   const states = new Map<string, { state: GroupState, at: number }>()
@@ -200,7 +201,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     const members = await verifiedMembers(current.members)
     if (members.length !== current.members.length)
       throw new Error('A member account key is not signed by its account')
-    await identities(members)
+    await beforeSeal(members)
     const groupKey = await keys.generateKey()
     const copies: GroupKeyWrap[] = []
     for (const member of members)
@@ -221,7 +222,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     const targets = (await verifiedMembers(current.members)).filter(member => missing.has(member.userID))
     if (!targets.length)
       return
-    await identities(targets)
+    await beforeSeal(targets)
     await fetchConversation(conversationID)
     const versions = [...await held(conversationID)].filter(([version]) => version <= current.version)
     if (!versions.length)

@@ -1,4 +1,5 @@
 import { ProductError } from '../../../shared/product-error.ts'
+import type { Digest, Sha256 } from './commitment.ts'
 import type { KeyAPI } from './key-api.ts'
 
 export interface ContactSafetyState { decimal: string, qrPayload: string, changed: boolean, verified: boolean, previouslyVerified: boolean }
@@ -19,7 +20,7 @@ export interface ContactSafetyStore {
 const hex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
 /** The platform's digests: React Native has no `crypto.subtle`, and calling it there failed the page
  * with 操作失败 on both phones (2026-12-12). */
-export interface SafetyDigests { sha256: (bytes: Uint8Array) => Promise<Uint8Array>, sha512: (bytes: Uint8Array) => Promise<Uint8Array> }
+export interface SafetyDigests { sha256: Sha256, sha512: Digest }
 
 /** 60 digits from both account signing keys, the same on both sides (order-independent). */
 async function safetyNumber (digests: SafetyDigests, self: string, selfSSK: Uint8Array, peer: string, peerSSK: Uint8Array) {

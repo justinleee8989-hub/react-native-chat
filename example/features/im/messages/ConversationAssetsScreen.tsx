@@ -223,7 +223,10 @@ function Assets ({ id }: { id: string }) {
                 if (selected.kind === 'file' && selected.media) {
                   const media = selected.media
                   setSelected(undefined)
-                  openChatFile(media).catch(error => {
+                  openChatFile(media).then(done => {
+                    if (done === 'revealed')
+                      showProductToast(tr('file.revealed'))
+                  }, error => {
                     if (!isUserCancel(error))
                       showProductToast(tr('file.openFailed'))
                   })

@@ -42,6 +42,7 @@ export const en: Record<MessageKey, Entry> = {
   'serverError.20220': 'Your account’s security details changed. Try again shortly.',
   'serverError.20221': 'The group was disbanded.',
   'serverError.20222': 'Too many wrong passwords. Try again in {minutes} min.',
+  'serverError.20223': 'This sign-in is still waiting for approval on a signed-in device.',
 
   // System notices in a chat
   'notice.revoked': '{name} recalled a message',
@@ -802,6 +803,7 @@ export const en: Record<MessageKey, Entry> = {
   'file.saveToPhone': 'Save to phone',
   'file.saveAs': 'Save as…',
   'file.saved': 'Saved',
+  'file.revealed': 'Files of this type aren\'t opened directly. It\'s shown in its folder.',
   'file.exportNoticeTitle': 'Saving outside XIM',
   'file.exportNoticeContinue': 'Continue',
   'assets.image': 'Photo',
@@ -874,7 +876,6 @@ export const en: Record<MessageKey, Entry> = {
   'access.allMuted': 'Everyone is muted',
   'access.youMuted': 'You\'ve been muted and can\'t send messages for now.',
   'access.blocked': 'You blocked this user, so you can\'t send messages.',
-  'access.notFriend': 'You\'re not friends yet. Add them as a friend first.',
   'access.unconfirmed': 'Couldn\'t confirm chat permissions. Please try again.',
   'typing.peer': 'Typing',
   'message.edited': 'Edited',

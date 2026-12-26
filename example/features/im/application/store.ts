@@ -455,7 +455,13 @@ export async function login (typed: string, password: string, twoStep: { passwor
     if (epoch === runtime.generation) {
       if (accountsFull(runtime.state.accounts || [], session.userID))
         throw new ProductError('accounts.full')
-      const signedIn: DeviceApproval = { session, account, ...(deletionCanceled ? { deletionCanceled } : {}), ...(approvalRequired ? { approvalRequired } : {}) }
+      // The flags only when set, as `authenticate` gives them.
+      const signedIn: DeviceApproval = {
+        session,
+        account,
+        ...(deletionCanceled ? { deletionCanceled } : {}),
+        ...(approvalRequired ? { approvalRequired } : {}),
+      }
       checked = !session.imToken
       if (session.imToken || !await needsDeviceApproval(signedIn, epoch))
         epoch = await signIn(signedIn, epoch)

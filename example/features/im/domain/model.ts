@@ -7,7 +7,7 @@ import { parseAutoDeleteNotice } from './auto-delete.ts'
 import { isConversationArchived } from './conversation-archive.ts'
 import { parseGroupInvitation } from './group-invitation.ts'
 import { isSavedConversation } from './saved-messages.ts'
-import type { Conversation, EncryptedAttachmentDescriptor, IMMessage } from './types'
+import type { Conversation, EncryptedAttachmentDescriptor, IMMessage, PeerRefusal } from './types'
 
 /** A group invitation reads as one in previews and the chat list, not as its wire text. */
 function invitationSummary (text: string, tr: Translate) {
@@ -116,6 +116,10 @@ export function messageSummary (message: Partial<Pick<ProductMessage, 'text' | '
 
 /** The chat library's view of a message; every word it adds (notices, previews) is in `tr`'s language.
  * `selfID`: this account, so its own recalls read 你撤回了… even when the SDK's record names it. */
+const peerRefusalText: Record<PeerRefusal, MessageKey> = {
+  1302: 'serverError.1302',
+  1303: 'serverError.1303',
+}
 export function toMessage (message: IMMessage, tr: Translate, selfID?: string): ProductMessage {
   const key = notices[message.contentType]
   let notice = key ? tr(key) : undefined
@@ -194,7 +198,7 @@ export function toMessage (message: IMMessage, tr: Translate, selfID?: string): 
       }
       : undefined,
     isFailed: message.status === 3,
-    failedReason: message.status === 3 && message.sendRefused ? tr(`serverError.${message.sendRefused}`) : undefined,
+    failedReason: message.status === 3 && message.sendRefused ? tr(peerRefusalText[message.sendRefused]) : undefined,
     transfer:
       message.status === 1 && [102, 103, 104, 105].includes(message.contentType)
         ? {

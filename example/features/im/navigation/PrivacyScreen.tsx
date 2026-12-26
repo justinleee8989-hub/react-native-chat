@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { AppState, Platform, StyleSheet, View } from 'react-native'
-import { requireOptionalNativeModule } from 'expo-modules-core'
+import { setSecureScreen } from '../infrastructure/secure-screen'
 import { usePrivacyScreen } from '../ui/preferences'
 import { useProductTheme } from '../ui/theme'
 import { TopLayer } from '../ui/TopLayer'
-
-type SecureScreen = { setSecureScreen: (enabled: boolean) => Promise<boolean> }
 
 /**
  * 隐私与安全 → 隐私屏幕 (FRONTEND_SECURITY_REVIEW_2026-12-24.md 低-5). On Android the window is
@@ -18,9 +16,7 @@ export default function PrivacyScreen () {
   const t = useProductTheme()
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
   useEffect(() => {
-    if (Platform.OS === 'web')
-      return
-    void requireOptionalNativeModule<SecureScreen>('XimProtectedMedia')?.setSecureScreen(on).catch(() => {})
+    void setSecureScreen(on)
   }, [on])
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => setForeground(state === 'active'))
