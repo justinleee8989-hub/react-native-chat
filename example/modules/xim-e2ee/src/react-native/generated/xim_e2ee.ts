@@ -337,6 +337,26 @@ export function keysSignDeviceRevocation(secrets: ArrayBuffer, user: string, dev
     }
     }
 
+export function keysSignSessionApproval(signingSeed: ArrayBuffer, user: string, device: string, tokenHash: ArrayBuffer): ArrayBuffer /*throws*/ {
+    const __rb: Uint8Array = uniffiCaller.rustCallWithError(
+            /*liftError:*/ FfiConverterTypeKeyFailure.lift.bind(FfiConverterTypeKeyFailure),
+            /*caller:*/ (callStatus) => {
+                return nativeModule().ubrn_uniffi_xim_e2ee_fn_func_keys_sign_session_approval(
+        FfiConverterArrayBuffer.lower(signingSeed, nativeModule().rustbuffer_alloc),
+        FfiConverterString.lower(user, nativeModule().rustbuffer_alloc),
+        FfiConverterString.lower(device, nativeModule().rustbuffer_alloc),
+        FfiConverterArrayBuffer.lower(tokenHash, nativeModule().rustbuffer_alloc),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+    try {
+        return FfiConverterArrayBuffer.lift(__rb);
+    } finally {
+        nativeModule().rustbuffer_free(__rb);
+    }
+    }
+
 export function keysSigningPublic(seed: ArrayBuffer): ArrayBuffer /*throws*/ {
     const __rb: Uint8Array = uniffiCaller.rustCallWithError(
             /*liftError:*/ FfiConverterTypeKeyFailure.lift.bind(FfiConverterTypeKeyFailure),
@@ -1906,6 +1926,9 @@ function uniffiEnsureInitialized() {
     }
     if (nativeModule().ubrn_uniffi_xim_e2ee_checksum_func_keys_sign_device_revocation() !== 28862) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_xim_e2ee_checksum_func_keys_sign_device_revocation");
+    }
+    if (nativeModule().ubrn_uniffi_xim_e2ee_checksum_func_keys_sign_session_approval() !== 41509) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_xim_e2ee_checksum_func_keys_sign_session_approval");
     }
     if (nativeModule().ubrn_uniffi_xim_e2ee_checksum_func_keys_signing_public() !== 50014) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_xim_e2ee_checksum_func_keys_signing_public");

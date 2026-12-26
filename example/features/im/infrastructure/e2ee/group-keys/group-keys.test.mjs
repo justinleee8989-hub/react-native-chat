@@ -463,3 +463,11 @@ test('a send that must move to a new version waits until a reset member has the 
   assert.equal(await receive(fresh, 'sg_team', earlier), 'before the reset')
   assert.equal(await receive(fresh, 'sg_team', later), 'after the reset')
 })
+
+test('the device approves its pending sign-in with the signature the chat server checks', { skip }, async () => {
+  const keys = await load()
+  // The chat server's vector (pkg/protocol/chat/e2ee_certificate_test.go): seed 7s, token hash 9s.
+  const signature = await keys.signSessionApproval(new Uint8Array(32).fill(7), 'alice', 'device-1', new Uint8Array(32).fill(9))
+  assert.equal(Buffer.from(signature).toString('hex'), 'ac54ac03a1a97af57e4f83828efd3ec049e519006b55061e08e82a6d564c426e3bd8509f1291951bb204246184f40d0a5b62584febad9701bf69e337c2404c02')
+  await assert.rejects(keys.signSessionApproval(new Uint8Array(32).fill(7), 'alice', 'device-1', new Uint8Array(31)), /Invalid/)
+})

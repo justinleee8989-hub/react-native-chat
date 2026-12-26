@@ -25,6 +25,8 @@ export interface KeysPort {
   generateKey: () => Promise<Uint8Array>
   publicKey: (secret: Uint8Array) => Promise<Uint8Array>
   signingPublic: (seed: Uint8Array) => Promise<Uint8Array>
+  /** Signs this device's approval of its own pending sign-in, named by the chat token's SHA-256. */
+  signSessionApproval: (signingSeed: Uint8Array, user: string, device: string, tokenHash: Uint8Array) => Promise<Uint8Array>
   wrapGroupKey: (recipientPublic: Uint8Array, conversation: string, version: number, recipient: string, recipientVersion: number, groupKey: Uint8Array) => Promise<Uint8Array>
   unwrapGroupKey: (secrets: Uint8Array, conversation: string, version: number, user: string, aekVersion: number, wrapped: Uint8Array) => Promise<Uint8Array>
   encryptMessage: (groupKey: Uint8Array, context: MessageContext, plaintext: Uint8Array, signingSeed: Uint8Array) => Promise<SealedMessage>

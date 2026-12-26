@@ -280,6 +280,7 @@ export const en: Record<MessageKey, Entry> = {
   'deviceApproval.goOnFailed': 'One last step to sign in. Try again.',
   'deviceApproval.goOn': 'Continue signing in',
   'deviceApproval.expired': 'This sign-in has expired. Please sign in again.',
+  'deviceApproval.insecure': 'This account uses end-to-end encryption, which cannot run on this page. Open XIM over HTTPS or in the app.',
   'call.encryptionRequired': 'Finish confirming this device’s sign-in to make calls',
   'e2ee.pairWaiting': 'Waiting for confirmation · valid for 5 minutes',
   'e2ee.webInsecure': 'Secure connection required',

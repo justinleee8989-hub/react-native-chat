@@ -62,6 +62,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
     })
     runInNewContext(outputText, {
       exports: module.exports, module, AbortController, setTimeout, clearTimeout, TextEncoder,
+      ...('isSecureContext' in options ? { isSecureContext: options.isSecureContext } : {}),
       fetch: async url => url.includes('/user/message/history')
         ? ({ ok: true, json: async () => ({ errCode: 0, data: { messages: [], hasMore: false, cursor: '' } }) })
         : url.includes('/user/message/extras') && options.projectionFailure
@@ -1317,16 +1318,23 @@ test('a chat the list does not have yet is looked up on its own', async () => {
   assert.equal(lookups.length, 1)
 })
 
-/** A sign-in that defers its IM token (deferIM), the token taken later at /account/im_token. */
-function deferredLogin (urls) {
+/**
+ * A sign-in that defers its IM token (deferIM), the token taken later at /account/im_token. With
+ * `approval` the server says the account has encryption: the sign-in is pending until approved.
+ */
+function deferredLogin (urls, approval = false) {
   return async url => {
     urls.push(url.replace('http://test', ''))
     return url.endsWith('/account/im_token')
       ? { errCode: 0, data: { imToken: 'im-later' } }
-      : { errCode: 0, data: { userID: 'me', chatToken: 'chat-only' } }
+      : { errCode: 0, data: { userID: 'me', chatToken: 'chat-only', ...(approval ? { approvalRequired: true } : {}) } }
   }
 }
-const encryptionAt = (enrollment, restore = async () => {}, revoked = false) => async () => ({ actions: { restore, status: async () => {
+/** The device's own approval of its sign-in, recorded in `urls` as the server would see it. */
+const encryptionAt = (enrollment, restore = async () => {}, revoked = false, urls = []) => async () => ({ actions: { restore, approveSignIn: async () => {
+  urls.push('/e2ee/session/approve')
+  return { deletionCanceled: false }
+}, status: async () => {
   if (enrollment instanceof Error) throw enrollment
   return { kind: 'enrollment', enrollment, deviceID: 'xd_this' }
 }, forgetIfRevoked: async () => {
@@ -1338,7 +1346,7 @@ const encryptionAt = (enrollment, restore = async () => {}, revoked = false) => 
 
 test('a new device of an account with encryption elsewhere waits for approval before it takes the IM token', async () => {
   const urls = []
-  const h = harness(deferredLogin(urls), { encryption: encryptionAt('restore') })
+  const h = harness(deferredLogin(urls, true), { encryption: encryptionAt('restore', undefined, false, urls) })
   let sdkLogins = 0
   h.client.login = async () => { sdkLogins++ }
   await h.store.login('me', 'password')
@@ -1356,7 +1364,8 @@ test('a new device of an account with encryption elsewhere waits for approval be
   assert.equal(h.store.captureOpenIMSession('me')(), false)
 
   await h.store.finishDeviceApproval()
-  assert.deepEqual(urls, ['/account/login', '/account/im_token'])
+  // Let in, it approves its own sign-in before the server gives it the IM token.
+  assert.deepEqual(urls, ['/account/login', '/e2ee/session/approve', '/account/im_token'])
   const signedIn = h.store.useOpenIM()
   assert.equal(signedIn.deviceApproval, undefined)
   assert.equal(signedIn.session.imToken, 'im-later')
@@ -1364,20 +1373,44 @@ test('a new device of an account with encryption elsewhere waits for approval be
   assert.equal(sdkLogins, 1)
 })
 
-for (const [name, enrollment] of [['already has encryption', 'active'], ['is the account\'s first', 'new'], ['cannot tell', new Error('offline')]]) {
+for (const [name, enrollment, approval, expected] of [
+  ['already has encryption approves itself and', 'active', true, ['/account/login', '/e2ee/session/approve', '/account/im_token']],
+  ['is the account\'s first', 'new', false, ['/account/login', '/account/im_token']],
+]) {
   test(`a sign-in that ${name} takes its IM token at once`, async () => {
     const urls = []
-    const h = harness(deferredLogin(urls), { encryption: encryptionAt(enrollment) })
+    const h = harness(deferredLogin(urls, approval), { encryption: encryptionAt(enrollment, undefined, false, urls) })
     await h.store.login('me', 'password')
-    assert.deepEqual(urls, ['/account/login', '/account/im_token'])
+    assert.deepEqual(urls, expected)
     assert.equal(h.store.useOpenIM().deviceApproval, undefined)
     assert.equal(h.store.useOpenIM().session.imToken, 'im-later')
   })
 }
 
+test('a pending sign-in that cannot tell where its keys are does not go on without approval', async () => {
+  const urls = []
+  const h = harness(deferredLogin(urls, true), { encryption: encryptionAt(new Error('offline'), undefined, false, urls) })
+  await h.store.login('me', 'password')
+  const state = h.store.useOpenIM()
+  assert.deepEqual(urls, ['/account/login'])
+  assert.equal(state.session, undefined)
+  assert.equal(state.deviceApproval, undefined)
+  assert.match(String(state.error?.message ?? state.error), /offline/)
+  assert.equal(h.savedSession(), null)
+})
+
+test('a pending sign-in on a page where encryption cannot run is refused, saying why', async () => {
+  const urls = []
+  const h = harness(deferredLogin(urls, true), { encryption: encryptionAt('active', undefined, false, urls), isSecureContext: false })
+  await h.store.login('me', 'password')
+  assert.deepEqual(urls, ['/account/login'])
+  assert.equal(h.store.useOpenIM().session, undefined)
+  assert.equal(h.store.useOpenIM().error.key, 'deviceApproval.insecure')
+})
+
 test('a device another one removed while it was signed out waits for approval, and its old keys go', async () => {
   const urls = []
-  const h = harness(deferredLogin(urls), { encryption: encryptionAt('active', async () => {}, true) })
+  const h = harness(deferredLogin(urls, true), { encryption: encryptionAt('active', async () => {}, true, urls) })
   await h.store.login('me', 'password')
   // The account's other device keeps its IM token: this one has not taken it.
   assert.deepEqual(urls, ['/account/login'])
@@ -1390,12 +1423,12 @@ test('a sign-in that waited past its IM token grant goes back to the login page,
     urls.push(url.replace('http://test', ''))
     return url.endsWith('/account/im_token')
       ? { errCode: 1002, errMsg: 'no deferred sign-in to finish' }
-      : { errCode: 0, data: { userID: 'me', chatToken: 'chat-only' } }
-  }, { encryption: encryptionAt('restore') })
+      : { errCode: 0, data: { userID: 'me', chatToken: 'chat-only', approvalRequired: true } }
+  }, { encryption: encryptionAt('restore', undefined, false, urls) })
   await h.store.login('me', 'password')
   await h.store.finishDeviceApproval()
   const state = h.store.useOpenIM()
-  assert.deepEqual(urls, ['/account/login', '/account/im_token'])
+  assert.deepEqual(urls, ['/account/login', '/e2ee/session/approve', '/account/im_token'])
   assert.equal(state.deviceApproval, undefined)
   assert.equal(state.session, undefined)
   assert.equal(state.busy, false)
@@ -1405,7 +1438,7 @@ test('a sign-in that waited past its IM token grant goes back to the login page,
 
 test('going back from approval keeps nothing of that sign-in', async () => {
   const urls = []
-  const h = harness(deferredLogin(urls), { encryption: encryptionAt('restore') })
+  const h = harness(deferredLogin(urls, true), { encryption: encryptionAt('restore', undefined, false, urls) })
   await h.store.login('me', 'password')
   const waiting = h.store.useOpenIM().deviceApproval.session
   h.store.cancelDeviceApproval()
@@ -1424,7 +1457,7 @@ test('the recovery code lets the waiting device in, and is wiped whether or not 
     if (wrong)
       throw new Error('wrong code')
   }
-  const h = harness(deferredLogin(urls), { encryption: encryptionAt('restore', restore) })
+  const h = harness(deferredLogin(urls, true), { encryption: encryptionAt('restore', restore, false, urls) })
   await h.store.login('me', 'password')
   await assert.rejects(h.store.restoreDeviceApproval(' WRONG '), /wrong code/)
   assert.equal(h.store.useOpenIM().deviceApproval.session.userID, 'me')
@@ -1433,7 +1466,7 @@ test('the recovery code lets the waiting device in, and is wiped whether or not 
   await h.store.restoreDeviceApproval('ABCD-EFGH')
   assert.deepEqual(typed.map(item => item.text), ['WRONG', 'ABCD-EFGH'])
   assert.ok(typed.every(item => item.bytes.every(byte => byte === 0)))
-  assert.deepEqual(urls, ['/account/login', '/account/im_token'])
+  assert.deepEqual(urls, ['/account/login', '/e2ee/session/approve', '/account/im_token'])
   assert.equal(h.store.useOpenIM().session.imToken, 'im-later')
 })
 

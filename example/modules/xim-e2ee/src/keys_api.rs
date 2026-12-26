@@ -5,7 +5,7 @@
 //! a fixed tag naming what failed, never the data.
 
 use crate::account_secrets::{self, AccountSecrets};
-use crate::certificate::{DeviceCertificateFields, sign_revocation, verify_revocation};
+use crate::certificate::{DeviceCertificateFields, sign_revocation, sign_session_approval as sign_approval, verify_revocation};
 use crate::group_key::{self, GroupKeyError, MessageContext};
 use crate::pairing::{self, PairingError};
 use crate::recovery::RecoveryError;
@@ -216,6 +216,13 @@ pub fn verify_device(ssk_public: &[u8], user: &str, device: &str, dsk_public: &[
 pub fn sign_device_revocation(account_secrets: &[u8], user: &str, device: &str, created_at: i64) -> Result<Vec<u8>> {
     let secrets = secrets(account_secrets)?;
     Ok(sign_revocation(&SigningKey::from_bytes(&secrets.ssk_seed), user, device, created_at).map_err(|_| KeyError::Invalid)?.to_vec())
+}
+
+/// Approves this device's pending sign-in: signs it, named by its chat token's SHA-256, with the DSK.
+pub fn sign_session_approval(signing_seed: &[u8], user: &str, device: &str, token_hash: &[u8]) -> Result<Vec<u8>> {
+    let seed = seed(signing_seed)?;
+    let hash = <[u8; 32]>::try_from(token_hash).map_err(|_| KeyError::Invalid)?;
+    Ok(sign_approval(&SigningKey::from_bytes(&seed), user, device, &hash).map_err(|_| KeyError::Invalid)?.to_vec())
 }
 
 pub fn verify_device_revocation(ssk_public: &[u8], user: &str, device: &str, created_at: i64, signature: &[u8]) -> bool {

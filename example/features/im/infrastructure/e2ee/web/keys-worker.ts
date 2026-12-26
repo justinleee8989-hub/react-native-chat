@@ -10,7 +10,7 @@ export const keysRequestType = 'xim:e2ee:keys-request'
 export const keysReplyType = 'xim:e2ee:keys-reply'
 export const keysCancelType = 'xim:e2ee:keys-cancel'
 export const keyMethods = [
-  'generateKey', 'publicKey', 'signingPublic', 'wrapGroupKey', 'unwrapGroupKey', 'encryptMessage', 'decryptMessage', 'callKey',
+  'generateKey', 'publicKey', 'signingPublic', 'signSessionApproval', 'wrapGroupKey', 'unwrapGroupKey', 'encryptMessage', 'decryptMessage', 'callKey',
   'accountPublic', 'newAccount', 'sealSecrets', 'openSecrets', 'rotateAek', 'signAek', 'verifyAek', 'certifyDevice', 'verifyDevice',
   'signDeviceRevocation', 'verifyDeviceRevocation', 'pairingBegin', 'pairingInspect', 'pairingApprove', 'pairingFinish',
 ] as const satisfies readonly (keyof KeysPort)[]

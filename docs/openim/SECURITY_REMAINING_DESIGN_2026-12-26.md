@@ -102,3 +102,38 @@
 1. 新设备登录（方案 B）：只要密码泄露就有影响，而且现在能改密码、注销账号，风险最实际。
 2. 桌面密钥（方案 A）：根密钥明文在磁盘上已经实测确认，改动集中在一处。
 3. 发消息权限：先由你决定 A 还是 C。
+
+## 实施记录（2026-12-26）
+
+第 1、2 项已按推荐方案实现；第 3 项等你决定。
+
+### 新设备登录要批准（方案 B）
+
+- 服务端（chat，security 分支）：
+  - 账号有加密账户时，登录拿到的 chat token 标为待批准（`PendingChatToken = 100`），响应带 `approvalRequired`。这种登录不发 IM token。
+  - 待批准 token 只能访问配对、找设备、注册设备、取恢复包、重置加密账户和 `/e2ee/session/approve` 这几个接口。其它接口（包括 `/account/im_token`、`/user/*`、改密码、注销、两步验证）一律返回 1002。
+  - `/e2ee/session/approve`：由账号下一台活跃设备签名批准，服务端按顺序检查：
+    1. 设备证书由当前 SSK 签发；
+    2. 设备签名密钥（ed25519）签了 `"xim/session-approve/v1\0" + 用户 + 设备 + SHA-256(token)`。
+  - 检查通过后用 Lua 脚本把 token 从待批准原子地改成正常。待注销的取消也挪到了批准之后。
+  - 找回密码（`ResetPassword`）现在会作废该账号所有旧 token。
+- 客户端：
+  - Rust 模块加了 `sign_session_approval`，web（wasm）和 iOS/Android（uniffi）都已重建。签名与 Go 的测试向量逐字节一致。
+  - 登录后，如果本机还有有效设备密钥，自动批准后再取 IM token；否则进入「确认新设备登录」页，配对、恢复码或重置成功后再批准。
+  - 不再有「不知道就照常登录」的兜底：页面无法运行加密时直接提示错误。
+- 验证：
+  - 本地栈接口检查 15/15 通过（`approval-check.py`）：待批准 token 被各接口拒绝；伪造签名被拒，token 仍保持待批准；无加密的新账号照常登录；找回密码后旧 token 失效。
+  - 真机：小米退出后重新登录，自动自批准，直接进入。
+  - 桌面全新环境登录同一账号，进入批准页；小米点「核对」并输入 6 位码后，桌面进入，能解密群消息、能发消息。Redis 里该 token 从 100 变为 0，未批准的那次登录仍是 100。
+
+### 桌面根密钥放进钥匙串（方案 A）
+
+- 桌面版（UA 含 `XIM-Desktop/`）的设备根密钥改由 preload 桥 `ximEncryptionKeyring` 从 macOS 钥匙串（safeStorage）读取。导入成不可导出的 AES-GCM 密钥后，原始字节立即清零。没有桥时直接报错，不再写进 IndexedDB。
+- 验证：
+  - 桌面 userData 下 `xim-e2ee-keyring/*.key` 是 safeStorage 的 `v10` 密文；IndexedDB `xim-e2ee-keyring` 没有密钥表。
+  - 重启后仍是登录状态，历史消息能解密。
+
+### 注意
+
+- Windows 桌面目前没有安装这个桥（`installEncryptionKeyring` 只在 darwin 装）。在 Windows 上装好之前，Windows 版会因为找不到桥而无法使用加密，需要 Windows 会话补上（DPAPI / safeStorage）。
+- 配对码里绑定了服务器地址。测试时两台设备必须用同一个服务器地址：小米走 adb reverse 的 `127.0.0.1`，桌面也要用 `127.0.0.1` 构建，否则手机会提示「无法核对这次请求」。这不是本次改动引入的。

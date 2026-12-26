@@ -163,6 +163,23 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       const own = (await directory.devices(self)).find(device => device.deviceID === account.deviceID)
       return !!own && !own.active
     },
+    /**
+     * Approves this sign-in with this device's own keys: an account with encryption lets a new
+     * sign-in reach nothing (IM token included) until a registered device of it signs the sign-in,
+     * named by its chat token's SHA-256, with the device signing key. Done once the device is in,
+     * by pairing, the recovery code, a reset, or keys it still holds (2026-12-26).
+     */
+    async approveSignIn () {
+      check()
+      const account = await local()
+      const token = auth.session.chatToken
+      if (!token)
+        throw new Error('The signed-in account changed')
+      const tokenHash = await sha256(new TextEncoder().encode(token))
+      const signature = await keys.signSessionApproval(account.signingSeed, self, account.deviceID, tokenHash)
+      check()
+      return api.sessionApprove(account.deviceID, signature)
+    },
     /** A device removed from another one while it was signed out still holds its old keys here:
      * they are dropped, so it signs in as a new device of the account. Whether it was. */
     async forgetIfRevoked () {

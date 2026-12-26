@@ -283,6 +283,7 @@ export const zh = {
   'deviceApproval.goOnFailed': '登录还差最后一步，请重试',
   'deviceApproval.goOn': '继续登录',
   'deviceApproval.expired': '这次登录已过期，请重新登录',
+  'deviceApproval.insecure': '这个账号使用端到端加密，当前页面无法运行加密，请通过 HTTPS 打开或使用 App',
   'call.encryptionRequired': '本设备还没完成登录确认，确认后才能通话',
   'e2ee.pairWaiting': '等待确认 · 5 分钟内有效',
   'e2ee.webInsecure': '需要安全连接',

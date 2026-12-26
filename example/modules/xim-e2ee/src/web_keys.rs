@@ -25,6 +25,11 @@ pub fn signing_public(seed: &[u8]) -> Reply<Vec<u8>> {
     api::signing_public(seed).map_err(fail)
 }
 
+#[wasm_bindgen(js_name = keysSignSessionApproval)]
+pub fn sign_session_approval(signing_seed: &[u8], user: &str, device: &str, token_hash: &[u8]) -> Reply<Vec<u8>> {
+    api::sign_session_approval(signing_seed, user, device, token_hash).map_err(fail)
+}
+
 #[wasm_bindgen(js_name = keysWrapGroupKey)]
 pub fn wrap_group_key(recipient_public: &[u8], conversation: &str, version: u64, recipient: &str, recipient_version: u64, group_key: &[u8]) -> Reply<Vec<u8>> {
     api::wrap_group_key(recipient_public, conversation, version, recipient, recipient_version, group_key).map_err(fail)

@@ -104,6 +104,11 @@ export function createKeyAPI (auth: E2EETransport) {
       await requestE2EE(auth, 'device/register', { deviceID: input.deviceID, dskPub: bytes(input.dskPublic), encPub: bytes(input.encryptionPublic),
         cert: bytes(input.certificate), platform: input.platform, issuedAt: input.issuedAt })
     },
+    /** Lets this sign-in in: a pending one reaches nothing else, IM token included. */
+    async sessionApprove (deviceID: string, signature: Uint8Array): Promise<{ deletionCanceled: boolean }> {
+      const data = await requestE2EE(auth, 'session/approve', { deviceID, signature: bytes(signature) })
+      return { deletionCanceled: data?.deletionCanceled === true }
+    },
     async deviceRevoke (input: { deviceID: string, targetDeviceID: string, signature: Uint8Array, createdAt: number }) {
       await requestE2EE(auth, 'device/revoke', { deviceID: input.deviceID, targetDeviceID: input.targetDeviceID, sig: bytes(input.signature), createdAt: input.createdAt })
     },

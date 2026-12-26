@@ -448,7 +448,7 @@ export async function login (typed: string, password: string, twoStep: { passwor
     const saved = runtime.state.accounts || []
     if (accountsFull(saved, saved.find(item => item.account === account)?.session.userID || ''))
       throw new ProductError('accounts.full')
-    const { deletionCanceled, ...session } = await authenticate(account, password, config.chat, platformID, fetch, {
+    const { deletionCanceled, approvalRequired, ...session } = await authenticate(account, password, config.chat, platformID, fetch, {
       deviceID: await deviceID(),
       twoStepPassword: twoStep.password,
       twoStepResetCode: twoStep.resetCode,
@@ -457,9 +457,9 @@ export async function login (typed: string, password: string, twoStep: { passwor
     if (epoch === runtime.generation) {
       if (accountsFull(runtime.state.accounts || [], session.userID))
         throw new ProductError('accounts.full')
-      const signedIn: DeviceApproval = { session, account, ...(deletionCanceled ? { deletionCanceled } : {}) }
+      const signedIn: DeviceApproval = { session, account, ...(deletionCanceled ? { deletionCanceled } : {}), ...(approvalRequired ? { approvalRequired } : {}) }
       checked = !session.imToken
-      if (session.imToken || !await needsDeviceApproval(session, epoch))
+      if (session.imToken || !await needsDeviceApproval(signedIn, epoch))
         epoch = await signIn(signedIn, epoch)
       else if (epoch === runtime.generation)
         runtime.update({ deviceApproval: signedIn })
@@ -487,31 +487,38 @@ export function captureDeviceApproval (session: Session): () => boolean {
   return () => runtime.state.deviceApproval?.session === session
 }
 /**
- * Whether a new sign-in has to be let into the account's encryption before it takes its IM token,
- * which signs out the account's other device on this platform: the account has encryption on
- * other devices and this one is not among them. Anything else signs in as before, and so does not
- * knowing (no answer, a browser where encryption cannot run): settings still offer it later.
+ * Whether a new sign-in has to wait on the approval page. The server says when the account has
+ * encryption (`approvalRequired`): then the sign-in reaches nothing, IM token included, until a
+ * device of the account approves it. A device that still holds its keys approves itself at once
+ * (signIn); any other waits for another device, the recovery code or a reset. There is no going on
+ * without: not knowing, or a page where encryption cannot run, is an error (2026-12-26).
  */
-async function needsDeviceApproval (session: Session, epoch: number) {
+async function needsDeviceApproval ({ session, approvalRequired }: DeviceApproval, epoch: number) {
+  if (!approvalRequired)
+    return false
   if (globalThis.isSecureContext === false)
-    return false
-  try {
-    const owner = await pendingEncryption(session, epoch)
-    const { enrollment } = await owner.actions.status()
-    // Keys left here from before are checked first: another device may have removed this one.
-    if (enrollment === 'active')
-      return await owner.actions.forgetIfRevoked() && (await owner.actions.status()).enrollment === 'restore'
-    return enrollment === 'restore'
-  } catch {
-    return false
-  }
+    throw new ProductError('deviceApproval.insecure')
+  const owner = await pendingEncryption(session, epoch)
+  const { enrollment } = await owner.actions.status()
+  // Keys left here from before are checked first: another device may have removed this one.
+  if (enrollment === 'active')
+    return await owner.actions.forgetIfRevoked() && (await owner.actions.status()).enrollment === 'restore'
+  return enrollment === 'restore'
 }
 /**
  * Takes the IM token if the sign-in has none yet, then makes the account the one in use: saved,
  * and connected. An account in use before it (多账号) is left first. Returns the generation.
  */
-async function signIn ({ session: signedIn, account, deletionCanceled }: DeviceApproval, epoch: number) {
+async function signIn ({ session: signedIn, account, deletionCanceled, approvalRequired }: DeviceApproval, epoch: number) {
   const config = defaultConfig
+  // A pending sign-in is let in by this device's own keys first; until then the server refuses
+  // the IM token and everything else.
+  if (approvalRequired && !signedIn.imToken) {
+    const approved = await (await pendingEncryption(signedIn, epoch)).actions.approveSignIn()
+    deletionCanceled ||= approved.deletionCanceled
+    if (epoch !== runtime.generation)
+      return epoch
+  }
   // The server keeps a deferred sign-in's grant for its IM token 30 minutes: past that it says no
   // permission (1002), and every 继续登录 after said so again (2026-12-16).
   const session = signedIn.imToken ? signedIn : await requestIMToken(signedIn, config.chat, platformID).catch(error => {

@@ -34,6 +34,7 @@ export function nativeKeys (native: Native): KeysPort {
     generateKey: () => call(() => u8(native.keysGenerateKey())),
     publicKey: secret => call(() => u8(native.keysPublicKey(ab(secret)))),
     signingPublic: seed => call(() => u8(native.keysSigningPublic(ab(seed)))),
+    signSessionApproval: (signingSeed, user, device, tokenHash) => call(() => u8(native.keysSignSessionApproval(ab(signingSeed), user, device, ab(tokenHash)))),
     wrapGroupKey: (recipientPublic, conversation, version, recipient, recipientVersion, groupKey) =>
       call(() => u8(native.keysWrapGroupKey(ab(recipientPublic), conversation, big(version), recipient, big(recipientVersion), ab(groupKey)))),
     unwrapGroupKey: (secrets, conversation, version, user, aekVersion, wrapped) =>

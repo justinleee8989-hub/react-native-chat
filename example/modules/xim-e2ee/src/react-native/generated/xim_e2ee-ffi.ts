@@ -84,6 +84,7 @@ interface NativeModuleInterface {
     ubrn_uniffi_xim_e2ee_fn_func_keys_seal_secrets(user: Uint8Array, code: Uint8Array, secrets: Uint8Array, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     ubrn_uniffi_xim_e2ee_fn_func_keys_sign_aek(secrets: Uint8Array, user: Uint8Array, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     ubrn_uniffi_xim_e2ee_fn_func_keys_sign_device_revocation(secrets: Uint8Array, user: Uint8Array, device: Uint8Array, createdAt: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
+    ubrn_uniffi_xim_e2ee_fn_func_keys_sign_session_approval(signingSeed: Uint8Array, user: Uint8Array, device: Uint8Array, tokenHash: Uint8Array, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     ubrn_uniffi_xim_e2ee_fn_func_keys_signing_public(seed: Uint8Array, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     ubrn_uniffi_xim_e2ee_fn_func_keys_unwrap_group_key(secrets: Uint8Array, conversation: Uint8Array, version: bigint, user: Uint8Array, aekVersion: bigint, wrapped: Uint8Array, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     ubrn_uniffi_xim_e2ee_fn_func_keys_verify_aek(sskPublic: Uint8Array, user: Uint8Array, version: bigint, aekPublic: Uint8Array, signature: Uint8Array, uniffi_out_err: UniffiRustCallStatus): number;
@@ -112,6 +113,7 @@ interface NativeModuleInterface {
     ubrn_uniffi_xim_e2ee_checksum_func_keys_seal_secrets(): number;
     ubrn_uniffi_xim_e2ee_checksum_func_keys_sign_aek(): number;
     ubrn_uniffi_xim_e2ee_checksum_func_keys_sign_device_revocation(): number;
+    ubrn_uniffi_xim_e2ee_checksum_func_keys_sign_session_approval(): number;
     ubrn_uniffi_xim_e2ee_checksum_func_keys_signing_public(): number;
     ubrn_uniffi_xim_e2ee_checksum_func_keys_unwrap_group_key(): number;
     ubrn_uniffi_xim_e2ee_checksum_func_keys_verify_aek(): number;
