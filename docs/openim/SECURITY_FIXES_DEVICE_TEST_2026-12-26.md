@@ -69,14 +69,22 @@ security 分支导出的 Web 包经 `desktop/stage.cjs` 打包（CSP 来自 `xim
 - 第一次打的桌面包缺少 `xim-e2ee/v9`（worktree 里没生成这些文件），App 能登录，但一直停在「正在准备本设备…」，没有任何错误提示（keys-worker 404，Electron 报成 COEP 拦截）。现在 `desktop/stage.cjs` 发现 Web 包里缺 E2EE 文件就拒绝打包（commit `27cf634`）。
 - release 检查脚本在 Hermes 字节码里找不到「明文 http 服务器」：Hermes 的字符串表会共用前缀，网址前面可能紧跟别的字母，正则里的 `\b` 就匹配不上。已去掉（commit `063bb7f`）。
 
-## 没有测到的
+## 补测（之前没测到的几项）
+
+| 项目 | 方式 | 结果 |
+|---|---|---|
+| 推送：iPhone 的 App 在后台，小米发消息 | iPhone（security 镜像） | 通过：弹出「XIM 你有一条新消息」（第一档，通用文字） |
+| chat 在 `DEPLOY_ENV` 为空时：配置了固定验证码就拒绝启动 | 本地容器（security chat 镜像，`DEPLOY_ENV=`） | 通过：chat-rpc 报「verifyCode superCode mode is only for test deployments」退出；用固定码注册失败 |
+| 客户端连接发通知类消息（1400，会话类型 4） | 自己写的 websocket 客户端，以 sec-a 身份发给 sec-b | 通过：旧镜像 push7 接受（errCode 0），security 镜像拒绝（1002 NoPermission）；普通文字消息两边都正常 |
+| 核对过的联系人重置安全信息后，新群密钥不发给他 | Alice（iPhone）核对 sec-e（桌面）→ sec-e 在桌面重置 → Alice 新建群（sec-a、sec-e）并发消息 | 通过：iPhone 提示「有成员的安全码已变化，暂时无法发送……」，消息发送失败；数据库里这个群的群密钥和分发记录都是 0 条 |
+| iPhone 收图片、视频 | 桌面（API 用局域网地址）发给 Alice；本地栈临时让 MinIO 也监听局域网 | 通过：图片和视频封面自动显示，视频能播放 |
+
+说明：本地栈的 MinIO 平时只监听 127.0.0.1，发出去的对象地址也是 127.0.0.1，所以 iPhone 在本地栈上本来就下载不了任何附件。补测时临时加了 `.artifacts/security-test-20261226/compose.lan-media.yaml`，测完已去掉。
+
+## 仍没有测到的
 
 - SDK 自己写在手机里的日志文件：release 包不能 run-as，读不到。
-- Windows 桌面版按要求没测。
-- chat 在 `DEPLOY_ENV` 未设置时拒绝 superCode：只有 Go 单元测试，没有起一个生产配置的容器试。
-- 客户端发通知类消息被网关拒绝：只有 Go 单元测试；正常消息收发不受影响已在真机确认。
-- 「核对过的联系人变了，新群密钥不发给他」这一步：界面提示已确认，但没有在真机上造出 Alice 新建群密钥的场景去看拦截本身，靠单元测试。
-- 推送：这次改动没动，未测。通话只在桌面接听测过。
+- Windows 桌面版：按要求没测。
 
 ## 另外看到的（未修）
 
@@ -88,3 +96,4 @@ security 分支导出的 Web 包经 `desktop/stage.cjs` 打包（CSP 来自 `xim
 - 小米上留着 `com.anonymous.example.sec`（sec-a 登录，密码锁已关、隐私屏幕已关）。
 - iPhone 的 XIM本地 现在是 security 分支的包，隐私屏幕开着（alice 账号），连的是已换回旧镜像的本地栈。
 - 桌面测试：Electron 和本机 TLS 前置已停；测试用户数据「XIM Sec Test」移到了废纸篓；桌面包和 `compose.desktop-tls.yaml`、`tls/` 留在 `.artifacts/security-test-20261226/`。小米和桌面互发的测试消息留在 sec-a / sec-b 的会话里。
+- 补测新增：本地测试账号 sec-e-1226（Alice 的好友），iPhone 上有测试群「Vk」（Alice、sec-a、sec-e），里面有一条发送失败的消息；Alice 已核对过 sec-e，现在会提示 sec-e 的安全码已变化。
