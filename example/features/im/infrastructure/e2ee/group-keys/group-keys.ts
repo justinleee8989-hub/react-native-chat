@@ -1,4 +1,5 @@
 import { E2EERequestError } from '../api-transport.ts'
+import { commitsTo, groupKeyCommitment } from './commitment.ts'
 import type { DeviceDirectory } from './device-directory.ts'
 import { readEnvelope, writeEnvelope, type Envelope } from './envelope.ts'
 import type { GroupKeyCopy, GroupState, KeyAPI, MemberAccount } from './key-api.ts'
@@ -39,6 +40,13 @@ interface Options {
   refreshAccount?: () => Promise<LocalAccount>
   /** How long a group state read is reused for sending; notices clear it sooner. */
   stateTTL?: number
+  /**
+   * Members whose account signing key changed since this device recorded it (`checkMemberIdentities`),
+   * told before a group key is sealed to anyone; it may throw to stop the sealing.
+   */
+  identities?: (members: MemberAccount[]) => Promise<void>
+  /** The platform's SHA-256, for key commitments (`commitment.ts`). */
+  sha256: (bytes: Uint8Array) => Promise<Uint8Array>
   now?: () => number
 }
 
@@ -52,7 +60,7 @@ const missingRetry = 10000
 // How long a conversation's key state is trusted without asking the server again: 60 s spares a
 // round trip on most sends. A member change notice, a reconnect or a rekey drops it at once
 // (`refresh`, `forgetStates`, rotate); only a notice lost while the connection stays up waits it out.
-export function createGroupKeys ({ keys, api, directory, store, account, refreshAccount, stateTTL = 60000, now = () => Date.now() }: Options) {
+export function createGroupKeys ({ keys, api, directory, store, account, refreshAccount, stateTTL = 60000, now = () => Date.now(), identities = async () => {}, sha256 }: Options) {
   const opened = new Map<string, Map<number, Uint8Array>>()
   const loads = new Map<string, Promise<Map<number, Uint8Array>>>()
   const states = new Map<string, { state: GroupState, at: number }>()
@@ -124,6 +132,12 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
         }
         // A copy that still does not open stays unusable; the other copies still count.
       }
+      // The version's commitment ties the key to the audit copy's: a copy holding another key is
+      // as unusable as one that does not open.
+      if (key && copy.keyCommitment && !await commitsTo(sha256, key, copy.keyCommitment)) {
+        key.fill(0)
+        key = undefined
+      }
       if (key) {
         const map = byConversation.get(copy.conversationID) ?? new Map<number, Uint8Array>()
         map.set(copy.version, key)
@@ -186,6 +200,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     const members = await verifiedMembers(current.members)
     if (members.length !== current.members.length)
       throw new Error('A member account key is not signed by its account')
+    await identities(members)
     const groupKey = await keys.generateKey()
     const copies: GroupKeyCopy[] = []
     for (const member of members)
@@ -193,7 +208,8 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
         wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, groupKey) })
     const auditWrap = await keys.wrapGroupKey(current.auditPublic, conversationID, version, 'audit', current.auditKeyVersion, groupKey)
     const { deviceID } = await account()
-    await api.groupPut({ deviceID, conversationID, version, reason: version === 1 ? 'create' : reason, auditKeyVersion: current.auditKeyVersion, auditWrap, copies })
+    const keyCommitment = await groupKeyCommitment(sha256, groupKey)
+    await api.groupPut({ deviceID, conversationID, version, reason: version === 1 ? 'create' : reason, auditKeyVersion: current.auditKeyVersion, auditWrap, keyCommitment, copies })
     await remember(conversationID, new Map([[version, groupKey]]))
     states.delete(conversationID)
     return version
@@ -205,6 +221,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     const targets = (await verifiedMembers(current.members)).filter(member => missing.has(member.userID))
     if (!targets.length)
       return
+    await identities(targets)
     await fetchConversation(conversationID)
     const versions = [...await held(conversationID)].filter(([version]) => version <= current.version)
     if (!versions.length)

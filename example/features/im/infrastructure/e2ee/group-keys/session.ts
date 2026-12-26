@@ -10,7 +10,7 @@ import type { E2EETransport } from '../api-transport.ts'
 import { pollPairingInbox, sendPairSignal } from '../pairing-api.ts'
 import { createAccountKeys, type AccountStore, type StoredAccount } from './account-keys.ts'
 import { createGroupKeyChat, type DeliverySDK, type OutboxStore } from './chat.ts'
-import { inspectContactSafety, type ContactSafetyStore } from './contact-safety.ts'
+import { checkMemberIdentities, inspectContactSafety, type ContactSafetyStore } from './contact-safety.ts'
 import { createDeviceDirectory, type DirectoryStore } from './device-directory.ts'
 import { createGroupKeys, type GroupKeyStore } from './group-keys.ts'
 import { createKeyAPI, type ResetProof } from './key-api.ts'
@@ -63,7 +63,17 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
     return account
   }
   const groupKeys = stores.then(store => createGroupKeys({ keys, api, directory, store: store.groups, account: local,
-    refreshAccount: async () => (await accountKeys).refresh() }))
+    refreshAccount: async () => (await accountKeys).refresh(),
+    sha256,
+    // A member's changed account key shows in their chat (ContactIdentityNotice); a contact the
+    // user had verified gets no group key until the user looks at the safety number again.
+    identities: async members => {
+      const changes = await checkMemberIdentities(store.contacts, self, members)
+      for (const change of changes)
+        publishContactSecurity(auth, change.userID, true, change.verified)
+      if (changes.some(change => change.verified))
+        throw new ProductError('e2ee.verifiedContactChanged')
+    } }))
   const chat = createGroupKeyChat({ self, current: alive, keys: () => groupKeys, outbox: {
     put: async (...args) => (await stores).outbox.put(...args),
     remove: async (...args) => (await stores).outbox.remove(...args),
@@ -165,9 +175,9 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       return true
     },
     /** The safety number with a contact, from both account signing keys. */
-    async contactSafety (peer: string, proof?: string, current: () => boolean = () => true) {
+    async contactSafety (peer: string, proof?: string, current: () => boolean = () => true, accept = false) {
       await local()
-      const state = await inspectContactSafety(api, (await stores).contacts, { sha256, sha512 }, self, peer, proof)
+      const state = await inspectContactSafety(api, (await stores).contacts, { sha256, sha512 }, self, peer, proof, accept)
       if (!alive() || !current())
         throw new Error('The signed-in account changed')
       publishContactSecurity(auth, peer, state.changed, state.previouslyVerified)

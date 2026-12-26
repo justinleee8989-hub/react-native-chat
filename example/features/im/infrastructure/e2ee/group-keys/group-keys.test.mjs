@@ -7,6 +7,9 @@ import { createDeviceDirectory } from './device-directory.ts'
 import { MissingGroupKeyError, UnverifiedMessageError, createGroupKeys } from './group-keys.ts'
 import { wasmKeys } from './wasm-keys.ts'
 import { E2EERequestError } from '../api-transport.ts'
+import { createHash } from 'node:crypto'
+
+const sha256 = async bytes => new Uint8Array(createHash('sha256').update(bytes).digest())
 
 // The freshly built wasm-bindgen output (scripts/build-native.sh web), as prepare-e2ee-web reads it.
 const assets = process.env.XIM_E2EE_WASM_ASSETS
@@ -105,7 +108,7 @@ function fakeServer (keys) {
             auditKeyVersion: audit.version, auditPublic: audit.public,
           }
         },
-        async groupPut ({ deviceID, conversationID, version, auditWrap, copies }) {
+        async groupPut ({ deviceID, conversationID, version, auditWrap, keyCommitment, copies }) {
           active(user, deviceID)
           const members = view(user, conversationID)
           if (version !== (latest(conversationID)?.version ?? 0) + 1)
@@ -114,7 +117,10 @@ function fakeServer (keys) {
           assert.deepEqual(copies.map(copy => copy.userID).sort(), expected)
           for (const copy of copies)
             assert.equal(copy.aekVersion, current(accounts.get(copy.userID)).version)
-          groups.get(conversationID).versions.push({ version, auditWrap, members: copies.map(copy => ({ userID: copy.userID, aekVersion: copy.aekVersion })) })
+          // The real server checks it against the audit copy's key (chat e2ee_audit_wrap_test.go);
+          // members here check it against their own copies.
+          assert.equal(keyCommitment?.length, 32)
+          groups.get(conversationID).versions.push({ version, auditWrap, keyCommitment, members: copies.map(copy => ({ userID: copy.userID, aekVersion: copy.aekVersion })) })
           wraps.push(...copies)
         },
         async groupAdd (deviceID, conversationID, copies) {
@@ -138,7 +144,9 @@ function fakeServer (keys) {
         async groupList (deviceID, conversationID = '') {
           active(user, deviceID)
           const oldest = accounts.get(user)?.aeks[0].version ?? 0
-          return { copies: wraps.filter(wrap => wrap.userID === user && (!conversationID || wrap.conversationID === conversationID) && wrap.aekVersion >= oldest), next: '' }
+          const commitment = wrap => groups.get(wrap.conversationID)?.versions.find(item => item.version === wrap.version)?.keyCommitment
+          return { copies: wraps.filter(wrap => wrap.userID === user && (!conversationID || wrap.conversationID === conversationID) && wrap.aekVersion >= oldest)
+            .map(wrap => ({ ...wrap, ...(commitment(wrap) ? { keyCommitment: commitment(wrap) } : {}) })), next: '' }
         },
         async deviceRegister (input) {
           assert.ok(await keys.verifyDevice(accounts.get(user).sskPublic, user, input.deviceID, input.dskPublic, input.encryptionPublic, input.issuedAt, input.certificate))
@@ -169,7 +177,7 @@ function memoryStore () {
   } }
 }
 
-async function device (keys, server, user, deviceID, clock, stateTTL = 0) {
+async function device (keys, server, user, deviceID, clock, stateTTL = 0, identities) {
   let stored
   const api = server.api(user)
   const accounts = createAccountKeys({ keys, api, userID: user, platform: 'Web', now: clock,
@@ -179,7 +187,7 @@ async function device (keys, server, user, deviceID, clock, stateTTL = 0) {
       stored = undefined
     } } })
   const groupKeys = createGroupKeys({ keys, api, directory: createDeviceDirectory(api, keys, { now: clock }), store: memoryStore(), stateTTL, now: clock,
-    account: async () => stored, refreshAccount: () => accounts.refresh() })
+    account: async () => stored, refreshAccount: () => accounts.refresh(), identities, sha256 })
   return { user, deviceID, accounts, groupKeys, account: () => stored }
 }
 
@@ -193,7 +201,7 @@ async function world () {
   server.audit.public = await keys.publicKey(server.audit.secret)
   let time = 1767225600000
   const clock = () => ++time
-  return { keys, server, clock, device: (user, deviceID, stateTTL) => device(keys, server, user, deviceID, clock, stateTTL) }
+  return { keys, server, clock, device: (user, deviceID, stateTTL, identities) => device(keys, server, user, deviceID, clock, stateTTL, identities) }
 }
 
 const send = async (from, conversation, id, body) => ({ id, from: from.user, data: (await from.groupKeys.seal(conversation, id, text(body))).customElem.data, sentAt: Date.now() + 10 ** 7 })
@@ -227,6 +235,40 @@ test('members read each other, a new member reads history, and a removed member 
   assert.equal(server.groups.get('sg_team').versions.length, 2)
   assert.equal(await receive(carol, 'sg_team', secret), 'after bob left')
   await assert.rejects(receive(bob, 'sg_team', secret), MissingGroupKeyError)
+})
+
+test('members are checked against recorded identities before a key is sealed to them, and a refusal seals nothing', { skip }, async () => {
+  const { server, device } = await world()
+  const seen = []
+  let refuse = true
+  const alice = await device('alice', 'xd_alice', 0, async members => {
+    seen.push(members.map(member => member.userID).sort())
+    if (refuse)
+      throw new Error('verified contact changed')
+  })
+  const bob = await device('bob', 'xd_bob')
+  await alice.accounts.enable('xd_alice')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  await assert.rejects(send(alice, 'sg_team', 'm1', 'not yet'), /verified contact changed/)
+  assert.equal(server.groups.get('sg_team')?.versions.length ?? 0, 0, 'no key version was put')
+  refuse = false
+  const first = await send(alice, 'sg_team', 'm2', 'now')
+  assert.equal(await receive(bob, 'sg_team', first), 'now')
+  assert.deepEqual(seen.at(-1), ['alice', 'bob'])
+})
+
+test('a copy whose key is not the one the version commits to is not used', { skip }, async () => {
+  const { server, device } = await world()
+  const alice = await device('alice', 'xd_alice')
+  const bob = await device('bob', 'xd_bob')
+  await alice.accounts.enable('xd_alice')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  const first = await send(alice, 'sg_team', 'm1', 'committed')
+  // The listed commitment no longer matches bob's copy (another key in the audit copy).
+  server.groups.get('sg_team').versions[0].keyCommitment = new Uint8Array(32).fill(7)
+  await assert.rejects(receive(bob, 'sg_team', first), MissingGroupKeyError)
 })
 
 test('a changed message, another message ID or an unknown device is refused', { skip }, async () => {

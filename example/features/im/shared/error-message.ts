@@ -15,8 +15,11 @@ export function errorMessage (reason: unknown, tr: Translate): string {
     return reason.map(item => errorMessage(item, tr)).filter(Boolean).join(' ')
   if (isProductError(reason))
     return tr(reason.key, reason.params)
-  const value = reason as { errCode?: unknown, code?: unknown, errMsg?: unknown, message?: unknown, name?: unknown }
+  const value = reason as { errCode?: unknown, code?: unknown, errMsg?: unknown, message?: unknown, name?: unknown, errDlt?: unknown }
   const code = String(value?.errCode ?? value?.code ?? '')
+  // Password sign-in locked after wrong passwords: errDlt is the seconds left.
+  if (code === '20222')
+    return tr('serverError.20222', { minutes: Math.max(1, Math.ceil(Number(value?.errDlt) / 60) || 1) })
   const known = `serverError.${code}`
   if (code && isMessageKey(known))
     return tr(known)

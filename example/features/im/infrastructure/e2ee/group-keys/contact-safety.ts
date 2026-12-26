@@ -31,8 +31,36 @@ async function safetyNumber (digests: SafetyDigests, self: string, selfSSK: Uint
   return { decimal, qrPayload: `xim://safety/2/${hex(await digests.sha256(input))}` }
 }
 
-/** Contact verification on group keys: the identity is the account signing key (SSK). */
-export async function inspectContactSafety (api: KeyAPI, store: ContactSafetyStore, digests: SafetyDigests, self: string, peer: string, proof?: string): Promise<ContactSafetyState> {
+/** A member whose account signing key is not the one this device recorded for them. */
+export interface IdentityChange { userID: string, verified: boolean }
+
+/**
+ * Compares members' account signing keys with what this device recorded (trust on first use)
+ * before a group key is sealed to them (FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-6). A member seen
+ * for the first time is recorded; a member whose key changed is returned, the record kept as it was
+ * until the user looks at the safety number again (安全码): re-verifies, or accepts the new key.
+ */
+export async function checkMemberIdentities (store: ContactSafetyStore, self: string, members: { userID: string, sskPublic: Uint8Array }[]): Promise<IdentityChange[]> {
+  const changes: IdentityChange[] = []
+  for (const member of members) {
+    if (!member.userID || member.userID === self)
+      continue
+    const ssk = hex(member.sskPublic)
+    const record = await store.read(member.userID)
+    if (!record)
+      await store.write(member.userID, { ssk, verified: false, previouslyVerified: false })
+    else if (record.ssk !== ssk)
+      changes.push({ userID: member.userID, verified: record.verified })
+  }
+  return changes
+}
+
+/**
+ * Contact verification on group keys: the identity is the account signing key (SSK). `proof` is a
+ * compared number or scanned code; `accept` takes a changed key as the contact's own without
+ * comparing (no longer verified).
+ */
+export async function inspectContactSafety (api: KeyAPI, store: ContactSafetyStore, digests: SafetyDigests, self: string, peer: string, proof?: string, accept = false): Promise<ContactSafetyState> {
   if (!peer || peer === self)
     throw new ProductError('e2ee.peerNotEnrolled')
   const accounts = await api.accountPublic([self, peer])
@@ -56,6 +84,11 @@ export async function inspectContactSafety (api: KeyAPI, store: ContactSafetySto
     record = { ssk, verified: true, previouslyVerified: record.previouslyVerified || record.verified }
     await store.write(peer, record)
     return { ...number, changed: false, verified: true, previouslyVerified: record.previouslyVerified }
+  }
+  if (accept && changed) {
+    record = { ssk, verified: false, previouslyVerified: record.previouslyVerified || record.verified }
+    await store.write(peer, record)
+    return { ...number, changed: false, verified: false, previouslyVerified: record.previouslyVerified }
   }
   return { ...number, changed, verified: !changed && record.verified, previouslyVerified: record.previouslyVerified || (changed && record.verified) }
 }

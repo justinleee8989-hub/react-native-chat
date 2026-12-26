@@ -42,6 +42,7 @@ export const zh = {
   'serverError.20219': '有效设备已达上限，请先撤销不再使用的设备',
   'serverError.20220': '账号安全信息已更新，请稍后重试',
   'serverError.20221': '群聊已解散',
+  'serverError.20222': '密码输错次数过多，请 {minutes} 分钟后再试',
 
   // System notices in a chat, by message type (domain/model.ts)
   'notice.revoked': '{name} 撤回了一条消息',
@@ -292,6 +293,9 @@ export const zh = {
   'platform.macos': 'Mac 桌面端',
   'e2ee.safetyCode': '安全码',
   'e2ee.safetyChanged': '对方的安全码已变化，请重新核对。',
+  'e2ee.safetyChangedVerified': '你核对过的联系人安全码已变化：可能是对方重置了加密账号，也可能有人冒充。在你重新核对或接受之前，新的群密钥不会发给对方。',
+  'e2ee.acceptSafety': '接受新的安全码',
+  'e2ee.verifiedContactChanged': '有成员的安全码已变化，暂时无法发送。请在与该成员的聊天中打开安全码页面，重新核对或接受。',
   'e2ee.safetyVerified': '已核对账号安全码。',
   'e2ee.safetyHint': '当面对比数字或扫描对方设备显示的安全码。',
   'e2ee.peerSafetyInput': '对方提供的 60 位数字',

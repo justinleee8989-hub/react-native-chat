@@ -39,6 +39,7 @@ export const en: Record<MessageKey, Entry> = {
   'serverError.20219': 'The active device limit has been reached. Revoke an unused device first.',
   'serverError.20220': 'Your account’s security details changed. Try again shortly.',
   'serverError.20221': 'The group was disbanded.',
+  'serverError.20222': 'Too many wrong passwords. Try again in {minutes} min.',
 
   // System notices in a chat
   'notice.revoked': '{name} recalled a message',
@@ -289,6 +290,9 @@ export const en: Record<MessageKey, Entry> = {
   'platform.macos': 'Mac desktop',
   'e2ee.safetyCode': 'Safety code',
   'e2ee.safetyChanged': 'This contact’s safety code changed. Verify it again.',
+  'e2ee.safetyChangedVerified': 'The safety code of a contact you verified changed: they may have reset their encryption account, or someone may be impersonating them. New group keys are not sent to them until you verify it again or accept it.',
+  'e2ee.acceptSafety': 'Accept the new safety code',
+  'e2ee.verifiedContactChanged': 'A member’s safety code changed, so this cannot be sent yet. Open the safety code in your chat with that member, then verify it again or accept it.',
   'e2ee.safetyVerified': 'Account safety code verified.',
   'e2ee.safetyHint': 'Compare the digits in person or scan the safety code on the other device.',
   'e2ee.peerSafetyInput': 'Contact’s 60-digit code',

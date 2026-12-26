@@ -34,11 +34,11 @@ function SafetyContent ({ peerID, session, chatURL }: { peerID: string, session:
   const [input, setInput] = useState('')
   const [scanning, setScanning] = useState(false)
 
-  const load = useCallback((proof?: string) => {
+  const load = useCallback((proof?: string, accept = false) => {
     void run(async current => {
       const sessionCurrent = captureOpenIMSession(session.userID)
       const auth = { session, baseURL: chatURL, current: () => current() && sessionCurrent() }
-      const state = await loadContactSafety(auth, peerID, proof)
+      const state = await loadContactSafety(auth, peerID, proof, accept)
       if (auth.current()) {
         publishContactSecurity(auth, peerID, state.changed, state.previouslyVerified)
         setSafety(state)
@@ -54,7 +54,13 @@ function SafetyContent ({ peerID, session, chatURL }: { peerID: string, session:
     <ProductPage title={tr('e2ee.safetyCode')} busy={busy} error={error} onRetry={() => load()}>
       {safety && (
         <>
-          {safety.changed && <ProductHint error={safety.previouslyVerified}>{tr('e2ee.safetyChanged')}</ProductHint>}
+          {safety.changed && <ProductHint error={safety.previouslyVerified}>{tr(safety.previouslyVerified ? 'e2ee.safetyChangedVerified' : 'e2ee.safetyChanged')}</ProductHint>}
+          {safety.changed && (
+            <ProductInset>
+              {/* Taking the new key without comparing: it is no longer verified, and group keys reach the contact again. */}
+              <ProductButton title={tr('e2ee.acceptSafety')} variant={safety.previouslyVerified ? 'danger' : 'soft'} disabled={busy} onPress={() => load(undefined, true)} />
+            </ProductInset>
+          )}
           {safety.verified && <ProductHint>{tr('e2ee.safetyVerified')}</ProductHint>}
           <ProductInset>
             <ProductCard>

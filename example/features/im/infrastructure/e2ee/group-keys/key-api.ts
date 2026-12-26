@@ -6,7 +6,8 @@ import { decodeBytes, encodeBytes, requestE2EE, type E2EETransport } from '../ap
 export interface AEK { version: number, public: Uint8Array, signature: Uint8Array }
 export interface AccountKeys { sskPublic: Uint8Array, aeks: AEK[], sealed: Uint8Array }
 export interface MemberAccount { userID: string, sskPublic: Uint8Array, aek: AEK, oldestVersion: number }
-export interface GroupKeyCopy { conversationID: string, userID: string, version: number, aekVersion: number, wrap: Uint8Array }
+/** `keyCommitment` comes with listed copies (the version's, `commitment.ts`); absent for versions stored before it. */
+export interface GroupKeyCopy { conversationID: string, userID: string, version: number, aekVersion: number, wrap: Uint8Array, keyCommitment?: Uint8Array }
 export interface GroupState {
   version: number
   rekey: boolean
@@ -51,7 +52,8 @@ const list = (value: unknown): unknown[] => value === undefined || value === nul
 
 const aekOf = (value: any): AEK => ({ version: count(value?.version), public: read(value?.public, 32), signature: read(value?.signature, 64) })
 const memberOf = (value: any): MemberAccount => ({ userID: text(value?.userID), sskPublic: read(value?.sskPublic, 32), aek: aekOf(value?.aek), oldestVersion: count(value?.oldestVersion) })
-const copyOf = (value: any): GroupKeyCopy => ({ conversationID: text(value?.conversationID), userID: text(value?.userID), version: count(value?.version), aekVersion: count(value?.aekVersion), wrap: read(value?.wrap, undefined, 256) })
+const copyOf = (value: any): GroupKeyCopy => ({ conversationID: text(value?.conversationID), userID: text(value?.userID), version: count(value?.version), aekVersion: count(value?.aekVersion), wrap: read(value?.wrap, undefined, 256),
+  ...(value?.keyCommitment ? { keyCommitment: read(value.keyCommitment, 32) } : {}) })
 const copyJSON = (copy: GroupKeyCopy) => ({ conversationID: copy.conversationID, userID: copy.userID, version: copy.version, aekVersion: copy.aekVersion, wrap: bytes(copy.wrap) })
 
 export function createKeyAPI (auth: E2EETransport) {
@@ -86,9 +88,9 @@ export function createKeyAPI (auth: E2EETransport) {
         auditKeyVersion, auditPublic: auditKeyVersion ? read(data?.auditPublic, 32) : undefined,
       }
     },
-    async groupPut (input: { deviceID: string, conversationID: string, version: number, reason: 'create' | 'remove' | 'revoke', auditKeyVersion: number, auditWrap: Uint8Array, copies: GroupKeyCopy[] }) {
+    async groupPut (input: { deviceID: string, conversationID: string, version: number, reason: 'create' | 'remove' | 'revoke', auditKeyVersion: number, auditWrap: Uint8Array, keyCommitment: Uint8Array, copies: GroupKeyCopy[] }) {
       await requestE2EE(auth, 'key/group/put', { deviceID: input.deviceID, conversationID: input.conversationID, version: input.version, reason: input.reason,
-        auditKeyVersion: input.auditKeyVersion, auditWrap: bytes(input.auditWrap), copies: input.copies.map(copyJSON) })
+        auditKeyVersion: input.auditKeyVersion, auditWrap: bytes(input.auditWrap), keyCommitment: bytes(input.keyCommitment), copies: input.copies.map(copyJSON) })
     },
     async groupAdd (deviceID: string, conversationID: string, copies: GroupKeyCopy[]) {
       await requestE2EE(auth, 'key/group/add', { deviceID, conversationID, copies: copies.map(copyJSON) })
