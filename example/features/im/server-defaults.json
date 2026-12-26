@@ -1,0 +1,5 @@
+{
+  "chat": { "env": "EXPO_PUBLIC_OPENIM_CHAT_URL", "local": "http://127.0.0.1:10008" },
+  "api": { "env": "EXPO_PUBLIC_OPENIM_API_URL", "local": "http://127.0.0.1:10002" },
+  "ws": { "env": "EXPO_PUBLIC_OPENIM_WS_URL", "local": "ws://127.0.0.1:10001" }
+}

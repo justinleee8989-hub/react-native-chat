@@ -14,13 +14,22 @@ const inside = (parent, file) => {
 }
 const targetName = file => path.relative(root, file).replace(/\.(?:ts|mjs)$/, '.js').split(path.sep).join('/')
 
+/**
+ * Where the Web export serves the E2EE assets, and the files the app loads from there at fixed paths
+ * (product-session.ts, call.ts, media-player.ts). desktop/stage.cjs refuses an export without them.
+ * v9 is the E2EE protocol of web/assets.lock.json; the page's own paths must change with it.
+ */
+const e2eeWebDirectory = 'xim-e2ee/v9'
+const e2eeRuntimeFiles = ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html']
+  .map(file => `${e2eeWebDirectory}/${file}`)
+
 async function prepare () {
   const lock = requireE2eeAssetLock(JSON.parse(await fs.readFile(path.join(moduleRoot, 'web/assets.lock.json'), 'utf8')))
   const ts = require('typescript')
   const wasmDirectory = process.env.XIM_E2EE_WASM_ASSETS
   if (!wasmDirectory)
     throw new Error('Set XIM_E2EE_WASM_ASSETS to the freshly generated wasm-bindgen output directory')
-  const output = path.join(root, 'public/xim-e2ee/v9')
+  const output = path.join(root, 'public', e2eeWebDirectory)
   const parent = path.dirname(output)
   await fs.mkdir(parent, { recursive: true })
   try {
@@ -29,7 +38,7 @@ async function prepare () {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
-  const temporary = await fs.mkdtemp(path.join(parent, '.v9-'))
+  const temporary = await fs.mkdtemp(path.join(parent, `.${path.basename(output)}-`))
   let published = false
   try {
     const outputs = new Map()
@@ -113,4 +122,7 @@ async function prepare () {
     if (!published) await fs.rm(temporary, { recursive: true, force: true })
   }
 }
-prepare().catch(error => { console.error(error.message); process.exitCode = 1 })
+module.exports = { e2eeRuntimeFiles, e2eeWebDirectory }
+
+if (require.main === module)
+  prepare().catch(error => { console.error(error.message); process.exitCode = 1 })

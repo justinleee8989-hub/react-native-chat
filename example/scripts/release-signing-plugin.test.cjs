@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const { signRelease } = require('../plugins/withReleaseSigning.cjs')
 
-// The parts of app/build.gradle as Expo's template writes them (expo 54).
+// The parts of app/build.gradle as Expo's template writes them (Expo SDK 58, package.json).
 const template = `apply plugin: "com.android.application"
 
 android {

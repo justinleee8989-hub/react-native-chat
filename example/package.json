@@ -23,7 +23,8 @@
     "test:openim": "node scripts/test-openim.cjs",
     "app-update": "node scripts/app-update.mjs",
     "web-release": "node scripts/web-release.mjs",
-    "web-serve": "node scripts/web-serve.mjs"
+    "web-serve": "node scripts/web-serve.mjs",
+    "check:android-release": "node scripts/check-android-signing.mjs"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",

@@ -45,6 +45,7 @@ keytool -list -v -keystore ~/.xim-release/android/xim-release.p12 -alias xim-rel
 
 ```bash
 node example/scripts/check-android-signing.mjs <app.apk> --expect <证书 SHA-256>
+# 或在 example/ 里：yarn check:android-release <app.apk> --expect <证书 SHA-256>
 ```
 
 用 debug 证书签的包、或者签名者和 `--expect` 不一致的包，都会被拒绝，退出码 1。也可以用环境变量 `XIM_ANDROID_CERT_SHA256` 代替 `--expect`。
@@ -54,6 +55,8 @@ APK 还会多查几项，有任何一项就拒绝：
 - 允许备份（`allowBackup`）；
 - JS bundle 里有本机或局域网地址（127.0.0.1、10.0.2.2、192.168.x.x 等，React Native 自带的 `localhost:8081` 除外），或者 http/ws 明文的服务器地址。
 - JS bundle 里有 TURN 中继地址（`turn:` / `turns:` 后面跟主机名或 IP）：说明打包时设置了只给 QA 包用的 `EXPO_PUBLIC_CALL_RELAY_ICE_SERVERS`，中继账号会跟着包发给所有人。
+
+这几项规则在 `example/scripts/android-release-content.mjs`。AAB 只查签名，不查这几项（AAB 里的清单是 protobuf 格式，aapt2 读不了），脚本会明确提示"NOT checked"；要交付 AAB，先用 bundletool 从它生成一个 universal APK 再检查。
 
 所以连本地服务的 QA 包过不了这个检查，这是预期的：它只用来检查要交出去的正式包。
 

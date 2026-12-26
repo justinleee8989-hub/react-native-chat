@@ -13,11 +13,11 @@
 
 `userData/xim-e2ee-keyring/<scope>.key`只存safeStorage加密信封，信封内绑定版本与作用域。新钥先写0600临时文件、fsync、hard-link只增发布，再fsync目录；重试读取已发布钥，绝不覆盖已有钥。缓存的只是一条完成屏障，不持有已完成的明文钥promise。磁盘读有4096字节上限，拒绝符号链接。关闭文件或清理临时文件失败时，未能交付的明文钥缓冲清零；只有本次成功独占创建的临时文件才允许清理，创建失败不能删除预先存在的文件。随机`.pending`文件只包含密文，崩溃后不影响已发布钥；此版本不自动清理它们。
 
-当前已检查的打包产物使用Electron37.2.6，本模块使用其safeStorage同步API，仅封装小型设备钥，不用它处理整库数据。正式发布前仍须确认受支持的Electron运行时和稳定签名身份，实测Keychain授权、升级和不可用恢复。Electron官方说明macOS依赖Keychain及一致代码签名；新版本已有异步API，升级时再对齐：[safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage)。IPC来源校验及沙箱要求参考[官方安全说明](https://www.electronjs.org/docs/latest/tutorial/security)。
+当前打包使用 Electron 45.8.2（`desktop-updates/package-win.mjs` 的 `electronVersion`，macOS 模板见 `package.mjs`），本模块使用其safeStorage同步API，仅封装小型设备钥，不用它处理整库数据。正式发布前仍须确认受支持的Electron运行时和稳定签名身份，实测Keychain授权、升级和不可用恢复。Electron官方说明macOS依赖Keychain及一致代码签名；新版本已有异步API，升级时再对齐：[safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage)。IPC来源校验及沙箱要求参考[官方安全说明](https://www.electronjs.org/docs/latest/tutorial/security)。
 
 ## 待运行验证
 
-串行窗口释放后运行本目录 `keyring.test.cjs`，以及 `features/im/infrastructure/e2ee/web` 下 `desktop-key.test.mjs`、`desktop-key-transport.test.mjs`、`opfs-store.test.mjs`。这些只是本地模拟safeStorage/真实WebCrypto和MessageChannel的测试，不能代替真实Electron签名、Keychain、worker与OPFS验收。没有把旧平台测试记成本轮通过。
+串行窗口释放后运行 `desktop/*.test.cjs`（csp、debug-switches、protocol、shell）、本目录 `*.test.cjs`（file-open-ipc、keyring、media-ipc、open-policy、preload），以及 `features/im/infrastructure/e2ee/web/browser-keyring.test.mjs`。这些只是本地模拟safeStorage/真实WebCrypto的测试，不能代替真实Electron签名、Keychain与worker验收。
 
 ## 认证媒体桥（源码未验证）
 

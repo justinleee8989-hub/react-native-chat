@@ -6,6 +6,9 @@ const test = require('node:test')
 const { fileURLToPath } = require('node:url')
 const { createAppProtocol } = require('./protocol.cjs')
 const { stageDesktop } = require('./stage.cjs')
+const { e2eeRuntimeFiles, e2eeWebDirectory } = require('../scripts/prepare-e2ee-web.cjs')
+
+const servers = { chat: 'https://im.example.com/chat-api', api: 'https://im.example.com/im-api', ws: 'wss://im.example.com/im-ws/' }
 
 async function fixture (t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-desktop-shell-'))
@@ -14,9 +17,10 @@ async function fixture (t) {
   await fs.mkdir(web)
   await fs.writeFile(path.join(web, 'index.html'), 'XIM document')
   await fs.writeFile(path.join(web, 'app.js'), 'XIM script')
-  await fs.mkdir(path.join(web, 'xim-e2ee/v9/media'), { recursive: true })
-  for (const file of ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html'])
-    await fs.writeFile(path.join(web, 'xim-e2ee/v9', file), 'E2EE asset')
+  for (const file of e2eeRuntimeFiles) {
+    await fs.mkdir(path.dirname(path.join(web, file)), { recursive: true })
+    await fs.writeFile(path.join(web, file), 'E2EE asset')
+  }
   const reads = []
   const handler = await createAppProtocol(web, async (url, options) => {
     reads.push({ url, options })
@@ -64,11 +68,10 @@ test('rejects encoded traversal, malformed escapes, sibling-prefix paths and ext
 test('stages the maintained shell without replacing prior output or signing anything', async t => {
   const env = await fixture(t)
   const output = path.join(env.root, 'new-app')
-  const servers = { chat: 'https://im.example.com/chat-api', api: 'https://im.example.com/im-api', ws: 'wss://im.example.com/im-ws/' }
-  await fs.rm(path.join(env.web, 'xim-e2ee/v9/keys-worker.js'))
+  await fs.rm(path.join(env.web, `${e2eeWebDirectory}/keys-worker.js`))
   await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0-beta.5', servers }), { code: 'XIM_E2EE_ASSETS' })
   await assert.rejects(fs.stat(output), { code: 'ENOENT' })
-  await fs.writeFile(path.join(env.web, 'xim-e2ee/v9/keys-worker.js'), 'E2EE asset')
+  await fs.writeFile(path.join(env.web, `${e2eeWebDirectory}/keys-worker.js`), 'E2EE asset')
   await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0-beta.5', servers }), { code: 'XIM_SERVERS' })
   await assert.rejects(fs.stat(output), { code: 'ENOENT' })
   await fs.mkdir(path.join(env.web, '_expo'))
@@ -81,9 +84,9 @@ test('stages the maintained shell without replacing prior output or signing anyt
   assert.ok((await fs.readFile(path.join(output, 'csp.cjs'), 'utf8')).includes('contentSecurityPolicy'))
   assert.equal(await fs.readFile(path.join(output, 'web/index.html'), 'utf8'), 'XIM document')
   assert.ok((await fs.readFile(path.join(output, 'e2ee/ipc.cjs'), 'utf8')).includes('installEncryptionKeyring'))
-  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0' }), { code: 'EEXIST' })
+  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0', servers }), { code: 'EEXIST' })
   assert.equal(JSON.parse(await fs.readFile(path.join(output, 'package.json'))).version, '1.0.0-beta.5')
-  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: path.join(env.web, 'recursive'), version: '1.0.0' }), /inside/)
+  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: path.join(env.web, 'recursive'), version: '1.0.0', servers }), /inside/)
 })
 
 test('rejects symlinked exports and removes only a partially created new output', async t => {
@@ -92,7 +95,7 @@ test('rejects symlinked exports and removes only a partially created new output'
   const original = path.join(env.root, 'outside')
   await fs.writeFile(original, 'original')
   await fs.symlink(original, path.join(env.web, 'external'))
-  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0' }), /regular/)
+  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0', servers }), /regular/)
   await assert.rejects(fs.stat(output), { code: 'ENOENT' })
   assert.equal(await fs.readFile(original, 'utf8'), 'original')
 })

@@ -1,7 +1,10 @@
 const fs = require('node:fs/promises')
 const path = require('node:path')
 
-const { connectOrigins, desktopServers } = require('./csp.cjs')
+const { connectOrigins } = require('./csp.cjs')
+const { e2eeRuntimeFiles } = require('../scripts/prepare-e2ee-web.cjs')
+// The same file features/im/config.ts reads, so the names and local defaults cannot drift apart.
+const serverDefaults = require('../features/im/server-defaults.json')
 
 const shellFiles = ['main.cjs', 'shell.cjs', 'origin.cjs', 'protocol.cjs', 'csp.cjs', 'debug-switches.cjs', 'e2ee/ipc.cjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs']
 
@@ -16,6 +19,30 @@ async function copyWeb (source, destination) {
   await fs.mkdir(destination)
   for (const name of await fs.readdir(source))
     await copyWeb(path.join(source, name), path.join(destination, name))
+}
+
+/**
+ * The servers the Web build talks to, read the way `features/im/config.ts` reads them: the same
+ * EXPO_PUBLIC_* variables (inlined into the export). Lives here, not in csp.cjs, because only
+ * staging needs it and server-defaults.json is not shipped with the app.
+ *
+ * The local 127.0.0.1 defaults are used only for a development build (`dev`, or XIM_DESKTOP_DEV=1):
+ * a release staged with a variable missing would get a policy for a server nobody runs, and the
+ * export check below cannot catch it when the export was built without the variable too.
+ * XIM_DESKTOP_CONNECT_ORIGINS adds origins the server hands out at run time when they are not on
+ * those hosts (object storage, LiveKit), separated by commas or spaces.
+ */
+function desktopServers (env = process.env, { dev = env.XIM_DESKTOP_DEV === '1' } = {}) {
+  const servers = {}
+  const missing = []
+  for (const [key, { env: name, local }] of Object.entries(serverDefaults)) {
+    if (!env[name])
+      missing.push(name)
+    servers[key] = env[name] || local
+  }
+  if (missing.length && !dev)
+    throw Object.assign(new Error(`Set ${missing.join(', ')} to the values of the Web export, or stage a local development build with --dev (XIM_DESKTOP_DEV=1)`), { code: 'XIM_SERVERS_UNSET' })
+  return { ...servers, extra: String(env.XIM_DESKTOP_CONNECT_ORIGINS ?? '').split(/[\s,]+/).filter(Boolean) }
 }
 
 async function readScripts (directory) {
@@ -43,9 +70,6 @@ async function serverOrigins (source, servers) {
   return connectOrigins(servers)
 }
 
-/** E2EE files the app loads at fixed paths (product-session.ts, call.ts, media-player.ts); made by scripts/prepare-e2ee-web.cjs. */
-const e2eeFiles = ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html'].map(file => `xim-e2ee/v9/${file}`)
-
 /** Prepare a new app resource directory; never overwrite an installed/signed app. */
 async function stageDesktop ({ webDirectory, outputDirectory, version, servers = desktopServers() }) {
   if (!path.isAbsolute(webDirectory) || !path.isAbsolute(outputDirectory)
@@ -60,7 +84,7 @@ async function stageDesktop ({ webDirectory, outputDirectory, version, servers =
   if (!(await fs.stat(path.join(source, 'index.html'))).isFile())
     throw new Error('A completed Web export with index.html is required')
   // Without them the app runs but never finishes setting up encryption (the worker 404s), so refuse here.
-  for (const file of e2eeFiles) {
+  for (const file of e2eeRuntimeFiles) {
     const found = await fs.stat(path.join(source, file)).catch(() => null)
     if (!found?.isFile())
       throw Object.assign(new Error(`The Web export has no ${file}; run scripts/prepare-e2ee-web.cjs before exporting`), { code: 'XIM_E2EE_ASSETS' })
@@ -84,18 +108,21 @@ async function stageDesktop ({ webDirectory, outputDirectory, version, servers =
   return output
 }
 
-module.exports = { stageDesktop }
+module.exports = { desktopServers, stageDesktop }
 
 if (require.main === module) {
-  const [webDirectory, outputDirectory, version, ...extra] = process.argv.slice(2)
+  const args = process.argv.slice(2)
+  const dev = args.includes('--dev')
+  const [webDirectory, outputDirectory, version, ...extra] = args.filter(arg => arg !== '--dev')
   if (!webDirectory || !outputDirectory || !version || extra.length) {
-    process.stderr.write('Usage: node desktop/stage.cjs ABSOLUTE_WEB_EXPORT NEW_ABSOLUTE_OUTPUT VERSION\n')
+    process.stderr.write('Usage: node desktop/stage.cjs [--dev] ABSOLUTE_WEB_EXPORT NEW_ABSOLUTE_OUTPUT VERSION\n')
     process.exitCode = 2
   } else {
-    stageDesktop({ webDirectory, outputDirectory, version }).then(output => {
+    Promise.resolve().then(() => stageDesktop({ webDirectory, outputDirectory, version, servers: desktopServers(process.env, { dev: dev || undefined }) })).then(output => {
       process.stdout.write(output + '\n')
     }).catch(error => {
-      if (error?.code === 'XIM_SERVERS')
+      // Our own refusals (XIM_SERVERS, XIM_E2EE_ASSETS, …) say what to fix; other messages may carry paths.
+      if (typeof error?.code === 'string' && error.code.startsWith('XIM_'))
         process.stderr.write(error.message + '\n')
       process.stderr.write('Desktop staging failed; verify the Web export and use a new output directory.\n')
       process.exitCode = 1
