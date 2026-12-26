@@ -9,11 +9,11 @@ export const protectedPlayerPath = '/xim-e2ee/v9/media/player.html'
 
 /** A fixed, separately controlled iframe keeps its media service worker scoped
  * away from the application. Neither object URLs nor whole-file Blobs are used.
+ * `protocols` is required (mediaURLProtocols): a caller that left it out would check another rule.
  */
 export function mountProtectedMediaPlayer (
-  frame: HTMLIFrameElement, media: EncryptedAttachmentDescriptor,
-  read: AuthenticatedMediaReader, current: () => boolean, failed: () => void = () => {}, desktop?: DesktopMediaBridge,
-  protocols: readonly string[] = ['https:']
+  frame: HTMLIFrameElement, media: EncryptedAttachmentDescriptor, read: AuthenticatedMediaReader, current: () => boolean,
+  { protocols, failed = () => {}, desktop }: { protocols: readonly string[], failed?: () => void, desktop?: DesktopMediaBridge }
 ) {
   encodeWebMediaDescriptor(media, protocols).fill(0)
   const token = encodeHex(crypto.getRandomValues(new Uint8Array(16)))

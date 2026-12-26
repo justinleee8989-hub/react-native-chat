@@ -1,7 +1,5 @@
 import { AppState } from 'react-native'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Crypto from 'expo-crypto'
-import { movingSealedStorage } from '../infrastructure/storage/moving-sealed-storage'
 import { secretStorage } from '../infrastructure/storage/sealed-storage'
 import { valueStore } from '../shared/value-store'
 
@@ -27,7 +25,7 @@ const triesKey = 'openim.product.app-lock.tries'
 const freeTries = 5
 const firstWait = 30_000
 const longestWait = 3_600_000
-const lockStorage = movingSealedStorage(secretStorage, AsyncStorage)
+const lockStorage = secretStorage
 
 /** How long a try waits after `failures` wrong codes in a row. */
 export function waitAfter (failures: number) {

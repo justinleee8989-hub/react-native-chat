@@ -1,5 +1,6 @@
 import { decodeBytes, encodeBytes, encodeHex } from '../../e2ee/binary'
 import { browserDeviceKey } from '../e2ee/web/browser-keyring'
+import type { KeyValueStorage } from './key-value-storage'
 import { storage } from './storage'
 
 /**
@@ -9,14 +10,8 @@ import { storage } from './storage'
  */
 const maximumValue = 8 * 1024 * 1024
 
-export interface SealedStorage {
-  getItem: (name: string) => Promise<string | null>
-  setItem: (name: string, value: string) => Promise<void>
-  removeItem: (name: string) => Promise<void>
-}
-
-/** `prefix` names its entries in the page's storage, apart from the plain values a store replaces. */
-export function createSealedStorage (label: string, prefix = ''): SealedStorage {
+/** `prefix` keeps its entries apart from the other values in the page's storage. */
+export function createSealedStorage (label: string, prefix = ''): KeyValueStorage {
   let pendingKey: Promise<CryptoKey> | undefined
   function key () {
     pendingKey ??= crypto.subtle.digest('SHA-256', new TextEncoder().encode(label))

@@ -2,6 +2,11 @@ import { ProductError } from '../../../shared/product-error.ts'
 import type { KeyAPI } from './key-api.ts'
 
 export interface ContactSafetyState { decimal: string, qrPayload: string, changed: boolean, verified: boolean, previouslyVerified: boolean }
+/**
+ * What the user did on the safety number page, besides looking: compared a number or scanned a code
+ * (`proof`), or took a changed key as the contact's own without comparing (`accept`). One or the other.
+ */
+export type ContactSafetyAction = { proof: string, accept?: never } | { accept: true, proof?: never }
 
 /** What this device remembers about one contact: the signing key it first saw and whether the
  * user compared numbers. Public data only. */
@@ -56,11 +61,11 @@ export async function checkMemberIdentities (store: ContactSafetyStore, self: st
 }
 
 /**
- * Contact verification on group keys: the identity is the account signing key (SSK). `proof` is a
- * compared number or scanned code; `accept` takes a changed key as the contact's own without
- * comparing (no longer verified).
+ * Contact verification on group keys: the identity is the account signing key (SSK). A `proof`
+ * marks the contact verified when it matches; `accept` takes a changed key as the contact's own
+ * (no longer verified).
  */
-export async function inspectContactSafety (api: KeyAPI, store: ContactSafetyStore, digests: SafetyDigests, self: string, peer: string, proof?: string, accept = false): Promise<ContactSafetyState> {
+export async function inspectContactSafety (api: KeyAPI, store: ContactSafetyStore, digests: SafetyDigests, self: string, peer: string, action?: ContactSafetyAction): Promise<ContactSafetyState> {
   if (!peer || peer === self)
     throw new ProductError('e2ee.peerNotEnrolled')
   const accounts = await api.accountPublic([self, peer])
@@ -78,6 +83,7 @@ export async function inspectContactSafety (api: KeyAPI, store: ContactSafetySto
     await store.write(peer, record)
   }
   const changed = record.ssk !== ssk
+  const proof = action?.proof
   if (proof !== undefined) {
     if (proof !== number.qrPayload && proof.replace(/[ \t\r\n\f\v]/g, '') !== number.decimal)
       throw new ProductError('e2ee.safetyNoMatch')
@@ -85,7 +91,7 @@ export async function inspectContactSafety (api: KeyAPI, store: ContactSafetySto
     await store.write(peer, record)
     return { ...number, changed: false, verified: true, previouslyVerified: record.previouslyVerified }
   }
-  if (accept && changed) {
+  if (action?.accept && changed) {
     record = { ssk, verified: false, previouslyVerified: record.previouslyVerified || record.verified }
     await store.write(peer, record)
     return { ...number, changed: false, verified: false, previouslyVerified: record.previouslyVerified }

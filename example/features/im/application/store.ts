@@ -20,7 +20,6 @@ import { conversationService } from '../infrastructure/openim/conversation-clien
 import { attachmentOutbox } from '../infrastructure/storage/attachment-outbox'
 import { createHomeSnapshots } from '../infrastructure/storage/home-snapshot'
 import { messageOutbox } from '../infrastructure/storage/message-outbox'
-import { movingSealedStorage } from '../infrastructure/storage/moving-sealed-storage'
 import { sealedStorage, secretStorage } from '../infrastructure/storage/sealed-storage'
 import { storage } from '../infrastructure/storage/storage'
 import { createMessageProjectionService } from '../messages/projection'
@@ -54,10 +53,9 @@ const accountsKey = 'openim-example-accounts-v1'
 const homeSnapshots = createHomeSnapshots(sealedStorage)
 /**
  * The saved logins (`key`, `accountsKey`) hold the chat and IM tokens: they are kept sealed under a
- * keychain key, never in plain storage (docs/openim/FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-4). One
- * that a build before this left in plain storage moves over the first time it is read.
+ * keychain key, never in plain storage (docs/openim/FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-4).
  */
-const savedLogins = movingSealedStorage(secretStorage, storage)
+const savedLogins = secretStorage
 // The saved account could not reach the IM server for a reason other than its credentials. The user
 // stays in the app on the cached list and is told only that; the store connects again by itself,
 // waiting 2s, then twice as long each time up to 30s. A pull, the chat list's periodic sync or

@@ -2,7 +2,7 @@ import { E2EERequestError } from '../api-transport.ts'
 import { commitsTo, groupKeyCommitment } from './commitment.ts'
 import type { DeviceDirectory } from './device-directory.ts'
 import { readEnvelope, writeEnvelope, type Envelope } from './envelope.ts'
-import type { GroupKeyCopy, GroupState, KeyAPI, MemberAccount } from './key-api.ts'
+import type { GroupKeyCopy, GroupKeyWrap, GroupState, KeyAPI, MemberAccount } from './key-api.ts'
 import { keyFailure, type KeysPort } from './keys-port.ts'
 
 /** What this device holds for its account: the account secrets (SSK seed and every AEK
@@ -132,9 +132,9 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
         }
         // A copy that still does not open stays unusable; the other copies still count.
       }
-      // The version's commitment ties the key to the audit copy's: a copy holding another key is
-      // as unusable as one that does not open.
-      if (key && copy.keyCommitment && !await commitsTo(sha256, key, copy.keyCommitment)) {
+      // The version's commitment ties the key to the audit copy's: a copy holding another key, or
+      // listed without the commitment, is as unusable as one that does not open.
+      if (key && !await commitsTo(sha256, key, copy.keyCommitment)) {
         key.fill(0)
         key = undefined
       }
@@ -202,7 +202,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
       throw new Error('A member account key is not signed by its account')
     await identities(members)
     const groupKey = await keys.generateKey()
-    const copies: GroupKeyCopy[] = []
+    const copies: GroupKeyWrap[] = []
     for (const member of members)
       copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
         wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, groupKey) })
@@ -226,7 +226,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     const versions = [...await held(conversationID)].filter(([version]) => version <= current.version)
     if (!versions.length)
       return
-    const copies: GroupKeyCopy[] = []
+    const copies: GroupKeyWrap[] = []
     for (const member of targets)
       for (const [version, key] of versions)
         copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
@@ -387,7 +387,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
         after = page.next
       } while (after)
       for (const conversationID of conversations.keys()) {
-        const copies: GroupKeyCopy[] = []
+        const copies: GroupKeyWrap[] = []
         for (const [version, key] of await held(conversationID))
           copies.push({ conversationID, userID: local.userID, version, aekVersion: current.version,
             wrap: await keys.wrapGroupKey(current.public, conversationID, version, local.userID, current.version, key) })

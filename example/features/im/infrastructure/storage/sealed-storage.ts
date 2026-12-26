@@ -1,5 +1,6 @@
 import { type AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
+import type { KeyValueStorage } from './key-value-storage'
 import { deviceKey } from './keychain'
 
 /**
@@ -15,13 +16,7 @@ import { deviceKey } from './keychain'
  */
 const maximumValue = 8 * 1024 * 1024
 
-export interface SealedStorage {
-  getItem: (name: string) => Promise<string | null>
-  setItem: (name: string, value: string) => Promise<void>
-  removeItem: (name: string) => Promise<void>
-}
-
-export function createSealedStorage (keyName: string, folderName: string, label: string): SealedStorage {
+export function createSealedStorage (keyName: string, folderName: string, label: string): KeyValueStorage {
   const folder = () => new Directory(Paths.document, folderName)
   let pendingKey: Promise<AESEncryptionKey> | undefined
   function key () {

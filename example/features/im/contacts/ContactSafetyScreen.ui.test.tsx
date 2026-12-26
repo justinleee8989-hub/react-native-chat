@@ -47,7 +47,7 @@ it('requires matching explicit proof before marking a changed code as verified',
   await fireEvent.changeText(screen.getByLabelText('对方提供的 60 位数字'), decimal)
   await fireEvent.press(screen.getByRole('button', { name: '核对数字' }))
   expect(await screen.findByText('已核对账号安全码。')).toBeTruthy()
-  expect(load).toHaveBeenLastCalledWith(expect.anything(), 'peer', decimal, false)
+  expect(load).toHaveBeenLastCalledWith(expect.anything(), 'peer', { proof: decimal })
   expect(load).toHaveBeenCalledTimes(2)
 })
 
@@ -58,7 +58,7 @@ it('accepts a changed code without comparing, after which it is no longer verifi
   await render(<ContactSafetyScreen />)
   expect(await screen.findByText('对方的安全码已变化，请重新核对。')).toBeTruthy()
   await fireEvent.press(screen.getByRole('button', { name: '接受新的安全码' }))
-  expect(load).toHaveBeenLastCalledWith(expect.anything(), 'peer', undefined, true)
+  expect(load).toHaveBeenLastCalledWith(expect.anything(), 'peer', { accept: true })
   expect(await screen.findByRole('button', { name: '核对数字' })).toBeTruthy()
   expect(screen.queryByText('对方的安全码已变化，请重新核对。')).toBeNull()
 })

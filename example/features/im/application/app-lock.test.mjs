@@ -24,7 +24,6 @@ function load (disk, clock) {
       require: name => {
         if (name === 'react-native') return { AppState: { addEventListener: () => {} } }
         if (name === 'react') return { useSyncExternalStore: () => undefined, useEffect: () => {}, useState: v => [v, () => {}] }
-        if (name === '@react-native-async-storage/async-storage') return { default: disk.plain, __esModule: true }
         if (name === 'expo-crypto') return { CryptoDigestAlgorithm: { SHA256: 'SHA256' }, randomUUID, digestStringAsync: async (_a, value) => createHash('sha256').update(value).digest('hex') }
         if (name.endsWith('/storage/sealed-storage')) return { secretStorage: disk.sealed }
         if (name.endsWith('/storage/moving-sealed-storage')) return loadFile('../infrastructure/storage/moving-sealed-storage.ts')
@@ -39,7 +38,7 @@ function load (disk, clock) {
 const settle = () => new Promise(resolve => setImmediate(resolve))
 
 test('wrong tries survive a restart and each one past five waits longer', async () => {
-  const disk = { plain: memory(), sealed: memory() }
+  const disk = { sealed: memory() }
   const clock = { now: 1_000_000 }
   let lock = load(disk, clock)
   lock.startAppLock()
@@ -64,27 +63,22 @@ test('wrong tries survive a restart and each one past five waits longer', async 
   assert.equal(disk.sealed.map.has('openim.product.app-lock.tries'), false)
 })
 
-test('the settings are kept sealed, not in plain storage, and an old plain entry moves over', async () => {
-  const disk = { plain: memory(), sealed: memory() }
+test('the settings are kept in sealed storage and read back when the app opens again', async () => {
+  const disk = { sealed: memory() }
   const clock = { now: 5 }
   const lock = load(disk, clock)
   lock.startAppLock()
   await settle()
   await lock.setAppLockCode('4321')
   await settle()
-  assert.equal(disk.plain.map.size, 0)
   assert.ok(disk.sealed.map.get('openim.product.app-lock'))
-  const old = { plain: memory(), sealed: memory() }
-  old.plain.map.set('openim.product.app-lock', disk.sealed.map.get('openim.product.app-lock'))
-  const restarted = load(old, clock)
+  const restarted = load(disk, clock)
   restarted.startAppLock()
   await settle()
-  await settle()
   assert.equal(await restarted.unlockApp('4321'), true)
-  assert.equal(old.plain.map.size, 0)
 })
 
 test('waits grow from 30 s and stop at an hour', () => {
-  const lock = load({ plain: memory(), sealed: memory() }, { now: 0 })
+  const lock = load({ sealed: memory() }, { now: 0 })
   assert.deepEqual([4, 5, 6, 7, 20].map(lock.waitAfter), [0, 30_000, 60_000, 120_000, 3_600_000])
 })

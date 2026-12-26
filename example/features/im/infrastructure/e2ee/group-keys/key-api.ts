@@ -6,8 +6,13 @@ import { decodeBytes, encodeBytes, requestE2EE, type E2EETransport } from '../ap
 export interface AEK { version: number, public: Uint8Array, signature: Uint8Array }
 export interface AccountKeys { sskPublic: Uint8Array, aeks: AEK[], sealed: Uint8Array }
 export interface MemberAccount { userID: string, sskPublic: Uint8Array, aek: AEK, oldestVersion: number }
-/** `keyCommitment` comes with listed copies (the version's, `commitment.ts`); absent for versions stored before it. */
-export interface GroupKeyCopy { conversationID: string, userID: string, version: number, aekVersion: number, wrap: Uint8Array, keyCommitment?: Uint8Array }
+/** One member's copy of a group key version, as a device seals and sends it. */
+export interface GroupKeyWrap { conversationID: string, userID: string, version: number, aekVersion: number, wrap: Uint8Array }
+/**
+ * A copy as the server lists it, with its version's commitment (`commitment.ts`). Every copy has
+ * one: a server that leaves it out must not skip the check that the copy holds the audited key.
+ */
+export interface GroupKeyCopy extends GroupKeyWrap { keyCommitment: Uint8Array }
 export interface GroupState {
   version: number
   rekey: boolean
@@ -52,9 +57,18 @@ const list = (value: unknown): unknown[] => value === undefined || value === nul
 
 const aekOf = (value: any): AEK => ({ version: count(value?.version), public: read(value?.public, 32), signature: read(value?.signature, 64) })
 const memberOf = (value: any): MemberAccount => ({ userID: text(value?.userID), sskPublic: read(value?.sskPublic, 32), aek: aekOf(value?.aek), oldestVersion: count(value?.oldestVersion) })
+// A missing or malformed commitment reads as no bytes, which commit to no key: that copy is unusable
+// (`commitsTo` fails) while the other copies in the list still open.
+const commitmentOf = (value: unknown) => {
+  try {
+    return read(value, 32)
+  } catch {
+    return new Uint8Array()
+  }
+}
 const copyOf = (value: any): GroupKeyCopy => ({ conversationID: text(value?.conversationID), userID: text(value?.userID), version: count(value?.version), aekVersion: count(value?.aekVersion), wrap: read(value?.wrap, undefined, 256),
-  ...(value?.keyCommitment ? { keyCommitment: read(value.keyCommitment, 32) } : {}) })
-const copyJSON = (copy: GroupKeyCopy) => ({ conversationID: copy.conversationID, userID: copy.userID, version: copy.version, aekVersion: copy.aekVersion, wrap: bytes(copy.wrap) })
+  keyCommitment: commitmentOf(value?.keyCommitment) })
+const copyJSON = (copy: GroupKeyWrap) => ({ conversationID: copy.conversationID, userID: copy.userID, version: copy.version, aekVersion: copy.aekVersion, wrap: bytes(copy.wrap) })
 
 export function createKeyAPI (auth: E2EETransport) {
   return {
@@ -88,11 +102,11 @@ export function createKeyAPI (auth: E2EETransport) {
         auditKeyVersion, auditPublic: auditKeyVersion ? read(data?.auditPublic, 32) : undefined,
       }
     },
-    async groupPut (input: { deviceID: string, conversationID: string, version: number, reason: 'create' | 'remove' | 'revoke', auditKeyVersion: number, auditWrap: Uint8Array, keyCommitment: Uint8Array, copies: GroupKeyCopy[] }) {
+    async groupPut (input: { deviceID: string, conversationID: string, version: number, reason: 'create' | 'remove' | 'revoke', auditKeyVersion: number, auditWrap: Uint8Array, keyCommitment: Uint8Array, copies: GroupKeyWrap[] }) {
       await requestE2EE(auth, 'key/group/put', { deviceID: input.deviceID, conversationID: input.conversationID, version: input.version, reason: input.reason,
         auditKeyVersion: input.auditKeyVersion, auditWrap: bytes(input.auditWrap), keyCommitment: bytes(input.keyCommitment), copies: input.copies.map(copyJSON) })
     },
-    async groupAdd (deviceID: string, conversationID: string, copies: GroupKeyCopy[]) {
+    async groupAdd (deviceID: string, conversationID: string, copies: GroupKeyWrap[]) {
       await requestE2EE(auth, 'key/group/add', { deviceID, conversationID, copies: copies.map(copyJSON) })
     },
     /** One conversation's copies, or one page over every conversation. */

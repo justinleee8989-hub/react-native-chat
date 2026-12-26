@@ -47,7 +47,7 @@ test('accepting a changed key records it, no longer verified', async () => {
   const before = await inspectContactSafety(api, records, digests, 'alice', 'bob')
   assert.equal(before.changed, true)
   assert.equal(before.previouslyVerified, true)
-  const accepted = await inspectContactSafety(api, records, digests, 'alice', 'bob', undefined, true)
+  const accepted = await inspectContactSafety(api, records, digests, 'alice', 'bob', { accept: true })
   assert.deepEqual([accepted.changed, accepted.verified, accepted.previouslyVerified], [false, false, true])
   assert.deepEqual(await checkMemberIdentities(records, 'alice', [{ userID: 'bob', sskPublic: key(2) }]), [])
 })

@@ -10,7 +10,7 @@ import type { E2EETransport } from '../api-transport.ts'
 import { pollPairingInbox, sendPairSignal } from '../pairing-api.ts'
 import { createAccountKeys, type AccountStore, type StoredAccount } from './account-keys.ts'
 import { createGroupKeyChat, type DeliverySDK, type OutboxStore } from './chat.ts'
-import { checkMemberIdentities, inspectContactSafety, type ContactSafetyStore } from './contact-safety.ts'
+import { checkMemberIdentities, inspectContactSafety, type ContactSafetyAction, type ContactSafetyStore } from './contact-safety.ts'
 import { createDeviceDirectory, type DirectoryStore } from './device-directory.ts'
 import { createGroupKeys, type GroupKeyStore } from './group-keys.ts'
 import { createKeyAPI, type ResetProof } from './key-api.ts'
@@ -191,10 +191,10 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       directory.forget(self)
       return true
     },
-    /** The safety number with a contact, from both account signing keys. */
-    async contactSafety (peer: string, proof?: string, current: () => boolean = () => true, accept = false) {
+    /** The safety number with a contact, from both account signing keys; `current` guards the page that asked. */
+    async contactSafety (peer: string, current: () => boolean, action?: ContactSafetyAction) {
       await local()
-      const state = await inspectContactSafety(api, (await stores).contacts, { sha256, sha512 }, self, peer, proof, accept)
+      const state = await inspectContactSafety(api, (await stores).contacts, { sha256, sha512 }, self, peer, action)
       if (!alive() || !current())
         throw new Error('The signed-in account changed')
       publishContactSecurity(auth, peer, state.changed, state.previouslyVerified)

@@ -146,7 +146,7 @@ function fakeServer (keys) {
           const oldest = accounts.get(user)?.aeks[0].version ?? 0
           const commitment = wrap => groups.get(wrap.conversationID)?.versions.find(item => item.version === wrap.version)?.keyCommitment
           return { copies: wraps.filter(wrap => wrap.userID === user && (!conversationID || wrap.conversationID === conversationID) && wrap.aekVersion >= oldest)
-            .map(wrap => ({ ...wrap, ...(commitment(wrap) ? { keyCommitment: commitment(wrap) } : {}) })), next: '' }
+            .map(wrap => ({ ...wrap, keyCommitment: commitment(wrap) })), next: '' }
         },
         async deviceRegister (input) {
           assert.ok(await keys.verifyDevice(accounts.get(user).sskPublic, user, input.deviceID, input.dskPublic, input.encryptionPublic, input.issuedAt, input.certificate))
@@ -268,6 +268,19 @@ test('a copy whose key is not the one the version commits to is not used', { ski
   const first = await send(alice, 'sg_team', 'm1', 'committed')
   // The listed commitment no longer matches bob's copy (another key in the audit copy).
   server.groups.get('sg_team').versions[0].keyCommitment = new Uint8Array(32).fill(7)
+  await assert.rejects(receive(bob, 'sg_team', first), MissingGroupKeyError)
+})
+
+test('a copy listed without its commitment is not used', { skip }, async () => {
+  const { server, device } = await world()
+  const alice = await device('alice', 'xd_alice')
+  const bob = await device('bob', 'xd_bob')
+  await alice.accounts.enable('xd_alice')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  const first = await send(alice, 'sg_team', 'm1', 'committed')
+  // A server that drops the field: the list reads it as no bytes (key-api.ts).
+  server.groups.get('sg_team').versions[0].keyCommitment = new Uint8Array()
   await assert.rejects(receive(bob, 'sg_team', first), MissingGroupKeyError)
 })
 

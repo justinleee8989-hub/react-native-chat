@@ -123,7 +123,7 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
         const resolved = await kept ? media : await resolveMedia(media, role, signal)
         check()
         return worker.readMedia(resolved, start, length, role, signal, previewKey)
-      }, alive, failed, desktop ? mediaBridge : undefined, mediaURLProtocols(objectAPIURL))
+      }, alive, { protocols: mediaURLProtocols(objectAPIURL), failed, desktop: desktop ? mediaBridge : undefined })
       const close = () => {
         release(); players.delete(close)
       }
