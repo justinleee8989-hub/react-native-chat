@@ -14,6 +14,9 @@ async function fixture (t) {
   await fs.mkdir(web)
   await fs.writeFile(path.join(web, 'index.html'), 'XIM document')
   await fs.writeFile(path.join(web, 'app.js'), 'XIM script')
+  await fs.mkdir(path.join(web, 'xim-e2ee/v9/media'), { recursive: true })
+  for (const file of ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html'])
+    await fs.writeFile(path.join(web, 'xim-e2ee/v9', file), 'E2EE asset')
   const reads = []
   const handler = await createAppProtocol(web, async (url, options) => {
     reads.push({ url, options })
@@ -62,6 +65,10 @@ test('stages the maintained shell without replacing prior output or signing anyt
   const env = await fixture(t)
   const output = path.join(env.root, 'new-app')
   const servers = { chat: 'https://im.example.com/chat-api', api: 'https://im.example.com/im-api', ws: 'wss://im.example.com/im-ws/' }
+  await fs.rm(path.join(env.web, 'xim-e2ee/v9/keys-worker.js'))
+  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0-beta.5', servers }), { code: 'XIM_E2EE_ASSETS' })
+  await assert.rejects(fs.stat(output), { code: 'ENOENT' })
+  await fs.writeFile(path.join(env.web, 'xim-e2ee/v9/keys-worker.js'), 'E2EE asset')
   await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0-beta.5', servers }), { code: 'XIM_SERVERS' })
   await assert.rejects(fs.stat(output), { code: 'ENOENT' })
   await fs.mkdir(path.join(env.web, '_expo'))

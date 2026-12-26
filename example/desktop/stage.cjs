@@ -43,6 +43,9 @@ async function serverOrigins (source, servers) {
   return connectOrigins(servers)
 }
 
+/** E2EE files the app loads at fixed paths (product-session.ts, call.ts, media-player.ts); made by scripts/prepare-e2ee-web.cjs. */
+const e2eeFiles = ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html'].map(file => `xim-e2ee/v9/${file}`)
+
 /** Prepare a new app resource directory; never overwrite an installed/signed app. */
 async function stageDesktop ({ webDirectory, outputDirectory, version, servers = desktopServers() }) {
   if (!path.isAbsolute(webDirectory) || !path.isAbsolute(outputDirectory)
@@ -56,6 +59,12 @@ async function stageDesktop ({ webDirectory, outputDirectory, version, servers =
     throw new Error('Desktop staging cannot be inside its source bundle')
   if (!(await fs.stat(path.join(source, 'index.html'))).isFile())
     throw new Error('A completed Web export with index.html is required')
+  // Without them the app runs but never finishes setting up encryption (the worker 404s), so refuse here.
+  for (const file of e2eeFiles) {
+    const found = await fs.stat(path.join(source, file)).catch(() => null)
+    if (!found?.isFile())
+      throw Object.assign(new Error(`The Web export has no ${file}; run scripts/prepare-e2ee-web.cjs before exporting`), { code: 'XIM_E2EE_ASSETS' })
+  }
   // mkdir without recursive makes an existing directory an explicit error.
   await fs.mkdir(output)
   try {

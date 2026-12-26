@@ -32,18 +32,41 @@
 | release 检查脚本：对这个本地 QA 包报出「网络安全配置」和「本地地址」 | 脚本 | 通过（符合预期） |
 | SDK 日志：logcat 里没有 App 的 token 或消息内容；SDK 配置 `logLevel: 1`、不输出到 stdout | 小米 | 通过 |
 
+## Mac 桌面版（登录之后）
+
+security 分支导出的 Web 包经 `desktop/stage.cjs` 打包（CSP 来自 `ximConnect`），签名版能启动到登录页；之后为了能用 CDP 操作，把同一份 resources 用 Electron 45.8.2 直接运行（CSP 同样由 `protocol.cjs` 下发，只是没有 fuse 和 asar 校验）。页面里监听了 `securitypolicyviolation`，同时检查了 Electron 日志。
+
+加密媒体只接受 https 地址，所以这一轮在本机加了一层自签名 TLS（API 57744、MinIO 57746，只为这次测试），桌面包用这两个地址构建。
+
+| 项目 | 结果 |
+|---|---|
+| 登录 sec-b（第一次在客户端登录：生成账号密钥，「设备与恢复码」显示本设备已确认） | 通过 |
+| 桌面发文字，小米收到并解密；小米回复，桌面收到 | 通过 |
+| 桌面发图片（上传到 https MinIO），小米显示已读；桌面重新加载后点开大图正常 | 通过 |
+| 桌面发 .txt 文件，点开后下载、解密并用「文本编辑」打开 | 通过 |
+| 桌面发 .sh 文件（不在白名单），点开后只在 Finder 里显示，没有执行 | 通过 |
+| 小米发起音视频通话，桌面接听，连上 LiveKit，计时正常，挂断后显示「音视频通话 00:23」（Mac mini 没有麦克风，桌面只能收） | 通过 |
+| 整个过程 CSP 违规 0 次，日志里没有 `Refused to` | 通过 |
+
+没测到：小米发来的图片在桌面显示重试，原因是那张图是在 MinIO 外部地址还是 http 时上传的，加密媒体拒绝非 https 地址（测试环境问题，不是 CSP）；桌面发出的图片小米也看不了，因为小米不信任本机自签名证书。正式环境都是 https，不受影响。
+
 ## 测试中发现并修掉的
 
+- 第一次打的桌面包缺少 `xim-e2ee/v9`（worktree 里没生成这些文件），App 能登录，但一直停在「正在准备本设备…」，没有任何错误提示（keys-worker 404，Electron 报成 COEP 拦截）。现在 `desktop/stage.cjs` 发现 Web 包里缺 E2EE 文件就拒绝打包（commit 见下）。
 - release 检查脚本在 Hermes 字节码里找不到「明文 http 服务器」：Hermes 的字符串表会共用前缀，网址前面可能紧跟别的字母，正则里的 `\b` 就匹配不上。已去掉（commit `063bb7f`）。
 
 ## 没有测到的
 
 - SDK 自己写在手机里的日志文件：release 包不能 run-as，读不到。
-- Mac 桌面版在新 CSP 下登录之后的流程（收发消息、文件、通话）。子代理只验证了登录页和 wasm / worker。Windows 按要求没测。
+- Windows 桌面版按要求没测。
 - chat 在 `DEPLOY_ENV` 未设置时拒绝 superCode：只有 Go 单元测试，没有起一个生产配置的容器试。
 - 客户端发通知类消息被网关拒绝：只有 Go 单元测试；正常消息收发不受影响已在真机确认。
 - 「核对过的联系人变了，新群密钥不发给他」这一步：界面提示已确认，但没有在真机上造出 Alice 新建群密钥的场景去看拦截本身，靠单元测试。
-- 通话、推送：这次改动没动，未测。
+- 推送：这次改动没动，未测。通话只在桌面接听测过。
+
+## 另外看到的（未修）
+
+- 加密媒体播放器的 iframe 用了 `sandbox="allow-scripts allow-same-origin"`（`features/im/infrastructure/e2ee/web/media-player.ts:75`），Chromium 提示这样的组合可以自己去掉 sandbox。播放器页面是 App 自己的文件，并且有单独的 CSP，所以风险不大，但这个 sandbox 实际上不起作用。这是原有代码，不在这次的审查报告里。
 
 ## 测试后现场
 
