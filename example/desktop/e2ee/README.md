@@ -4,11 +4,10 @@
 
 ## 接入契约
 
+现在的接法（2026-12-26）：页面里只有 `features/im/infrastructure/e2ee/web/browser-keyring.ts` 使用这个桥。桌面版（UA 带 `XIM-Desktop/`）的根密钥不再放 IndexedDB（Electron 会把不可导出密钥的原始字节写进 profile 的 LevelDB 文件），而是每次加载页面向主进程领取一次 Keychain 保护的 32 字节，导入成不可导出的 AES-GCM 密钥后立即清零；删除走 `removeDeviceKey`。桥不存在时直接失败，不回退到 IndexedDB。下面关于 worker、OPFS、MLS 的旧描述已删除，那套方案在 12-02 改为群密钥后不再使用。
+
 - 主进程在 `app.whenReady()` 后调用 `installEncryptionKeyring({ app, ipcMain, safeStorage, isTrustedWebContents })`。回调只接受由该shell建立且尚未销毁的XIM窗口；退出/重建前调用返回的释放函数。
 - BrowserWindow保持 `contextIsolation: true`、`sandbox: true`、`nodeIntegration: false`，使用本目录 `preload.cjs`（已有preload时合并固定API，不转发整个ipcRenderer），本地页面仍为 `app://xim`。导航到远端后IPC拒绝；只接受主frame。
-- UI初始化专属加密worker时，把其句柄、preload的 `window.ximEncryptionKeyring`、当前服务/账号/设备的64字符SHA-256作用域和会话有效性函数交给 `attachDesktopKeyring`。作用域通过共享 `web/device-scope.ts` 的 `encryptionDeviceScope` 计算，与 `opfs-store.ts` 一致，不能取服务端任意传入的路径。
-- Worker用 `createWorkerEncryptionSession` 统一管理OPFS、事务队列和密钥通道，将已初始化的SQLite、MLS快照恢复函数、账号/设备作用域、会话有效性函数与 `desktopPort: self` 传入。它在桌面UA下强制使用原生provider。调用方保留句柄，即使ready失败也显式close；close失败可重试，不能提前释放单写锁。关闭后dispose主线程桥并终止专属worker，迟到密钥清零。MLS 恢复与固定 Worker 入口已有源码；SQLite 发行文件和摘要尚未选定，协议 9 资产尚未生成。
-- 桌面UA存在但原生provider缺失时拒绝打开库。Keychain不可用、密钥缺失/损坏/错作用域时均失败，不回退明文或替换钥。固定 removeDeviceKey 接口仅用于显式单份归档删除；退出不能调用它批量清理旧库或重置草稿。
 
 ## 存储边界
 
