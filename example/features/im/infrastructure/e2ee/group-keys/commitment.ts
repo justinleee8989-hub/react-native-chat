@@ -1,3 +1,9 @@
+import type { Sha256 } from '../../../e2ee/pairing-signal.ts'
+
+export type { Sha256 }
+/** A platform hash function over bytes, such as SHA-512 for safety numbers. */
+export type Digest = (bytes: Uint8Array) => Promise<Uint8Array>
+
 /**
  * The key commitment of a group key version: HMAC-SHA256 keyed with the 32-byte group key over the
  * ASCII bytes "xim-group-key-commit-v1". The creator sends it with the version; the server checks it
@@ -5,9 +11,6 @@
  * copy cannot hold another key than the members' (FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-7).
  * Built on the platform's SHA-256: React Native has no crypto.subtle.
  */
-/** A platform hash function over bytes (SHA-256 here; SHA-512 for safety numbers). */
-export type Digest = (bytes: Uint8Array) => Promise<Uint8Array>
-export type Sha256 = Digest
 
 const label = new TextEncoder().encode('xim-group-key-commit-v1')
 const block = 64

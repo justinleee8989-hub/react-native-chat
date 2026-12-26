@@ -14,6 +14,7 @@ import { isProductError } from '../shared/product-error'
 import { showProductToast } from '../shared/ProductToast'
 import { chatFileMenu, isUserCancel, runChatFileAction } from './chat-file'
 import { resolveExtraSequence } from './extras'
+import { sayFileResult } from './file-result'
 import { MessageCustomContent } from './MessageCustomContent'
 import { groupReadCount } from './presentation'
 import { ProductBubble, ProductMessage } from './ProductMessage'
@@ -202,10 +203,7 @@ export function useChatRows ({
         key: `file.${action}`,
         label: tr(`file.${action}`),
         onPress: () => {
-          void runChatFileAction(action, file).then(done => {
-            if (done === 'saved' || done === 'revealed')
-              showProductToast(tr(done === 'saved' ? 'file.saved' : 'file.revealed'))
-          }, error => {
+          void runChatFileAction(action, file).then(done => sayFileResult(done, tr), error => {
             if (!isUserCancel(error))
               reportError(error)
           })

@@ -19,6 +19,7 @@ import { useProductTheme } from '../ui/theme'
 import { safeExternalHttpURL, type ConversationAsset, type ConversationAssetKind } from './assets'
 import { createConversationAssetsPager } from './assets-service'
 import { isUserCancel, openChatFile } from './chat-file'
+import { sayFileResult } from './file-result'
 import { ProtectedImagePreview, ProtectedThumbnail } from './ProtectedMedia'
 
 const tabs: { id: ConversationAssetKind, labelKey: MessageKey, emptyKey: MessageKey }[] = [
@@ -223,10 +224,7 @@ function Assets ({ id }: { id: string }) {
                 if (selected.kind === 'file' && selected.media) {
                   const media = selected.media
                   setSelected(undefined)
-                  openChatFile(media).then(done => {
-                    if (done === 'revealed')
-                      showProductToast(tr('file.revealed'))
-                  }, error => {
+                  openChatFile(media).then(done => sayFileResult(done, tr), error => {
                     if (!isUserCancel(error))
                       showProductToast(tr('file.openFailed'))
                   })

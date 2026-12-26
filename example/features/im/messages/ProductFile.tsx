@@ -11,12 +11,12 @@ import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
 import type { EncryptedAttachmentDescriptor, MediaInput } from '../domain/types'
 import { useT } from '../i18n'
 import { sentFileRoots } from '../infrastructure/sent-file-copies'
-import { showProductToast } from '../shared/ProductToast'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
 import { productFileURL } from './assets'
 import { isUserCancel, openChatFile } from './chat-file'
+import { sayFileResult } from './file-result'
 import { AudioControls } from './ProductAudio'
 import { ProtectedMedia } from './ProtectedMedia'
 
@@ -35,10 +35,8 @@ export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encr
     setError(false)
     if (props.encryptedAttachment) {
       setOpening(true)
-      void openChatFile(props.encryptedAttachment).then(done => {
-        if (done === 'revealed')
-          showProductToast(tr('file.revealed'))
-      }, failure => setError(!isUserCancel(failure))).finally(() => setOpening(false))
+      void openChatFile(props.encryptedAttachment)
+        .then(done => sayFileResult(done, tr), failure => setError(!isUserCancel(failure))).finally(() => setOpening(false))
       return
     }
     if (props.onPress)

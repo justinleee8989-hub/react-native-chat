@@ -114,12 +114,14 @@ export function messageSummary (message: Partial<Pick<ProductMessage, 'text' | '
           : tr('preview.message')
 }
 
-/** The chat library's view of a message; every word it adds (notices, previews) is in `tr`'s language.
- * `selfID`: this account, so its own recalls read 你撤回了… even when the SDK's record names it. */
+// Why the server refused to deliver a message, said under it.
 const peerRefusalText: Record<PeerRefusal, MessageKey> = {
   1302: 'serverError.1302',
   1303: 'serverError.1303',
 }
+
+/** The chat library's view of a message; every word it adds (notices, previews) is in `tr`'s language.
+ * `selfID`: this account, so its own recalls read 你撤回了… even when the SDK's record names it. */
 export function toMessage (message: IMMessage, tr: Translate, selfID?: string): ProductMessage {
   const key = notices[message.contentType]
   let notice = key ? tr(key) : undefined
