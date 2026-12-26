@@ -39,3 +39,10 @@ test('a release APK has no cleartext, no backups and no local or plain-http serv
   assert.match(releaseProblems({ manifest: manifest('false'), bundle: 'ws://192.168.2.238:10001' })[0], /local server/)
   assert.match(releaseProblems({ manifest: manifest('false'), bundle: 'http://im.example.test/api' })[0], /plain-http/)
 })
+
+test('Hermes bytecode: a URL glued to the end of another string is still found', async () => {
+  const { releaseProblems } = await import('./check-android-signing.mjs')
+  const manifest = '        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false\n'
+  assert.match(releaseProblems({ manifest, bundle: 'Nieuw berichttp://im.example.test[1-36]' })[0], /plain-http/)
+  assert.match(releaseProblems({ manifest, bundle: 'Spraakberichttp://127.0.0.1:1000800' })[0], /local server/)
+})

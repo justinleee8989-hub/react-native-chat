@@ -63,7 +63,8 @@ export function releaseProblems ({ manifest, bundle }) {
   const local = /(?:https?|wss?):\/\/(?:127\.0\.0\.1|localhost(?!:8081\b)|10\.0\.2\.2|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(?::\d+)?\/?/.exec(bundle)
   if (local)
     problems.push(`the bundle names a local server (${local[0]})`)
-  const plain = /\b(?:http|ws):\/\/(?:im|chat|api|openim)[\w.-]*\.[a-z]{2,}/i.exec(bundle)
+  // No \b: Hermes bytecode shares string prefixes, so a URL can follow another string's last letters.
+  const plain = /(?:http|ws):\/\/(?:im|chat|api|openim)[\w.-]*\.[a-z]{2,}/i.exec(bundle)
   if (plain)
     problems.push(`the bundle names a plain-http server (${plain[0]})`)
   return problems
