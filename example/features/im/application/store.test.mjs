@@ -532,23 +532,27 @@ test('checked call invite send rejects when SDK send fails', async () => {
   assert.equal(store.useOpenIM().messages['chat-bob'].find(item => item.clientMsgID === 'invite-1').status, 3)
 })
 
-test('a message the peer refused says why: not a friend (1303) or blocked (1302), and a later failure forgets it', async () => {
+test('a message the peer refused says why under itself only: not a friend (1303) or blocked (1302), and a later failure forgets it', async () => {
   const { store, client } = harness()
   await store.login('me', 'password', { chat: 'http://test' })
   client.conversation = async () => conversation
   client.createText = async text => ({ ...message, clientMsgID: 'refused-1', textElem: { content: text } })
   const failed = () => store.useOpenIM().messages['chat-bob'].find(item => item.clientMsgID === 'refused-1')
   client.send = async () => { throw Object.assign(new Error('not friend'), { errCode: 1303 }) }
-  await assert.rejects(store.sendTextChecked('chat-bob', 'hello'), /not friend/)
+  // The composer reports what the send threw (useChatSend): not on the chat's banner.
+  await store.sendTextChecked('chat-bob', 'hello').catch(store.reportSendError)
   assert.equal(failed().status, 3)
   assert.equal(failed().sendRefused, 1303)
+  assert.equal(store.useOpenIM().error, '')
   client.send = async () => { throw Object.assign(new Error('blocked'), { code: 1302 }) }
   await store.retryMessage('chat-bob', failed())
   assert.equal(failed().status, 3)
   assert.equal(failed().sendRefused, 1302)
+  assert.equal(store.useOpenIM().error, '')
   client.send = async () => { throw new Error('network') }
   await store.retryMessage('chat-bob', failed())
   assert.equal(failed().sendRefused, undefined)
+  assert.notEqual(store.useOpenIM().error, '')
 })
 
 test('checked call invite send resolves only after SDK delivery succeeds', async () => {

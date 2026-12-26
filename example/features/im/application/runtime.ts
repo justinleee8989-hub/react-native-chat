@@ -3,7 +3,7 @@ import type { SavedAccount } from '../domain/saved-accounts'
 import type { Conversation, GroupMessageReadGuard, GroupMessageReadInfo, IMMessage, ServerConfig, Session } from '../domain/types'
 import { applyEncryptedControls, refreshEncryptedReplies } from '../e2ee/message-projection'
 import type { HomeSnapshot } from '../infrastructure/storage/home-snapshot'
-import { isProductError, ProductError } from '../shared/product-error.ts'
+import { isProductError, ProductError, refusedByPeer } from '../shared/product-error.ts'
 import { type ConnectionStatus, offlineStatus, offlineWorded } from './connection-status'
 import { trimMessageCache } from './message-cache'
 
@@ -124,6 +124,9 @@ export function createRuntime (config: ServerConfig) {
   function reportSendError (error: unknown) {
     // A send the user stopped (✕) is not a failure to say: the message shows it failed, with its retry.
     if (isProductError(error) && error.key === 'send.canceled')
+      return
+    // Refused by the peer (1302 / 1303): the message says why under itself, said once there only.
+    if (refusedByPeer(error))
       return
     if (state.status !== offlineStatus || (isProductError(error) && error.key !== 'status.offline')) {
       reportError(error)

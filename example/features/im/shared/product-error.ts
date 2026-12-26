@@ -33,3 +33,10 @@ export class ServerError extends Error {
     this.errDlt = typeof result?.errDlt === 'string' ? result.errDlt : ''
   }
 }
+
+/** OpenIM's refusal of a single-chat message by the peer: blocked (1302) or not a friend (1303). */
+export function refusedByPeer (error: unknown): 1302 | 1303 | undefined {
+  const value = error as { errCode?: unknown, code?: unknown } | undefined
+  const code = Number(value?.errCode ?? value?.code)
+  return code === 1302 || code === 1303 ? code : undefined
+}

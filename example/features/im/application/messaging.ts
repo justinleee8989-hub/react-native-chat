@@ -8,7 +8,7 @@ import type { AttachmentPersistence } from '../messages/attachment-batch'
 import { attachReply, validateLocation } from '../messages/composer'
 import type { MessageExtra } from '../messages/extras'
 import { projectMessage, searchableText, sdkMessageWithProjection } from '../messages/projection'
-import { ProductError } from '../shared/product-error.ts'
+import { ProductError, refusedByPeer } from '../shared/product-error.ts'
 import { offlineStatus } from './connection-status'
 import type { Runtime } from './runtime'
 
@@ -45,13 +45,6 @@ function compareMessagesNewestFirst (a: IMMessage, b: IMMessage) {
   return (b.sendTime || b.createTime || 0) - (a.sendTime || a.createTime || 0) || b.clientMsgID.localeCompare(a.clientMsgID)
 }
 
-
-/** OpenIM's refusal of a single-chat message by the peer: blocked (1302) or not a friend (1303). */
-function refusedByPeer (error: unknown): 1302 | 1303 | undefined {
-  const value = error as { errCode?: unknown, code?: unknown } | undefined
-  const code = Number(value?.errCode ?? value?.code)
-  return code === 1302 || code === 1303 ? code : undefined
-}
 export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry?: (message: IMMessage) => Promise<void>, projection?: MessageProjectionService, persistence?: AttachmentPersistence, reconcile?: (conversationID: string, message: IMMessage) => Promise<boolean>, outbox?: MessageOutbox) {
   const historyPending = new Set<string>()
   const historyCursors = new Map<string, string>()
