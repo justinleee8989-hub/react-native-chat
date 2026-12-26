@@ -1,7 +1,9 @@
 const fs = require('node:fs/promises')
 const path = require('node:path')
 
-const shellFiles = ['main.cjs', 'shell.cjs', 'origin.cjs', 'protocol.cjs', 'debug-switches.cjs', 'e2ee/ipc.cjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs']
+const { connectOrigins, desktopServers } = require('./csp.cjs')
+
+const shellFiles = ['main.cjs', 'shell.cjs', 'origin.cjs', 'protocol.cjs', 'csp.cjs', 'debug-switches.cjs', 'e2ee/ipc.cjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs']
 
 async function copyWeb (source, destination) {
   const stat = await fs.lstat(source)
@@ -16,8 +18,33 @@ async function copyWeb (source, destination) {
     await copyWeb(path.join(source, name), path.join(destination, name))
 }
 
+async function readScripts (directory) {
+  const texts = []
+  for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name)
+    if (entry.isDirectory())
+      texts.push(...await readScripts(file))
+    else if (entry.isFile() && entry.name.endsWith('.js'))
+      texts.push(await fs.readFile(file, 'utf8'))
+  }
+  return texts
+}
+
+/**
+ * The page may connect only to the servers its export was built for (csp.cjs): the same
+ * EXPO_PUBLIC_* values must be set here, and each must be in the export's code.
+ */
+async function serverOrigins (source, servers) {
+  const scripts = await readScripts(source)
+  for (const value of [servers.chat, servers.api, servers.ws]) {
+    if (!scripts.some(text => text.includes(value)))
+      throw Object.assign(new Error(`The Web export was not built for ${value}; stage with the EXPO_PUBLIC_* values of the export`), { code: 'XIM_SERVERS' })
+  }
+  return connectOrigins(servers)
+}
+
 /** Prepare a new app resource directory; never overwrite an installed/signed app. */
-async function stageDesktop ({ webDirectory, outputDirectory, version }) {
+async function stageDesktop ({ webDirectory, outputDirectory, version, servers = desktopServers() }) {
   if (!path.isAbsolute(webDirectory) || !path.isAbsolute(outputDirectory)
     || typeof version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/.test(version))
     throw new Error('Provide absolute directories and an explicit desktop version')
@@ -33,11 +60,12 @@ async function stageDesktop ({ webDirectory, outputDirectory, version }) {
   await fs.mkdir(output)
   try {
     await copyWeb(source, path.join(output, 'web'))
+    const ximConnect = await serverOrigins(path.join(output, 'web'), servers)
     await fs.mkdir(path.join(output, 'e2ee'))
     for (const file of shellFiles)
       await fs.copyFile(path.join(__dirname, file), path.join(output, file), fs.constants.COPYFILE_EXCL)
     await fs.writeFile(path.join(output, 'package.json'), JSON.stringify({
-      name: 'xim-desktop', productName: 'XIM', version, main: 'main.cjs', private: true,
+      name: 'xim-desktop', productName: 'XIM', version, main: 'main.cjs', private: true, ximConnect,
     }, null, 2) + '\n', { flag: 'wx' })
   } catch (error) {
     // Only this call's new directory belongs to us; signed or existing output is never removed.
@@ -57,7 +85,9 @@ if (require.main === module) {
   } else {
     stageDesktop({ webDirectory, outputDirectory, version }).then(output => {
       process.stdout.write(output + '\n')
-    }).catch(() => {
+    }).catch(error => {
+      if (error?.code === 'XIM_SERVERS')
+        process.stderr.write(error.message + '\n')
       process.stderr.write('Desktop staging failed; verify the Web export and use a new output directory.\n')
       process.exitCode = 1
     })

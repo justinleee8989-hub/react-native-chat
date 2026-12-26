@@ -136,3 +136,13 @@ test('opens the window in the app\'s own background, dark when the Mac is dark',
   await startDesktopShell(env.electron, { directory: env.directory, platform: 'darwin' }).ready
   assert.equal(env.state.windows[0].options.backgroundColor, '#0B0B0D')
 })
+
+test('serves the page with the policy built from the servers recorded at staging', async t => {
+  const env = await fixture(t)
+  await fs.writeFile(path.join(env.directory, 'package.json'), JSON.stringify({ ximConnect: ['https://im.example.com', 'wss://im.example.com'] }))
+  await startDesktopShell(env.electron, { directory: env.directory, platform: 'darwin' }).ready
+  const response = await env.state.protocol({ url: 'app://xim/', method: 'GET', headers: new Headers(), destination: 'document' })
+  const policy = response.headers.get('Content-Security-Policy')
+  assert.match(policy, /script-src 'self' 'wasm-unsafe-eval';/)
+  assert.match(policy, /connect-src 'self' blob: data: https:\/\/im\.example\.com wss:\/\/im\.example\.com;/)
+})

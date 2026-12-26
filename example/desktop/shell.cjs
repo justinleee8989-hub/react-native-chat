@@ -1,4 +1,6 @@
+const fs = require('node:fs/promises')
 const path = require('node:path')
+const { contentSecurityPolicy } = require('./csp.cjs')
 const { installFileOpen } = require('./e2ee/file-open-ipc.cjs')
 const { installEncryptedMedia } = require('./e2ee/media-ipc.cjs')
 const { installEncryptionKeyring } = require('./e2ee/ipc.cjs')
@@ -13,6 +15,15 @@ const allowedPermissions = new Set(['media', 'notifications', 'clipboard-sanitiz
  * without this showed white for a moment at every start, then the app.
  */
 const pageBackground = { light: '#F4F4F6', dark: '#0B0B0D' }
+
+/**
+ * The page's policy from the servers stage.cjs recorded in package.json (ximConnect). Without
+ * them the page reaches no server at all, rather than every server.
+ */
+async function pagePolicy (directory) {
+  const metadata = await fs.readFile(path.join(directory, 'package.json'), 'utf8').then(JSON.parse, () => ({}))
+  return contentSecurityPolicy({ connect: Array.isArray(metadata?.ximConnect) ? metadata.ximConnect : [] })
+}
 
 function startDesktopShell (electron, { directory = __dirname, platform = process.platform } = {}) {
   const { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, session, shell } = electron
@@ -75,7 +86,8 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
   const ready = app.whenReady().then(async () => {
     if (platform !== 'darwin')
       throw new Error('This desktop entry is configured for macOS')
-    const handler = await createAppProtocol(path.join(directory, 'web'), (url, options) => net.fetch(url, options))
+    const policy = await pagePolicy(directory)
+    const handler = await createAppProtocol(path.join(directory, 'web'), (url, options) => net.fetch(url, options), { policy })
     media = installEncryptedMedia({ ipcMain, isTrustedWebContents: trusted })
     protocol.handle('app', request => media?.handle(request) ?? handler(request))
     disposeKeyring = installEncryptionKeyring({ app, ipcMain, safeStorage, isTrustedWebContents: trusted, platform })

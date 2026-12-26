@@ -61,10 +61,17 @@ test('rejects encoded traversal, malformed escapes, sibling-prefix paths and ext
 test('stages the maintained shell without replacing prior output or signing anything', async t => {
   const env = await fixture(t)
   const output = path.join(env.root, 'new-app')
-  await stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0-beta.5' })
+  const servers = { chat: 'https://im.example.com/chat-api', api: 'https://im.example.com/im-api', ws: 'wss://im.example.com/im-ws/' }
+  await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0-beta.5', servers }), { code: 'XIM_SERVERS' })
+  await assert.rejects(fs.stat(output), { code: 'ENOENT' })
+  await fs.mkdir(path.join(env.web, '_expo'))
+  await fs.writeFile(path.join(env.web, '_expo', 'entry.js'), JSON.stringify(servers))
+  await stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0-beta.5', servers })
   const metadata = JSON.parse(await fs.readFile(path.join(output, 'package.json')))
   assert.equal(metadata.main, 'main.cjs')
   assert.equal(metadata.version, '1.0.0-beta.5')
+  assert.deepEqual(metadata.ximConnect, ['https://im.example.com', 'wss://im.example.com'])
+  assert.ok((await fs.readFile(path.join(output, 'csp.cjs'), 'utf8')).includes('contentSecurityPolicy'))
   assert.equal(await fs.readFile(path.join(output, 'web/index.html'), 'utf8'), 'XIM document')
   assert.ok((await fs.readFile(path.join(output, 'e2ee/ipc.cjs'), 'utf8')).includes('installEncryptionKeyring'))
   await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0' }), { code: 'EEXIST' })
@@ -93,4 +100,16 @@ test('never substitutes the SPA document for a worker, media or stylesheet direc
   }
   assert.equal(env.reads.length, 0)
   assert.equal(await (await env.handler(request('app://xim/assets', 'GET', {}, 'document'))).text(), 'XIM document')
+})
+
+test('sends the page policy with HTML documents and leaves the framed player its own', async t => {
+  const env = await fixture(t)
+  const player = path.join(env.web, 'xim-e2ee', 'v9', 'media')
+  await fs.mkdir(player, { recursive: true })
+  await fs.writeFile(path.join(player, 'player.html'), 'player')
+  const handler = await createAppProtocol(env.web, async url => new Response(await fs.readFile(fileURLToPath(url))), { policy: "default-src 'none'" })
+  for (const url of ['app://xim/', 'app://xim/index.html', 'app://xim/chats/contacts'])
+    assert.equal((await handler(request(url))).headers.get('Content-Security-Policy'), "default-src 'none'")
+  assert.equal((await handler(request('app://xim/xim-e2ee/v9/media/player.html'))).headers.get('Content-Security-Policy'), "frame-ancestors 'self'")
+  assert.equal((await handler(request('app://xim/app.js'))).headers.get('Content-Security-Policy'), null)
 })
