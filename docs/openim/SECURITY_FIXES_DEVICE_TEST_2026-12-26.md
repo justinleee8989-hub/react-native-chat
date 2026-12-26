@@ -73,3 +73,4 @@ security 分支导出的 Web 包经 `desktop/stage.cjs` 打包（CSP 来自 `xim
 - 本地栈已换回原镜像；`compose.security-local.yaml` 留着，需要时叠加上去即可。
 - 小米上留着 `com.anonymous.example.sec`（sec-a 登录，密码锁已关、隐私屏幕已关）。
 - iPhone 的 XIM本地 现在是 security 分支的包，隐私屏幕开着（alice 账号），连的是已换回旧镜像的本地栈。
+- 桌面测试：Electron 和本机 TLS 前置已停；测试用户数据「XIM Sec Test」移到了废纸篓；桌面包和 `compose.desktop-tls.yaml`、`tls/` 留在 `.artifacts/security-test-20261226/`。小米和桌面互发的测试消息留在 sec-a / sec-b 的会话里。
