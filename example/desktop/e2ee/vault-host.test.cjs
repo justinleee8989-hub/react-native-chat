@@ -33,6 +33,20 @@ function fakeUtility (reply = (method, args) => ({ ok: true, value: [method, arg
 
 const vault = { module: 'web/xim-e2ee/v9/vault.js', wasm: 'web/xim-e2ee/v9/vendor/keys.wasm' }
 
+/**
+ * The answer the main process sent the vault process for request `id`, once it has: root keys touch
+ * the disk (write, fsync, rename), so a fixed wait was sometimes too short on a busy machine.
+ */
+async function answerTo (child, id) {
+  for (const started = Date.now(); Date.now() - started < 5000;) {
+    const answer = child.sent.find(message => message.type === 'answer' && message.id === id)
+    if (answer)
+      return answer
+    await new Promise(resolve => setTimeout(resolve, 5))
+  }
+  throw new Error(`no answer to ${id}`)
+}
+
 async function fixture (t, { reply, response = 1, keyringDown = false, chat, bundle = vault } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-vault-host-test-'))
   t.after(() => fs.rm(root, { recursive: true, force: true }))
@@ -119,15 +133,13 @@ test('root keys go to the vault process, Keychain-sealed on the disk', async t =
   const [child] = env.utility.children
   const scope = 'a'.repeat(64)
   child.emit('message', { type: 'rootKey', id: 7, scope, existingState: false })
-  await new Promise(resolve => setTimeout(resolve, 50))
-  const answer = child.sent.find(message => message.type === 'answer' && message.id === 7)
+  const answer = await answerTo(child, 7)
   assert.equal(answer.ok, true)
   assert.equal(answer.value.byteLength, 32)
   const envelope = await fs.readFile(path.join(env.root, 'xim-e2ee-keyring', scope + '.key'))
   assert.equal(envelope.includes(Buffer.from(answer.value).toString('base64')), false)
   child.emit('message', { type: 'rootKey', id: 8, scope: '../x', existingState: false })
-  await new Promise(resolve => setTimeout(resolve, 20))
-  assert.deepEqual(child.sent.find(message => message.id === 8), { type: 'answer', id: 8, ok: false, error: 'Invalid' })
+  assert.deepEqual(await answerTo(child, 8), { type: 'answer', id: 8, ok: false, error: 'Invalid' })
 })
 
 test('confirmations are system dialogs in the main process\'s own words, one at a time', async t => {
@@ -136,7 +148,7 @@ test('confirmations are system dialogs in the main process\'s own words, one at 
   const [child] = env.utility.children
   child.emit('message', { type: 'confirm', id: 1, request: { kind: 'pairing', device: 'xd_new' } })
   child.emit('message', { type: 'confirm', id: 2, request: { kind: 'made-up', device: 'x' } })
-  await new Promise(resolve => setTimeout(resolve, 20))
+  await answerTo(child, 1)
   assert.equal(env.shown.length, 1)
   assert.equal(env.shown[0].win, 'window')
   assert.match(env.shown[0].options.message, /加密账户交给另一台设备/)
@@ -179,8 +191,7 @@ test('a system keyring that refuses tells the vault so, apart from other failure
   await env.call('seal', [])
   const [child] = env.utility.children
   child.emit('message', { type: 'rootKey', id: 9, scope: 'b'.repeat(64), existingState: true })
-  await new Promise(resolve => setTimeout(resolve, 50))
-  assert.deepEqual(child.sent.find(message => message.id === 9), { type: 'answer', id: 9, ok: false, error: 'Keyring' })
+  assert.deepEqual(await answerTo(child, 9), { type: 'answer', id: 9, ok: false, error: 'Keyring' })
   // Electron keeps that failure until the app restarts: now, and only now, the page may restart it.
   assert.deepEqual(await env.call('relaunch', []), { ok: true })
   assert.deepEqual(env.restarts, ['relaunch'])

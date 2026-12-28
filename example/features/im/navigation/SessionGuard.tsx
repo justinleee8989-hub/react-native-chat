@@ -21,7 +21,8 @@ function retryKeyring () {
 /** Keep the root navigator mounted while saved credentials are restored. */
 export default function SessionGuard () {
   const { initialized, session, busy, keyringFailed } = useOpenIM('initialized', 'session', 'busy', 'keyringFailed')
-  const segments = useSegments()
+  // Typed routes describe the segments as one string; nested routes ((tabs)/chats) have more.
+  const segments: readonly string[] = useSegments()
   // Back in the front, a connection that was lost is tried again at once.
   useEffect(() => subscribeForeground(resumeConnection), [])
   usePushNotifications()
