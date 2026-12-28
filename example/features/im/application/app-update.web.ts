@@ -2,6 +2,7 @@ import { type ManualCheck, type PendingUpdate, updateRowStatus, type UpdateRowSt
 import {
   type DesktopUpdateState, type DesktopUpdateStatus, parseDesktopState, parseWebVersion, servedNewerBuild, webVersionCheckEveryMs,
 } from '../domain/web-version'
+import { desktopPlatform } from '../shared/desktop-app'
 import { valueStore } from '../shared/value-store'
 import { isDesktopApp } from '../ui/desktopApp'
 import { startVersionChecks } from './app-version'
@@ -13,7 +14,8 @@ import { subscribeForeground } from './foreground'
  *   when the host serves a different build, asks to reload.
  * - In the desktop app: its updater downloads new builds of the whole app; the page shows when
  *   one is ready and restarts into it. An app that cannot update itself (not signed with a
- *   Developer ID) falls back to the "download the new version" prompt.
+ *   Developer ID, or on Windows by its publisher) falls back to the "download the new version"
+ *   prompt for its platform (mac or windows).
  */
 
 interface DesktopUpdates {
@@ -44,7 +46,7 @@ function onDesktopState (state: DesktopUpdateState | null) {
   if (state.status === 'downloaded')
     pending.set('restart')
   else if (state.status === 'unsupported' && state.version)
-    startVersionChecks({ platform: 'mac', version: state.version })
+    startVersionChecks({ platform: desktopPlatform, version: state.version })
 }
 
 /** Whether the host serves a newer build; null when it could not tell (offline). */

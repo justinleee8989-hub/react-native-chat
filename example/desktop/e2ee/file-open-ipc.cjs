@@ -2,7 +2,8 @@ const { randomBytes } = require('node:crypto')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { isTrustedAppFrame } = require('../origin.cjs')
-const { opensDirectly, quarantine } = require('./open-policy.cjs')
+const { opensDirectly } = require('./open-policy.cjs')
+const { quarantine } = require('./quarantine.cjs')
 
 const createChannel = 'xim:file:create'
 const writeChannel = 'xim:file:write'
@@ -11,10 +12,19 @@ const discardChannel = 'xim:file:discard'
 const maxSize = 4 * 1024 * 1024 * 1024
 const maxChunk = 65536
 
+/** Names Windows keeps for devices, with or without an extension (CON, NUL.txt, COM1…). */
+const windowsReserved = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i
+
 /** A file name for the disk: no folders, control characters or reserved marks, at most 200 characters. */
-function safeFileName (name) {
+function safeFileName (name, platform = process.platform) {
   const base = String(name ?? '').split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '_').trim()
-  const kept = base.replace(/^\.+/, '').slice(-200)
+  let kept = base.replace(/^\.+/, '').slice(-200)
+  if (platform === 'win32') {
+    // Windows drops trailing dots and spaces itself, which would change the type ("a.exe." is a.exe).
+    kept = kept.replace(/[. ]+$/, '')
+    if (windowsReserved.test(kept))
+      kept = '_' + kept
+  }
   return kept || 'file'
 }
 
@@ -56,19 +66,19 @@ function installFileOpen ({ app, ipcMain, shell, isTrustedWebContents, platform 
     if (!request || Object.keys(request).sort().join(',') !== 'name,size' || typeof request.name !== 'string'
       || !Number.isSafeInteger(request.size) || request.size < 0 || request.size > maxSize || leases.size >= 8)
       throw new Error('Invalid desktop file request')
+    const fileName = safeFileName(request.name, platform)
     await cleared
     const token = randomBytes(32).toString('hex')
     const folder = path.join(root, token)
     await fs.mkdir(folder, { recursive: true, mode: 0o700 })
-    const file = path.join(folder, safeFileName(request.name))
+    const file = path.join(folder, fileName)
     const handle = await fs.open(file, 'wx', 0o600)
     const item = { token, folder, file, handle, size: request.size, written: 0, sender: event.sender }
     item.drop = () => void discard(item)
     event.sender.once('destroyed', item.drop)
     leases.set(token, item)
     // Marked as downloaded while still writable (Gatekeeper checks it if it is started from Finder).
-    if (platform === 'darwin')
-      await quarantine(file)
+    await quarantine(file, { platform })
     return token
   })
   ipcMain.handle(writeChannel, async (event, request) => {
@@ -95,6 +105,10 @@ function installFileOpen ({ app, ipcMain, shell, isTrustedWebContents, platform 
       throw new Error('Desktop file is incomplete')
     }
     await release(item)
+    // Marked as downloaded from the internet, as a browser does: Office opens it in Protected View
+    // and SmartScreen checks it. Only NTFS keeps the mark; elsewhere the file opens as is.
+    if (platform === 'win32')
+      await fs.writeFile(item.file + ':Zone.Identifier', '[ZoneTransfer]\r\nZoneId=3\r\n').catch(() => {})
     // Read-only, so an app that opens it does not save changes into the temporary folder unnoticed.
     await fs.chmod(item.file, 0o400).catch(() => {})
     // Programs, scripts, links and archives are not started from a chat: shown in their folder.

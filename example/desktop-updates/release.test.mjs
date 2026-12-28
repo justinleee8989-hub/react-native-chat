@@ -90,3 +90,16 @@ test('upload reads the staged package.json from app.asar, and from Resources/app
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('each platform has its feed file, and a Windows feed must describe its installer', async () => {
+  const { checkWindowsFeed, feedName } = await import('./release.mjs')
+  assert.equal(feedName(undefined), 'latest-mac')
+  assert.equal(feedName('mac'), 'latest-mac')
+  assert.equal(feedName('windows'), 'latest')
+  const file = 'XIM-Setup-1.0.20-x64.exe'
+  const feed = `version: 1.0.20\nfiles:\n  - url: ${file}\n    sha512: abc==\n    size: 1234\npath: ${file}\nsha512: abc==\nreleaseDate: '2026-12-24T00:00:00.000Z'\n`
+  assert.equal(checkWindowsFeed(feed, { version: '1.0.20', file, sha512: 'abc==', size: 1234 }), null)
+  assert.match(checkWindowsFeed(feed, { version: '1.0.21', file, sha512: 'abc==', size: 1234 }), /not for this installer/)
+  assert.match(checkWindowsFeed(feed, { version: '1.0.20', file, sha512: 'other==', size: 1234 }), /not for this installer/)
+  assert.match(checkWindowsFeed(feed, { version: '1.0.20', file, sha512: 'abc==', size: 1 }), /size/)
+})

@@ -205,3 +205,32 @@ test('archive removal IPC requires the trusted main app frame and exact scoped r
   dispose()
   assert.equal(handlers.size, 0)
 })
+
+test('on Windows the key survives a restart and removal works without flushing the folder', async t => {
+  const env = await fixture(t)
+  const opened = []
+  const open = fs.open
+  fs.open = (file, ...rest) => {
+    opened.push(file)
+    return open(file, ...rest)
+  }
+  t.after(() => { fs.open = open })
+  const keyring = createKeyring({ directory: env.directory, safeStorage: env.safeStorage, platform: 'win32' })
+  const scope = 'd'.repeat(64)
+  const key = await keyring.readOrCreate(scope, false)
+  const reopened = createKeyring({ directory: env.directory, safeStorage: env.safeStorage, platform: 'win32' })
+  assert.deepEqual(await reopened.readOrCreate(scope, true), key)
+  await reopened.remove(scope)
+  await assert.rejects(reopened.readOrCreate(scope, true), /missing/)
+  // Windows cannot open a folder to flush it (EPERM).
+  assert.equal(opened.includes(env.directory), false)
+})
+
+test('the keyring IPC runs on macOS and Windows only', async t => {
+  const env = await fixture(t)
+  const app = { isReady: () => true, getPath: () => env.root }
+  const ipcMain = { handle () {}, removeHandler () {} }
+  const install = platform => installEncryptionKeyring({ app, ipcMain, safeStorage: env.safeStorage, isTrustedWebContents: () => false, platform })
+  install('win32')()
+  assert.throws(() => install('linux'), /macOS or Windows/)
+})

@@ -5,5 +5,5 @@ const { startDesktopShell } = require('./shell.cjs')
 const { installUpdates } = require('./updates/updater.cjs')
 
 const { ready } = startDesktopShell(electron)
-const feedURL = require('./package.json').ximUpdates?.url
-void ready.then(() => installUpdates({ electron, updater: require('electron-updater').autoUpdater, feedURL }))
+const { url: feedURL, publisherName } = require('./package.json').ximUpdates ?? {}
+void ready.then(() => installUpdates({ electron, updater: require('electron-updater').autoUpdater, feedURL, publisherName }))

@@ -6,9 +6,11 @@ const channel = 'xim:e2ee:device-key'
 const removeChannel = 'xim:e2ee:remove-device-key'
 
 function installEncryptionKeyring ({ app, ipcMain, safeStorage, isTrustedWebContents, platform = process.platform }) {
-  if (!app.isReady() || platform !== 'darwin')
-    throw new Error('The desktop keyring requires a ready macOS application')
-  const keyring = createKeyring({ directory: path.join(app.getPath('userData'), 'xim-e2ee-keyring'), safeStorage })
+  if (!app.isReady() || !['darwin', 'win32'].includes(platform))
+    throw new Error('The desktop keyring requires a ready macOS or Windows application')
+  // safeStorage wraps the key with the Keychain on macOS and DPAPI on Windows (a key kept in
+  // userData's Local State, readable only by the same Windows user).
+  const keyring = createKeyring({ directory: path.join(app.getPath('userData'), 'xim-e2ee-keyring'), safeStorage, platform })
   let active = true
   const validateSender = event => {
     if (!active || !isTrustedAppFrame(event.sender, event.senderFrame, isTrustedWebContents))

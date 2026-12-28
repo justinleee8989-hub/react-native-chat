@@ -6,7 +6,7 @@ const { e2eeRuntimeFiles } = require('../scripts/prepare-e2ee-web.cjs')
 // The same file features/im/config.ts reads, so the names and local defaults cannot drift apart.
 const serverDefaults = require('../features/im/server-defaults.json')
 
-const shellFiles = ['main.cjs', 'shell.cjs', 'origin.cjs', 'protocol.cjs', 'csp.cjs', 'debug-switches.cjs', 'e2ee/ipc.cjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs']
+const shellFiles = ['main.cjs', 'shell.cjs', 'origin.cjs', 'protocol.cjs', 'csp.cjs', 'debug-switches.cjs', 'e2ee/ipc.cjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs', 'e2ee/quarantine.cjs']
 
 async function copyWeb (source, destination) {
   const stat = await fs.lstat(source)

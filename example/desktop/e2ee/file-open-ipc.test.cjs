@@ -91,3 +91,34 @@ test('on macOS a received file carries the quarantine mark', { skip: process.pla
   assert.match(mark, /^0081;[0-9a-f]{8};XIM;[0-9A-F-]{36}$/)
   assert.equal(fs.statSync(f.revealed[0]).mode & 0o777, 0o400)
 })
+
+test('on Windows a received program is shown in its folder, never started, and marked as downloaded', async t => {
+  const f = fixture(t, 'win32')
+  for (const name of ['setup.exe', 'invoice.pdf.EXE', 'run.bat', 'p.ps1', 'x.exe. . ', 'report.pdf']) {
+    const token = await f.call('create', { name, size: 1 })
+    await f.call('write', { token, bytes: Uint8Array.of(1) })
+    await f.call('open', token)
+  }
+  assert.deepEqual(f.revealed.map(file => path.basename(file)), ['setup.exe', 'invoice.pdf.EXE', 'run.bat', 'p.ps1', 'x.exe'])
+  assert.deepEqual(f.opened.map(file => path.basename(file)), ['report.pdf'])
+  // On NTFS this is the file's Zone.Identifier stream; this test's disk shows it as a name.
+  for (const file of [...f.revealed, ...f.opened])
+    assert.equal(fs.readFileSync(file + ':Zone.Identifier', 'utf8'), '[ZoneTransfer]\r\nZoneId=3\r\n')
+})
+
+test('the Mac writes no Windows mark', async t => {
+  const f = fixture(t)
+  const token = await f.call('create', { name: 'notes.pdf', size: 1 })
+  await f.call('write', { token, bytes: Uint8Array.of(1) })
+  await f.call('open', token)
+  assert.equal(fs.existsSync(f.opened[0] + ':Zone.Identifier'), false)
+})
+
+test('Windows file names avoid device names and trailing dots', () => {
+  assert.equal(safeFileName('CON', 'win32'), '_CON')
+  assert.equal(safeFileName('nul.txt', 'win32'), '_nul.txt')
+  assert.equal(safeFileName('com1.log', 'win32'), '_com1.log')
+  assert.equal(safeFileName('console.txt', 'win32'), 'console.txt')
+  assert.equal(safeFileName('a.exe. .', 'win32'), 'a.exe')
+  assert.equal(safeFileName('CON', 'darwin'), 'CON')
+})

@@ -2,11 +2,12 @@ import { isDesktopApp } from '../../../shared/desktop-app.ts'
 
 /**
  * The desktop shell's Keychain bridge (desktop/e2ee/preload.cjs). In the desktop app the root key
- * comes from there, sealed by the Keychain under the app's signature: a key kept in IndexedDB lies
+ * comes from there, sealed by the Keychain under the app's signature (on Windows by DPAPI, per
+ * Windows user; desktop/README.md): a key kept in IndexedDB lies
  * on the disk in plain, non-extractable or not (Electron 45 writes its 32 bytes into the profile's
  * LevelDB files). The bytes are imported non-extractable and wiped at once (2026-12-26).
  */
-type DesktopKeyring = {
+interface DesktopKeyring {
   version: 1
   readDeviceKey: (request: { scope: string, existingState: boolean }) => Promise<Uint8Array>
   removeDeviceKey: (request: { scope: string }) => Promise<void>

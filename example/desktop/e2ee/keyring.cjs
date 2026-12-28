@@ -9,8 +9,20 @@ function validScope (scope) {
   return typeof scope === 'string' && /^[a-f0-9]{64}$/.test(scope)
 }
 
-function createKeyring ({ directory, safeStorage }) {
+function createKeyring ({ directory, safeStorage, platform = process.platform }) {
   const pending = new Map()
+  // Makes a new or removed file name durable. Windows cannot flush a directory (EPERM); NTFS
+  // journals the name change itself.
+  async function syncDirectory () {
+    if (platform === 'win32')
+      return
+    const parent = await fs.open(directory, constants.O_RDONLY | constants.O_NOFOLLOW)
+    try {
+      await parent.sync()
+    } finally {
+      await parent.close()
+    }
+  }
 
   async function prepareDirectory () {
     await fs.mkdir(directory, { recursive: true, mode: 0o700 })
@@ -87,12 +99,7 @@ function createKeyring ({ directory, safeStorage }) {
         if (error.code !== 'EEXIST')
           throw error
       }
-      const parent = await fs.open(directory, constants.O_RDONLY | constants.O_NOFOLLOW)
-      try {
-        await parent.sync()
-      } finally {
-        await parent.close()
-      }
+      await syncDirectory()
       saved = await read(scope)
       if (!saved)
         throw new Error('Desktop encryption key is missing')
@@ -137,12 +144,7 @@ function createKeyring ({ directory, safeStorage }) {
           if (error.code !== 'ENOENT')
             throw error
         }
-        const parent = await fs.open(directory, constants.O_RDONLY | constants.O_NOFOLLOW)
-        try {
-          await parent.sync()
-        } finally {
-          await parent.close()
-        }
+        await syncDirectory()
       })
     },
     readOrCreate (scope, existingState) {

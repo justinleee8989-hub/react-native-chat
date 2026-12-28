@@ -5,6 +5,8 @@
 //   node release.mjs stage <resources-dir> --feed <url>
 //       Adds self-update to a resource directory made by desktop/stage.cjs (not yet signed):
 //       the updater, its preload part, electron-updater, and the feed URL in package.json.
+//       --publisher "<certificate CN>" (Windows, once signed) names who must sign this app and its
+//       updates for it to update itself.
 //       --feed is the chat API's feed for one channel, e.g.
 //       https://chat.example.com/app_update/desktop/production/
 //   (sign and notarize the app with these resources as usual)
@@ -14,6 +16,14 @@
 //       users yet.
 //   node release.mjs publish <version> [--channel production]
 //       Makes that version the feed (latest-mac.yml): running apps download it.
+//
+// Windows (installer from package-win.mjs, next to its .blockmap and latest.yml):
+//   node release.mjs upload <XIM-Setup-<version>-x64.exe> --platform windows [--channel production]
+//       Uploads the installer, its blockmap and its feed as latest.<version>.yml. The installer's
+//       https address is also what the version table's "windows" row gives as the download.
+//   node release.mjs publish <version> --platform windows [--channel production]
+//       Makes it latest.yml. Only apps signed by a publisher update themselves, and only to an
+//       installer signed by that same publisher (electron-updater checks).
 //
 // Uses the admin token `yarn app-update login` keeps (~/.xim-release/admin-token, or
 // XIM_ADMIN_TOKEN). XIM_ADMIN_URL (default http://127.0.0.1:10009) and XIM_CHAT_URL (default
@@ -55,6 +65,15 @@ function parseArgs (argv) {
   return { flags, positional }
 }
 
+/** Each platform's feed file: electron-updater reads latest-mac.yml on macOS, latest.yml on Windows. */
+export function feedName (platform) {
+  if (platform === undefined || platform === 'mac')
+    return 'latest-mac'
+  if (platform === 'windows')
+    return 'latest'
+  fail('--platform must be mac or windows')
+}
+
 function channelOf (flags) {
   const channel = flags.channel || 'production'
   if (!channelPattern.test(channel))
@@ -87,7 +106,7 @@ function runtimeModules () {
   return [...seen]
 }
 
-const { validFeedURL } = createRequire(import.meta.url)('./updater.cjs')
+const { validFeedURL, validPublisherName } = createRequire(import.meta.url)('./updater.cjs')
 
 /** A feed the app accepts (updater.cjs), and the feed of one channel on the chat server. */
 export function feedURLValid (value) {
@@ -98,6 +117,8 @@ function stage (dir, flags) {
   const root = resolve(dir)
   if (!feedURLValid(flags.feed))
     fail('--feed must be the https feed of one channel, ending in /app_update/desktop/<channel>/')
+  if (flags.publisher !== undefined && !validPublisherName(flags.publisher))
+    fail('--publisher must be the common name (CN) of the Windows signing certificate')
   for (const file of ['main.cjs', 'shell.cjs', 'origin.cjs', 'e2ee/preload.cjs', 'package.json', 'web/index.html'])
     if (!existsSync(join(root, file)))
       fail(`${root} is not a resource directory from desktop/stage.cjs (no ${file})`)
@@ -114,7 +135,9 @@ function stage (dir, flags) {
   appendFileSync(join(root, 'e2ee', 'preload.cjs'), '\n' + readFileSync(join(here, 'preload-updates.cjs'), 'utf8'))
   for (const name of runtimeModules())
     cpSync(join(here, 'node_modules', name), join(root, 'node_modules', name), { recursive: true, verbatimSymlinks: false })
-  writeFileSync(join(root, 'package.json'), JSON.stringify({ ...pkg, ximUpdates: { url: flags.feed } }, null, 2) + '\n')
+  // publisherName: the Windows app updates itself only when it and the update are signed by it.
+  const ximUpdates = flags.publisher ? { url: flags.feed, publisherName: flags.publisher } : { url: flags.feed }
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ ...pkg, ximUpdates }, null, 2) + '\n')
   console.log(`staged self-update into ${root} (version ${pkg.version}, feed ${flags.feed})`)
   console.log('next: sign and notarize the app with these resources, then `node release.mjs upload <XIM.app>`')
 }
@@ -258,11 +281,48 @@ async function upload (appPath, flags) {
   }
 }
 
+/**
+ * Checks the Windows installer against the latest.yml electron-builder wrote next to it: same
+ * version, names this installer, same sha512 and size.
+ */
+export function checkWindowsFeed (feed, { version, file, sha512: sum, size }) {
+  const value = key => feed.match(new RegExp(`^${key}: '?([^'\\n]+)'?$`, 'm'))?.[1]
+  if (value('version') !== version || value('path') !== file || value('sha512') !== sum)
+    return 'latest.yml is not for this installer (version, path or sha512 differ)'
+  if (!new RegExp(`^ {4}size: ${size}$`, 'm').test(feed))
+    return 'latest.yml gives another size'
+  return null
+}
+
+async function uploadWindows (installerPath, flags) {
+  const installer = resolve(installerPath)
+  const channel = channelOf(flags)
+  const file = installer.split('/').pop()
+  const version = file.match(/^XIM-Setup-(.+)-x64\.exe$/)?.[1]
+  if (!version || !versionPattern.test(version) || !statSync(installer).isFile())
+    fail('give the XIM-Setup-<version>-x64.exe package-win.mjs made')
+  const blockmap = `${installer}.blockmap`
+  const feedFile = join(dirname(installer), 'latest.yml')
+  if (!existsSync(blockmap) || !existsSync(feedFile))
+    fail('the installer\'s .blockmap and latest.yml must be next to it (package-win.mjs with a staged feed)')
+  const feed = readFileSync(feedFile, 'utf8')
+  const problem = checkWindowsFeed(feed, { version, file, sha512: await sha512(installer), size: statSync(installer).size })
+  if (problem)
+    fail(problem)
+  console.log(`uploading ${file} (${(statSync(installer).size / 1048576).toFixed(1)} MB) to ${channel}`)
+  await uploadFile(channel, file, installer, 'application/octet-stream')
+  await uploadFile(channel, `${file}.blockmap`, blockmap, 'application/octet-stream')
+  await uploadFile(channel, `latest.${version}.yml`, feedFile, 'text/yaml')
+  console.log(`uploaded: ${chatURL}/app_update/desktop/${channel}/${file}`)
+  console.log(`to ship it to self-updating (signed) apps:  node release.mjs publish ${version} --platform windows --channel ${channel}`)
+}
+
 async function publish (version, flags) {
   if (!versionPattern.test(version ?? ''))
     fail('give the version to publish')
   const channel = channelOf(flags)
-  const response = await fetch(`${chatURL}/app_update/desktop/${channel}/latest-mac.${version}.yml`)
+  const name = feedName(flags.platform)
+  const response = await fetch(`${chatURL}/app_update/desktop/${channel}/${name}.${version}.yml`)
   if (!response.ok)
     fail(`${version} is not uploaded to ${channel} (HTTP ${response.status})`)
   const feed = await response.text()
@@ -274,8 +334,8 @@ async function publish (version, flags) {
     fail(`${zip} is missing on the server`)
   const work = mkdtempSync(join(tmpdir(), 'xim-desktop-'))
   try {
-    writeFileSync(join(work, 'latest-mac.yml'), feed)
-    await uploadFile(channel, 'latest-mac.yml', join(work, 'latest-mac.yml'), 'text/yaml')
+    writeFileSync(join(work, `${name}.yml`), feed)
+    await uploadFile(channel, `${name}.yml`, join(work, `${name}.yml`), 'text/yaml')
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
@@ -288,11 +348,13 @@ if (isMain) {
   const { flags, positional } = parseArgs(rest)
   if (command === 'stage')
     stage(positional[0] ?? fail('give the resource directory'), flags)
+  else if (command === 'upload' && feedName(flags.platform) === 'latest')
+    await uploadWindows(positional[0] ?? fail('give the Windows installer'), flags)
   else if (command === 'upload')
     await upload(positional[0] ?? fail('give the signed XIM.app'), flags)
   else if (command === 'publish')
     await publish(positional[0], flags)
   else
-    fail('commands: stage <resources-dir> --feed <url> | upload <XIM.app> [--channel] [--arch] | publish <version> [--channel]')
+    fail('commands: stage <resources-dir> --feed <url> | upload <XIM.app> [--channel] [--arch] | upload <XIM-Setup.exe> --platform windows [--channel] | publish <version> [--platform] [--channel]')
 }
 
