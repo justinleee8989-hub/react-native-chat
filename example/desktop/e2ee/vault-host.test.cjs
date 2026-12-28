@@ -31,12 +31,12 @@ function fakeUtility (reply = (method, args) => ({ ok: true, value: [method, arg
   }
 }
 
-async function fixture (t, { reply, response = 1 } = {}) {
+async function fixture (t, { reply, response = 1, keyringDown = false } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-vault-host-test-'))
   t.after(() => fs.rm(root, { recursive: true, force: true }))
   const wrapping = crypto.randomBytes(32)
   const safeStorage = {
-    isEncryptionAvailable: () => true,
+    isEncryptionAvailable: () => !keyringDown,
     encryptString (text) {
       const nonce = crypto.randomBytes(12)
       const cipher = crypto.createCipheriv('aes-256-gcm', wrapping, nonce)
@@ -52,9 +52,10 @@ async function fixture (t, { reply, response = 1 } = {}) {
   const frame = { url: 'app://xim/chats' }
   const sender = { mainFrame: frame, isDestroyed: () => false }
   const shown = []
+  const restarts = []
   const utility = fakeUtility(reply)
   const dispose = installKeyVault({
-    app: { isReady: () => true, getPath: () => root, getLocale: () => 'zh-CN' },
+    app: { isReady: () => true, getPath: () => root, getLocale: () => 'zh-CN', relaunch: () => restarts.push('relaunch'), exit: code => restarts.push(`exit ${code}`) },
     ipcMain: { handle: (name, fn) => handlers.set(name, fn), removeHandler: name => handlers.delete(name) },
     utilityProcess: utility,
     dialog: { showMessageBox: async (win, options) => {
@@ -65,7 +66,7 @@ async function fixture (t, { reply, response = 1 } = {}) {
   })
   t.after(dispose)
   const call = (method, args, senderFrame = frame) => handlers.get('xim:vault')({ sender, senderFrame }, { method, args })
-  return { root, frame, sender, handlers, utility, shown, call, dispose }
+  return { root, frame, sender, handlers, utility, shown, restarts, call, dispose }
 }
 
 test('the page reaches the vault only from the main frame of an XIM window, by a known method', async t => {
@@ -156,4 +157,22 @@ test('the vault runs on macOS and Windows only, and stops with the app', async t
   assert.throws(() => installKeyVault({ app: { isReady: () => true }, platform: 'linux' }), /macOS or Windows/)
   assert.equal(confirmation({ kind: 'signIn' }, false).buttons[1], 'Allow')
   assert.equal(confirmation({ kind: 'nothing' }, true), undefined)
+})
+
+test('a system keyring that refuses tells the vault so, apart from other failures', async t => {
+  const env = await fixture(t, { keyringDown: true })
+  await env.call('seal', [])
+  const [child] = env.utility.children
+  child.emit('message', { type: 'rootKey', id: 9, scope: 'b'.repeat(64), existingState: true })
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.deepEqual(child.sent.find(message => message.id === 9), { type: 'answer', id: 9, ok: false, error: 'Keyring' })
+  // Electron keeps that failure until the app restarts: now, and only now, the page may restart it.
+  assert.deepEqual(await env.call('relaunch', []), { ok: true })
+  assert.deepEqual(env.restarts, ['relaunch', 'exit 0'])
+})
+
+test('the page cannot restart the app while the keyring works', async t => {
+  const env = await fixture(t)
+  assert.deepEqual(await env.call('relaunch', []), { ok: false, error: 'Invalid' })
+  assert.deepEqual(env.restarts, [])
 })

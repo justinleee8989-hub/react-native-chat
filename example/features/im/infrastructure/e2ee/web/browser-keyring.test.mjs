@@ -42,6 +42,13 @@ test('the user turning down the system dialog is a product error', async () => {
   await assert.rejects(deviceSealer(scope, false).seal('x', new Uint8Array(1)), error => error.key === 'e2ee.vaultDeclined')
 })
 
+test('a system keyring that refused or did not answer is its own product error', async () => {
+  bridge(async () => {
+    throw new Error('Keyring')
+  })
+  await assert.rejects(deviceSealer(scope, true).open('x', new Uint8Array(12), new Uint8Array(1)), error => error.key === 'e2ee.keyringUnavailable')
+})
+
 test('without the vault the desktop app refuses instead of keeping the key in IndexedDB', async () => {
   delete globalThis.ximKeyVault
   assert.throws(() => deviceSealer('ef'.repeat(32), false), /key vault is unavailable/)

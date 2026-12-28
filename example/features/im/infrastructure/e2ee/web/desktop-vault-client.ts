@@ -24,13 +24,18 @@ export function desktopVault (): VaultBridge | undefined {
   return bridge
 }
 
-/** One vault request; the user turning down a system dialog becomes a product error. */
+/**
+ * One vault request. The user turning down a system dialog, and the system keyring refusing or not
+ * answering (a Keychain prompt declined or stuck, vault-host.cjs), become product errors.
+ */
 export async function callVault<T> (bridge: VaultBridge, method: string, args: unknown[]): Promise<T> {
   try {
     return await bridge.call(method, args) as T
   } catch (error) {
     if (error instanceof Error && error.message === 'Declined')
       throw new ProductError('e2ee.vaultDeclined')
+    if (error instanceof Error && error.message === 'Keyring')
+      throw new ProductError('e2ee.keyringUnavailable')
     throw error
   }
 }

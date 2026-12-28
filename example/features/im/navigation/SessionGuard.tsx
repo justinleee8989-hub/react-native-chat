@@ -3,18 +3,24 @@ import { Href, useRootNavigationState, useRouter, useSegments } from 'expo-route
 import * as SplashScreen from 'expo-splash-screen'
 import { subscribeForeground } from '../application/foreground'
 import { usePushNotifications } from '../application/push-notifications'
-import { resumeConnection, useOpenIM } from '../application/store'
+import { resumeConnection, retryRestore, useOpenIM } from '../application/store'
 import { useSystemCalls } from '../calls/system-calls'
 import { isDesktopApp } from '../shared/desktop-app'
+import { relaunchDesktop } from '../shared/desktop-relaunch'
 import { LAUNCH_SCREEN_MIN_MS, launchScreenMinLeft } from './launch-screen'
 import { startupDiagnostics } from './startup-diagnostics'
 import { sessionKey, useStartupReadiness } from './StartupReadiness'
 import { StartupScreen } from './StartupScreen'
 import { useStartupCoverDiagnostics } from './useStartupDiagnostics'
 
+function retryKeyring () {
+  if (!relaunchDesktop())
+    void retryRestore()
+}
+
 /** Keep the root navigator mounted while saved credentials are restored. */
 export default function SessionGuard () {
-  const { initialized, session, busy } = useOpenIM('initialized', 'session', 'busy')
+  const { initialized, session, busy, keyringFailed } = useOpenIM('initialized', 'session', 'busy', 'keyringFailed')
   const segments = useSegments()
   // Back in the front, a connection that was lost is tried again at once.
   useEffect(() => subscribeForeground(resumeConnection), [])
@@ -95,6 +101,11 @@ export default function SessionGuard () {
       clearTimeout(timer)
     }
   }, [ready])
+  // The saved login could not be opened because the system keyring did not give the key: this page
+  // stays, says so and offers to try again, instead of the login page (signing in needs the key too).
+  // In the desktop app trying again restarts it (`relaunchDesktop`).
+  if (keyringFailed && !session)
+    return <StartupScreen failure={busy ? undefined : 'startup.keyringFailed'} onRetry={retryKeyring} />
   if (ready && shownLongEnough)
     return null
   // A sign-out keeps this cover up until the account's teardown ends (`busy`), then the login page.

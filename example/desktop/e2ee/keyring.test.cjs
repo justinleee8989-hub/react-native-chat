@@ -178,3 +178,37 @@ test('on Windows the key survives a restart and removal works without flushing t
   // Windows cannot open a folder to flush it (EPERM).
   assert.equal(opened.includes(env.directory), false)
 })
+
+test('a keyring that refuses, fails or never answers gives a keyring error, and the next try asks again', async t => {
+  const env = await fixture(t)
+  const scope = 'e'.repeat(64)
+  const first = await env.keyring.readOrCreate(scope, false)
+  const isKeyring = error => error.code === 'XIM_KEYRING'
+  // Declined at a Keychain prompt: the call throws.
+  env.controls.decryptFails = true
+  await assert.rejects(env.keyring.readOrCreate(scope, true), isKeyring)
+  env.controls.decryptFails = false
+  env.controls.available = false
+  await assert.rejects(env.keyring.readOrCreate(scope, true), isKeyring)
+  env.controls.available = true
+  // Stuck behind a prompt: an asynchronous call that never settles times out, and does not hold up the next.
+  let stuck = true
+  const slow = createKeyring({ directory: env.directory, timeout: 50, safeStorage: {
+    ...env.safeStorage,
+    decryptStringAsync: envelope => stuck ? new Promise(() => {}) : Promise.resolve(env.safeStorage.decryptString(envelope)),
+  } })
+  await assert.rejects(slow.readOrCreate(scope, true), isKeyring)
+  stuck = false
+  assert.deepEqual(await slow.readOrCreate(scope, true), first)
+  // Declined through the asynchronous API: no second ask through the synchronous one (a second prompt).
+  let syncAsks = 0
+  const declined = createKeyring({ directory: env.directory, safeStorage: {
+    ...env.safeStorage,
+    decryptString: envelope => { syncAsks++; return env.safeStorage.decryptString(envelope) },
+    decryptStringAsync: () => Promise.reject(new Error('userCanceledErr')),
+  } })
+  await assert.rejects(declined.readOrCreate(scope, true), isKeyring)
+  assert.equal(syncAsks, 0)
+  // A lost key file is not the keyring's fault.
+  await assert.rejects(env.keyring.readOrCreate('f'.repeat(64), true), error => !isKeyring(error))
+})

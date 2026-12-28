@@ -4,30 +4,47 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 
 const maximumEnvelopeBytes = 4096
+// How long one system keyring call may take. macOS can hold it behind a Keychain prompt, and after
+// the user answered it a call has been seen never to settle; without a limit the app waited forever.
+// Long enough to notice the prompt and type the login password (30s was not, on a Mac).
+const keyringTimeoutMs = 120000
+
+/** The system keyring refused, failed or did not answer in time (`code` XIM_KEYRING). */
+function keyringError (message) {
+  return Object.assign(new Error(message), { code: 'XIM_KEYRING' })
+}
 
 function validScope (scope) {
   return typeof scope === 'string' && /^[a-f0-9]{64}$/.test(scope)
 }
 
-function createKeyring ({ directory, safeStorage, platform = process.platform }) {
+function createKeyring ({ directory, safeStorage, platform = process.platform, timeout = keyringTimeoutMs }) {
   const pending = new Map()
-  // The asynchronous safeStorage calls (the synchronous ones are deprecated in Electron 45); an
-  // envelope the synchronous call wrote still opens.
-  const available = async () => typeof safeStorage.isAsyncEncryptionAvailable === 'function'
-    ? await safeStorage.isAsyncEncryptionAvailable() : safeStorage.isEncryptionAvailable()
-  const encrypt = async value => typeof safeStorage.encryptStringAsync === 'function'
-    ? await safeStorage.encryptStringAsync(value) : safeStorage.encryptString(value)
-  const decrypt = async buffer => {
-    if (typeof safeStorage.decryptStringAsync === 'function')
-      try {
-        const value = await safeStorage.decryptStringAsync(buffer)
-        return typeof value === 'string' ? value : value?.result
-      } catch (error) {
-        if (typeof safeStorage.decryptString !== 'function')
-          throw error
-      }
-    return safeStorage.decryptString(buffer)
+  // One system keyring call, within `timeout`; every failure becomes a keyring error. A call that
+  // timed out is left to settle on its own: the next try asks again.
+  const system = work => {
+    let timer
+    const limit = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(keyringError('The system encryption keyring did not answer')), timeout)
+    })
+    return Promise.race([Promise.resolve().then(work), limit]).catch(error => {
+      throw error?.code === 'XIM_KEYRING' ? error : keyringError('The system encryption keyring failed')
+    }).finally(() => clearTimeout(timer))
   }
+  // The asynchronous safeStorage calls (the synchronous ones are deprecated in Electron 45); the
+  // synchronous ones only where a runtime has no asynchronous API. Never one after the other: after a
+  // declined Keychain prompt, the synchronous call asked again with a second prompt, which the app
+  // then waited on (behind its window, unseen).
+  const available = () => system(async () => typeof safeStorage.isAsyncEncryptionAvailable === 'function'
+    ? await safeStorage.isAsyncEncryptionAvailable() : safeStorage.isEncryptionAvailable())
+  const encrypt = value => system(async () => typeof safeStorage.encryptStringAsync === 'function'
+    ? await safeStorage.encryptStringAsync(value) : safeStorage.encryptString(value))
+  const decrypt = buffer => system(async () => {
+    if (typeof safeStorage.decryptStringAsync !== 'function')
+      return safeStorage.decryptString(buffer)
+    const value = await safeStorage.decryptStringAsync(buffer)
+    return typeof value === 'string' ? value : value?.result
+  })
   // Makes a new or removed file name durable. Windows cannot flush a directory (EPERM); NTFS
   // journals the name change itself.
   async function syncDirectory () {
@@ -169,7 +186,7 @@ function createKeyring ({ directory, safeStorage, platform = process.platform })
         return Promise.reject(new Error('Invalid desktop encryption scope'))
       const run = async () => {
         if (!await available())
-          throw new Error('The system encryption keyring is unavailable')
+          throw keyringError('The system encryption keyring is unavailable')
         await prepareDirectory()
         const key = await read(scope)
         if (key)
@@ -183,4 +200,4 @@ function createKeyring ({ directory, safeStorage, platform = process.platform })
   }
 }
 
-module.exports = { createKeyring, validScope }
+module.exports = { createKeyring, keyringTimeoutMs, validScope }

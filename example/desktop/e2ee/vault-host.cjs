@@ -39,6 +39,7 @@ function confirmation (request, chinese) {
  * main frame of an XIM window. The root keys stay Keychain-sealed (on Windows DPAPI) on the disk
  * and go only to the vault. Confirmations are system dialogs, shown one at a time.
  */
+
 function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, isTrustedWebContents, parentWindow, directory, platform = process.platform }) {
   if (!app.isReady() || !['darwin', 'win32'].includes(platform))
     throw new Error('The desktop key vault requires a ready macOS or Windows application')
@@ -51,6 +52,19 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
   let next = 1
   const calls = new Map()
   let confirming = Promise.resolve()
+  // Electron keeps a failed system keyring read for the rest of the process (seen with a locked
+  // macOS keychain: unlocked again, every new read still failed until the app restarted). After one,
+  // the page may ask for a restart (`relaunch`); before one it may not.
+  let keyringFailed = false
+  // What the vault may hear of a failure here: the user declining, the system keyring, or nothing more.
+  const failureTag = error => {
+    if (error?.message === 'Declined')
+      return 'Declined'
+    if (error?.code !== 'XIM_KEYRING')
+      return 'Invalid'
+    keyringFailed = true
+    return 'Keyring'
+  }
 
   const answer = (id, work) => {
     Promise.resolve().then(work).then(
@@ -59,7 +73,7 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
         if (value instanceof Uint8Array)
           value.fill(0)
       },
-      error => child?.postMessage({ type: 'answer', id, ok: false, error: error?.message === 'Declined' ? 'Declined' : 'Invalid' }))
+      error => child?.postMessage({ type: 'answer', id, ok: false, error: failureTag(error) }))
   }
   const confirm = request => {
     const options = confirmation(request, chinese)
@@ -127,6 +141,13 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
   ipcMain.handle(channel, async (event, request) => {
     if (!active || !isTrustedAppFrame(event.sender, event.senderFrame, isTrustedWebContents))
       throw new Error('Untrusted desktop key vault caller')
+    if (request?.method === 'relaunch') {
+      if (!keyringFailed)
+        return { ok: false, error: 'Invalid' }
+      app.relaunch()
+      app.exit(0)
+      return { ok: true }
+    }
     if (!request || !methods.has(request.method) || !Array.isArray(request.args))
       return { ok: false, error: 'Invalid' }
     try {

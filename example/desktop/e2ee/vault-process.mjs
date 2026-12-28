@@ -85,7 +85,7 @@ async function start ({ web, data }) {
 // Only messages a key function rejects with are passed on: never paths or key material.
 const failureOf = error => {
   const message = error instanceof Error ? error.message : ''
-  return /^(?:Invalid|Decrypt|Signature|Random|Recovery|Request|Expired|Response|Declined)$/.test(message) ? message : 'Invalid'
+  return /^(?:Invalid|Decrypt|Signature|Random|Recovery|Request|Expired|Response|Declined|Keyring)$/.test(message) ? message : 'Invalid'
 }
 
 let vault

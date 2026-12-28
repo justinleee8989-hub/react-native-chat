@@ -11,6 +11,7 @@
 - `vault-process.mjs`：加载打包里的 `web/xim-e2ee/v9/vault.js`（`features/im/infrastructure/e2ee/desktop-vault/vault.ts` + wasm 密钥函数），账户记录存 `userData/xim-e2ee-vault/<sha256>.account`（AES-GCM，根密钥加密，每次写入用独立临时文件 + fsync + rename）。
 - 页面只拿到**句柄**：24 字节、以 `XIMV` 开头的 `Uint8Array`（秘密）和 `xim-vault:<hex>` 字符串（恢复码）。句柄可以作为参数传回保管进程使用，本身不含秘密。其他记录（群密钥、发件箱、通讯录、首页快照等）由保管进程按作用域 seal/open。
 - 需要系统对话框确认的操作（文字由主进程生成，不取自页面，一次只弹一个）：批准新设备配对、给本机登录签名、移除其他设备、显示恢复码。用户点「取消」时页面收到 `e2ee.vaultDeclined`。
+- 系统钥匙串拒绝、失败或 2 分钟内没有答复（`keyring.cjs` 的 `XIM_KEYRING`）时，页面收到 `e2ee.keyringUnavailable`。启动时遇到它，会留在启动画面显示提示和「重试」。Electron 会在当前进程里记住这次失败，所以只有这种失败出现过之后，`xim:vault` 才接受 `relaunch`（重开应用）；有异步接口时，读取失败后不会再用同步接口问第二次。
 - 只为本机自己的设备记录签发证书（`certifyDevice` 对不上本机记录就拒绝）。
 - `preload.cjs` 只暴露 `ximKeyVault { version: 1, call(method, args) }`，不暴露通用 IPC。保管进程不可用时页面直接失败，不回退到 IndexedDB。
 - BrowserWindow 保持 `contextIsolation: true`、`sandbox: true`、`nodeIntegration: false`；页面 CSP 还要求 Trusted Types（`../trusted-types.js` 在 stage 时作为第一个脚本注入 index.html，只放行同源脚本地址）。

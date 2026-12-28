@@ -28,6 +28,8 @@ interface State {
    * restoring them does (the chat list offers to retry).
    */
   attachmentsUnrestored?: boolean
+  /** The desktop app could not read its key from the system keyring while opening the saved login. */
+  keyringFailed?: boolean
   /**
    * Signed in with the password, but this device has encryption still to turn on and the account
    * has it on other devices: one of them lets it in (or the recovery code does, or the user goes on

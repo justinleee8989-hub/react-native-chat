@@ -637,7 +637,7 @@ async function restore (retry = false) {
   if (!retry)
     restored = true
   const epoch = runtime.generation
-  runtime.update({ busy: true, error: '' })
+  runtime.update({ busy: true, error: '', keyringFailed: false })
   // Not awaited: only the login page uses it, and it fills in whenever this arrives.
   void storage.getItem(lastAccountKey).then(loadLastAccount, () => {})
   try {
@@ -679,9 +679,13 @@ async function restore (retry = false) {
       return
     // The reason is saved as its text's key; anything else (an older build's wording) is dropped.
     runtime.update({ busy: false, ...(reason && isMessageKey(reason) ? { error: new ProductError(reason) } : {}) })
-  } catch {
+  } catch (error) {
+    // The saved login is fine; the system keyring did not give the key (a Keychain prompt declined or
+    // stuck). Signing in again would need the same key, so the start page offers to try again.
     if (epoch === runtime.generation)
-      runtime.update({ busy: false, error: new ProductError('session.savedUnreadable') })
+      runtime.update(isProductError(error) && error.key === 'e2ee.keyringUnavailable'
+        ? { busy: false, keyringFailed: true }
+        : { busy: false, error: new ProductError('session.savedUnreadable') })
   } finally {
     runtime.update({ initialized: true })
   }
