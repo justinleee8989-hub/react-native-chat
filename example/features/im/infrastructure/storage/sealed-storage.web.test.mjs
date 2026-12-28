@@ -16,7 +16,15 @@ function load (key) {
     exports, crypto, TextEncoder, TextDecoder, Uint8Array, JSON,
     require: name => {
       if (name.endsWith('/e2ee/binary')) return binary
-      if (name.endsWith('/browser-keyring')) return { browserDeviceKey: async () => key }
+      if (name.endsWith('/browser-keyring')) return { deviceSealer: () => ({
+        async seal (aad, plain) {
+          const iv = crypto.getRandomValues(new Uint8Array(12))
+          return { iv, data: new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aad) }, key, plain)) }
+        },
+        async open (aad, iv, data) {
+          return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(aad) }, key, data))
+        },
+      }) }
       if (name === './storage') return { storage: { getItem: async k => area.get(k) ?? null, setItem: async (k, v) => { area.set(k, v) }, removeItem: async k => { area.delete(k) } } }
       throw new Error(`Unexpected dependency ${name}`)
     },

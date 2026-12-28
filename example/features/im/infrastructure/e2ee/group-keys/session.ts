@@ -137,7 +137,8 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       return status()
     },
     async recoveryCode () {
-      return (await local()).recoveryCode
+      const code = (await local()).recoveryCode
+      return keys.revealRecoveryCode ? keys.revealRecoveryCode(code) : code
     },
     async devices (): Promise<{ devices: EncryptionDevice[], revoked: Set<string> }> {
       const list = await directory.devices(self)

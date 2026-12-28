@@ -11,6 +11,23 @@ function validScope (scope) {
 
 function createKeyring ({ directory, safeStorage, platform = process.platform }) {
   const pending = new Map()
+  // The asynchronous safeStorage calls (the synchronous ones are deprecated in Electron 45); an
+  // envelope the synchronous call wrote still opens.
+  const available = async () => typeof safeStorage.isAsyncEncryptionAvailable === 'function'
+    ? await safeStorage.isAsyncEncryptionAvailable() : safeStorage.isEncryptionAvailable()
+  const encrypt = async value => typeof safeStorage.encryptStringAsync === 'function'
+    ? await safeStorage.encryptStringAsync(value) : safeStorage.encryptString(value)
+  const decrypt = async buffer => {
+    if (typeof safeStorage.decryptStringAsync === 'function')
+      try {
+        const value = await safeStorage.decryptStringAsync(buffer)
+        return typeof value === 'string' ? value : value?.result
+      } catch (error) {
+        if (typeof safeStorage.decryptString !== 'function')
+          throw error
+      }
+    return safeStorage.decryptString(buffer)
+  }
   // Makes a new or removed file name durable. Windows cannot flush a directory (EPERM); NTFS
   // journals the name change itself.
   async function syncDirectory () {
@@ -55,7 +72,7 @@ function createKeyring ({ directory, safeStorage, platform = process.platform })
       }
       if (received !== stat.size)
         throw new Error('Desktop encryption envelope changed')
-      const raw = JSON.parse(safeStorage.decryptString(buffer.subarray(0, received)))
+      const raw = JSON.parse(await decrypt(buffer.subarray(0, received)))
       if (raw?.version !== 1 || raw.scope !== scope || typeof raw.key !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(raw.key))
         throw new Error('Invalid desktop encryption envelope')
       key = Buffer.from(raw.key, 'base64')
@@ -80,7 +97,7 @@ function createKeyring ({ directory, safeStorage, platform = process.platform })
     let ownsStaged = false
     let saved
     try {
-      const encrypted = safeStorage.encryptString(JSON.stringify({ version: 1, scope, key: key.toString('base64') }))
+      const encrypted = await encrypt(JSON.stringify({ version: 1, scope, key: key.toString('base64') }))
       if (!Buffer.isBuffer(encrypted) || !encrypted.length || encrypted.length > maximumEnvelopeBytes)
         throw new Error('Invalid desktop encryption envelope')
       staged = path.join(directory, randomBytes(16).toString('hex') + '.pending')
@@ -151,7 +168,7 @@ function createKeyring ({ directory, safeStorage, platform = process.platform })
       if (!validScope(scope) || typeof existingState !== 'boolean')
         return Promise.reject(new Error('Invalid desktop encryption scope'))
       const run = async () => {
-        if (!safeStorage.isEncryptionAvailable())
+        if (!await available())
           throw new Error('The system encryption keyring is unavailable')
         await prepareDirectory()
         const key = await read(scope)

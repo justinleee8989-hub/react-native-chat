@@ -55,6 +55,8 @@ test('the page policy allows its own code and wasm, the configured servers and n
   for (const [name, value] of [['object-src', "'none'"], ['base-uri', "'none'"], ['form-action', "'none'"], ['frame-ancestors', "'none'"], ['frame-src', "'self'"]])
     assert.deepEqual(map.get(name), [value])
   assert.ok(!policy.includes('*'))
+  assert.deepEqual(map.get('require-trusted-types-for'), ["'script'"])
+  assert.deepEqual(map.get('trusted-types'), ['default'])
 })
 
 test('without recorded servers the page reaches none; a malformed origin is refused', () => {

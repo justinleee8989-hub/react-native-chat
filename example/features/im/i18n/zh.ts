@@ -276,6 +276,7 @@ export const zh = {
   'e2ee.pairRequestWrongCode': '验证码不正确，还可以试 {left} 次',
   'e2ee.pairRequestRefused': '验证码多次不正确，这次请求已作废。',
   'e2ee.recoveryCodeWrong': '恢复码不正确，请核对后重新输入。',
+  'e2ee.vaultDeclined': '你在系统对话框里没有同意，这次操作没有进行。',
   'e2ee.pairRequestDeclined': '已拒绝这台设备。如果不是你本人在登录，请尽快修改密码。',
   'e2ee.pairRequestApprove': '允许登录',
   'e2ee.pairRequestDecline': '不是我',

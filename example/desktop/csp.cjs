@@ -70,6 +70,10 @@ function contentSecurityPolicy ({ connect = [] } = {}) {
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",
+    // DOM sinks take only values the default policy (trusted-types.js) let through: same-origin
+    // script URLs, never HTML or code from a string.
+    "require-trusted-types-for 'script'",
+    'trusted-types default',
   ].join('; ')
 }
 

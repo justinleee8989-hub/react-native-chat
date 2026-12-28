@@ -32,6 +32,7 @@ export function nativeKeys (native: Native): KeysPort {
     native.KeysDevice.create({ user, device, dskPublic: ab(dskPublic), encryptionPublic: ab(encryptionPublic), issuedAt: big(issuedAt) })
   return {
     generateKey: () => call(() => u8(native.keysGenerateKey())),
+    generateSecret: () => call(() => u8(native.keysGenerateKey())),
     publicKey: secret => call(() => u8(native.keysPublicKey(ab(secret)))),
     signingPublic: seed => call(() => u8(native.keysSigningPublic(ab(seed)))),
     signSessionApproval: (signingSeed, user, device, tokenHash) => call(() => u8(native.keysSignSessionApproval(ab(signingSeed), user, device, ab(tokenHash)))),

@@ -1,28 +1,28 @@
 import { decodeBytes, encodeBytes, encodeHex } from '../../e2ee/binary'
-import { browserDeviceKey } from '../e2ee/web/browser-keyring'
+import { deviceSealer, type DeviceSealer } from '../e2ee/web/browser-keyring'
 import type { KeyValueStorage } from './key-value-storage'
 import { storage } from './storage'
 
 /**
  * Sealed storage, as on the phones (`sealed-storage.ts`): each value sealed with AES-GCM under this
- * browser's non-extractable key for its store, its storage key bound as associated data. A value
- * that does not open throws.
+ * browser's non-extractable key for its store (in the desktop app, by the key vault, which keeps
+ * that key), its storage key bound as associated data. A value that does not open throws.
  */
 const maximumValue = 8 * 1024 * 1024
 
 /** `prefix` keeps its entries apart from the other values in the page's storage. */
 export function createSealedStorage (label: string, prefix = ''): KeyValueStorage {
-  let pendingKey: Promise<CryptoKey> | undefined
-  function key () {
-    pendingKey ??= crypto.subtle.digest('SHA-256', new TextEncoder().encode(label))
-      .then(scope => browserDeviceKey(encodeHex(scope), false))
+  let pendingSealer: Promise<DeviceSealer> | undefined
+  function sealer () {
+    pendingSealer ??= crypto.subtle.digest('SHA-256', new TextEncoder().encode(label))
+      .then(scope => deviceSealer(encodeHex(scope), false))
       .catch(error => {
-        pendingKey = undefined
+        pendingSealer = undefined
         throw error
       })
-    return pendingKey
+    return pendingSealer
   }
-  const associated = (name: string) => new TextEncoder().encode(`${label}:${name}`)
+  const associated = (name: string) => `${label}:${name}`
   return {
     async getItem (name: string): Promise<string | null> {
       const raw = await storage.getItem(prefix + name)
@@ -31,7 +31,7 @@ export function createSealedStorage (label: string, prefix = ''): KeyValueStorag
       const record = JSON.parse(raw) as { iv?: unknown, data?: unknown }
       const iv = decodeBytes(record.iv, 12)
       const data = decodeBytes(record.data, undefined, maximumValue)
-      const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: associated(name) }, await key(), data))
+      const plain = await (await sealer()).open(associated(name), new Uint8Array(iv), new Uint8Array(data))
       try {
         return new TextDecoder().decode(plain)
       } finally {
@@ -39,11 +39,10 @@ export function createSealedStorage (label: string, prefix = ''): KeyValueStorag
       }
     },
     async setItem (name: string, value: string) {
-      const iv = crypto.getRandomValues(new Uint8Array(12))
       const plain = new TextEncoder().encode(value)
       try {
-        const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: associated(name) }, await key(), plain)
-        await storage.setItem(prefix + name, JSON.stringify({ iv: encodeBytes(iv.buffer), data: encodeBytes(data) }))
+        const { iv, data } = await (await sealer()).seal(associated(name), plain)
+        await storage.setItem(prefix + name, JSON.stringify({ iv: encodeBytes(new Uint8Array(iv).buffer), data: encodeBytes(new Uint8Array(data).buffer) }))
       } finally {
         plain.fill(0)
       }

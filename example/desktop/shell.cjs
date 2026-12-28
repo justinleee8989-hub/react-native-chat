@@ -3,7 +3,7 @@ const path = require('node:path')
 const { contentSecurityPolicy } = require('./csp.cjs')
 const { installFileOpen } = require('./e2ee/file-open-ipc.cjs')
 const { installEncryptedMedia } = require('./e2ee/media-ipc.cjs')
-const { installEncryptionKeyring } = require('./e2ee/ipc.cjs')
+const { installKeyVault } = require('./e2ee/vault-host.cjs')
 const { externalURL, isLocalAppURL } = require('./origin.cjs')
 const { createAppProtocol } = require('./protocol.cjs')
 const { refuseDebugging } = require('./debug-switches.cjs')
@@ -43,7 +43,7 @@ async function pagePolicy (directory, log = console) {
 }
 
 function startDesktopShell (electron, { directory = __dirname, platform = process.platform } = {}) {
-  const { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, session, shell } = electron
+  const { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, session, shell, utilityProcess } = electron
   // Started with a debugger attached: quit before any window, key or session exists.
   if (refuseDebugging(app))
     return { ready: new Promise(() => {}) }
@@ -127,7 +127,8 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     const handler = await createAppProtocol(path.join(directory, 'web'), (url, options) => net.fetch(url, options), { policy })
     media = installEncryptedMedia({ ipcMain, isTrustedWebContents: trusted })
     protocol.handle('app', request => media?.handle(request) ?? handler(request))
-    disposeKeyring = installEncryptionKeyring({ app, ipcMain, safeStorage, isTrustedWebContents: trusted, platform })
+    disposeKeyring = installKeyVault({ app, ipcMain, utilityProcess, dialog, safeStorage, isTrustedWebContents: trusted, directory, platform,
+      parentWindow: () => BrowserWindow.getFocusedWindow() ?? [...windows].find(win => !win.isDestroyed()) })
     files = installFileOpen({ app, ipcMain, shell, isTrustedWebContents: trusted, platform })
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
       callback(permissionAllowed(contents, permission, details?.requestingUrl, details))

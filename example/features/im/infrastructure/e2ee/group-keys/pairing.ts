@@ -42,7 +42,7 @@ export function createGroupKeyPairing ({ auth, keys, accountKeys, deviceID, now 
       if ((await (await accountKeys()).read())?.phase === 'active')
         throw new Error('The encryption device is already enrolled')
       forget()
-      const signingSeed = await keys.generateKey()
+      const signingSeed = await keys.generateSecret()
       const begun = await keys.pairingBegin(scope(), deviceID, signingSeed, lifetime)
       pending = { request: begun.request, secret: begun.pairingSecret, signingSeed }
       const code = formatPairingQR(begun.request, userID, server)

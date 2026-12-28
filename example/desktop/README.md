@@ -16,7 +16,9 @@ node desktop/stage.cjs [--dev] /absolute/path/to/completed-web-export /absolute/
 
 版本只是调用示例，发布时按实际版本填写。输入必须是同一份源码完成的Web导出，包含index.html；输出父目录必须存在，输出本身必须不存在。脚本拒绝递归复制到输入内部、符号链接和特殊文件；仅复制维护的shell/preload/Keychain源码与Web导出，生成package.json。不复制测试、依赖、签名或凭证，不覆盖已有应用。之后由现有macOS签名/公证流程使用该资源目录；本脚本不签名、不上传。
 
-先前产物使用Electron37.2.6，当前接线针对其同步safeStorage接口。该目录没有安装或升级Electron；发布前要单独核对受支持运行时、API兼容性和稳定的签名/Bundle ID/userData目录，确保升级可读取旧Keychain包装密钥。禁止通过换目录或生成新钥掩盖旧数据库打不开。
+依赖锁定（导出 Web 之前）：只用 `npm ci` 安装，不用 `npm install`。安装后 `git status --porcelain -- package-lock.json` 必须为空；锁文件有改动或新增了依赖时，先人工看一遍新增和升级的包（名字、来源、install 脚本），确认之后再导出。页面里的任何一个依赖都能在页面里执行代码，而保管进程的确认对话框只挡得住敏感操作，挡不住它读页面上的消息。
+
+先前产物使用Electron37.2.6。`e2ee/keyring.cjs` 优先用 safeStorage 的异步接口，运行时没有异步接口时退回同步接口，两者读写同一种信封。该目录没有安装或升级Electron；发布前要单独核对受支持运行时、API兼容性和稳定的签名/Bundle ID/userData目录，确保升级可读取旧Keychain包装密钥。禁止通过换目录或生成新钥掩盖旧数据库打不开。
 
 ## Windows（2026-12-24 起）
 
@@ -34,7 +36,7 @@ node desktop/stage.cjs [--dev] /absolute/path/to/completed-web-export /absolute/
 - 密钥IPC接受本壳创建且存活的窗口主frame；远程页面、子frame、关闭窗口和退出后的迟到调用拒绝。Web worker接线契约见[e2ee/README.md](./e2ee/README.md)。协议9资产已在实际浏览器及Electron各完成140项OPFS恢复；完整跨端、安全和性能验收仍未闭合，不能启用release加密门控。
 - 本地协议校验精确host、方法、真实文件路径；不存在的脚本不返回SPA首页，越界符号链接拒绝；HTTP Range向本地文件读取转发。主页面离开app origin时阻止内嵌导航，普通HTTP(S)链接交系统浏览器；不执行任意外部协议。
 - 相机/麦克风、通知、剪贴板写和全屏仍走应用现有功能，仅本地主frame允许权限请求和检查。真实摄像头/麦克风、通知权限和平台授权对话框仍需验收。
-- 主页面的 HTML 响应带 CSP（`csp.cjs`；`package.json` 缺失、损坏或没有 `ximConnect` 时仍然什么都不放行，但会 console.warn 说明原因，不打印内容）：脚本只能来自 app://xim 本身（另允许 wasm），不能内联、不能 eval；`connect-src` 只放行本地、blob:/data: 和打包时记录的服务器（`package.json` 的 `ximConnect`）；`object-src`、`base-uri`、`form-action`、`frame-ancestors` 全部禁止。`player.html` 保留自己 meta 里的 CSP，响应头只加 `frame-ancestors 'self'`。
+- 主页面的 HTML 响应带 CSP（`csp.cjs`；`package.json` 缺失、损坏或没有 `ximConnect` 时仍然什么都不放行，但会 console.warn 说明原因，不打印内容）：脚本只能来自 app://xim 本身（另允许 wasm），不能内联、不能 eval；`connect-src` 只放行本地、blob:/data: 和打包时记录的服务器（`package.json` 的 `ximConnect`）；`object-src`、`base-uri`、`form-action`、`frame-ancestors` 全部禁止。另外要求 Trusted Types（`require-trusted-types-for 'script'; trusted-types default`）：stage 时把 `trusted-types.js` 复制成 `web/xim-trusted-types.js`，并作为 `<head>` 里的第一个脚本；默认策略只放行同源脚本地址（含本源 `blob:`），拒绝把字符串变成 HTML 或脚本。`player.html` 保留自己 meta 里的 CSP，响应头只加 `frame-ancestors 'self'`。
 - `stage.cjs` 按 `features/im/config.ts` 同样的规则读取 `EXPO_PUBLIC_OPENIM_CHAT_URL`、`EXPO_PUBLIC_OPENIM_API_URL`、`EXPO_PUBLIC_OPENIM_WS_URL`（必须设置，否则报 `XIM_SERVERS_UNSET` 拒绝暂存；只有本地开发加 `--dev` 或 `XIM_DESKTOP_DEV=1` 时才用 `features/im/server-defaults.json` 里的 127.0.0.1 默认值），每个主机同时放行 https 和 wss，写进 `ximConnect`。暂存时必须用导出 Web 时的同一组值：任何一个地址不在导出的 JS 里，暂存直接失败。对象存储或 LiveKit 不在这几个主机上时，用 `XIM_DESKTOP_CONNECT_ORIGINS`（逗号或空格分隔的 origin）补上，否则页面连不上它们。没有 `ximConnect` 的资源目录，页面连不上任何服务器。
 - 「打开」收到的文件：只有常见图片、音视频、PDF、文本和不能带宏的文档（docx/xlsx/pptx、iWork、OpenDocument）会直接用默认应用打开；其他类型（旧版 Office 的 .doc/.xls/.ppt 和带宏的 .docm 等、程序、脚本、`.command`、`.terminal`、`.webloc` 等链接、安装包、磁盘映像、压缩包、网页、svg）只在访达/资源管理器中显示，IPC 返回 `'revealed'`（`e2ee/open-policy.cjs`）。Mac 上文件创建后马上写 `com.apple.quarantine`（`e2ee/quarantine.cjs`，只在 macOS 执行）（格式同浏览器：`0081;<十六进制时间>;XIM;<UUID>`），从访达启动时 Gatekeeper 照常检查；写失败只记日志，不影响打开。
 
@@ -42,7 +44,7 @@ node desktop/stage.cjs [--dev] /absolute/path/to/completed-web-export /absolute/
 
 ## Windows 上的设备密钥保护（未处理，需要知道）
 
-Windows 版用 Electron 的 `safeStorage` 保存设备密钥（页面的根密钥同样经 `ximEncryptionKeyring` 桥从这里领取，不放 IndexedDB），它在 Windows 上只用 DPAPI：密钥只和当前 Windows 用户绑定，不和应用绑定。同一用户下运行的任何程序都能调用 DPAPI 解出这个密钥，不需要弹窗或确认。macOS 的 Keychain 则会按应用签名限制访问。所以在 Windows 上，同一账户里的恶意程序可以读出 XIM 的设备密钥。
+Windows 版用 Electron 的 `safeStorage` 保存设备密钥（页面的根密钥同样存这里，只交给密钥保管进程 `e2ee/vault-process.mjs`，不进页面），它在 Windows 上只用 DPAPI：密钥只和当前 Windows 用户绑定，不和应用绑定。同一用户下运行的任何程序都能调用 DPAPI 解出这个密钥，不需要弹窗或确认。macOS 的 Keychain 则会按应用签名限制访问。所以在 Windows 上，同一账户里的恶意程序可以读出 XIM 的设备密钥。
 
 这是平台限制，审查报告（`FRONTEND_SECURITY_REVIEW_2026-12-24.md` 低-8）决定只记录、不处理。如果以后要加强，可选的方向是：用 TPM 支持的密钥（Windows Hello / CNG）包装设备密钥，或者要求输入应用锁密码才能解出密钥。
 

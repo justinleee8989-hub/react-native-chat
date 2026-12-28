@@ -10,12 +10,14 @@ const { e2eeRuntimeFiles, e2eeWebDirectory } = require('../scripts/prepare-e2ee-
 
 const servers = { chat: 'https://im.example.com/chat-api', api: 'https://im.example.com/im-api', ws: 'wss://im.example.com/im-ws/' }
 
+const page = '<!doctype html><html><head><title>XIM</title></head><body>XIM document<script src="/app.js" defer></script></body></html>'
+
 async function fixture (t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-desktop-shell-'))
   t.after(() => fs.rm(root, { recursive: true, force: true }))
   const web = path.join(root, 'web')
   await fs.mkdir(web)
-  await fs.writeFile(path.join(web, 'index.html'), 'XIM document')
+  await fs.writeFile(path.join(web, 'index.html'), page)
   await fs.writeFile(path.join(web, 'app.js'), 'XIM script')
   for (const file of e2eeRuntimeFiles) {
     await fs.mkdir(path.dirname(path.join(web, file)), { recursive: true })
@@ -35,7 +37,7 @@ function request (url, method = 'GET', headers = {}, destination = '') {
 
 test('serves only the exact local origin, bundle assets and SPA routes', async t => {
   const env = await fixture(t)
-  assert.equal(await (await env.handler(request('app://xim/chats/contacts'))).text(), 'XIM document')
+  assert.equal(await (await env.handler(request('app://xim/chats/contacts'))).text(), page)
   assert.equal(await (await env.handler(request('app://xim/app.js'))).text(), 'XIM script')
   for (const url of ['app://outside/app.js', 'app://xim:80/app.js', 'app://user@xim/app.js', 'https://xim/app.js'])
     assert.equal((await env.handler(request(url))).status, 404)
@@ -82,8 +84,10 @@ test('stages the maintained shell without replacing prior output or signing anyt
   assert.equal(metadata.version, '1.0.0-beta.5')
   assert.deepEqual(metadata.ximConnect, ['https://im.example.com', 'wss://im.example.com'])
   assert.ok((await fs.readFile(path.join(output, 'csp.cjs'), 'utf8')).includes('contentSecurityPolicy'))
-  assert.equal(await fs.readFile(path.join(output, 'web/index.html'), 'utf8'), 'XIM document')
-  assert.ok((await fs.readFile(path.join(output, 'e2ee/ipc.cjs'), 'utf8')).includes('installEncryptionKeyring'))
+  // The Trusted Types policy is the page's first script.
+  assert.equal(await fs.readFile(path.join(output, 'web/index.html'), 'utf8'), page.replace('<head>', '<head><script src="/xim-trusted-types.js"></script>'))
+  assert.ok((await fs.readFile(path.join(output, 'web/xim-trusted-types.js'), 'utf8')).includes("createPolicy('default'"))
+  assert.ok((await fs.readFile(path.join(output, 'e2ee/vault-host.cjs'), 'utf8')).includes('installKeyVault'))
   await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: output, version: '1.0.0', servers }), { code: 'EEXIST' })
   assert.equal(JSON.parse(await fs.readFile(path.join(output, 'package.json'))).version, '1.0.0-beta.5')
   await assert.rejects(stageDesktop({ webDirectory: env.web, outputDirectory: path.join(env.web, 'recursive'), version: '1.0.0', servers }), /inside/)
@@ -109,7 +113,7 @@ test('never substitutes the SPA document for a worker, media or stylesheet direc
     assert.equal((await env.handler(request('app://xim/missing', 'GET', {}, destination))).status, 404)
   }
   assert.equal(env.reads.length, 0)
-  assert.equal(await (await env.handler(request('app://xim/assets', 'GET', {}, 'document'))).text(), 'XIM document')
+  assert.equal(await (await env.handler(request('app://xim/assets', 'GET', {}, 'document'))).text(), page)
 })
 
 test('sends the page policy with HTML documents and leaves the framed player its own', async t => {

@@ -5,11 +5,14 @@ import type { OutboxStore } from '../group-keys/chat.ts'
 import type { ContactSafetyStore } from '../group-keys/contact-safety.ts'
 import { decodeDirectoryRecord, encodeDirectoryRecord, type DirectoryStore } from '../group-keys/device-directory.ts'
 import type { GroupKeyStore } from '../group-keys/group-keys.ts'
-import { browserDeviceKey, removeBrowserDeviceKey } from './browser-keyring.ts'
+import { deviceSealer, removeBrowserDeviceKey, type DeviceSealer } from './browser-keyring.ts'
+import { callVault, desktopVault } from './desktop-vault-client.ts'
 import { encryptionAccountScope } from './device-scope.ts'
 
 /** The account secrets and opened group keys of this browser, in IndexedDB, each record
- * sealed with a non-extractable AES-GCM key bound to the account and the record's name. */
+ * sealed with a non-extractable AES-GCM key bound to the account and the record's name. In the
+ * desktop app the account record stays in the key vault and the other records are sealed there:
+ * the page gets handles in place of the account secrets (desktop-vault-client.ts). */
 const database = 'xim-e2ee-group-keys'
 const accounts = 'accounts'
 const groups = 'groups'
@@ -67,27 +70,31 @@ export async function createWebKeyStores (input: { userID: string, baseURL: stri
     if (!current())
       throw new Error('The signed-in account changed')
   }
-  const hasRecords = async () => (await run<unknown>(accounts, 'readonly', objects => objects.get(account))) !== undefined
-  let pendingKey: Promise<CryptoKey> | undefined
-  const key = () => {
-    pendingKey ??= hasRecords().then(existing => browserDeviceKey(scope, existing)).catch(error => {
-      pendingKey = undefined
+  const vault = desktopVault()
+  const hasRecords = async () => vault
+    ? callVault<boolean>(vault, 'account.exists', [scope, account])
+    : (await run<unknown>(accounts, 'readonly', objects => objects.get(account))) !== undefined
+  let pendingSealer: Promise<DeviceSealer> | undefined
+  const sealer = () => {
+    pendingSealer ??= hasRecords().then(existing => deviceSealer(scope, existing)).catch(error => {
+      pendingSealer = undefined
       throw error
     })
-    return pendingKey
+    return pendingSealer
   }
   const seal = async (name: string, value: unknown) => {
-    const iv = crypto.getRandomValues(new Uint8Array(12))
     const plain = new TextEncoder().encode(JSON.stringify(value))
-    const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(`${account}:${name}`) }, await key(), plain))
-    plain.fill(0)
-    return { iv, data }
+    try {
+      return await (await sealer()).seal(`${account}:${name}`, plain)
+    } finally {
+      plain.fill(0)
+    }
   }
   const unseal = async (name: string, stored: unknown): Promise<any> => {
     const record = stored as { iv?: unknown, data?: unknown } | undefined
     if (!(record?.iv instanceof Uint8Array) || !(record.data instanceof Uint8Array) || record.data.byteLength > maximumRecord)
       throw new Error('Invalid encryption key record')
-    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(record.iv), additionalData: new TextEncoder().encode(`${account}:${name}`) }, await key(), new Uint8Array(record.data)))
+    const plain = await (await sealer()).open(`${account}:${name}`, new Uint8Array(record.iv), new Uint8Array(record.data))
     try {
       return JSON.parse(new TextDecoder().decode(plain))
     } finally {
@@ -95,7 +102,25 @@ export async function createWebKeyStores (input: { userID: string, baseURL: stri
     }
   }
 
-  const accountStore: AccountStore = {
+  const accountStore: AccountStore = vault ? {
+    async read () {
+      check()
+      const value = await callVault<StoredAccount | undefined>(vault, 'account.read', [scope, account])
+      check()
+      return value
+    },
+    async write (value) {
+      check()
+      await callVault(vault, 'account.write', [scope, account, value])
+    },
+    async clear () {
+      await callVault(vault, 'account.clear', [scope, account])
+      for (const name of [groups, outbox, contacts])
+        await run(name, 'readwrite', objects => objects.delete(IDBKeyRange.bound(`${account}:`, `${account}:\uffff`)))
+      pendingSealer = undefined
+      await removeBrowserDeviceKey(scope)
+    },
+  } : {
     async read () {
       check()
       const stored = await run<unknown>(accounts, 'readonly', objects => objects.get(account))
@@ -119,7 +144,7 @@ export async function createWebKeyStores (input: { userID: string, baseURL: stri
       await run(accounts, 'readwrite', objects => objects.delete(account))
       for (const name of [groups, outbox, contacts])
         await run(name, 'readwrite', objects => objects.delete(IDBKeyRange.bound(`${account}:`, `${account}:\uffff`)))
-      pendingKey = undefined
+      pendingSealer = undefined
       await removeBrowserDeviceKey(scope)
     },
   }

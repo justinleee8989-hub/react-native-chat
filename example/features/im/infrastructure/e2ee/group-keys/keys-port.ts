@@ -23,6 +23,12 @@ export interface PairingScope { server: string, user: string, now: number }
 
 export interface KeysPort {
   generateKey: () => Promise<Uint8Array>
+  /**
+   * A new private key that belongs to this device's account record (its signing seed, its
+   * certificate or pairing key). Where a key vault holds the secrets (desktop/e2ee/vault-host.cjs),
+   * the caller gets an opaque handle in its place, good only as an argument back to this port.
+   */
+  generateSecret: () => Promise<Uint8Array>
   publicKey: (secret: Uint8Array) => Promise<Uint8Array>
   signingPublic: (seed: Uint8Array) => Promise<Uint8Array>
   /** Signs this device's approval of its own pending sign-in, named by the chat token's SHA-256. */
@@ -48,6 +54,8 @@ export interface KeysPort {
   pairingInspect: (scope: PairingScope, request: string) => Promise<PairingSummary>
   pairingApprove: (scope: PairingScope, request: string, ownDevice: string, secrets: Uint8Array, recoveryCode: string) => Promise<PairingApproval>
   pairingFinish: (scope: PairingScope, request: string, pairingSecret: Uint8Array, response: Uint8Array) => Promise<PairingFinish>
+  /** The recovery code to show the user. A key vault holds it behind a handle and asks the user first. */
+  revealRecoveryCode?: (code: string) => Promise<string>
 }
 
 const failures: readonly string[] = ['Invalid', 'Decrypt', 'Signature', 'Random', 'Recovery', 'Request', 'Expired', 'Response']

@@ -1,36 +1,42 @@
-import { isDesktopApp } from '../../../shared/desktop-app.ts'
+import { callVault, desktopVault } from './desktop-vault-client.ts'
 
 /**
- * The desktop shell's Keychain bridge (desktop/e2ee/preload.cjs). In the desktop app the root key
- * comes from there, sealed by the Keychain under the app's signature (on Windows by DPAPI, per
- * Windows user; desktop/README.md): a key kept in IndexedDB lies
- * on the disk in plain, non-extractable or not (Electron 45 writes its 32 bytes into the profile's
- * LevelDB files). The bytes are imported non-extractable and wiped at once (2026-12-26).
+ * The root key that seals this device's records. In a browser it is a non-extractable AES-GCM key
+ * in IndexedDB. In the desktop app it never reaches the page: the key vault (a separate process)
+ * holds it, Keychain-sealed (on Windows DPAPI), and seals and opens records on request
+ * (DESKTOP_KEY_ISOLATION_DESIGN_2026-12-28.md); a key kept in IndexedDB would also lie on the
+ * disk in plain (Electron 45 writes its 32 bytes into the profile's LevelDB files).
  */
-interface DesktopKeyring {
-  version: 1
-  readDeviceKey: (request: { scope: string, existingState: boolean }) => Promise<Uint8Array>
-  removeDeviceKey: (request: { scope: string }) => Promise<void>
+export interface DeviceSealer {
+  seal: (aad: string, plain: Uint8Array) => Promise<{ iv: Uint8Array, data: Uint8Array }>
+  open: (aad: string, iv: Uint8Array, data: Uint8Array) => Promise<Uint8Array>
 }
 
-function desktopKeyring (): DesktopKeyring | undefined {
-  if (!isDesktopApp)
-    return undefined
-  const bridge = (globalThis as { ximEncryptionKeyring?: DesktopKeyring }).ximEncryptionKeyring
-  // Never back to IndexedDB in the desktop app: that would put the key on the disk in plain.
-  if (bridge?.version !== 1 || typeof bridge.readDeviceKey !== 'function' || typeof bridge.removeDeviceKey !== 'function')
-    throw new Error('The desktop encryption keyring is unavailable')
-  return bridge
-}
-
-const desktopKeys = new Map<string, Promise<CryptoKey>>()
-
-async function desktopDeviceKey (keyring: DesktopKeyring, scope: string, existingState: boolean): Promise<CryptoKey> {
-  const raw = await keyring.readDeviceKey({ scope, existingState })
-  try {
-    return await crypto.subtle.importKey('raw', raw as BufferSource, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
-  } finally {
-    raw.fill(0)
+export function deviceSealer (scope: string, existingState: boolean): DeviceSealer {
+  const vault = desktopVault()
+  if (vault)
+    return {
+      seal: (aad, plain) => callVault(vault, 'seal', [scope, existingState, aad, plain]),
+      open: (aad, iv, data) => callVault(vault, 'open', [scope, existingState, aad, iv, data]),
+    }
+  let key: Promise<CryptoKey> | undefined
+  const current = () => {
+    key ??= browserDeviceKey(scope, existingState).catch(error => {
+      key = undefined
+      throw error
+    })
+    return key
+  }
+  const additionalData = (aad: string) => new TextEncoder().encode(aad)
+  return {
+    async seal (aad, plain) {
+      const iv = crypto.getRandomValues(new Uint8Array(12))
+      const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: additionalData(aad) }, await current(), plain as BufferSource))
+      return { iv, data }
+    },
+    async open (aad, iv, data) {
+      return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource, additionalData: additionalData(aad) }, await current(), data as BufferSource))
+    },
   }
 }
 
@@ -58,17 +64,10 @@ async function keyDatabase (): Promise<IDBDatabase> {
   })
 }
 
+/** The browser's root key for a scope (never in the desktop app, where the vault keeps it). */
 export async function browserDeviceKey (scope: string, existingState: boolean): Promise<CryptoKey> {
-  const keyring = desktopKeyring()
-  if (keyring) {
-    let key = desktopKeys.get(scope)
-    if (!key) {
-      key = desktopDeviceKey(keyring, scope, existingState)
-      desktopKeys.set(scope, key)
-      key.catch(() => desktopKeys.delete(scope))
-    }
-    return key
-  }
+  if (desktopVault())
+    throw new Error('The desktop root key stays in the key vault')
   const database = await keyDatabase()
   try {
     const stored: unknown = await new Promise((resolve, reject) => {
@@ -102,10 +101,9 @@ export async function browserDeviceKey (scope: string, existingState: boolean): 
 export async function removeBrowserDeviceKey (scope: string): Promise<void> {
   if (!/^[a-f0-9]{64}$/.test(scope))
     throw new Error('Invalid encryption storage scope')
-  const keyring = desktopKeyring()
-  if (keyring) {
-    desktopKeys.delete(scope)
-    await keyring.removeDeviceKey({ scope })
+  const vault = desktopVault()
+  if (vault) {
+    await callVault(vault, 'removeScope', [scope])
     return
   }
   const database = await keyDatabase()

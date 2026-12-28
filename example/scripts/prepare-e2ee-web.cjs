@@ -7,6 +7,7 @@ const prepareLiveKitWorker = require('./e2ee-livekit-worker.cjs')
 const root = path.resolve(__dirname, '..')
 const moduleRoot = path.join(root, 'modules/xim-e2ee')
 const keysEntry = path.join(moduleRoot, 'web/keys-worker-entry.mjs')
+const vaultEntry = path.join(moduleRoot, 'web/vault-entry.mjs')
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
 const inside = (parent, file) => {
   const relative = path.relative(parent, file)
@@ -20,7 +21,7 @@ const targetName = file => path.relative(root, file).replace(/\.(?:ts|mjs)$/, '.
  * v9 is the E2EE protocol of web/assets.lock.json; the page's own paths must change with it.
  */
 const e2eeWebDirectory = 'xim-e2ee/v9'
-const e2eeRuntimeFiles = ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html']
+const e2eeRuntimeFiles = ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html', 'vault.js', 'package.json']
   .map(file => `${e2eeWebDirectory}/${file}`)
 
 async function prepare () {
@@ -83,7 +84,7 @@ async function prepare () {
         const value = specifier.text
         if (!value.startsWith('./') && !value.startsWith('../')) throw new Error('Unbundled worker dependency: ' + value)
         const resolved = path.resolve(path.dirname(file), value)
-        if (file === keysEntry && value.startsWith('./vendor/')) {
+        if ((file === keysEntry || file === vaultEntry) && value.startsWith('./vendor/')) {
           if (value !== './vendor/xim_e2ee.js') throw new Error('Unexpected worker vendor')
           continue
         }
@@ -98,6 +99,8 @@ async function prepare () {
       outputs.set(targetName(file), Buffer.from(outputText))
     }
     await compile(keysEntry)
+    // The desktop key vault (desktop/e2ee/vault-process.mjs) imports these as Node ES modules.
+    await compile(vaultEntry)
     const mediaRoot = path.join(moduleRoot, 'web/media')
     await compile(path.join(mediaRoot, 'player-entry.mjs'))
     await compile(path.join(mediaRoot, 'service-worker-entry.mjs'))
@@ -106,6 +109,8 @@ async function prepare () {
     outputs.set('media/player-entry.js', Buffer.from("import '../modules/xim-e2ee/web/media/player-entry.js'\n"))
     outputs.set('media/service-worker.js', Buffer.from("import '../modules/xim-e2ee/web/media/service-worker-entry.js'\n"))
     outputs.set('keys-worker.js', Buffer.from("import './modules/xim-e2ee/web/keys-worker-entry.js'\n"))
+    outputs.set('vault.js', Buffer.from("export * from './modules/xim-e2ee/web/vault-entry.js'\n"))
+    outputs.set('package.json', Buffer.from('{ "type": "module" }\n'))
     for (const [name, bytes] of outputs) {
       const destination = path.join(temporary, name)
       await fs.mkdir(path.dirname(destination), { recursive: true })

@@ -57,6 +57,7 @@ function take<T extends Freed, R> (value: T, read: (value: T) => R): R {
 export function wasmKeys (wasm: WasmKeys): KeysPort {
   return {
     generateKey: () => call(() => wasm.keysGenerateKey()),
+    generateSecret: () => call(() => wasm.keysGenerateKey()),
     publicKey: secret => call(() => wasm.keysPublicKey(secret)),
     signingPublic: seed => call(() => wasm.keysSigningPublic(seed)),
     signSessionApproval: (signingSeed, user, device, tokenHash) => call(() => wasm.keysSignSessionApproval(signingSeed, user, device, tokenHash)),

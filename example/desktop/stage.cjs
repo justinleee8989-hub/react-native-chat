@@ -6,7 +6,7 @@ const { e2eeRuntimeFiles } = require('../scripts/prepare-e2ee-web.cjs')
 // The same file features/im/config.ts reads, so the names and local defaults cannot drift apart.
 const serverDefaults = require('../features/im/server-defaults.json')
 
-const shellFiles = ['main.cjs', 'shell.cjs', 'origin.cjs', 'protocol.cjs', 'csp.cjs', 'debug-switches.cjs', 'e2ee/ipc.cjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs', 'e2ee/quarantine.cjs']
+const shellFiles = ['main.cjs', 'shell.cjs', 'origin.cjs', 'protocol.cjs', 'csp.cjs', 'debug-switches.cjs', 'e2ee/vault-host.cjs', 'e2ee/vault-process.mjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs', 'e2ee/quarantine.cjs']
 
 async function copyWeb (source, destination) {
   const stat = await fs.lstat(source)
@@ -19,6 +19,18 @@ async function copyWeb (source, destination) {
   await fs.mkdir(destination)
   for (const name of await fs.readdir(source))
     await copyWeb(path.join(source, name), path.join(destination, name))
+}
+
+/** The Trusted Types default policy goes first in the page's <head>, before the bundle (csp.cjs). */
+async function addTrustedTypes (web) {
+  await fs.copyFile(path.join(__dirname, 'trusted-types.js'), path.join(web, 'xim-trusted-types.js'), fs.constants.COPYFILE_EXCL)
+  const index = path.join(web, 'index.html')
+  const html = await fs.readFile(index, 'utf8')
+  const head = html.match(/<head[^>]*>/i)
+  if (!head || html.indexOf('<script') < head.index)
+    throw new Error('The Web export has no <head> before its scripts')
+  const at = head.index + head[0].length
+  await fs.writeFile(index, html.slice(0, at) + '<script src="/xim-trusted-types.js"></script>' + html.slice(at))
 }
 
 /**
@@ -93,6 +105,7 @@ async function stageDesktop ({ webDirectory, outputDirectory, version, servers =
   await fs.mkdir(output)
   try {
     await copyWeb(source, path.join(output, 'web'))
+    await addTrustedTypes(path.join(output, 'web'))
     const ximConnect = await serverOrigins(path.join(output, 'web'), servers)
     await fs.mkdir(path.join(output, 'e2ee'))
     for (const file of shellFiles)

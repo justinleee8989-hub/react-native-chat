@@ -47,6 +47,8 @@ async function fixture (t) {
       handle: (_name, handler) => { state.protocol = handler },
     },
     safeStorage: { isEncryptionAvailable: () => false },
+    // The vault process never starts here: the trusted caller gets a failure tag.
+    utilityProcess: { fork: () => { throw new Error('no utility process in tests') } },
     session: { defaultSession: {
       setPermissionRequestHandler: fn => { state.permissionRequest = fn },
       setPermissionCheckHandler: fn => { state.permissionCheck = fn },
@@ -56,7 +58,7 @@ async function fixture (t) {
   return { electron, app, state, directory }
 }
 
-test('installs an isolated window and keyring handler only for its local main frame', async t => {
+test('installs an isolated window and key vault handler only for its local main frame', async t => {
   const env = await fixture(t)
   await startDesktopShell(env.electron, { directory: env.directory, platform: 'darwin' }).ready
   assert.equal(env.state.errors.length, 0)
@@ -68,10 +70,10 @@ test('installs an isolated window and keyring handler only for its local main fr
   })
   assert.equal(win.options.backgroundColor, '#F4F4F6')
   const event = { sender: win.webContents, senderFrame: win.webContents.mainFrame }
-  const handler = env.state.handlers.get('xim:e2ee:device-key')
-  const request = { scope: 'a'.repeat(64), existingState: true }
+  const handler = env.state.handlers.get('xim:vault')
+  const request = { method: 'seal', args: [] }
   await assert.rejects(handler({ ...event, senderFrame: { url: 'app://xim/' } }, request), /Untrusted/)
-  await assert.rejects(handler(event, request), /unavailable/)
+  assert.deepEqual(await handler(event, request), { ok: false, error: 'Invalid' })
   win.webContents.mainFrame.url = 'https://untrusted.test'
   await assert.rejects(handler(event, request), /Untrusted/)
   win.webContents.mainFrame.url = 'app://xim/'
@@ -115,7 +117,7 @@ test('closing the last Mac window revokes its trust and activation creates a new
   env.app.emit('activate')
   assert.equal(env.state.windows.length, 2)
   const event = { sender: old.webContents, senderFrame: old.webContents.mainFrame }
-  await assert.rejects(env.state.handlers.get('xim:e2ee:device-key')(event, { scope: 'a'.repeat(64), existingState: true }), /Untrusted/)
+  await assert.rejects(env.state.handlers.get('xim:vault')(event, { method: 'seal', args: [] }), /Untrusted/)
 })
 
 test('a first load cut short by another navigation is not reported as a failure to open', async t => {
@@ -182,7 +184,7 @@ test('on Windows: notifications app ID, menu bar out of the way, one process, qu
   assert.equal(env.state.appUserModelId, 'com.forgelab.xim.desktop')
   const win = env.state.windows[0]
   assert.equal(win.options.autoHideMenuBar, true)
-  assert.ok(env.state.handlers.has('xim:e2ee:device-key'), 'the DPAPI keyring is installed')
+  assert.ok(env.state.handlers.has('xim:vault'), 'the key vault (DPAPI keyring) is installed')
   win.minimized = true
   env.app.emit('second-instance')
   assert.equal(win.minimized, false)

@@ -273,6 +273,7 @@ export const en: Record<MessageKey, Entry> = {
   'e2ee.pairRequestWrongCode': 'Wrong code. {left} tries left',
   'e2ee.pairRequestRefused': 'Too many wrong codes. This request is void.',
   'e2ee.recoveryCodeWrong': 'That recovery code is not right. Check it and try again.',
+  'e2ee.vaultDeclined': 'You declined it in the system dialog, so nothing was done.',
   'e2ee.pairRequestDeclined': 'This device was declined. If you are not the one signing in, change your password soon.',
   'e2ee.pairRequestApprove': 'Allow sign-in',
   'e2ee.pairRequestDecline': 'Not me',

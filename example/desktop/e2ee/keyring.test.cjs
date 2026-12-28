@@ -5,7 +5,6 @@ const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
 const { createKeyring } = require('./keyring.cjs')
-const { installEncryptionKeyring } = require('./ipc.cjs')
 
 async function fixture (t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-desktop-keyring-test-'))
@@ -81,30 +80,6 @@ test('rejects unavailable encryption, malformed scopes, symlinks and oversized e
   await fs.writeFile(path.join(env.directory, 'b'.repeat(64) + '.key'), Buffer.alloc(4097))
   await assert.rejects(env.keyring.readOrCreate('b'.repeat(64), false), /envelope/)
 })
-
-test('IPC checks the exact app frame and rejects navigation during an asynchronous key read', async t => {
-  const env = await fixture(t)
-  let handler
-  const frame = { url: 'app://xim/chats' }
-  const sender = { mainFrame: frame, isDestroyed: () => false }
-  const ipcMain = { handle: (name, fn) => { if (name === 'xim:e2ee:device-key') handler = fn }, removeHandler: () => {} }
-  const dispose = installEncryptionKeyring({
-    app: { isReady: () => true, getPath: () => env.root }, ipcMain,
-    safeStorage: env.safeStorage, isTrustedWebContents: value => value === sender, platform: 'darwin',
-  })
-  t.after(dispose)
-  const request = { scope: 'c'.repeat(64), existingState: false }
-  await assert.rejects(handler({ sender, senderFrame: { ...frame } }, request), /Untrusted/)
-  frame.url = 'https://xim.example.test'
-  await assert.rejects(handler({ sender, senderFrame: frame }, request), /Untrusted/)
-  frame.url = 'app://xim/'
-  const reply = handler({ sender, senderFrame: frame }, request)
-  frame.url = 'https://untrusted.example.test'
-  await assert.rejects(reply, /unavailable/)
-  frame.url = 'app://xim/'
-  assert.equal((await handler({ sender, senderFrame: frame }, request)).byteLength, 32)
-})
-
 
 test('does not remove a temporary path that exclusive creation failed to own', async t => {
   const env = await fixture(t)
@@ -184,28 +159,6 @@ test('explicit removal deletes only the selected envelope and retries a missing 
   assert.equal(await fs.readFile(outside, 'utf8'), 'retained')
 })
 
-test('archive removal IPC requires the trusted main app frame and exact scoped request', async t => {
-  const env = await fixture(t)
-  const handlers = new Map()
-  const frame = { url: 'app://xim/settings' }
-  const sender = { mainFrame: frame, isDestroyed: () => false }
-  const dispose = installEncryptionKeyring({
-    app: { isReady: () => true, getPath: () => env.root },
-    ipcMain: { handle: (name, fn) => handlers.set(name, fn), removeHandler: name => handlers.delete(name) },
-    safeStorage: env.safeStorage, isTrustedWebContents: value => value === sender, platform: 'darwin',
-  })
-  t.after(dispose)
-  const remove = handlers.get('xim:e2ee:remove-device-key')
-  const scope = 'f'.repeat(64)
-  await env.keyring.readOrCreate(scope, false)
-  await assert.rejects(remove({ sender, senderFrame: { ...frame } }, { scope }), /Untrusted/)
-  await assert.rejects(remove({ sender, senderFrame: frame }, { scope, all: true }), /Invalid/)
-  await remove({ sender, senderFrame: frame }, { scope })
-  await assert.rejects(env.keyring.readOrCreate(scope, true), /missing/)
-  dispose()
-  assert.equal(handlers.size, 0)
-})
-
 test('on Windows the key survives a restart and removal works without flushing the folder', async t => {
   const env = await fixture(t)
   const opened = []
@@ -224,13 +177,4 @@ test('on Windows the key survives a restart and removal works without flushing t
   await assert.rejects(reopened.readOrCreate(scope, true), /missing/)
   // Windows cannot open a folder to flush it (EPERM).
   assert.equal(opened.includes(env.directory), false)
-})
-
-test('the keyring IPC runs on macOS and Windows only', async t => {
-  const env = await fixture(t)
-  const app = { isReady: () => true, getPath: () => env.root }
-  const ipcMain = { handle () {}, removeHandler () {} }
-  const install = platform => installEncryptionKeyring({ app, ipcMain, safeStorage: env.safeStorage, isTrustedWebContents: () => false, platform })
-  install('win32')()
-  assert.throws(() => install('linux'), /macOS or Windows/)
 })
