@@ -140,3 +140,16 @@ OpenIM 测试 983 个通过，桌面测试 45 个通过。
 - iPhone 的 XIM本地 现在是 security 分支的包，隐私屏幕开着（alice 账号），连的是已换回旧镜像的本地栈。
 - 桌面测试：Electron 和本机 TLS 前置已停；测试用户数据「XIM Sec Test」移到了废纸篓；桌面包和 `compose.desktop-tls.yaml`、`tls/` 留在 `.artifacts/security-test-20261226/`。小米和桌面互发的测试消息留在 sec-a / sec-b 的会话里。
 - 补测新增：本地测试账号 sec-e-1226（Alice 的好友），iPhone 上有测试群「Vk」（Alice、sec-a、sec-e），里面有一条发送失败的消息；Alice 已核对过 sec-e，现在会提示 sec-e 的安全码已变化。
+
+## 低-6 手机端：重设密码后重新登录（2026-12-28，小米，本地栈 chat sec7）
+
+**步骤与结果**
+- 账号 sec-w-1228。用 app 同一个接口重设密码：`/account/code/send` 加 `/account/password/reset`，验证码用本地栈的测试万能码。添加账号页没有「忘记密码」，这个入口只在退出登录后的登录页上。新密码随机生成，存在 `.artifacts/security-test-20261226/sec-w-1228.pass`（600），没有写进文档或对话。
+- 服务器存的是新的 bcrypt 哈希（`$2a$10$…`，60 位），`change_time` 已更新。错误密码登录返回 20001 PasswordError。
+- 小米切到 sec-w 后提示「登录已失效，请重新登录」。
+- 管理员把 sec-w 踢下线后（原因见下面的问题 1），app 退出登录并保留加密设备，回到登录页，邮箱已填好。用新密码登录不需要另一台设备批准，历史和新消息都能解密。在 phone-regress 发了一条，服务器存的是加密消息（版本 2）。
+- 桌面上的 sec-w 也被踢下线了，需要用新密码重新登录。这一步没有做，因为不在密码框上做自动操作。
+
+**发现的问题（未修）**
+1. **服务端：忘记密码重设后，旧的 IM 连接不会下线。** `ResetPassword`（chat-sec `internal/api/chat/chat.go`）只作废 chat 的登录凭据（`InvalidateToken`），没有像 `ChangePassword` 那样调 `ForceOffLine`。用户发现账号被盗、用「忘记密码」重设之后，偷走的会话仍能继续用 IM 收消息。这是 OpenIM chat 上游就有的行为。修法：`ResetPassword` 成功后同样 `ForceOffLine`。
+2. **客户端：chat 凭据失效、IM 还连着时卡住。** 只显示「登录已失效，请重新登录」，不自动退出，所有消息都显示「这条消息暂时无法显示」。用户只能手动「退出登录」，而手动退出会删掉本机的加密设备，重新登录就要另一台设备批准。修法：chat 接口返回 20101 时，和 IM 被踢一样执行 `logout('session.expired', { keepEncryptionDevice: true })`。问题 1 修好后这种情况会少很多，但 chat 凭据单独过期时仍可能出现。
