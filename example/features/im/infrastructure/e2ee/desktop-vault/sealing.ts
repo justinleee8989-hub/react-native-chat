@@ -30,6 +30,7 @@ export function createSealing (host: Pick<VaultHost, 'rootKey' | 'removeRootKey'
     rootKeys.delete(scope)
     await host.removeRootKey(scope)
   }
-  return { seal, open, removeScope }
+  const sha256 = async (bytes: Uint8Array) => new Uint8Array(await subtle.digest('SHA-256', bytes as BufferSource))
+  return { seal, open, removeScope, sha256 }
 }
 export type Sealing = ReturnType<typeof createSealing>

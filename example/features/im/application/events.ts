@@ -19,7 +19,8 @@ import { createUnavailableRetry } from './unavailable-retry'
 export interface EventHandlers {
   /** The sign-in these events belong to (`runtime.generation`): later ones are dropped. */
   epoch: number
-  logout: (reason?: MessageKey, options?: { keepEncryptionDevice?: boolean }) => Promise<void>
+  /** Signs out; a kicked or expired session keeps its encryption device (store.ts logout). */
+  logout: (reason?: MessageKey) => Promise<unknown>
   /** A new one-to-one message, for the call it may record the end of. */
   receiveCall?: (message: IMMessage) => void
   /** The IM connection is back: anything said while it was down may not arrive as a message. */
@@ -205,11 +206,11 @@ export function subscribeEvents (
   // Said apart: a user signed out because the same account signed in elsewhere could not tell it
   // from an expired login or a network problem.
   on('onKickedOffline', () => {
-    void logout('session.kicked', { keepEncryptionDevice: true })
+    void logout('session.kicked')
   })
   for (const event of ['onUserTokenExpired', 'onUserTokenInvalid'])
     on(event, () => {
-      void logout('session.expired', { keepEncryptionDevice: true })
+      void logout('session.expired')
     })
   for (const event of ['onConversationChanged', 'onNewConversation'])
     on(event, data => {

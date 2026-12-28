@@ -97,11 +97,9 @@ function writeUpdateConfig (directory, feedURL, { publisherName, write = fs.writ
 
 /**
  * Wires the updater. `updater` is electron-updater's autoUpdater; `feedURL` comes from the
- * app's package.json (ximUpdates.url), written by the release script. `platforms` is the shell's
- * list (desktop/platforms.cjs), handed over by main.cjs: this file is staged under updates/, apart
- * from the shell, and runs from here in tests.
+ * app's package.json (ximUpdates.url), written by the release script.
  */
-function installUpdates ({ electron, updater, feedURL, publisherName, platforms, platform = process.platform, defaultApp = process.defaultApp === true, isSigned, timers = { setTimeout, setInterval, clearTimeout, clearInterval } }) {
+function installUpdates ({ electron, updater, feedURL, publisherName, platform = process.platform, defaultApp = process.defaultApp === true, isSigned, timers = { setTimeout, setInterval, clearTimeout, clearInterval } }) {
   const windows = platform === 'win32'
   isSigned ??= windows ? () => signedByPublisher(process.execPath, publisherName) : () => signedByDeveloperID(appBundle(process.execPath))
   const { app, ipcMain, BrowserWindow } = electron
@@ -152,7 +150,7 @@ function installUpdates ({ electron, updater, feedURL, publisherName, platforms,
     // A real build, not `electron .` in development. app.isPackaged is not used: it only looks at
     // the executable's name, and a bundle that keeps Electron's (Contents/MacOS/Electron) counts as
     // unpackaged though it is a signed app.
-    if (!platforms?.has(platform) || defaultApp || !validFeedURL(feedURL)
+    if (defaultApp || !validFeedURL(feedURL)
       || (windows && !validPublisherName(publisherName)) || !(await isSigned())) {
       set({ status: 'unsupported', version: app.getVersion() })
       return

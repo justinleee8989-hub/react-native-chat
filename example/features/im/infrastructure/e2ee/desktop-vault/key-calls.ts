@@ -1,6 +1,7 @@
 import { sameBytes } from '../../../e2ee/binary.ts'
 import { groupKeyCommitment } from '../group-keys/commitment.ts'
-import { keyMethods, vaultOnlyMethods, type KeysPort } from '../group-keys/keys-port.ts'
+import type { Sha256 } from '../group-keys/commitment.ts'
+import type { keyMethods, vaultOnlyMethods } from '../group-keys/keys-port.ts'
 import type { Accounts } from './accounts.ts'
 import { declined } from './errors.ts'
 import type { Groups } from './groups.ts'
@@ -8,13 +9,14 @@ import type { Handles } from './handles.ts'
 import { bytesOf, invalid, text } from './values.ts'
 import type { VaultHost } from './vault.ts'
 
-const knownMethods: readonly string[] = [...keyMethods, ...vaultOnlyMethods]
+/** A `keys.<method>` request's method: vault.call lets no other name through. */
+export type KeyMethod = (typeof keyMethods | typeof vaultOnlyMethods)[number]
 
 /**
  * The page's KeysPort calls (`keys.<method>`), run on the vault's secrets: handles come in for
  * them and go out in their place, and what would hand the account to someone else asks the user.
  */
-export function createKeyCalls (host: Pick<VaultHost, 'keys' | 'confirm'>, handles: Handles, groups: Groups, accounts: Accounts) {
+export function createKeyCalls (host: Pick<VaultHost, 'keys' | 'confirm'>, handles: Handles, groups: Groups, accounts: Accounts, sha256: Sha256) {
   const { keys } = host
   const { handle, codeHandle, isHandle, resolve, resolveCode, secretOf, pair, pairedWith, pairedCode } = handles
   const confirmed = async (request: Parameters<VaultHost['confirm']>[0]) => {
@@ -22,7 +24,7 @@ export function createKeyCalls (host: Pick<VaultHost, 'keys' | 'confirm'>, handl
       throw new Error(declined)
   }
 
-  return async (name: string, args: unknown[]): Promise<unknown> => {
+  return async (name: KeyMethod, args: unknown[]): Promise<unknown> => {
     switch (name) {
       case 'generateSecret':
         return handle(await keys.generateSecret())
@@ -68,7 +70,7 @@ export function createKeyCalls (host: Pick<VaultHost, 'keys' | 'confirm'>, handl
         return keys.wrapGroupKey(recipient, conversationID, args[2] as number, text(args[3]), args[4] as number, key)
       }
       case 'groupKeyCommitment':
-        return groupKeyCommitment(groups.sha256, isHandle(args[0]) ? resolve(args[0]) as Uint8Array : bytesOf(args[0], 32))
+        return groupKeyCommitment(sha256, isHandle(args[0]) ? resolve(args[0]) as Uint8Array : bytesOf(args[0], 32))
       case 'encryptMessage':
       case 'decryptMessage':
       case 'callKey': {
@@ -122,9 +124,7 @@ export function createKeyCalls (host: Pick<VaultHost, 'keys' | 'confirm'>, handl
         return code
       }
       default: {
-        if (!knownMethods.includes(name))
-          invalid()
-        const method = keys[name as keyof KeysPort] as (...values: unknown[]) => Promise<unknown>
+        const method = keys[name] as (...values: unknown[]) => Promise<unknown>
         return method(...args.map(value => resolveCode(resolve(value))))
       }
     }

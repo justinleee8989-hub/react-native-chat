@@ -54,7 +54,7 @@ function accountFiles (directory) {
  */
 function failureOf (error) {
   const message = error instanceof Error ? error.message : ''
-  return /^(?:Invalid|Decrypt|Signature|Random|Recovery|Request|Expired|Response|Declined|Keyring|Request:\d{1,10})$/.test(message) ? message : 'Invalid'
+  return /^(?:Invalid|Decrypt|Signature|Random|Recovery|Expired|Response|Declined|Keyring|Request(?::\d{1,10})?)$/.test(message) ? message : 'Invalid'
 }
 
 /**

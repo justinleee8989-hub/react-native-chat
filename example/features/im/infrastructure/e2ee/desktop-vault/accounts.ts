@@ -9,11 +9,27 @@ interface Plain { userID: string, deviceID: string, phase: StoredAccount['phase'
 
 const phaseOf = (value: unknown): StoredAccount['phase'] => value === 'active' || value === 'reset' ? value : 'pending'
 
+/** How the recovery code and the key fields of a record are read: from the vault's file, or from the page. */
+interface Decoders {
+  recoveryCode: (value: unknown) => string
+  secrets: (value: unknown) => Uint8Array
+  signingSeed: (value: unknown) => Uint8Array
+  encryptionPublic: (value: unknown) => Uint8Array
+}
+const plainOf = (value: unknown, decode: Decoders): Plain => {
+  const fields = (typeof value === 'object' && value !== null ? value : invalid()) as Partial<Record<keyof Plain, unknown>>
+  return {
+    userID: text(fields.userID), deviceID: text(fields.deviceID), phase: phaseOf(fields.phase),
+    recoveryCode: decode.recoveryCode(fields.recoveryCode), secrets: decode.secrets(fields.secrets), signingSeed: decode.signingSeed(fields.signingSeed),
+    encryptionPublic: decode.encryptionPublic(fields.encryptionPublic), issuedAt: typeof fields.issuedAt === 'number' ? fields.issuedAt : invalid(),
+  }
+}
+
 /** The account records, kept in the vault's own files (never in the page's storage). */
-export function createAccounts (host: Pick<VaultHost, 'files' | 'subtle'>, handles: Handles, sealing: Sealing) {
+export function createAccounts (host: Pick<VaultHost, 'files'>, handles: Handles, sealing: Sealing) {
   const loaded = new Map<string, Plain>()
   const fileOf = async (scope: string, account: string) =>
-    encodeHex(await host.subtle.digest('SHA-256', new TextEncoder().encode(`${scope}:${account}`) as BufferSource)) + '.account'
+    encodeHex(await sealing.sha256(new TextEncoder().encode(`${scope}:${account}`))) + '.account'
   const readAccount = async (scope: string, account: string): Promise<Plain | undefined> => {
     const stored = await host.files.read(await fileOf(scope, account))
     if (!stored) {
@@ -24,12 +40,10 @@ export function createAccounts (host: Pick<VaultHost, 'files' | 'subtle'>, handl
       invalid()
     const plain = await sealing.open(scope, true, `${account}:account`, stored.subarray(0, 12), stored.subarray(12))
     try {
-      const value = JSON.parse(new TextDecoder().decode(plain))
-      const record: Plain = {
-        userID: text(value.userID), deviceID: text(value.deviceID), phase: phaseOf(value.phase),
-        recoveryCode: text(value.recoveryCode), secrets: unb64(value.secrets), signingSeed: unb64(value.signingSeed, 32),
-        encryptionPublic: unb64(value.encryptionPublic, 32), issuedAt: typeof value.issuedAt === 'number' ? value.issuedAt : invalid(),
-      }
+      const record = plainOf(JSON.parse(new TextDecoder().decode(plain)), {
+        recoveryCode: code => text(code), secrets: secrets => unb64(secrets),
+        signingSeed: seed => unb64(seed, 32), encryptionPublic: key => unb64(key, 32),
+      })
       loaded.set(account, record)
       handles.pair(record.secrets, record.recoveryCode)
       return record
@@ -59,11 +73,10 @@ export function createAccounts (host: Pick<VaultHost, 'files' | 'subtle'>, handl
       const account = text(args[1])
       const value = args[2] as StoredAccount
       // A typed recovery code (restore) arrives in plain; one the vault made, as its handle.
-      const record: Plain = {
-        userID: text(value?.userID), deviceID: text(value.deviceID), phase: phaseOf(value.phase),
-        recoveryCode: '', secrets: handles.secretOf(value.secrets), signingSeed: handles.secretOf(value.signingSeed),
-        encryptionPublic: bytesOf(value.encryptionPublic, 32).slice(), issuedAt: typeof value.issuedAt === 'number' ? value.issuedAt : invalid(),
-      }
+      const record = plainOf(value, {
+        recoveryCode: () => '', secrets: handles.secretOf, signingSeed: handles.secretOf,
+        encryptionPublic: key => bytesOf(key, 32).slice(),
+      })
       // Only the secrets' own code: one the page made up would be what sealSecrets seals them under.
       record.recoveryCode = text(handles.pairedCode(record.secrets, value.recoveryCode), 1024)
       const name = await fileOf(scope, account)

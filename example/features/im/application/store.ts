@@ -284,10 +284,7 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
   runtime.update(quiet ? { config } : { busy: true, error: '', syncError: '', status: 'connecting', config })
   disposeEvents = subscribeEvents(client, runtime, { ...messaging, refresh }, {
     epoch,
-    // Pass the options on: a kicked or expired session keeps its encryption device (events.ts).
-    logout: async (reason, options) => {
-      await logout(reason, options)
-    },
+    logout,
     receiveCall: message => calls.receive(message),
     connected: () => calls.recheck(),
     callChanged: notice => calls.notified(notice),
@@ -325,7 +322,7 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
       return
     if (!sdkLoggedIn && isInvalidSDKLoginError(error)) {
       await homeSnapshots.remove(session.userID, config)
-      await logout('session.expired', { keepEncryptionDevice: true })
+      await logout('session.expired')
       return
     }
     if (sdkLoggedIn) {
@@ -652,7 +649,7 @@ async function restore (retry = false) {
       // Older desktop logins carry Web tokens. Reauthenticate before opening an
       // encryption owner; forced sign-out retains the encryption device and DB.
       if ((savedPlatform !== undefined && savedPlatform !== platformID) || (platformID === 4 && savedPlatform === undefined)) {
-        await logout('session.expired', { keepEncryptionDevice: true })
+        await logout('session.expired')
         return
       }
       const config = defaultConfig
@@ -810,6 +807,8 @@ export function rememberAccountProfile (userID: string, name: string, faceURL?: 
 const signingOut = new Set<(session: Session, chatURL: string) => Promise<void>>()
 /** How long signing out waits for them: it goes on regardless. */
 const SIGNING_OUT_WAIT = 3000
+/** Signed out by the server (expired or kicked), not by the user: the encryption device stays. */
+const authenticationLost = (reason?: MessageKey) => reason === 'session.expired' || reason === 'session.kicked'
 /**
  * `listener` runs as someone signs out, while their session still works: what it gave the server
  * for this device (`system-calls.ios.ts`: the VoIP token) is taken back. Returns its removal.
@@ -825,16 +824,17 @@ export function onSigningOut (listener: (session: Session, chatURL: string) => P
 // earlier sign-in's token is late news and changes nothing.
 const stopChatTokenWatch = onChatTokenRefused(chatToken => {
   if (chatToken === runtime.state.session?.chatToken)
-    void logout('session.expired', { keepEncryptionDevice: true })
+    void logout('session.expired')
 })
 /**
  * Signs the account in use out and forgets it. `reason`: why, said on the login page (kept through
  * a reload). Signed out by the user, the app goes on with the next account signed in here, if any;
  * `everyone` forgets them all. Returns whether another account is now in use.
- * `keepEncryptionDevice`: the sign-out lost authentication only (expired or kicked). The device is
- * not revoked, so its binding stays and signing in again can consume pending key shares.
+ * `keepEncryptionDevice`: the sign-out lost authentication only; the default for an expired or
+ * kicked session. The device is not revoked, so its binding stays and signing in again can consume
+ * pending key shares.
  */
-export async function logout (reason?: MessageKey, { everyone = false, keepEncryptionDevice = false } = {}) {
+export async function logout (reason?: MessageKey, { everyone = false, keepEncryptionDevice = authenticationLost(reason) } = {}) {
   const error = reason ? new ProductError(reason) : ''
   const previousSession = runtime.state.session
   const previousConfig = runtime.state.config

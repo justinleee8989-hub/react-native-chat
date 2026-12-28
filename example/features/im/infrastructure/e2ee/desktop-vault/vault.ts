@@ -2,11 +2,9 @@ import { keyMethods, vaultOnlyMethods, type KeysPort } from '../group-keys/keys-
 import { createAccounts } from './accounts.ts'
 import { createGroups, groupAad } from './groups.ts'
 import { createHandles } from './handles.ts'
-import { createKeyCalls } from './key-calls.ts'
+import { createKeyCalls, type KeyMethod } from './key-calls.ts'
 import { createSealing } from './sealing.ts'
 import { bytesOf, invalid, scopeOf, text } from './values.ts'
-
-export { declined } from './errors.ts'
 
 /**
  * The desktop key vault (DESKTOP_KEY_ISOLATION_DESIGN_2026-12-28.md): runs in its own Electron
@@ -64,47 +62,40 @@ export function createVault (host: VaultHost) {
   const sealing = createSealing(host)
   const accounts = createAccounts(host, handles, sealing)
   const groups = createGroups(host, handles, sealing, accounts)
-  const keyCall = createKeyCalls(host, handles, groups, accounts)
+  const keyCall = createKeyCalls(host, handles, groups, accounts, sealing.sha256)
   // The account record and group keys are the vault's alone: plain seal / open never reach them.
   const plainAad = (value: unknown) => {
     const aad = text(value, 4096)
     return aad.endsWith(':account') || groupAad(aad) ? invalid() : aad
   }
 
+  const calls = {
+    'account.exists': accounts.exists,
+    'account.read': accounts.read,
+    'account.write': async args => {
+      await accounts.write(args)
+    },
+    'account.clear': async args => {
+      await accounts.clear(args)
+    },
+    'seal': async args => sealing.seal(scopeOf(args[0]), args[1] === true, plainAad(args[2]), bytesOf(args[3])),
+    'open': async args => sealing.open(scopeOf(args[0]), args[1] === true, plainAad(args[2]), bytesOf(args[3], 12), bytesOf(args[4])),
+    'groups.seal': groups.seal,
+    'groups.open': groups.open,
+    'groups.create': groups.create,
+    'groups.share': groups.share,
+    'removeScope': async args => {
+      await sealing.removeScope(scopeOf(args[0]))
+    },
+  } satisfies Record<Exclude<VaultMethod, `keys.${string}`>, (args: unknown[]) => Promise<unknown>>
+
   return {
     async call (method: string, args: unknown): Promise<unknown> {
       if (!vaultMethods.includes(method as VaultMethod) || !Array.isArray(args) || args.length > 10)
         invalid()
       if (method.startsWith('keys.'))
-        return keyCall(method.slice(5), args)
-      switch (method as VaultMethod) {
-        case 'account.exists':
-          return accounts.exists(args)
-        case 'account.read':
-          return accounts.read(args)
-        case 'account.write':
-          await accounts.write(args)
-          return undefined
-        case 'account.clear':
-          await accounts.clear(args)
-          return undefined
-        case 'seal':
-          return sealing.seal(scopeOf(args[0]), args[1] === true, plainAad(args[2]), bytesOf(args[3]))
-        case 'open':
-          return sealing.open(scopeOf(args[0]), args[1] === true, plainAad(args[2]), bytesOf(args[3], 12), bytesOf(args[4]))
-        case 'groups.seal':
-          return groups.seal(args)
-        case 'groups.open':
-          return groups.open(args)
-        case 'groups.create':
-          return groups.create(args)
-        case 'groups.share':
-          return groups.share(args)
-        case 'removeScope':
-          await sealing.removeScope(scopeOf(args[0]))
-          return undefined
-      }
-      return invalid()
+        return keyCall(method.slice(5) as KeyMethod, args)
+      return calls[method as keyof typeof calls](args)
     },
   }
 }

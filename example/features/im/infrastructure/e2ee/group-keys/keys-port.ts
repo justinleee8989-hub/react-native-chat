@@ -73,10 +73,10 @@ export const keyMethods = [
 /** The optional methods only a key vault has; callers take the vault's path when they exist. */
 export const vaultOnlyMethods = ['revealRecoveryCode', 'groupKeyCommitment'] as const satisfies readonly (keyof KeysPort)[]
 
-const failures: readonly string[] = ['Invalid', 'Decrypt', 'Signature', 'Random', 'Recovery', 'Request', 'Expired', 'Response']
+export const keyFailures: readonly string[] = ['Invalid', 'Decrypt', 'Signature', 'Random', 'Recovery', 'Request', 'Expired', 'Response']
 
 /** The failure tag of a rejected key call, or undefined for anything else (a lost worker). */
 export function keyFailure (error: unknown): KeyFailure | undefined {
   const message = error instanceof Error ? error.message : undefined
-  return message && failures.includes(message) ? message as KeyFailure : undefined
+  return message && keyFailures.includes(message) ? message as KeyFailure : undefined
 }

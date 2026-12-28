@@ -7,7 +7,8 @@ const channel = 'xim:vault'
 // The failure tags the page sees ('Invalid', 'Declined', 'Keyring', and the vault's own such as
 // 'Request:<code>', vault-service.cjs) are matched by name in
 // features/im/infrastructure/e2ee/desktop-vault/errors.ts: change both together.
-// The page's requests, as the vault accepts them (features/im/infrastructure/e2ee/desktop-vault/vault.ts).
+// The page's requests, as the vault accepts them (features/im/infrastructure/e2ee/desktop-vault/vault.ts;
+// vault-parity.test.mjs checks the two agree).
 const methods = new Set([
   'keys.generateKey', 'keys.generateSecret', 'keys.publicKey', 'keys.signingPublic', 'keys.signSessionApproval', 'keys.wrapGroupKey', 'keys.unwrapGroupKey',
   'keys.encryptMessage', 'keys.decryptMessage', 'keys.callKey', 'keys.accountPublic', 'keys.newAccount', 'keys.sealSecrets', 'keys.openSecrets',
@@ -181,4 +182,4 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
   }
 }
 
-module.exports = { installKeyVault, confirmation }
+module.exports = { installKeyVault, confirmation, methods }

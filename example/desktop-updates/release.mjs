@@ -65,22 +65,16 @@ function parseArgs (argv) {
   return { flags, positional }
 }
 
-/** Each platform's feed file: electron-updater reads latest-mac.yml on macOS, latest.yml on Windows. */
+/**
+ * The --platform flag's feed file, or a usage error: electron-updater reads latest-mac.yml on
+ * macOS, latest.yml on Windows.
+ */
 export function feedName (platform) {
   if (platform === undefined || platform === 'mac')
     return 'latest-mac'
   if (platform === 'windows')
     return 'latest'
-  throw new Error('--platform must be mac or windows')
-}
-
-/** The --platform flag's feed file, or a usage error. */
-function feedOf (flags) {
-  try {
-    return feedName(flags.platform)
-  } catch (error) {
-    fail(error.message)
-  }
+  fail('--platform must be mac or windows')
 }
 
 function channelOf (flags) {
@@ -128,8 +122,7 @@ function stage (dir, flags) {
     fail('--feed must be the https feed of one channel, ending in /app_update/desktop/<channel>/')
   if (flags.publisher !== undefined && !validPublisherName(flags.publisher))
     fail('--publisher must be the common name (CN) of the Windows signing certificate')
-  // platforms.cjs: the self-updating main.cjs hands the shell's platform list to the updater.
-  for (const file of ['main.cjs', 'shell.cjs', 'origin.cjs', 'platforms.cjs', 'e2ee/preload.cjs', 'package.json', 'web/index.html'])
+  for (const file of ['main.cjs', 'shell.cjs', 'origin.cjs', 'e2ee/preload.cjs', 'package.json', 'web/index.html'])
     if (!existsSync(join(root, file)))
       fail(`${root} is not a resource directory from desktop/stage.cjs (no ${file})`)
   if (existsSync(join(root, 'updates')) || existsSync(join(root, 'node_modules')))
@@ -331,7 +324,7 @@ async function publish (version, flags) {
   if (!versionPattern.test(version ?? ''))
     fail('give the version to publish')
   const channel = channelOf(flags)
-  const name = feedOf(flags)
+  const name = feedName(flags.platform)
   const response = await fetch(`${chatURL}/app_update/desktop/${channel}/${name}.${version}.yml`)
   if (!response.ok)
     fail(`${version} is not uploaded to ${channel} (HTTP ${response.status})`)
@@ -359,7 +352,7 @@ if (isMain) {
   const { flags, positional } = parseArgs(rest)
   if (command === 'stage')
     stage(positional[0] ?? fail('give the resource directory'), flags)
-  else if (command === 'upload' && feedOf(flags) === 'latest')
+  else if (command === 'upload' && feedName(flags.platform) === 'latest')
     await uploadWindows(positional[0] ?? fail('give the Windows installer'), flags)
   else if (command === 'upload')
     await upload(positional[0] ?? fail('give the signed XIM.app'), flags)

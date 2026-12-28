@@ -3,7 +3,7 @@ import { E2EERequestError } from '../api-transport.ts'
 import { commitsTo, groupKeyCommitment, type Sha256 } from './commitment.ts'
 import type { DeviceDirectory } from './device-directory.ts'
 import { readEnvelope, writeEnvelope, type Envelope } from './envelope.ts'
-import { groupKeyCode, type GroupKeyCopy, type GroupKeyWrap, type GroupState, type KeyAPI, type MemberAccount } from './key-api.ts'
+import { groupKeyCode, type GroupKeyCopy, type GroupKeyWrap, type GroupState, type KeyAPI, type MemberAccount, sendGroupCopies } from './key-api.ts'
 import { keyFailure, type KeysPort } from './keys-port.ts'
 
 /** What this device holds for its account: the account secrets (SSK seed and every AEK
@@ -260,9 +260,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
         copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
           wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, key) })
     const { deviceID } = await account()
-    // The server bounds one request; large groups go in slices.
-    for (let index = 0; index < copies.length; index += 500)
-      await api.groupAdd(deviceID, conversationID, copies.slice(index, index + 500))
+    await sendGroupCopies(api, deviceID, conversationID, copies)
     states.delete(conversationID)
   }
 
@@ -425,8 +423,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
           copies.push({ conversationID, userID: local.userID, version, aekVersion: current.version,
             wrap: await keys.wrapGroupKey(current.public, conversationID, version, local.userID, current.version, key) })
         try {
-          for (let index = 0; index < copies.length; index += 500)
-            await api.groupAdd(local.deviceID, conversationID, copies.slice(index, index + 500))
+          await sendGroupCopies(api, local.deviceID, conversationID, copies)
         } catch (error) {
           if (!(error instanceof E2EERequestError && error.code === groupKeyCode.members))
             throw error

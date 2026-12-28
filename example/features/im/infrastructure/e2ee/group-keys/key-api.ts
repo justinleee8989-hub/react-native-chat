@@ -145,3 +145,9 @@ export function createKeyAPI (auth: E2EETransport) {
   }
 }
 export type KeyAPI = ReturnType<typeof createKeyAPI>
+
+/** Sends group-key copies to the chat server: it bounds one request, so large groups go in slices. */
+export async function sendGroupCopies (api: Pick<KeyAPI, 'groupAdd'>, deviceID: string, conversationID: string, copies: GroupKeyWrap[]) {
+  for (let index = 0; index < copies.length; index += 500)
+    await api.groupAdd(deviceID, conversationID, copies.slice(index, index + 500))
+}

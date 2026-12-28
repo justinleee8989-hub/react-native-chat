@@ -27,11 +27,6 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import * as asar from '@electron/asar'
-import { FuseV1Options, FuseVersion, flipFuses, getCurrentFuseWire } from '@electron/fuses'
-import { packager } from '@electron/packager'
-import { Arch, Platform, build } from 'electron-builder'
-import * as ResEdit from 'resedit'
 import { versionPattern } from '../desktop/version.cjs'
 import { desktopFuses, electronVersion } from './package.mjs'
 
@@ -100,7 +95,8 @@ export function asarIntegrityResource (headerString) {
 }
 
 /** The INTEGRITY/ELECTRONASAR resource of a Windows executable, parsed, or null. */
-function integrityResourceOf (exe) {
+async function integrityResourceOf (exe) {
+  const ResEdit = await import('resedit')
   const resources = ResEdit.NtExecutableResource.from(ResEdit.NtExecutable.from(readFileSync(exe)))
   const entry = resources.entries.find(e => e.type === 'INTEGRITY' && e.id === 'ELECTRONASAR')
   return entry ? JSON.parse(Buffer.from(entry.bin).toString('utf8')) : null
@@ -157,6 +153,7 @@ async function main (flags) {
     const iconSource = resolve(flags.icon || join(here, '..', 'assets', 'images', 'icon.png'))
     const icon = extname(iconSource).toLowerCase() === '.ico' ? iconSource : icoFromPNG(iconSource, work)
 
+    const { packager } = await import('@electron/packager')
     const [appDirectory] = await packager({
       dir: resources,
       out: join(work, 'packaged'),
@@ -193,14 +190,16 @@ async function main (flags) {
       fail('the packaged app is incomplete')
     if (existsSync(join(appDirectory, 'resources', 'app')) || existsSync(join(appDirectory, 'resources', 'default_app.asar')))
       fail('the packaged app has resources beside app.asar (resources\\app or Electron\'s default app)')
+    const asar = await import('@electron/asar')
     if (!asar.listPackage(archive).some(file => file.replace(/\\/g, '/') === '/web/index.html'))
       fail('app.asar has no web/index.html')
     // Electron refuses to start if this does not match the archive (EnableEmbeddedAsarIntegrityValidation).
-    const integrity = integrityResourceOf(exe)
+    const integrity = await integrityResourceOf(exe)
     if (JSON.stringify(integrity) !== JSON.stringify(asarIntegrityResource(asar.getRawHeader(archive).headerString)))
       fail(`XIM.exe's asar integrity does not match app.asar: ${JSON.stringify(integrity)}`)
 
     // Fuses: after resedit (packager), before the installer takes XIM.exe and before signing.
+    const { FuseV1Options, FuseVersion, flipFuses, getCurrentFuseWire } = await import('@electron/fuses')
     const wanted = desktopFuses(FuseV1Options)
     await flipFuses(exe, { version: FuseVersion.V1, ...wanted })
     const wire = await getCurrentFuseWire(exe)
@@ -211,6 +210,7 @@ async function main (flags) {
     }
     console.log(`packaged ${exe} (app.asar with integrity, fuses flipped)`)
 
+    const { Arch, Platform, build } = await import('electron-builder')
     await build({
       targets: Platform.WINDOWS.createTarget('nsis', Arch.x64),
       prepackaged: appDirectory,

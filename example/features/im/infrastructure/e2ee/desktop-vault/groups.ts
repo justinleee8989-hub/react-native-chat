@@ -2,7 +2,7 @@ import type { Session } from '../../../domain/types.ts'
 import { encodeHex, sameBytes } from '../../../e2ee/binary.ts'
 import { E2EERequestError } from '../api-transport.ts'
 import { groupKeyCommitment } from '../group-keys/commitment.ts'
-import { createKeyAPI, groupKeyCode, type GroupKeyWrap, type MemberAccount } from '../group-keys/key-api.ts'
+import { createKeyAPI, groupKeyCode, sendGroupCopies, type GroupKeyWrap, type MemberAccount } from '../group-keys/key-api.ts'
 import type { Accounts } from './accounts.ts'
 import { requestFailure } from './errors.ts'
 import type { Handles } from './handles.ts'
@@ -27,20 +27,19 @@ const serverCall = async <T>(run: () => Promise<T>) => {
     throw error
   }
 }
-const sendCopies = async (api: ReturnType<typeof createKeyAPI>, deviceID: string, conversationID: string, copies: GroupKeyWrap[]) => {
-  // The server bounds one request; large groups go in slices.
-  for (let index = 0; index < copies.length; index += 500)
-    await api.groupAdd(deviceID, conversationID, copies.slice(index, index + 500))
+// One `[version, handle]` pair of the page's: a version from 1 up and the value in its handle's place.
+const versionEntry = (entry: unknown) => {
+  const [version, value] = Array.isArray(entry) ? entry : invalid()
+  return Number.isSafeInteger(version) && version > 0 ? [version as number, value as unknown] as const : invalid()
 }
 
 /**
  * Group keys held in the vault: sealed for the page's storage and opened again as handles, and the
  * copies for other members, made here and sent to the chat server the app was built for.
  */
-export function createGroups (host: Pick<VaultHost, 'keys' | 'subtle' | 'chatURL' | 'fetch'>, handles: Handles, sealing: Sealing, accounts: Accounts) {
+export function createGroups (host: Pick<VaultHost, 'keys' | 'chatURL' | 'fetch'>, handles: Handles, sealing: Sealing, accounts: Accounts) {
   const { keys } = host
   const { handle, secretOf } = handles
-  const sha256 = async (bytes: Uint8Array) => new Uint8Array(await host.subtle.digest('SHA-256', bytes as BufferSource))
 
   // The conversation each group key belongs to, as the vault learned it (opened from a copy for that
   // conversation, read from its sealed record, or made for it): a key is sealed again only under its
@@ -92,23 +91,24 @@ export function createGroups (host: Pick<VaultHost, 'keys' | 'subtle' | 'chatURL
         out.push(member)
     return out
   }
+  // A member's copy of one version of a conversation's group key, sealed to their encryption key.
+  const copyFor = async (member: MemberAccount, conversationID: string, version: number, key: Uint8Array): Promise<GroupKeyWrap> =>
+    ({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
+      wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, key) })
 
   return {
     bind,
     heldFor,
     isOwnKey,
-    sha256,
 
     // A conversation's group keys, `[version, handle]` pairs in and out: sealed here, held here.
     async seal (args: unknown[]) {
       const aad = text(args[2], 4096)
-      if (!groupAad(aad) || !Array.isArray(args[3]) || args[3].length > 10000)
-        invalid()
       const conversationID = conversationIn(aad)
+      if (!Array.isArray(args[3]) || args[3].length > 10000)
+        invalid()
       const entries = (args[3] as unknown[]).map(entry => {
-        const [version, value] = Array.isArray(entry) ? entry : invalid()
-        if (!Number.isSafeInteger(version) || version < 1)
-          invalid()
+        const [version, value] = versionEntry(entry)
         const key = secretOf(value)
         bind(key, conversationID)
         return [version, b64(key)]
@@ -122,8 +122,6 @@ export function createGroups (host: Pick<VaultHost, 'keys' | 'subtle' | 'chatURL
     },
     async open (args: unknown[]) {
       const aad = text(args[2], 4096)
-      if (!groupAad(aad))
-        invalid()
       const conversationID = conversationIn(aad)
       const plain = await sealing.open(scopeOf(args[0]), args[1] === true, aad, bytesOf(args[3], 12), bytesOf(args[4]))
       try {
@@ -162,11 +160,10 @@ export function createGroups (host: Pick<VaultHost, 'keys' | 'subtle' | 'chatURL
       bind(groupKey, conversationID)
       const copies: GroupKeyWrap[] = []
       for (const member of members)
-        copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
-          wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, groupKey) })
+        copies.push(await copyFor(member, conversationID, version, groupKey))
       const auditWrap = await keys.wrapGroupKey(current.auditPublic, conversationID, version, 'audit', current.auditKeyVersion, groupKey)
       await api.groupPut({ deviceID: account.deviceID, conversationID, version, reason: version === 1 ? 'create' : reason,
-        auditKeyVersion: current.auditKeyVersion, auditWrap, keyCommitment: await groupKeyCommitment(sha256, groupKey), copies })
+        auditKeyVersion: current.auditKeyVersion, auditWrap, keyCommitment: await groupKeyCommitment(sealing.sha256, groupKey), copies })
       return handle(groupKey)
     }),
     // Copies of the versions the page holds (`[version, handle]`) for members of the conversation
@@ -178,8 +175,8 @@ export function createGroups (host: Pick<VaultHost, 'keys' | 'subtle' | 'chatURL
       if (!Array.isArray(args[4]) || args[4].length > 10000)
         invalid()
       const versions = (args[4] as unknown[]).map(entry => {
-        const [version, value] = Array.isArray(entry) ? entry : invalid()
-        return Number.isSafeInteger(version) && version > 0 ? [version as number, heldFor(value, conversationID)] as const : invalid()
+        const [version, value] = versionEntry(entry)
+        return [version, heldFor(value, conversationID)] as const
       })
       const current = await api.groupState(account.deviceID, conversationID)
       const missing = new Set(current.missing)
@@ -188,9 +185,8 @@ export function createGroups (host: Pick<VaultHost, 'keys' | 'subtle' | 'chatURL
       for (const member of targets)
         for (const [version, key] of versions)
           if (version <= current.version)
-            copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
-              wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, key) })
-      await sendCopies(api, account.deviceID, conversationID, copies)
+            copies.push(await copyFor(member, conversationID, version, key))
+      await sendGroupCopies(api, account.deviceID, conversationID, copies)
       return copies.length
     }),
   }

@@ -1139,6 +1139,24 @@ test('forced logout bypasses encryption network preparation and still clears the
   assert.equal(calls, 1)
 })
 
+test('a server sign-out keeps the encryption device unless told otherwise; the user\'s own does not', async () => {
+  const h = harness()
+  const kept = []
+  let listened = 0
+  h.client.logout = async options => { kept.push(options?.preserveEncryptionDevice) }
+  h.store.onSigningOut(async () => { listened++ })
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  h.events.get('onKickedOffline')()
+  await settle()
+  assert.equal(h.store.useOpenIM().session, undefined)
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  await h.store.logout('session.expired', { keepEncryptionDevice: false })
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  await h.store.logout()
+  assert.deepEqual(kept, [true, false, false])
+  assert.equal(listened, 2)
+})
+
 
 test('a device-change hint verifies durable authority before signing out and erasing local data', async () => {
   const h = harness()
