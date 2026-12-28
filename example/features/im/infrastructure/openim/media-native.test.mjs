@@ -26,6 +26,8 @@ function loadCreateNativeMedia ({ copy, sdk }) {
     exports,
     require: name => {
       if (/shared\/(product-error|error-message)|i18n\/translate/.test(name)) return withI18n()(name)
+      if (name === '../sent-file-copies')
+        return { sentFilePrefix: 'openim-' }
       if (name === '@openim/rn-client-sdk')
         return sdk
       if (name === 'expo-file-system')

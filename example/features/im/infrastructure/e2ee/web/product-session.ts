@@ -6,10 +6,11 @@ import type { E2EETransport } from '../api-transport.ts'
 import { ciphertextSize } from '../attachment-object.ts'
 import type { DeliverySDK } from '../group-keys/chat.ts'
 import { createGroupKeySession, type EncryptionDevice, type EncryptionStatus } from '../group-keys/session.ts'
-import { createMediaObjectAccess } from '../media-object-access.ts'
+import { createMediaObjectAccess, mediaURLProtocols } from '../media-object-access.ts'
 import { bindAccountTransport } from './account-context.ts'
 import { createWebComposerDrafts } from './composer-drafts.ts'
 import type { DesktopMediaBridge } from './desktop-media.ts'
+import { desktopVault, vaultGroups, vaultKeys } from './desktop-vault-client.ts'
 import { exportAuthenticatedFile, type AuthenticatedFileSink } from './file-export.ts'
 import { createGroupKeyAttachments, type WebAttachmentSDK } from './group-key-attachments.ts'
 import { createWebKeyStores } from './key-stores.ts'
@@ -54,12 +55,17 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
   }
 
   const worker = openKeysWorker(new Worker(keysWorkerPath, { type: 'module', name: 'xim-e2ee-keys' }))
+  // In the desktop app the key vault runs every key call (the page holds handles, not secrets);
+  // the page's worker still opens and seals attachment chunks with their file keys.
+  const vault = desktopVault()
+  const keys = vault ? vaultKeys(vault) : worker.keys
   const attachments = createGroupKeyAttachments({ self, current: alive, seal: worker.sealMedia, sdk })
   const core = createGroupKeySession({
-    auth, alive, keys: worker.keys, stores: createWebKeyStores({ userID: self, baseURL: auth.baseURL }, auth.current), platform,
+    auth, alive, keys, stores: createWebKeyStores({ userID: self, baseURL: auth.baseURL }, auth.current), platform,
     draftDevice: deviceIDFrom(crypto.getRandomValues(new Uint8Array(16))), sdk, notification, upload: message => attachments.upload(message),
     sha256: async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())),
     sha512: async bytes => new Uint8Array(await crypto.subtle.digest('SHA-512', bytes.slice())),
+    vaultGroups: vault && vaultGroups(vault, auth),
   })
   const chat = core.chat
   const events = createWebMessageEvents(chat, auth.current)
@@ -123,7 +129,7 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
         const resolved = await kept ? media : await resolveMedia(media, role, signal)
         check()
         return worker.readMedia(resolved, start, length, role, signal, previewKey)
-      }, alive, failed, desktop ? mediaBridge : undefined)
+      }, alive, { protocols: mediaURLProtocols(objectAPIURL), failed, desktop: desktop ? mediaBridge : undefined })
       const close = () => {
         release(); players.delete(close)
       }

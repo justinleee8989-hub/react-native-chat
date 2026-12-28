@@ -4,7 +4,7 @@ import QRCode from 'qrcode'
  * What a 我的二维码 code holds: a link into this app's profile page for the user, so a phone's own
  * camera can open it too. 扫一扫 reads the user ID back out of it.
  */
-const PREFIX = 'example:///chats/people/'
+const PREFIX = 'xim:///chats/people/'
 
 export function friendQRValue (userID: string) {
   return PREFIX + encodeURIComponent(userID)
@@ -13,8 +13,8 @@ export function friendQRValue (userID: string) {
 /** The user ID in a scanned code, or undefined for a code that is not one of ours. */
 export function userIDFromQR (value: string | undefined) {
   const text = value?.trim() ?? ''
-  // `example://chats/people/…` is the same link written with two slashes.
-  const match = /^example:\/\/\/?chats\/people\/([^/?#]+)\/?$/.exec(text)
+  // `xim://chats/people/…` is the same link written with two slashes.
+  const match = /^xim:\/\/\/?chats\/people\/([^/?#]+)\/?$/.exec(text)
   if (!match)
     return undefined
   try {

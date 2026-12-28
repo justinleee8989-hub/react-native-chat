@@ -1,9 +1,12 @@
+import { reportChatTokenError } from '../../auth/chat-token.ts'
 import type { Session } from '../../domain/types'
 
 export interface E2EETransport {
   session: Session
   baseURL: string
   current: () => boolean
+  /** The desktop key vault passes Electron's net.fetch (system certificates and proxy); default fetch. */
+  fetch?: typeof fetch
 }
 
 export class E2EERequestError extends Error {
@@ -23,7 +26,7 @@ export async function requestE2EE (auth: E2EETransport, endpoint: string, data: 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 15000)
   try {
-    const response = await fetch(`${auth.baseURL.replace(/\/$/, '')}/e2ee/${endpoint}`, {
+    const response = await (auth.fetch ?? fetch)(`${auth.baseURL.replace(/\/$/, '')}/e2ee/${endpoint}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -38,6 +41,7 @@ export async function requestE2EE (auth: E2EETransport, endpoint: string, data: 
       throw new Error('The signed-in account changed')
     if (!response.ok || result?.errCode !== 0) {
       const code = result?.errCode
+      reportChatTokenError(auth.session.chatToken, code)
       throw new E2EERequestError(typeof code === 'number' && Number.isInteger(code) && code > 0 && code <= 0xffffffff ? code : 0)
     }
     return result.data

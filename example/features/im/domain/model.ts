@@ -7,7 +7,7 @@ import { parseAutoDeleteNotice } from './auto-delete.ts'
 import { isConversationArchived } from './conversation-archive.ts'
 import { parseGroupInvitation } from './group-invitation.ts'
 import { isSavedConversation } from './saved-messages.ts'
-import type { Conversation, EncryptedAttachmentDescriptor, IMMessage } from './types'
+import type { Conversation, EncryptedAttachmentDescriptor, IMMessage, PeerRefusal } from './types'
 
 /** A group invitation reads as one in previews and the chat list, not as its wire text. */
 function invitationSummary (text: string, tr: Translate) {
@@ -94,6 +94,8 @@ export type ProductMessage = IMessage & {
   attachmentKind?: NonNullable<IMMessage['quotedAttachmentKind']>
   /** The names a mention message marks with @ (as written when it was sent), @所有人 included. */
   mentions?: string[]
+  /** Why sending failed, when the peer refused it (1302, 1303): said in place of 发送失败. */
+  failedReason?: string
 }
 
 /** A message without words in a quote or the reply bar: [图片], [文件] name… */
@@ -110,6 +112,12 @@ export function messageSummary (message: Partial<Pick<ProductMessage, 'text' | '
         : kind === 'voice'
           ? tr('preview.voice')
           : tr('preview.message')
+}
+
+// Why the server refused to deliver a message, said under it.
+const peerRefusalText: Record<PeerRefusal, MessageKey> = {
+  1302: 'serverError.1302',
+  1303: 'serverError.1303',
 }
 
 /** The chat library's view of a message; every word it adds (notices, previews) is in `tr`'s language.
@@ -192,6 +200,7 @@ export function toMessage (message: IMMessage, tr: Translate, selfID?: string): 
       }
       : undefined,
     isFailed: message.status === 3,
+    failedReason: message.status === 3 && message.sendRefused ? tr(peerRefusalText[message.sendRefused]) : undefined,
     transfer:
       message.status === 1 && [102, 103, 104, 105].includes(message.contentType)
         ? {

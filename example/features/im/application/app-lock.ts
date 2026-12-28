@@ -1,11 +1,15 @@
 import { AppState } from 'react-native'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Crypto from 'expo-crypto'
+import { loginStorage } from '../infrastructure/storage/sealed-storage'
 import { valueStore } from '../shared/value-store'
 
 /**
  * 隐私与安全 → 密码锁: a 4-digit code that this device asks for before showing the app. Only a
  * salted hash is kept, on this device; a forgotten code is replaced by signing in again.
+ *
+ * The settings and the wrong tries are kept sealed under a keychain key, and the tries survive the
+ * app being closed: after 5 wrong codes every further one waits longer, 30 s doubling up to an hour
+ * (FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-4, 中-8).
  */
 export interface AppLockSettings {
   hash: string
@@ -17,8 +21,15 @@ export interface AppLockSettings {
 export const autoLockChoices = [0, 60, 300, 3600] as const
 export const appLockCodeLength = 4
 const storageKey = 'openim.product.app-lock'
-const maxTries = 5
-const waitAfterTries = 30_000
+const triesKey = 'openim.product.app-lock.tries'
+const freeTries = 5
+const firstWait = 30_000
+const longestWait = 3_600_000
+
+/** How long a try waits after `failures` wrong codes in a row. */
+export function waitAfter (failures: number) {
+  return failures < freeTries ? 0 : Math.min(longestWait, firstWait * 2 ** (failures - freeTries))
+}
 
 let settings = null as AppLockSettings | null
 let loaded = false as boolean
@@ -48,8 +59,23 @@ const digest = (salt: string, code: string) => Crypto.digestStringAsync(Crypto.C
 function save (next: AppLockSettings | null) {
   settings = next
   emit()
-  const write = next ? AsyncStorage.setItem(storageKey, JSON.stringify(next)) : AsyncStorage.removeItem(storageKey)
+  const write = next ? loginStorage.setItem(storageKey, JSON.stringify(next)) : loginStorage.removeItem(storageKey)
   void write.catch(() => {})
+}
+function saveTries () {
+  return (tries || waitUntil
+    ? loginStorage.setItem(triesKey, JSON.stringify({ tries, waitUntil }))
+    : loginStorage.removeItem(triesKey)).catch(() => {})
+}
+function parseTries (value: string | null) {
+  try {
+    const saved = value ? JSON.parse(value) as { tries?: unknown, waitUntil?: unknown } : {}
+    tries = typeof saved.tries === 'number' && saved.tries > 0 ? Math.floor(saved.tries) : 0
+    waitUntil = typeof saved.waitUntil === 'number' && saved.waitUntil > 0 ? saved.waitUntil : 0
+  } catch {
+    tries = 0
+    waitUntil = 0
+  }
 }
 
 let started = false
@@ -58,8 +84,12 @@ export function startAppLock () {
   if (started)
     return
   started = true
-  void AsyncStorage.getItem(storageKey).catch(() => null).then(value => {
+  void Promise.all([
+    loginStorage.getItem(storageKey).catch(() => null),
+    loginStorage.getItem(triesKey).catch(() => null),
+  ]).then(([value, savedTries]) => {
     settings = parse(value)
+    parseTries(savedTries)
     locked = !!settings
     loaded = true
     emit()
@@ -99,6 +129,7 @@ export function turnOffAppLock () {
   tries = 0
   waitUntil = 0
   save(null)
+  void saveTries()
 }
 export function lockAppNow () {
   if (settings) {
@@ -107,27 +138,36 @@ export function lockAppNow () {
   }
 }
 
-/** Whether `code` opens the app. After 5 wrong codes in a row, every try waits 30 seconds. */
+/**
+ * Whether `code` opens the app. After 5 wrong codes in a row every try waits (`waitAfter`); the
+ * count is saved before the answer, so closing the app does not start it again.
+ */
 export async function unlockApp (code: string) {
   if (!settings || Date.now() < waitUntil)
     return false
   if (await digest(settings.salt, code) === settings.hash) {
     tries = 0
+    waitUntil = 0
     locked = false
+    // Clearing the count can be saved after the answer: losing that write only keeps old wrong
+    // tries. A wrong try below is saved first, so closing the app cannot undo it.
     emit()
+    void saveTries()
     return true
   }
   tries += 1
-  if (tries >= maxTries) {
-    tries = 0
-    waitUntil = Date.now() + waitAfterTries
-    emit()
-  }
+  const wait = waitAfter(tries)
+  if (wait)
+    waitUntil = Date.now() + wait
+  await saveTries()
+  emit()
   return false
 }
 /** Face ID or the fingerprint said it is the owner. */
 export function unlockAppByBiometrics () {
   tries = 0
+  waitUntil = 0
   locked = false
   emit()
+  void saveTries()
 }

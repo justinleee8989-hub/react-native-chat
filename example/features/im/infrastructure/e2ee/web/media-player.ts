@@ -9,12 +9,13 @@ export const protectedPlayerPath = '/xim-e2ee/v9/media/player.html'
 
 /** A fixed, separately controlled iframe keeps its media service worker scoped
  * away from the application. Neither object URLs nor whole-file Blobs are used.
+ * `protocols` is required (mediaURLProtocols): a caller that left it out would check another rule.
  */
 export function mountProtectedMediaPlayer (
-  frame: HTMLIFrameElement, media: EncryptedAttachmentDescriptor,
-  read: AuthenticatedMediaReader, current: () => boolean, failed: () => void = () => {}, desktop?: DesktopMediaBridge
+  frame: HTMLIFrameElement, media: EncryptedAttachmentDescriptor, read: AuthenticatedMediaReader, current: () => boolean,
+  { protocols, failed = () => {}, desktop }: { protocols: readonly string[], failed?: () => void, desktop?: DesktopMediaBridge }
 ) {
-  encodeWebMediaDescriptor(media).fill(0)
+  encodeWebMediaDescriptor(media, protocols).fill(0)
   const token = encodeHex(crypto.getRandomValues(new Uint8Array(16)))
   let active = true
   let connected = false
@@ -72,6 +73,12 @@ export function mountProtectedMediaPlayer (
   }
   window.addEventListener('message', ready)
   frame.referrerPolicy = 'no-referrer'
+  // Not an isolation boundary: with allow-scripts and allow-same-origin the player could lift its own
+  // sandbox (Chromium warns about this). It has to stay same-origin: it registers the media service
+  // worker in its own origin, and on desktop it only plays app://xim capabilities. What keeps it
+  // safe is that it is the app's own static file under its own CSP (script-src 'self'); media bytes
+  // only reach <video>, <audio> and <img>. The sandbox still keeps it from popups, forms and
+  // navigating the app. Real isolation would need the player on another site (2026-12-26).
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin')
   frame.src = protectedPlayerPath + '#' + token
   return close

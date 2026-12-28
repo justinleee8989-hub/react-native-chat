@@ -1,4 +1,4 @@
-import { expect, it, jest } from '@jest/globals'
+import { beforeEach, expect, it, jest } from '@jest/globals'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { translatorFor } from '../i18n/translate'
 import { errorMessage } from '../shared/error-message'
@@ -9,8 +9,13 @@ const zhT = translatorFor('zh')
 const mockGroup = jest.fn<(...args: unknown[]) => Promise<unknown>>()
 const mockMember = jest.fn<(...args: unknown[]) => Promise<unknown>>()
 const mockBlacklist = jest.fn<() => Promise<unknown[]>>()
-jest.mock('../application/directory', () => ({ groupDirectoryEvents: [], subscribeDirectory: () => () => {}, directory: { group: (...args: unknown[]) => mockGroup(...args), member: (...args: unknown[]) => mockMember(...args) } }))
-jest.mock('../application/profile', () => ({ profile: { blacklist: () => mockBlacklist() } }))
+const mockPerson = jest.fn<(id: string) => Promise<unknown>>()
+// Peers are friends unless a test says otherwise (the mock config resets implementations).
+beforeEach(() => {
+  mockPerson.mockImplementation(async (id: string) => ({ userID: id, isFriend: true }))
+})
+jest.mock('../application/directory', () => ({ groupDirectoryEvents: [], contactDirectoryEvents: [], subscribeDirectory: () => () => {}, directory: { group: (...args: unknown[]) => mockGroup(...args), member: (...args: unknown[]) => mockMember(...args) } }))
+jest.mock('../application/profile', () => ({ profile: { blacklist: () => mockBlacklist(), person: (id: string) => mockPerson(id) } }))
 const conversation = { conversationID: 'g', groupID: 'g', conversationType: 3, showName: 'Group', unreadCount: 0 }
 it('uses real group mute permissions and accepts expired millisecond timestamps', async () => {
   mockGroup.mockResolvedValue({ status: 3, memberCount: 19 })
@@ -103,4 +108,27 @@ it('says an access that offline could not be confirmed as the connection, and a 
   expect(said('access.youMuted', '', true)).toBe(zh('access.youMuted'))
   // Online, a retry can work: said as it is.
   expect(said('access.unconfirmed', '', false)).toBe(zh('access.unconfirmed'))
+})
+
+it('a single chat with someone who is not a friend cannot send, saying so; a friend or oneself can', async () => {
+  mockBlacklist.mockResolvedValue([])
+  mockPerson.mockResolvedValueOnce({ userID: 'peer', isFriend: false })
+  const view = await renderHook(() => useConversationAccess({ ...conversation, groupID: undefined, userID: 'peer' }, 'self'))
+  await waitFor(() => expect(zhT(view.result.current.notice || 'error.generic')).toBe('你们还不是好友，请先添加对方为好友'))
+  expect(view.result.current.friend).toBe(false)
+  mockPerson.mockResolvedValueOnce({ userID: 'peer', isFriend: true })
+  await act(async () => view.result.current.refresh())
+  expect(view.result.current.notice).toBe('')
+  expect(view.result.current.friend).toBe(true)
+  // 收藏夹, the chat with oneself: no friend lookup, open.
+  mockPerson.mockClear()
+  const saved = await renderHook(() => useConversationAccess({ ...conversation, groupID: undefined, userID: 'self' }, 'self'))
+  await waitFor(() => expect(saved.result.current.friend).toBe(true))
+  expect(saved.result.current.notice).toBe('')
+  expect(mockPerson).not.toHaveBeenCalled()
+  // Blocked by this user is said first.
+  mockBlacklist.mockResolvedValueOnce([{ userID: 'peer' }])
+  mockPerson.mockResolvedValueOnce({ userID: 'peer', isFriend: false })
+  const blocked = await renderHook(() => useConversationAccess({ ...conversation, groupID: undefined, userID: 'peer' }, 'self'))
+  await waitFor(() => expect(zhT(blocked.result.current.notice || 'error.generic')).toBe('已加入黑名单，无法发送消息'))
 })

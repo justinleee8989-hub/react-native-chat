@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
+const { framedDocumentPolicy } = require('./csp.cjs')
 const { isLocalAppURL } = require('./origin.cjs')
 
 function withinRoot (root, file) {
@@ -8,7 +9,11 @@ function withinRoot (root, file) {
   return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)
 }
 
-async function createAppProtocol (webDirectory, fetchFile) {
+/** The protected media player is framed by the app and carries its own policy in a <meta>. */
+const framedDocument = /^xim-e2ee\/v\d+\/media\/player\.html$/
+
+/** `policy` is the app page's Content-Security-Policy (csp.cjs), sent with every HTML document. */
+async function createAppProtocol (webDirectory, fetchFile, { policy } = {}) {
   const root = await fs.realpath(webDirectory)
   const index = await fs.realpath(path.join(root, 'index.html'))
   if (!withinRoot(root, index) || !(await fs.stat(index)).isFile())
@@ -54,6 +59,10 @@ async function createAppProtocol (webDirectory, fetchFile) {
       safeHeaders.set('Cross-Origin-Opener-Policy', 'same-origin')
       safeHeaders.set('Cross-Origin-Embedder-Policy', 'require-corp')
       safeHeaders.set('Cross-Origin-Resource-Policy', 'same-origin')
+      if (policy && path.extname(file) === '.html') {
+        const relative = path.relative(root, file).split(path.sep).join('/')
+        safeHeaders.set('Content-Security-Policy', framedDocument.test(relative) ? framedDocumentPolicy : policy)
+      }
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers: safeHeaders })
     } catch {
       return new Response(null, { status: 404 })

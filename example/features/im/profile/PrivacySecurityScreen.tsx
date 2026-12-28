@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react'
-import { Text } from 'react-native'
+import { Platform, Text } from 'react-native'
 import { type Href, useFocusEffect } from 'expo-router'
 import { fetchAccountProfile, keptAccountProfile, useKeptAccountProfile } from '../application/account-profile'
 import { useAppLock } from '../application/app-lock'
@@ -13,7 +13,8 @@ import { useMasterNavigation } from '../navigation/DesktopNavigation'
 import { rememberedValue } from '../shared/remembered'
 import { useRememberedLoad } from '../shared/useRemembered'
 import { useTask } from '../shared/useTask'
-import { ProductCard, ProductRow } from '../ui/primitives'
+import { setPrivacyScreen, usePrivacyScreen } from '../ui/preferences'
+import { ProductCard, ProductRow, ProductSwitch } from '../ui/primitives'
 import { ProductInset, ProductPage, ProductSection } from '../ui/ProductPage'
 import { useProductTheme } from '../ui/theme'
 import { useEncryptionReadiness } from './encryption-readiness'
@@ -38,6 +39,7 @@ function PrivacySecurity ({ session, chatURL }: { session: NonNullable<ReturnTyp
   const t = useProductTheme()
   const open = useMasterNavigation()
   const lock = useAppLock()
+  const privacyScreen = usePrivacyScreen()
   const task = useTask()
   const { run } = task
   const keptKey = `${session.userID}:${session.imToken}`
@@ -84,8 +86,15 @@ function PrivacySecurity ({ session, chatURL }: { session: NonNullable<ReturnTyp
           />
           <ProductRow title={tr('password.title')} onPress={() => open('/chats/settings?section=security' as Href)} />
           <ProductRow title={tr('e2ee.title')} trailing={<EncryptionEntryStatus />} onPress={() => open('/chats/encryption' as Href)} />
+          {Platform.OS !== 'web' && (
+            <ProductRow
+              title={tr('privacy.screen')}
+              trailing={<ProductSwitch accessibilityLabel={tr('privacy.screen')} value={privacyScreen} onValueChange={setPrivacyScreen} />}
+            />
+          )}
         </ProductCard>
       </ProductInset>
+      {Platform.OS !== 'web' && <ProductHint>{tr(Platform.OS === 'android' ? 'privacy.screenHintAndroid' : 'privacy.screenHintIOS')}</ProductHint>}
       <ProductSection>{tr('privacy.privacy')}</ProductSection>
       <ProductInset>
         <ProductCard>

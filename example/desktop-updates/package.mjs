@@ -7,7 +7,13 @@
 //                    [--identity "Developer ID Application: …"] [--bundle-id com.forgelab.xim.desktop]
 //                    [--name XIM] [--notary-profile <keychain profile>]
 //
-// The template must be the Electron version the resources were tested with (37.2.6 now).
+// The template must be the Electron the resources were tested with (electronVersion below; the
+// script checks its Info.plist), unpacked from the official electron-v<version>-darwin-arm64.zip
+// (an earlier XIM.app will not do: its fuses are already flipped and its app is already packed).
+// The resources go into Resources/app.asar, whose header hash is written to Info.plist, and the
+// Electron fuses are flipped before signing: the signed app cannot be run as plain Node, with
+// NODE_OPTIONS or with an inspector, and loads only its own, unmodified app.asar
+// (docs/openim/FRONTEND_SECURITY_REVIEW_2026-12-24.md, 中-1).
 // Keep --bundle-id and the resources' productName as released: the Keychain item that wraps the
 // device key and the userData directory depend on them, and an update must match the signature
 // of the installed app.
@@ -16,13 +22,16 @@
 // (it asks for an app-specific password itself; this script never sees it).
 
 import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { versionPattern } from '../desktop/version.cjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const entitlements = join(here, 'entitlements.plist')
-const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/
+/** The Electron the resources were tested with, on the Mac and on Windows (package-win.mjs). */
+export const electronVersion = '45.8.2'
 
 function fail (message) {
   console.error(`desktop-package: ${message}`)
@@ -65,7 +74,45 @@ export function helperBundleID (bundleID, helper) {
   return `${bundleID}.helper${kind ? '.' + kind.toLowerCase() : ''}`
 }
 
-function assemble (flags) {
+/**
+ * The fuses every XIM build ships with, Mac and Windows (package-win.mjs). Cookie encryption and
+ * file:// privileges are left as they are: changing either alters what existing installs keep in
+ * their profile or how pages load.
+ */
+export function desktopFuses (FuseV1Options) {
+  return {
+    [FuseV1Options.RunAsNode]: false,
+    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+    [FuseV1Options.EnableNodeCliInspectArguments]: false,
+    [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
+    [FuseV1Options.OnlyLoadAppFromAsar]: true,
+  }
+}
+
+/** The Info.plist value Electron checks app.asar against: SHA-256 of the archive's header. */
+export function asarIntegrity (headerString) {
+  return { 'Resources/app.asar': { algorithm: 'SHA256', hash: createHash('sha256').update(headerString).digest('hex') } }
+}
+
+/** Packs the staged resources into Resources/app.asar and records its integrity in Info.plist. */
+async function packApp (resources, contents, info) {
+  const archive = join(contents, 'Resources', 'app.asar')
+  // Loaded here, not at the top: the release scripts and tests import this module without packing.
+  const asar = await import('@electron/asar')
+  await asar.createPackageWithOptions(resources, archive, { unpack: '*.node' })
+  const [[file, { algorithm, hash }]] = Object.entries(asarIntegrity(asar.getRawHeader(archive).headerString))
+  spawnSync('/usr/libexec/PlistBuddy', ['-c', 'Delete :ElectronAsarIntegrity', info])
+  plist(info, 'Add :ElectronAsarIntegrity dict', `Add ":ElectronAsarIntegrity:${file}" dict`,
+    `Add ":ElectronAsarIntegrity:${file}:algorithm" string ${algorithm}`, `Add ":ElectronAsarIntegrity:${file}:hash" string ${hash}`)
+}
+
+async function flipFuses (app) {
+  const fuses = await import('@electron/fuses')
+  // The signature is replaced right after (sign), so the ad-hoc one need not be redone here.
+  await fuses.flipFuses(app, { version: fuses.FuseVersion.V1, resetAdHocDarwinSignature: false, ...desktopFuses(fuses.FuseV1Options) })
+}
+
+async function assemble (flags) {
   const template = resolve(flags.template ?? fail('--template is required'))
   const resources = resolve(flags.resources ?? fail('--resources is required'))
   const out = resolve(flags.out ?? fail('--out is required'))
@@ -75,6 +122,11 @@ function assemble (flags) {
     fail('--name or --bundle-id is not valid')
   if (!template.endsWith('.app') || !existsSync(join(template, 'Contents', 'Info.plist')))
     fail('--template must be an Electron .app')
+  if (existsSync(join(template, 'Contents', 'Resources', 'app.asar')) || existsSync(join(template, 'Contents', 'Resources', 'app')))
+    fail('--template must be the plain Electron.app from the official zip, not an earlier XIM.app')
+  const templateVersion = plist(join(template, 'Contents', 'Info.plist'), 'Print :CFBundleVersion')
+  if (templateVersion !== electronVersion)
+    fail(`--template is Electron ${templateVersion}; the resources were tested with ${electronVersion}`)
   const pkg = JSON.parse(readFileSync(join(resources, 'package.json'), 'utf8'))
   if (!versionPattern.test(pkg.version ?? '') || !existsSync(join(resources, 'web', 'index.html')))
     fail('--resources must be a staged resource directory with a release version')
@@ -92,8 +144,7 @@ function assemble (flags) {
   // Resources: the staged app instead of the template's.
   rmSync(join(contents, 'Resources', 'app'), { recursive: true, force: true })
   rmSync(join(contents, 'Resources', 'default_app.asar'), { force: true })
-  run('/usr/bin/ditto', [resources, join(contents, 'Resources', 'app')])
-  spawnSync('/usr/libexec/PlistBuddy', ['-c', 'Delete :ElectronAsarIntegrity', info])
+  await packApp(resources, contents, info)
 
   // The executable carries the product's name (Electron also takes "packaged" from it).
   if (oldName !== name)
@@ -117,6 +168,8 @@ function assemble (flags) {
     plistSet(helperInfo, 'CFBundleName', renamed.replace(/\.app$/, ''))
     plistSet(helperInfo, 'CFBundleIdentifier', helperBundleID(bundleID, renamed))
   }
+  // Packed, integrity recorded and fused in one place: whoever assembles an app gets all three.
+  await flipFuses(app)
   return { app, out, name, version: pkg.version }
 }
 
@@ -176,7 +229,7 @@ const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(imp
 if (isMain) {
   const flags = parseArgs(process.argv.slice(2))
   const identity = flags.identity || 'Developer ID Application'
-  const { app, out, name, version } = assemble(flags)
+  const { app, out, name, version } = await assemble(flags)
   sign(app, identity)
   console.log(`signed ${app}`)
   if (flags['notary-profile']) {

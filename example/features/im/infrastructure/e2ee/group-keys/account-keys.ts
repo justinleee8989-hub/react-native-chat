@@ -56,8 +56,8 @@ export function createAccountKeys ({ keys, api, store, userID, platform, now = (
     return active
   }
   const newDevice = async (deviceID: string, secrets: Uint8Array, recoveryCode: string): Promise<StoredAccount> => {
-    const certificateKey = await keys.generateKey()
-    return { userID, deviceID, secrets, recoveryCode, signingSeed: await keys.generateKey(), encryptionPublic: await keys.publicKey(certificateKey), issuedAt: now(), phase: 'pending' }
+    const certificateKey = await keys.generateSecret()
+    return { userID, deviceID, secrets, recoveryCode, signingSeed: await keys.generateSecret(), encryptionPublic: await keys.publicKey(certificateKey), issuedAt: now(), phase: 'pending' }
   }
 
   return {

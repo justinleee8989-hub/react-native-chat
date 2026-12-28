@@ -10,9 +10,10 @@ import type { E2EETransport } from '../api-transport.ts'
 import { pollPairingInbox, sendPairSignal } from '../pairing-api.ts'
 import { createAccountKeys, type AccountStore, type StoredAccount } from './account-keys.ts'
 import { createGroupKeyChat, type DeliverySDK, type OutboxStore } from './chat.ts'
-import { inspectContactSafety, type ContactSafetyStore } from './contact-safety.ts'
+import type { Digest, Sha256 } from './commitment.ts'
+import { checkMemberIdentities, inspectContactSafety, type ContactSafetyAction, type ContactSafetyStore } from './contact-safety.ts'
 import { createDeviceDirectory, type DirectoryStore } from './device-directory.ts'
-import { createGroupKeys, type GroupKeyStore } from './group-keys.ts'
+import { createGroupKeys, type GroupKeyStore, type VaultGroups } from './group-keys.ts'
 import { createKeyAPI, type ResetProof } from './key-api.ts'
 import type { KeysPort } from './keys-port.ts'
 import { createGroupKeyPairing } from './pairing.ts'
@@ -42,12 +43,14 @@ interface Options {
   sdk: () => Promise<DeliverySDK>
   notification: string
   upload: (message: IMMessage) => Promise<EncryptedAttachmentDescriptor>
-  sha256: (bytes: Uint8Array) => Promise<Uint8Array>
-  sha512: (bytes: Uint8Array) => Promise<Uint8Array>
+  sha256: Sha256
+  sha512: Digest
+  /** The desktop key vault's group-key copies (vault.ts); omitted where this device makes them. */
+  vaultGroups?: VaultGroups
 }
 
 /** One signed-in account on group keys (design 2026-12-02), shared by Web and native. */
-export function createGroupKeySession ({ auth, alive, keys, stores, platform, draftDevice, sdk, notification, upload, sha256, sha512 }: Options) {
+export function createGroupKeySession ({ auth, alive, keys, stores, platform, draftDevice, sdk, notification, upload, sha256, sha512, vaultGroups }: Options) {
   const self = auth.session.userID
   const api = createKeyAPI(auth)
   // Offline (the IM connection is down) the devices last read are used without asking the server.
@@ -63,7 +66,18 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
     return account
   }
   const groupKeys = stores.then(store => createGroupKeys({ keys, api, directory, store: store.groups, account: local,
-    refreshAccount: async () => (await accountKeys).refresh() }))
+    refreshAccount: async () => (await accountKeys).refresh(),
+    sha256,
+    vaultGroups,
+    // A member's changed account key shows in their chat (ContactIdentityNotice); a contact the
+    // user had verified gets no group key until the user looks at the safety number again.
+    beforeSeal: async members => {
+      const changes = await checkMemberIdentities(store.contacts, self, members)
+      for (const change of changes)
+        publishContactSecurity(auth, change.userID, true, change.verified)
+      if (changes.some(change => change.verified))
+        throw new ProductError('e2ee.verifiedContactChanged')
+    } }))
   const chat = createGroupKeyChat({ self, current: alive, keys: () => groupKeys, outbox: {
     put: async (...args) => (await stores).outbox.put(...args),
     remove: async (...args) => (await stores).outbox.remove(...args),
@@ -126,7 +140,8 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       return status()
     },
     async recoveryCode () {
-      return (await local()).recoveryCode
+      const code = (await local()).recoveryCode
+      return keys.revealRecoveryCode ? keys.revealRecoveryCode(code) : code
     },
     async devices (): Promise<{ devices: EncryptionDevice[], revoked: Set<string> }> {
       const list = await directory.devices(self)
@@ -153,6 +168,23 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       const own = (await directory.devices(self)).find(device => device.deviceID === account.deviceID)
       return !!own && !own.active
     },
+    /**
+     * Approves this sign-in with this device's own keys: an account with encryption lets a new
+     * sign-in reach nothing (IM token included) until a registered device of it signs the sign-in,
+     * named by its chat token's SHA-256, with the device signing key. Done once the device is in,
+     * by pairing, the recovery code, a reset, or keys it still holds (2026-12-26).
+     */
+    async approveSignIn () {
+      check()
+      const account = await local()
+      const token = auth.session.chatToken
+      if (!token)
+        throw new Error('The signed-in account changed')
+      const tokenHash = await sha256(new TextEncoder().encode(token))
+      const signature = await keys.signSessionApproval(account.signingSeed, self, account.deviceID, tokenHash)
+      check()
+      return api.sessionApprove(account.deviceID, signature)
+    },
     /** A device removed from another one while it was signed out still holds its old keys here:
      * they are dropped, so it signs in as a new device of the account. Whether it was. */
     async forgetIfRevoked () {
@@ -164,10 +196,10 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
       directory.forget(self)
       return true
     },
-    /** The safety number with a contact, from both account signing keys. */
-    async contactSafety (peer: string, proof?: string, current: () => boolean = () => true) {
+    /** The safety number with a contact, from both account signing keys; `current` guards the page that asked. */
+    async contactSafety (peer: string, current: () => boolean, action?: ContactSafetyAction) {
       await local()
-      const state = await inspectContactSafety(api, (await stores).contacts, { sha256, sha512 }, self, peer, proof)
+      const state = await inspectContactSafety(api, (await stores).contacts, { sha256, sha512 }, self, peer, action)
       if (!alive() || !current())
         throw new Error('The signed-in account changed')
       publishContactSecurity(auth, peer, state.changed, state.previouslyVerified)

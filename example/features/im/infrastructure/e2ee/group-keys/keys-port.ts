@@ -23,8 +23,16 @@ export interface PairingScope { server: string, user: string, now: number }
 
 export interface KeysPort {
   generateKey: () => Promise<Uint8Array>
+  /**
+   * A new private key that belongs to this device's account record (its signing seed, its
+   * certificate or pairing key). Where a key vault holds the secrets (desktop/e2ee/vault-host.cjs),
+   * the caller gets an opaque handle in its place, good only as an argument back to this port.
+   */
+  generateSecret: () => Promise<Uint8Array>
   publicKey: (secret: Uint8Array) => Promise<Uint8Array>
   signingPublic: (seed: Uint8Array) => Promise<Uint8Array>
+  /** Signs this device's approval of its own pending sign-in, named by the chat token's SHA-256. */
+  signSessionApproval: (signingSeed: Uint8Array, user: string, device: string, tokenHash: Uint8Array) => Promise<Uint8Array>
   wrapGroupKey: (recipientPublic: Uint8Array, conversation: string, version: number, recipient: string, recipientVersion: number, groupKey: Uint8Array) => Promise<Uint8Array>
   unwrapGroupKey: (secrets: Uint8Array, conversation: string, version: number, user: string, aekVersion: number, wrapped: Uint8Array) => Promise<Uint8Array>
   encryptMessage: (groupKey: Uint8Array, context: MessageContext, plaintext: Uint8Array, signingSeed: Uint8Array) => Promise<SealedMessage>
@@ -46,12 +54,29 @@ export interface KeysPort {
   pairingInspect: (scope: PairingScope, request: string) => Promise<PairingSummary>
   pairingApprove: (scope: PairingScope, request: string, ownDevice: string, secrets: Uint8Array, recoveryCode: string) => Promise<PairingApproval>
   pairingFinish: (scope: PairingScope, request: string, pairingSecret: Uint8Array, response: Uint8Array) => Promise<PairingFinish>
+  /** The recovery code to show the user. A key vault holds it behind a handle and asks the user first. */
+  revealRecoveryCode?: (code: string) => Promise<string>
+  /** A group key's commitment (`commitment.ts`), where a key vault holds the key behind a handle. */
+  groupKeyCommitment?: (groupKey: Uint8Array) => Promise<Uint8Array>
 }
 
-const failures: readonly string[] = ['Invalid', 'Decrypt', 'Signature', 'Random', 'Recovery', 'Request', 'Expired', 'Response']
+/**
+ * Every KeysPort method a key implementation has (wasm worker, native module, desktop vault). The
+ * one list the web worker, the desktop vault and its page client accept, so they cannot drift.
+ */
+export const keyMethods = [
+  'generateKey', 'generateSecret', 'publicKey', 'signingPublic', 'signSessionApproval', 'wrapGroupKey', 'unwrapGroupKey', 'encryptMessage', 'decryptMessage', 'callKey',
+  'accountPublic', 'newAccount', 'sealSecrets', 'openSecrets', 'rotateAek', 'signAek', 'verifyAek', 'certifyDevice', 'verifyDevice',
+  'signDeviceRevocation', 'verifyDeviceRevocation', 'pairingBegin', 'pairingInspect', 'pairingApprove', 'pairingFinish',
+] as const satisfies readonly (keyof KeysPort)[]
+
+/** The optional methods only a key vault has; callers take the vault's path when they exist. */
+export const vaultOnlyMethods = ['revealRecoveryCode', 'groupKeyCommitment'] as const satisfies readonly (keyof KeysPort)[]
+
+export const keyFailures: readonly string[] = ['Invalid', 'Decrypt', 'Signature', 'Random', 'Recovery', 'Request', 'Expired', 'Response']
 
 /** The failure tag of a rejected key call, or undefined for anything else (a lost worker). */
 export function keyFailure (error: unknown): KeyFailure | undefined {
   const message = error instanceof Error ? error.message : undefined
-  return message && failures.includes(message) ? message as KeyFailure : undefined
+  return message && keyFailures.includes(message) ? message as KeyFailure : undefined
 }

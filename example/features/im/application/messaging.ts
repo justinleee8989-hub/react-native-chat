@@ -8,7 +8,7 @@ import type { AttachmentPersistence } from '../messages/attachment-batch'
 import { attachReply, validateLocation } from '../messages/composer'
 import type { MessageExtra } from '../messages/extras'
 import { projectMessage, searchableText, sdkMessageWithProjection } from '../messages/projection'
-import { ProductError } from '../shared/product-error.ts'
+import { ProductError, refusedByPeer } from '../shared/product-error.ts'
 import { offlineStatus } from './connection-status'
 import type { Runtime } from './runtime'
 
@@ -720,7 +720,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       runtime.sendSucceeded()
     } catch (error) {
       if (epoch === runtime.generation)
-        runtime.addMessages(id, [{ ...message, status: 3 }])
+        runtime.addMessages(id, [{ ...message, status: 3, sendRefused: refusedByPeer(error) }])
       throw error
     } finally {
       sending.delete(message.clientMsgID)
@@ -1008,7 +1008,7 @@ export function createMessaging (runtime: Runtime, client: IMClient, beforeRetry
       }
     } catch (error) {
       if (epoch === runtime.generation) {
-        runtime.addMessages(id, [{ ...message, status: 3 }])
+        runtime.addMessages(id, [{ ...message, status: 3, sendRefused: refusedByPeer(error) }])
         runtime.reportSendError(error)
       }
     } finally {

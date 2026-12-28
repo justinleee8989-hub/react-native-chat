@@ -1,5 +1,5 @@
 import type { EncryptedAttachmentDescriptor } from '../../../domain/types.ts'
-import type { KeysPort } from '../group-keys/keys-port.ts'
+import { keyMethods, type KeysPort } from '../group-keys/keys-port.ts'
 import { wasmKeys, type WasmKeys } from '../group-keys/wasm-keys.ts'
 import { createWebMediaReader, type WasmMediaBindings } from './media-range.ts'
 
@@ -9,11 +9,6 @@ import { createWebMediaReader, type WasmMediaBindings } from './media-range.ts'
 export const keysRequestType = 'xim:e2ee:keys-request'
 export const keysReplyType = 'xim:e2ee:keys-reply'
 export const keysCancelType = 'xim:e2ee:keys-cancel'
-export const keyMethods = [
-  'generateKey', 'publicKey', 'signingPublic', 'wrapGroupKey', 'unwrapGroupKey', 'encryptMessage', 'decryptMessage', 'callKey',
-  'accountPublic', 'newAccount', 'sealSecrets', 'openSecrets', 'rotateAek', 'signAek', 'verifyAek', 'certifyDevice', 'verifyDevice',
-  'signDeviceRevocation', 'verifyDeviceRevocation', 'pairingBegin', 'pairingInspect', 'pairingApprove', 'pairingFinish',
-] as const satisfies readonly (keyof KeysPort)[]
 export const readMediaMethod = 'readMedia'
 export const sealMediaMethod = 'sealMedia'
 

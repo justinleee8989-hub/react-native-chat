@@ -55,6 +55,11 @@ pub fn keys_signing_public(seed: Vec<u8>) -> Reply<Vec<u8>> {
 }
 
 #[uniffi::export]
+pub fn keys_sign_session_approval(signing_seed: Vec<u8>, user: String, device: String, token_hash: Vec<u8>) -> Reply<Vec<u8>> {
+    Ok(api::sign_session_approval(&signing_seed, &user, &device, &token_hash)?)
+}
+
+#[uniffi::export]
 pub fn keys_wrap_group_key(recipient_public: Vec<u8>, conversation: String, version: u64, recipient: String, recipient_version: u64, group_key: Vec<u8>) -> Reply<Vec<u8>> {
     Ok(api::wrap_group_key(&recipient_public, &conversation, version, &recipient, recipient_version, &group_key)?)
 }

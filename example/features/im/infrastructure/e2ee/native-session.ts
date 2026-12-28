@@ -1,7 +1,7 @@
 import { Platform } from 'react-native'
 import SDK from '@openim/rn-client-sdk'
 import { CryptoDigestAlgorithm, digest, getRandomBytes } from 'expo-crypto'
-import type { EncryptedAttachmentDescriptor } from '../../domain/types'
+import type { AttachmentPurpose, EncryptedAttachmentDescriptor } from '../../domain/types'
 import { deviceIDFrom } from '../../e2ee/binary'
 import type { E2EETransport } from './api-transport'
 import { newAttachmentSecret, openEncryptedAttachment, prepareChatAttachment } from './attachment.native'
@@ -54,7 +54,7 @@ export function createNativeProductSession (input: E2EETransport) {
       ...core.actions,
       prepareLogout,
     },
-    openFile: (media: EncryptedAttachmentDescriptor, role: 'original' | 'thumbnail' = 'original') => openEncryptedAttachment(media, alive, role),
+    openFile: (media: EncryptedAttachmentDescriptor, role: 'original' | 'thumbnail' = 'original', purpose?: AttachmentPurpose) => openEncryptedAttachment(media, alive, role, purpose),
     prepareLogout,
     async close () {
       active = false

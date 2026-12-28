@@ -53,6 +53,8 @@ const onOff = (value: string | null): 'on' | 'off' => value === 'off' ? 'off' : 
 const noticeSound = stored<'on' | 'off'>('openim.product.notice-sound', 'on', onOff)
 const noticeVibrate = stored<'on' | 'off'>('openim.product.notice-vibrate', 'on', onOff)
 const noticePreview = stored<'on' | 'off'>('openim.product.notice-preview', 'on', onOff)
+// 隐私与安全 → 隐私屏幕: off unless chosen.
+const privacyScreen = stored<'on' | 'off'>('openim.product.privacy-screen', 'off', value => value === 'on' ? 'on' : 'off')
 function restore () {
   if (initialized)
     return
@@ -65,6 +67,7 @@ function restore () {
   noticeSound.restore()
   noticeVibrate.restore()
   noticePreview.restore()
+  privacyScreen.restore()
 }
 function useStored<T extends string> (choice: ReturnType<typeof stored<T>>) {
   useEffect(restore, [])
@@ -93,6 +96,8 @@ export const setNoticeVibrate = (on: boolean) => noticeVibrate.set(on ? 'on' : '
 export const useNoticeVibrate = () => useStored(noticeVibrate) === 'on'
 export const setNoticePreview = (on: boolean) => noticePreview.set(on ? 'on' : 'off')
 export const useNoticePreview = () => useStored(noticePreview) === 'on'
+export const setPrivacyScreen = (on: boolean) => privacyScreen.set(on ? 'on' : 'off')
+export const usePrivacyScreen = () => useStored(privacyScreen) === 'on'
 export const setProductAppearance = appearance.set
 export const useProductAppearance = () => useStored(appearance)
 export const getProductAppearance = appearance.get

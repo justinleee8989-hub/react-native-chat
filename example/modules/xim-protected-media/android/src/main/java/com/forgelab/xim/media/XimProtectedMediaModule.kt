@@ -1,5 +1,6 @@
 package com.forgelab.xim.media
 
+import android.view.WindowManager
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.functions.Queues
@@ -15,6 +16,16 @@ class ProtectedMediaSource : Record {
 class XimProtectedMediaModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("XimProtectedMedia")
+    // 隐私与安全 → 隐私屏幕: no screenshots or screen recording of the app, and a blank picture in
+    // the recent apps (FRONTEND_SECURITY_REVIEW_2026-12-24.md 低-5).
+    AsyncFunction("setSecureScreen") { enabled: Boolean ->
+      val window = appContext.currentActivity?.window ?: return@AsyncFunction false
+      if (enabled)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+      else
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+      true
+    }.runOnQueue(Queues.MAIN)
     View(ProtectedMediaView::class) {
       Events("onRead", "onCancel", "onFailure", "onStatus", "onClose")
       Prop("source") { view: ProtectedMediaView, source: ProtectedMediaSource? -> view.configure(source) }

@@ -7,6 +7,7 @@ export interface WasmKeys {
   keysGenerateKey: () => Bytes
   keysPublicKey: (secret: Bytes) => Bytes
   keysSigningPublic: (seed: Bytes) => Bytes
+  keysSignSessionApproval: (signingSeed: Bytes, user: string, device: string, tokenHash: Bytes) => Bytes
   keysWrapGroupKey: (recipientPublic: Bytes, conversation: string, version: bigint, recipient: string, recipientVersion: bigint, groupKey: Bytes) => Bytes
   keysUnwrapGroupKey: (secrets: Bytes, conversation: string, version: bigint, user: string, aekVersion: bigint, wrapped: Bytes) => Bytes
   keysEncryptMessage: (groupKey: Bytes, conversation: string, version: bigint, sender: string, device: string, messageID: string, plaintext: Bytes, signingSeed: Bytes) => Freed & { nonce: Bytes, ciphertext: Bytes, signature: Bytes }
@@ -56,8 +57,10 @@ function take<T extends Freed, R> (value: T, read: (value: T) => R): R {
 export function wasmKeys (wasm: WasmKeys): KeysPort {
   return {
     generateKey: () => call(() => wasm.keysGenerateKey()),
+    generateSecret: () => call(() => wasm.keysGenerateKey()),
     publicKey: secret => call(() => wasm.keysPublicKey(secret)),
     signingPublic: seed => call(() => wasm.keysSigningPublic(seed)),
+    signSessionApproval: (signingSeed, user, device, tokenHash) => call(() => wasm.keysSignSessionApproval(signingSeed, user, device, tokenHash)),
     wrapGroupKey: (recipientPublic, conversation, version, recipient, recipientVersion, groupKey) =>
       call(() => wasm.keysWrapGroupKey(recipientPublic, conversation, big(version), recipient, big(recipientVersion), groupKey)),
     unwrapGroupKey: (secrets, conversation, version, user, aekVersion, wrapped) =>

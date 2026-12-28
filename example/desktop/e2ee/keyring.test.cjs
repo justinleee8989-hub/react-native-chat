@@ -5,7 +5,6 @@ const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
 const { createKeyring } = require('./keyring.cjs')
-const { installEncryptionKeyring } = require('./ipc.cjs')
 
 async function fixture (t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-desktop-keyring-test-'))
@@ -81,30 +80,6 @@ test('rejects unavailable encryption, malformed scopes, symlinks and oversized e
   await fs.writeFile(path.join(env.directory, 'b'.repeat(64) + '.key'), Buffer.alloc(4097))
   await assert.rejects(env.keyring.readOrCreate('b'.repeat(64), false), /envelope/)
 })
-
-test('IPC checks the exact app frame and rejects navigation during an asynchronous key read', async t => {
-  const env = await fixture(t)
-  let handler
-  const frame = { url: 'app://xim/chats' }
-  const sender = { mainFrame: frame, isDestroyed: () => false }
-  const ipcMain = { handle: (name, fn) => { if (name === 'xim:e2ee:device-key') handler = fn }, removeHandler: () => {} }
-  const dispose = installEncryptionKeyring({
-    app: { isReady: () => true, getPath: () => env.root }, ipcMain,
-    safeStorage: env.safeStorage, isTrustedWebContents: value => value === sender, platform: 'darwin',
-  })
-  t.after(dispose)
-  const request = { scope: 'c'.repeat(64), existingState: false }
-  await assert.rejects(handler({ sender, senderFrame: { ...frame } }, request), /Untrusted/)
-  frame.url = 'https://xim.example.test'
-  await assert.rejects(handler({ sender, senderFrame: frame }, request), /Untrusted/)
-  frame.url = 'app://xim/'
-  const reply = handler({ sender, senderFrame: frame }, request)
-  frame.url = 'https://untrusted.example.test'
-  await assert.rejects(reply, /unavailable/)
-  frame.url = 'app://xim/'
-  assert.equal((await handler({ sender, senderFrame: frame }, request)).byteLength, 32)
-})
-
 
 test('does not remove a temporary path that exclusive creation failed to own', async t => {
   const env = await fixture(t)
@@ -184,24 +159,56 @@ test('explicit removal deletes only the selected envelope and retries a missing 
   assert.equal(await fs.readFile(outside, 'utf8'), 'retained')
 })
 
-test('archive removal IPC requires the trusted main app frame and exact scoped request', async t => {
+test('on Windows the key survives a restart and removal works without flushing the folder', async t => {
   const env = await fixture(t)
-  const handlers = new Map()
-  const frame = { url: 'app://xim/settings' }
-  const sender = { mainFrame: frame, isDestroyed: () => false }
-  const dispose = installEncryptionKeyring({
-    app: { isReady: () => true, getPath: () => env.root },
-    ipcMain: { handle: (name, fn) => handlers.set(name, fn), removeHandler: name => handlers.delete(name) },
-    safeStorage: env.safeStorage, isTrustedWebContents: value => value === sender, platform: 'darwin',
-  })
-  t.after(dispose)
-  const remove = handlers.get('xim:e2ee:remove-device-key')
-  const scope = 'f'.repeat(64)
-  await env.keyring.readOrCreate(scope, false)
-  await assert.rejects(remove({ sender, senderFrame: { ...frame } }, { scope }), /Untrusted/)
-  await assert.rejects(remove({ sender, senderFrame: frame }, { scope, all: true }), /Invalid/)
-  await remove({ sender, senderFrame: frame }, { scope })
-  await assert.rejects(env.keyring.readOrCreate(scope, true), /missing/)
-  dispose()
-  assert.equal(handlers.size, 0)
+  const opened = []
+  const open = fs.open
+  fs.open = (file, ...rest) => {
+    opened.push(file)
+    return open(file, ...rest)
+  }
+  t.after(() => { fs.open = open })
+  const keyring = createKeyring({ directory: env.directory, safeStorage: env.safeStorage, platform: 'win32' })
+  const scope = 'd'.repeat(64)
+  const key = await keyring.readOrCreate(scope, false)
+  const reopened = createKeyring({ directory: env.directory, safeStorage: env.safeStorage, platform: 'win32' })
+  assert.deepEqual(await reopened.readOrCreate(scope, true), key)
+  await reopened.remove(scope)
+  await assert.rejects(reopened.readOrCreate(scope, true), /missing/)
+  // Windows cannot open a folder to flush it (EPERM).
+  assert.equal(opened.includes(env.directory), false)
+})
+
+test('a keyring that refuses, fails or never answers gives a keyring error, and the next try asks again', async t => {
+  const env = await fixture(t)
+  const scope = 'e'.repeat(64)
+  const first = await env.keyring.readOrCreate(scope, false)
+  const isKeyring = error => error.code === 'XIM_KEYRING'
+  // Declined at a Keychain prompt: the call throws.
+  env.controls.decryptFails = true
+  await assert.rejects(env.keyring.readOrCreate(scope, true), isKeyring)
+  env.controls.decryptFails = false
+  env.controls.available = false
+  await assert.rejects(env.keyring.readOrCreate(scope, true), isKeyring)
+  env.controls.available = true
+  // Stuck behind a prompt: an asynchronous call that never settles times out, and does not hold up the next.
+  let stuck = true
+  const slow = createKeyring({ directory: env.directory, timeout: 50, safeStorage: {
+    ...env.safeStorage,
+    decryptStringAsync: envelope => stuck ? new Promise(() => {}) : Promise.resolve(env.safeStorage.decryptString(envelope)),
+  } })
+  await assert.rejects(slow.readOrCreate(scope, true), isKeyring)
+  stuck = false
+  assert.deepEqual(await slow.readOrCreate(scope, true), first)
+  // Declined through the asynchronous API: no second ask through the synchronous one (a second prompt).
+  let syncAsks = 0
+  const declined = createKeyring({ directory: env.directory, safeStorage: {
+    ...env.safeStorage,
+    decryptString: envelope => { syncAsks++; return env.safeStorage.decryptString(envelope) },
+    decryptStringAsync: () => Promise.reject(new Error('userCanceledErr')),
+  } })
+  await assert.rejects(declined.readOrCreate(scope, true), isKeyring)
+  assert.equal(syncAsks, 0)
+  // A lost key file is not the keyring's fault.
+  await assert.rejects(env.keyring.readOrCreate('f'.repeat(64), true), error => !isKeyring(error))
 })

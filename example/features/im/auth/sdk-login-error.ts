@@ -8,11 +8,21 @@
  * the app reconnecting, so a dead token must not be read that way, or the app would retry forever.
  * Only these explicit codes count; anything uncertain still keeps the saved login.
  */
-const INVALID_SESSION_CODES = new Set(['1501', '1502', '1503', '1504', '1505', '1506', '1507'])
+const INVALID_SESSION_CODES = new Set([1501, 1502, 1503, 1504, 1505, 1506, 1507])
+
+/**
+ * Whether a server's `errCode` is one of these token errors (the chat server uses the same). Only a
+ * number counts: both servers send one, and anything else in a reply is malformed, not a refusal.
+ */
+export function isSessionErrorCode (code: unknown) {
+  return typeof code === 'number' && INVALID_SESSION_CODES.has(code)
+}
 
 export function isInvalidSDKLoginError (error: unknown) {
   if (!error || typeof error !== 'object')
     return false
   const value = error as { code?: unknown, errCode?: unknown }
-  return INVALID_SESSION_CODES.has(String(value.errCode ?? value.code ?? ''))
+  const code = value.errCode ?? value.code
+  // The SDK hands the server's code on as a string ('1501') as well as a number.
+  return isSessionErrorCode(typeof code === 'string' && /^\d{1,10}$/.test(code) ? Number(code) : code)
 }

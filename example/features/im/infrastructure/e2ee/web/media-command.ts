@@ -16,15 +16,20 @@ export function decodeWebMediaRange (json: string): WebMediaRangeRequest {
   encodeWebMediaRange(value)
   return value
 }
-export function encodeWebMediaDescriptor (media: EncryptedAttachmentDescriptor): Uint8Array<ArrayBuffer> {
+/**
+ * `protocols`: mediaURLProtocols(apiURL) — HTTPS only unless the app's own API is plain HTTP. Always
+ * passed, so no caller falls back to a rule other than the app's.
+ */
+export function encodeWebMediaDescriptor (media: EncryptedAttachmentDescriptor, protocols: readonly string[]): Uint8Array<ArrayBuffer> {
   const value = encryptedAttachment({ v: 1, type: media.kind ?? 'file', media }).media
   const url = new URL(value.url)
-  if (value.size < 0 || url.username || url.password || url.hash || url.protocol !== 'https:')
-    throw new Error('Encrypted media requires an HTTPS object URL')
+  const allowed = protocols.map(protocol => protocol.replace(/:$/, '').toUpperCase()).join(' or ')
+  if (value.size < 0 || url.username || url.password || url.hash || !protocols.includes(url.protocol))
+    throw new Error(`Encrypted media requires an ${allowed} object URL`)
   if (value.thumb) {
     const thumbnail = new URL(value.thumb)
-    if (thumbnail.protocol !== 'https:' || thumbnail.username || thumbnail.password || thumbnail.hash)
-      throw new Error('Encrypted preview requires an HTTPS object URL')
+    if (!protocols.includes(thumbnail.protocol) || thumbnail.username || thumbnail.password || thumbnail.hash)
+      throw new Error(`Encrypted preview requires an ${allowed} object URL`)
   }
   const encoded = new TextEncoder().encode(JSON.stringify(value))
   if (encoded.byteLength > 16384) {
@@ -33,11 +38,11 @@ export function encodeWebMediaDescriptor (media: EncryptedAttachmentDescriptor):
   }
   return encoded
 }
-export function decodeWebMediaDescriptor (bytes: unknown): EncryptedAttachmentDescriptor {
+export function decodeWebMediaDescriptor (bytes: unknown, protocols: readonly string[]): EncryptedAttachmentDescriptor {
   if (!(bytes instanceof Uint8Array) || !bytes.byteLength || bytes.byteLength > 16384)
     throw new Error('Invalid media descriptor')
   const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-  const checked = encodeWebMediaDescriptor(value)
+  const checked = encodeWebMediaDescriptor(value, protocols)
   checked.fill(0)
   return value
 }

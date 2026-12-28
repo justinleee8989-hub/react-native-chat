@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "example",
+    "scheme": "xim",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "runtimeVersion": {
@@ -45,7 +45,8 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO"
-      ]
+      ],
+      "allowBackup": false
     },
     "web": {
       "output": "single",
@@ -56,6 +57,7 @@
       "./plugins/withOpenIMNativeCore.cjs",
       "./plugins/withSystemBarsFollowNightMode.cjs",
       "./plugins/withBackKeepsAppAlive.cjs",
+      "./plugins/withReleaseSigning.cjs",
       "./plugins/withIosPushNotifications.cjs",
       "./plugins/withIosCallKit.cjs",
       [

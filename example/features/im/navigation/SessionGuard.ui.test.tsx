@@ -12,7 +12,8 @@ let mockState: any = { initialized: true, session: mockSession, busy: true }
 let mockSegments = ['(tabs)', 'chats']
 const mockReplace = jest.fn()
 jest.mock('../../../modules/xim-startup-clock', () => ({ readStartupClock: () => undefined }))
-jest.mock('../application/store', () => ({ useOpenIM: () => mockState, resumeConnection: () => {} }))
+const mockRetryRestore = jest.fn()
+jest.mock('../application/store', () => ({ useOpenIM: () => mockState, resumeConnection: () => {}, retryRestore: () => mockRetryRestore() }))
 jest.mock('../application/foreground', () => ({ subscribeForeground: () => () => {} }))
 jest.mock('../application/push-notifications', () => ({ usePushNotifications: () => {} }))
 jest.mock('../calls/system-calls', () => ({ useSystemCalls: () => {} }))
@@ -24,14 +25,16 @@ jest.mock('../shared/desktop-app', () => ({
     return mockDesktop
   },
 }))
+const mockRelaunchDesktop = jest.fn()
+jest.mock('../infrastructure/e2ee/web/desktop-vault-client', () => ({ relaunchDesktop: () => mockRelaunchDesktop() }))
 jest.mock('./launch-screen', () => ({ LAUNCH_SCREEN_MIN_MS: 1000, launchScreenMinLeft: jest.fn(() => 0) }))
 jest.mock('./StartupScreen', () => ({
-  StartupScreen: ({ onContinue, onShown }: { onContinue?: () => void, onShown?: () => void }) => {
+  StartupScreen: ({ onContinue, onShown, onRetry, failure }: { onContinue?: () => void, onShown?: () => void, onRetry?: () => void, failure?: string }) => {
     // Laid out as it mounts.
     require('react').useEffect(() => {
       onShown?.()
     }, [onShown])
-    return <><MockText>启动页</MockText>{onContinue && <MockPressable accessibilityLabel='继续进入' onPress={onContinue} />}</>
+    return <><MockText>启动页</MockText>{failure && <MockText>{failure}</MockText>}{onContinue && <MockPressable accessibilityLabel='继续进入' onPress={onContinue} />}{failure && onRetry && <MockPressable accessibilityLabel='重试' onPress={onRetry} />}</>
   },
 }))
 function Home () {
@@ -143,4 +146,27 @@ it('keeps the desktop app\'s startup page up a second from when it shows, then s
   } finally {
     mockDesktop = false
   }
+})
+it('stays on the start page with a retry when the desktop keyring did not give the key', async () => {
+  mockState = { initialized: true, session: undefined, busy: false, keyringFailed: true }
+  mockSegments = ['auth', 'login']
+  const view = await render(<App />)
+  expect(view.getByText('startup.keyringFailed')).toBeTruthy()
+  await fireEvent.press(view.getByLabelText('重试'))
+  expect(mockRetryRestore).toHaveBeenCalledTimes(1)
+  expect(mockRelaunchDesktop).toHaveBeenCalledTimes(1)
+  // Trying again: the start page shows progress, not the failure.
+  mockState = { ...mockState, busy: true }
+  await view.rerender(<App />)
+  expect(view.queryByText('startup.keyringFailed')).toBeNull()
+  expect(view.getByText('启动页')).toBeTruthy()
+})
+it('restarts the desktop app instead of trying again in the page after the keyring failed', async () => {
+  mockRelaunchDesktop.mockReturnValueOnce(true)
+  mockState = { initialized: true, session: undefined, busy: false, keyringFailed: true }
+  mockSegments = ['auth', 'login']
+  const view = await render(<App />)
+  await fireEvent.press(view.getByLabelText('重试'))
+  expect(mockRelaunchDesktop).toHaveBeenCalledTimes(1)
+  expect(mockRetryRestore).not.toHaveBeenCalled()
 })

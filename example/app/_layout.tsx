@@ -16,6 +16,7 @@ import AppUpdateBanner from '@/features/im/navigation/AppUpdateBanner'
 import AppUpgradePrompt from '@/features/im/navigation/AppUpgradePrompt'
 import { chatPushAnimation } from '@/features/im/navigation/chat-transition'
 import InAppNoticeBanner from '@/features/im/navigation/InAppNoticeBanner'
+import PrivacyScreen from '@/features/im/navigation/PrivacyScreen'
 import { ProductFrame } from '@/features/im/navigation/ProductShell'
 import SessionGuard from '@/features/im/navigation/SessionGuard'
 import { StartupReadinessProvider } from '@/features/im/navigation/StartupReadiness'
@@ -79,6 +80,7 @@ export default function RootLayout () {
           <SessionGuard />
           {/* Last, so a closed passcode lock covers everything else. */}
           <AppLock />
+          <PrivacyScreen />
           <StatusBar style={productScheme === 'dark' ? 'light' : 'dark'} />
         </ThemeProvider></StartupReadinessProvider>
       </KeyboardProvider>

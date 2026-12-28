@@ -4,12 +4,17 @@ const path = require('node:path')
 
 /**
  * XIM desktop self-update (main process). electron-updater reads the generic feed the chat API
- * serves (<chat>/app_update/desktop/<channel>/latest-mac.yml), downloads the new build in the
+ * serves (<chat>/app_update/desktop/<channel>/latest-mac.yml, latest.yml on Windows), downloads the new build in the
  * background and installs it when the app quits; the window is told when one is ready so the
  * person can restart now. macOS installs a downloaded build only when it is signed by the same
  * Developer ID as the running app, so an app without a Developer ID signature cannot update
  * itself: it says "unsupported" and the window falls back to the "download the new version"
  * prompt (the server's version table, platform "mac").
+ *
+ * Windows is held to the same rule: the running XIM.exe must carry a valid Authenticode signature
+ * from the publisher the build names (package.json ximUpdates.publisherName), and electron-updater
+ * installs a downloaded installer only if it is signed by that same publisher. An unsigned build
+ * says "unsupported" and gets the download prompt (version table platform "windows").
  *
  * The state crosses to the window over IPC (see preload-updates.cjs), only to the app's own
  * top-level page (app://xim).
@@ -46,6 +51,30 @@ function signedByDeveloperID (bundle, run = execFile) {
   })
 }
 
+/** The certificate's common name from a subject such as "CN=Forge Lab Ltd, O=Forge Lab Ltd, C=CN". */
+function commonName (subject) {
+  return /(?:^|,\s*)CN=("(?:[^"]|"")*"|[^,]*)/.exec(String(subject ?? ''))?.[1]?.replace(/^"|"$/g, '').replace(/""/g, '"').trim() ?? ''
+}
+
+/** A publisher name the build can name: the signing certificate's common name. */
+function validPublisherName (value) {
+  return typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= 200 && !/[\u0000-\u001f"]/.test(value)
+}
+
+/** Whether the running XIM.exe carries a valid Authenticode signature from that publisher. */
+function signedByPublisher (exe, publisherName, run = execFile) {
+  if (!validPublisherName(publisherName))
+    return Promise.resolve(false)
+  // The path goes in through the environment, never into the script text.
+  const script = "$s = Get-AuthenticodeSignature -LiteralPath $env:XIM_EXE; if ($s.Status -eq 'Valid') { $s.SignerCertificate.Subject }"
+  const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  return new Promise(resolve => {
+    run(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], { env: { ...process.env, XIM_EXE: exe }, windowsHide: true, timeout: 30000 }, (error, stdout) => {
+      resolve(!error && commonName(String(stdout).trim()) === publisherName)
+    })
+  })
+}
+
 /** The feed URL the build was made with: a https (or local http) URL ending in /. */
 function validFeedURL (value) {
   try {
@@ -58,9 +87,11 @@ function validFeedURL (value) {
 }
 
 /** electron-updater's config file for the generic feed; returns its path. */
-function writeUpdateConfig (directory, feedURL, write = fs.writeFileSync) {
+function writeUpdateConfig (directory, feedURL, { publisherName, write = fs.writeFileSync } = {}) {
   const file = path.join(directory, 'xim-app-update.yml')
-  write(file, `provider: generic\nurl: ${JSON.stringify(feedURL)}\nupdaterCacheDirName: xim-desktop-updater\n`)
+  // On Windows electron-updater installs only an installer signed by this publisher.
+  const publisher = publisherName ? `publisherName:\n  - ${JSON.stringify(publisherName)}\n` : ''
+  write(file, `provider: generic\nurl: ${JSON.stringify(feedURL)}\nupdaterCacheDirName: xim-desktop-updater\n${publisher}`)
   return file
 }
 
@@ -68,7 +99,9 @@ function writeUpdateConfig (directory, feedURL, write = fs.writeFileSync) {
  * Wires the updater. `updater` is electron-updater's autoUpdater; `feedURL` comes from the
  * app's package.json (ximUpdates.url), written by the release script.
  */
-function installUpdates ({ electron, updater, feedURL, platform = process.platform, defaultApp = process.defaultApp === true, isSigned = () => signedByDeveloperID(appBundle(process.execPath)), timers = { setTimeout, setInterval, clearTimeout, clearInterval } }) {
+function installUpdates ({ electron, updater, feedURL, publisherName, platform = process.platform, defaultApp = process.defaultApp === true, isSigned, timers = { setTimeout, setInterval, clearTimeout, clearInterval } }) {
+  const windows = platform === 'win32'
+  isSigned ??= windows ? () => signedByPublisher(process.execPath, publisherName) : () => signedByDeveloperID(appBundle(process.execPath))
   const { app, ipcMain, BrowserWindow } = electron
   let state = { status: 'idle' }
   let supported = false
@@ -117,7 +150,8 @@ function installUpdates ({ electron, updater, feedURL, platform = process.platfo
     // A real build, not `electron .` in development. app.isPackaged is not used: it only looks at
     // the executable's name, and a bundle that keeps Electron's (Contents/MacOS/Electron) counts as
     // unpackaged though it is a signed app.
-    if (platform !== 'darwin' || defaultApp || !validFeedURL(feedURL) || !(await isSigned())) {
+    if (defaultApp || !validFeedURL(feedURL)
+      || (windows && !validPublisherName(publisherName)) || !(await isSigned())) {
       set({ status: 'unsupported', version: app.getVersion() })
       return
     }
@@ -126,7 +160,7 @@ function installUpdates ({ electron, updater, feedURL, platform = process.platfo
     // keep one in userData.
     supported = true
     updater.forceDevUpdateConfig = !app.isPackaged
-    updater.updateConfigPath = writeUpdateConfig(app.getPath('userData'), feedURL)
+    updater.updateConfigPath = writeUpdateConfig(app.getPath('userData'), feedURL, { publisherName: windows ? publisherName : undefined })
     updater.autoDownload = true
     updater.autoInstallOnAppQuit = true
     updater.allowDowngrade = false
@@ -163,4 +197,4 @@ function installUpdates ({ electron, updater, feedURL, platform = process.platfo
   return { ready, state: () => state }
 }
 
-module.exports = { appBundle, checkEveryMs, installUpdates, isAppURL, signedByDeveloperID, validFeedURL, writeUpdateConfig }
+module.exports = { appBundle, checkEveryMs, commonName, installUpdates, isAppURL, signedByDeveloperID, signedByPublisher, validFeedURL, validPublisherName, writeUpdateConfig }

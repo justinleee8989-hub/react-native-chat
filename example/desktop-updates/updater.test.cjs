@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const test = require('node:test')
-const { installUpdates, isAppURL, signedByDeveloperID, validFeedURL } = require('./updater.cjs')
+const { installUpdates, isAppURL, signedByDeveloperID, validFeedURL, writeUpdateConfig } = require('./updater.cjs')
 
 const feed = 'https://chat.example.com/app_update/desktop/production/'
 
@@ -118,4 +118,56 @@ test('checking by hand right after launch waits for the signature check', async 
   await installed.ready
   await asked
   assert.equal(updater.checks, 1, 'the check ran once the app was known to update itself')
+})
+
+const { commonName, signedByPublisher, validPublisherName } = require('./updater.cjs')
+
+test('Windows: an unsigned build, or one that names no publisher, says unsupported and never checks', async () => {
+  for (const [publisherName, signed] of [[undefined, true], ['Forge Lab Ltd', false]]) {
+    const { electron, sent } = fakeElectron()
+    const updater = fakeUpdater()
+    let asked = false
+    await installUpdates({ electron, updater, feedURL: feed, publisherName, platform: 'win32', defaultApp: false, isSigned: async () => { asked = true; return signed }, timers }).ready
+    assert.deepEqual(sent.at(-1), ['xim:updates:state', { status: 'unsupported', version: '1.0.0' }])
+    assert.equal(updater.checks, 0)
+    assert.equal(asked, publisherName !== undefined, 'no publisher, no signature check')
+  }
+})
+
+test('Windows: a build signed by its publisher checks the feed and accepts only that publisher\'s installers', async () => {
+  const { electron } = fakeElectron()
+  const updater = fakeUpdater()
+  await installUpdates({ electron, updater, feedURL: feed, publisherName: 'Forge Lab Ltd', platform: 'win32', defaultApp: false, isSigned: async () => true, timers }).ready
+  assert.equal(updater.checks, 1)
+  assert.match(require('node:fs').readFileSync(updater.updateConfigPath, 'utf8'), /\npublisherName:\n {2}- "Forge Lab Ltd"\n$/)
+})
+
+test('the Mac update config names no Windows publisher', async () => {
+  const { electron } = fakeElectron()
+  const updater = fakeUpdater()
+  await installUpdates({ electron, updater, feedURL: feed, publisherName: 'Forge Lab Ltd', platform: 'darwin', defaultApp: false, isSigned: async () => true, timers }).ready
+  assert.doesNotMatch(require('node:fs').readFileSync(updater.updateConfigPath, 'utf8'), /publisherName/)
+})
+
+test('a Windows signature counts when it is valid and from the named publisher', async () => {
+  const calls = []
+  const run = subject => (cmd, args, options, cb) => { calls.push({ cmd, args, options }); cb(null, subject + '\r\n', '') }
+  assert.equal(await signedByPublisher('C:\\XIM\\XIM.exe', 'Forge Lab Ltd', run('CN=Forge Lab Ltd, O=Forge Lab Ltd, C=CN')), true)
+  assert.equal(await signedByPublisher('C:\\XIM\\XIM.exe', 'Forge Lab Ltd', run('CN=Someone Else, O=Forge Lab Ltd')), false)
+  assert.equal(await signedByPublisher('C:\\XIM\\XIM.exe', 'Forge Lab Ltd', run('')), false, 'not Valid: nothing printed')
+  assert.equal(await signedByPublisher('C:\\XIM\\XIM.exe', 'Forge Lab Ltd', (_c, _a, _o, cb) => cb(new Error('no powershell'))), false)
+  assert.equal(await signedByPublisher('C:\\XIM\\XIM.exe', undefined, run('CN=x')), false)
+  assert.equal(calls[0].options.env.XIM_EXE, 'C:\\XIM\\XIM.exe')
+  assert.equal(calls[0].args.join(' ').includes('XIM.exe'), false, 'the path is not part of the script')
+  assert.equal(commonName('CN="Forge, Lab", O=X'), 'Forge, Lab')
+  assert.ok(validPublisherName('Forge Lab Ltd') && !validPublisherName(' x') && !validPublisherName('a"b') && !validPublisherName(''))
+})
+
+test('the update config names the feed, and a publisher only when given one', () => {
+  const written = []
+  const write = (file, text) => written.push([file, text])
+  assert.equal(writeUpdateConfig('/data', feed, { write }), '/data/xim-app-update.yml')
+  assert.equal(written[0][1], `provider: generic\nurl: "${feed}"\nupdaterCacheDirName: xim-desktop-updater\n`)
+  writeUpdateConfig('/data', feed, { write, publisherName: 'Forge Lab Ltd' })
+  assert.match(written[1][1], /\npublisherName:\n {2}- "Forge Lab Ltd"\n$/)
 })

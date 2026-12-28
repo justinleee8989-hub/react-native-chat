@@ -19,7 +19,7 @@ export async function authenticate (
    * then has an empty `imToken`.
    */
   extra: { deviceID?: string, twoStepPassword?: string, twoStepResetCode?: string, deferIM?: boolean } = {}
-): Promise<Session & { deletionCanceled?: boolean }> {
+): Promise<Session & { deletionCanceled?: boolean, approvalRequired?: boolean }> {
   account = normalizeAccount(account)
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15000)
@@ -65,6 +65,9 @@ export async function authenticate (
       imToken: typeof data.imToken === 'string' ? data.imToken : '',
       chatToken: data.chatToken,
       ...(data.deletionCanceled === true ? { deletionCanceled: true } : {}),
+      // The account has encryption: this sign-in reaches nothing until one of the account's
+      // devices approves it (/e2ee/session/approve), and it gets no IM token before that.
+      ...(data.approvalRequired === true ? { approvalRequired: true } : {}),
     }
   } finally {
     clearTimeout(timeout)

@@ -14,6 +14,7 @@ import { isProductError } from '../shared/product-error'
 import { showProductToast } from '../shared/ProductToast'
 import { chatFileMenu, isUserCancel, runChatFileAction } from './chat-file'
 import { resolveExtraSequence } from './extras'
+import { sayFileResult } from './file-result'
 import { MessageCustomContent } from './MessageCustomContent'
 import { groupReadCount } from './presentation'
 import { ProductBubble, ProductMessage } from './ProductMessage'
@@ -49,6 +50,7 @@ export function useChatRows ({
   lastOwnMessageID,
   requestCall,
   onRevoke,
+  peerFriend,
 }: {
   id: string
   /** A message being located, kept even when call projection would fold it away. */
@@ -64,6 +66,11 @@ export function useChatRows ({
   lastOwnMessageID?: string
   requestCall: () => void
   onRevoke: (clientMsgID: string) => void
+  /**
+   * In a single chat, whether the peer is a friend: only friends message each other, so with one
+   * who is not (any more) editing and revoking are not offered. Undefined while not known.
+   */
+  peerFriend?: boolean
 }) {
   const tr = useT()
   const router = useRouter()
@@ -166,6 +173,9 @@ export function useChatRows ({
     />
   ), [selfID, callFromRow])
 
+  // Only friends message each other: with one who is not (any more), editing, revoking, replying
+  // and reacting are not offered; the server refuses them anyway (1303).
+  const changeable = isGroup || peerFriend !== false
   const messageActions = useCallback((message: IMessage, defaults: MessageMenuItem[]) => {
     const raw = rawOf(message)
     if (!raw || raw.contentType >= 1000)
@@ -173,9 +183,12 @@ export function useChatRows ({
     const actions = defaults.filter(
       action =>
         ['copy', 'retry'].includes(action.key || '') ||
-        (raw.status === 2 && ['reply', 'forward'].includes(action.key || '')) ||
+        (raw.status === 2 && action.key === 'forward') ||
+        // A reply needs the composer, which a chat with someone who is not a friend does not have.
+        (raw.status === 2 && changeable && action.key === 'reply') ||
         (raw.status === 2 &&
           raw.sendID === selfID &&
+          changeable &&
           action.key === 'edit' &&
           // A reply edits its own text; the quoted message stays as it was.
           (raw.contentType === 114 || (raw.contentType === 101 &&
@@ -190,10 +203,7 @@ export function useChatRows ({
         key: `file.${action}`,
         label: tr(`file.${action}`),
         onPress: () => {
-          void runChatFileAction(action, file).then(done => {
-            if (done === 'saved')
-              showProductToast(tr('file.saved'))
-          }, error => {
+          void runChatFileAction(action, file).then(done => sayFileResult(done, tr), error => {
             if (!isUserCancel(error))
               reportError(error)
           })
@@ -223,7 +233,7 @@ export function useChatRows ({
           })
         },
       })
-    if (raw.sendID === selfID && raw.status === 2)
+    if (raw.sendID === selfID && raw.status === 2 && changeable)
       actions.push({
         key: 'revoke',
         label: tr('message.revoke'),
@@ -249,15 +259,16 @@ export function useChatRows ({
       actions.push({ key: 'report', label: tr('e2ee.report'), onPress: () => router.push({ pathname: '/chats/report/[id]', params: { id, messageID: raw.clientMsgID } }) })
     const order = ['retry', 'reply', 'copy', 'forward', 'save', 'edit', 'readers', 'revoke', 'report']
     return actions.sort((a, b) => order.indexOf(a.key || '') - order.indexOf(b.key || ''))
-  }, [selfID, onRevoke, router, id, tr])
+  }, [selfID, onRevoke, router, id, tr, changeable])
 
   const reactRow = extras.react
   const reactions = useMemo(() => ({
-    isEnabled: true,
+    // A reaction reaches the peer like a message: refused (1303) by one who is not a friend.
+    isEnabled: changeable,
     emojis: REACTION_EMOJIS,
     onReactionPress: reactRow,
     renderExpandedPicker: null,
-  }), [reactRow])
+  }), [reactRow, changeable])
 
   return {
     messages: rows,

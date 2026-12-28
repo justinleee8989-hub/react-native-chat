@@ -13,7 +13,11 @@ function fixture () {
   const ipcRenderer = {
     on: (name, handler) => listeners.set(name, handler),
     send: (name, data) => sent.push({ name, data: structuredClone(data) }),
-    async invoke (name) {
+    async invoke (name, request) {
+      if (name === 'xim:vault') {
+        sent.push({ name, data: request })
+        return request.method === 'seal' ? { ok: true, value: 'sealed' } : { ok: false, error: request.method === 'open' ? 'Declined' : 42 }
+      }
       assert.equal(name, 'xim:e2ee:media-open')
       const token = (++next).toString(16).padStart(64, '0')
       return { token, uri: 'app://xim/__xim_e2ee_media/' + token }
@@ -28,7 +32,7 @@ function fixture () {
     Uint8Array,
   })
   vm.runInContext(readFileSync(join(__dirname, 'preload.cjs'), 'utf8'), context)
-  return { bridge: exposed.get('ximEncryptedMedia'), sent,
+  return { bridge: exposed.get('ximEncryptedMedia'), exposed, sent,
     dispatch: (name, value) => listeners.get('xim:e2ee:media-' + name)({}, value),
     pagehide: () => documentEvents.get('pagehide')(),
   }
@@ -97,4 +101,18 @@ test('successful IPC sends snapshot bytes before clearing the preload copy', asy
   assert.deepEqual(f.sent[0].data.bytes, new Uint8Array([4, 5]))
   assert.deepEqual(bytes, new Uint8Array(2))
   f.bridge.release(lease.token)
+})
+
+test('the key vault bridge sends one named request and passes back its value or failure tag, never a raw key API', async () => {
+  const f = fixture()
+  assert.equal(f.exposed.has('ximEncryptionKeyring'), false)
+  const vault = f.exposed.get('ximKeyVault')
+  assert.equal(vault.version, 1)
+  assert.equal(await vault.call('seal', [1]), 'sealed')
+  assert.equal(JSON.stringify(f.sent.at(-1)), JSON.stringify({ name: 'xim:vault', data: { method: 'seal', args: [1] } }))
+  await assert.rejects(vault.call('open', []), /^Error: Declined$/)
+  await assert.rejects(vault.call('removeScope', []), /^Error: Invalid$/)
+  for (const [method, args] of [['../x', []], ['keys.a.b', []], [3, []], ['seal', 'x']])
+    await assert.rejects(vault.call(method, args), /Invalid/)
+  assert.equal(f.sent.filter(entry => entry.name === 'xim:vault').length, 3)
 })

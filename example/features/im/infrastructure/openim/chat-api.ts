@@ -1,3 +1,4 @@
+import { reportChatTokenError } from '../../auth/chat-token.ts'
 import type { Session } from '../../domain/types'
 import type { MessageKey } from '../../i18n/translate.ts'
 import { ProductError, ServerError } from '../../shared/product-error.ts'
@@ -25,8 +26,10 @@ export async function chatCall (
       body: JSON.stringify(body),
     })
     const result = await response.json()
-    if (!response.ok || result?.errCode !== 0)
+    if (!response.ok || result?.errCode !== 0) {
+      reportChatTokenError(session.chatToken, result?.errCode)
       throw result?.errCode ? new ServerError(result, response.status) : new ProductError(messages.incomplete ?? 'error.badResponse')
+    }
     return result.data as unknown
   } finally {
     clearTimeout(timeout)

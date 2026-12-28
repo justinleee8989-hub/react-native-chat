@@ -251,3 +251,21 @@ test('known to be offline, the page does not ask for the edits at all', async ()
   assert.deepEqual(JSON.parse(JSON.stringify(first.assets.map(asset => asset.uri))), ['https://first.example/'])
   assert.equal(asked, 0)
 })
+
+test('a file message opens only a web address or the copy this device made of a file it sent', () => {
+  const { productFileURL } = exports
+  const roots = ['file:///cache/openim-', 'blob:https://app.test/']
+  assert.equal(productFileURL('https://files.test/a.pdf', []), 'https://files.test/a.pdf')
+  assert.equal(productFileURL('file:///cache/openim-1-a.pdf', roots), 'file:///cache/openim-1-a.pdf')
+  assert.equal(productFileURL('blob:https://app.test/0f9e', roots), 'blob:https://app.test/0f9e')
+  assert.equal(productFileURL('file:///cache/openim-2-%E5%90%88%E5%90%8C%20v2.pdf', roots), 'file:///cache/openim-2-%E5%90%88%E5%90%8C%20v2.pdf')
+  // A local path a sender wrote: the app's own files, another app's content, another page's blob.
+  for (const link of ['file:///cache/openim-1-a.pdf', 'file:///data/user/0/app/files/keys.db', 'content://media/1', 'blob:https://evil.test/1'])
+    assert.equal(productFileURL(link, []), undefined)
+  for (const link of ['file:///data/user/0/app/files/keys.db', 'content://media/1', 'blob:https://evil.test/1',
+    'file:///cache/openim-/../files/keys.db', 'file:///cache/openim-/%2E%2E/files/keys.db', 'file:///cache/openim-/.%2e/keys.db',
+    'file:///cache/openim-/./x', 'file:///cache/openim-\\..\\keys.db', 'file:///cache/openim-/%5C..%5Ckeys.db', 'file:///cache/openim-%E0'])
+    assert.equal(productFileURL(link, roots), undefined)
+  for (const link of ['tel:123', 'sms:123', 'xim://chats/people/a', 'intent://x#Intent;end', 'javascript:alert(1)', '', undefined])
+    assert.equal(productFileURL(link, roots), undefined)
+})

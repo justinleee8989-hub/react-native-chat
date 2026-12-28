@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Message, type MessageProps, type IMessage } from '@kesha-antonov/react-native-chat'
+import type { ProductMessage as ProductMessageData } from '../../domain/model'
 import { useT } from '../../i18n'
 import { useRowRenderCount } from '../../navigation/entry-performance'
 import { useProductLayout } from '../../ui/preferences'
@@ -10,6 +11,9 @@ import { useProductTheme } from '../../ui/theme'
 import { messageTimestamp } from '../presentation'
 import { MessageRetry, MessageWidth } from './context'
 import type { ProductMessageProps } from './types'
+
+/** A chat row: the product's message, the oldest one marked once the whole history is here (`useChatRows`). */
+type RowMessage = ProductMessageData & { imHistoryStart?: boolean }
 
 export function ProductMessage ({
   containerWidth,
@@ -31,7 +35,7 @@ export function ProductMessage ({
   // The list already measures its viewport before placing rows. Reuse that width so
   // text wraps once instead of every bubble reflowing after its own onLayout.
   const width = containerWidth === undefined ? measuredWidth : containerWidth - edge * 2
-  const message = props.currentMessage
+  const message: RowMessage = props.currentMessage
   const date = new Date(message.createdAt)
   const previous = props.previousMessage
   const next = props.nextMessage
@@ -40,7 +44,7 @@ export function ProductMessage ({
   // when the next older page came (until then it had no message before it), and as the row the
   // list holds still, everything under it jumped. The oldest message has its time over it once
   // the whole history is here.
-  const before = !previous?.createdAt && (message as IMessage & { imHistoryStart?: boolean }).imHistoryStart
+  const before = !previous?.createdAt && message.imHistoryStart
     ? boundary(undefined, message)
     : undefined
   const after = next?.createdAt ? boundary(message, next) : undefined
@@ -67,7 +71,7 @@ export function ProductMessage ({
     next.user._id !== message.user._id ||
     new Date(next.createdAt).getTime() - date.getTime() > 5 * 60 * 1000
   const status = message.isFailed
-    ? tr('message.sendFailed')
+    ? message.failedReason || tr('message.sendFailed')
     : message.pending
       ? tr('message.sending')
       : message._id === lastOwnID

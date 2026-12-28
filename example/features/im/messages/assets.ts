@@ -45,6 +45,29 @@ export function safeExternalHttpURL (value?: string) {
   }
 }
 
+/**
+ * A file message's link that may be opened. The link is whatever the message carries
+ * (`fileElem.sourceUrl` or `filePath`), so a received one is written by its sender: only a web
+ * address passes, or a copy this device made of a file it sent, under one of `localRoots`
+ * (`sentFileRoots`). Any other local path (the app's keys or databases, another app's content: URI)
+ * is refused, as is a path that climbs out of its root.
+ */
+export function productFileURL (value: string | undefined, localRoots: readonly string[]) {
+  if (value && /^(file|content|blob):/i.test(value))
+    return !climbs(value) && localRoots.some(root => value.startsWith(root)) ? value : undefined
+  return safeExternalHttpURL(value)
+}
+
+// A path that could lead out of its root once resolved: a "." or ".." segment (also written
+// %2e) or a backslash. Decoded once, as the file system will see it; one that cannot be decoded counts too.
+function climbs (value: string) {
+  try {
+    return /\\|(?:^|\/)\.{1,2}(?:[/?#]|$)/.test(decodeURIComponent(value))
+  } catch {
+    return true
+  }
+}
+
 function messageText (message: IMMessage, extras: Record<string, MessageExtra>) {
   const edited = extras[message.clientMsgID]?.text ?? message.projection?.text
   if (edited !== undefined)

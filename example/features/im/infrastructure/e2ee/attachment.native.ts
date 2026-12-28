@@ -2,12 +2,13 @@ import { getRandomBytesAsync, randomUUID } from 'expo-crypto'
 import { Directory, File, FileMode } from 'expo-file-system'
 import { fetch } from 'expo/fetch'
 
-import type { EncryptedAttachmentDescriptor, MediaInput } from '../../domain/types'
+import type { AttachmentPurpose, EncryptedAttachmentDescriptor, MediaInput } from '../../domain/types'
 import { encodeBytes } from '../../e2ee/binary'
 import { getSDKClient } from '../openim/client'
 import { attachmentFileName, exportedFileName, voiceMimeType } from './attachment-name'
 import { ciphertextSize, encryptedAttachmentCause } from './attachment-object'
 import { createAttachmentPreview } from './attachment-preview.native'
+import { nativeRangeCipher } from './media-range.native'
 import { runNativeMediaWork } from './native-media-work'
 import { newAttachmentDirectory, previewCacheFile, prunePreviewCache } from './temporary-media.native'
 
@@ -162,6 +163,55 @@ async function downloadCiphertext (url: string, file: File, plaintextBytes: numb
   }
 }
 
+/**
+ * Shown pictures (thumbnails, video covers, photos up to this size) are decrypted in memory and
+ * shown from a data: URI: their plaintext never reaches the disk. Larger ones, and what is handed
+ * to another app, still go through a file in the cache, removed when done (and at every start).
+ */
+const shownInMemoryLimit = 16 * 1024 * 1024
+const rangeBytes = 1024 * 1024
+
+/** The type a shown picture's data: URI declares; previews are always JPEG. */
+function imageMime (role: AttachmentRole, mime?: string): string {
+  if (role !== 'original')
+    return 'image/jpeg'
+  return mime && /^image\/[a-z0-9.+-]+$/i.test(mime) ? mime : 'image/jpeg'
+}
+
+/** Decrypts the ciphertext in `encrypted` a range at a time, in memory. The caller clears the result. */
+async function openInMemory (encrypted: File, plaintextBytes: number, secret: AttachmentSecret, role: AttachmentRole, current: () => boolean): Promise<Uint8Array<ArrayBuffer>> {
+  const cipher = await nativeRangeCipher(role, current)
+  const plaintext = new Uint8Array(plaintextBytes)
+  const handle = encrypted.open(FileMode.ReadOnly)
+  try {
+    for (let start = 0; start < plaintextBytes; start += rangeBytes) {
+      requireCurrent(current)
+      const length = Math.min(rangeBytes, plaintextBytes - start)
+      const range = cipher.plan(BigInt(plaintextBytes), BigInt(start), BigInt(length))
+      handle.offset = Number(range.start)
+      const ciphertext = await handle.readBytes(Number(range.end - range.start + 1n))
+      const fileKey = Uint8Array.from(secret.fileKey)
+      try {
+        const opened = await cipher.open({
+          plaintextBytes: BigInt(plaintextBytes), start: BigInt(start), length: BigInt(length),
+          ciphertext: ciphertext.buffer, fileKey: fileKey.buffer, noncePrefix: Uint8Array.from(secret.noncePrefix).buffer,
+        })
+        if (opened.byteLength !== length)
+          throw new Error('Encrypted attachment range is incomplete')
+        plaintext.set(new Uint8Array(opened), start)
+      } finally {
+        fileKey.fill(0)
+      }
+    }
+    return plaintext
+  } catch (error) {
+    plaintext.fill(0)
+    throw error
+  } finally {
+    handle.close()
+  }
+}
+
 export interface OpenedAttachment {
   uri: string
   dispose: () => void
@@ -169,12 +219,14 @@ export interface OpenedAttachment {
 
 /** Callers pass only metadata that was obtained from an authenticated encrypted message. */
 export async function downloadEncryptedAttachment (
-  input: { url: string, size: number, role: AttachmentRole, name?: string, keep?: boolean },
+  input: { url: string, size: number, role: AttachmentRole, name?: string, keep?: boolean, image?: string },
   secret: AttachmentSecret,
   current: () => boolean
 ): Promise<OpenedAttachment> {
   requireCurrent(current)
   checkSize(input.size)
+  // `image`: a picture to show (its type), opened in memory.
+  const inMemory = input.image !== undefined && input.size > 0 && input.size <= shownInMemoryLimit
   const dir = newAttachmentDirectory()
   const encrypted = new File(dir, 'ciphertext')
   const exported = input.name === undefined ? dir : new Directory(dir, 'export')
@@ -182,7 +234,7 @@ export async function downloadEncryptedAttachment (
   // The native publisher requires one directory; sanitized names cannot start with a dot.
   const staging = new File(exported, '.plaintext-part')
   try {
-    if (exported !== dir)
+    if (exported !== dir && !inMemory)
       exported.create()
     // A preview shown before is opened from its kept ciphertext: no network, so it shows offline too.
     const kept = input.role === 'original' ? 'original' : 'preview'
@@ -193,16 +245,32 @@ export async function downloadEncryptedAttachment (
     else
       await downloadCiphertext(input.url, encrypted, input.size, current)
     requireCurrent(current)
-    const { bindings, request, fileKey } = await attachmentCommand(encrypted, staging, output, input.size, secret, input.role)
-    try {
-      await runNativeMediaWork(() => bindings.openAttachmentFile(request), current)
-    } catch (error) {
-      // A kept copy that does not open is not kept: the next showing downloads it again.
-      if (reused && cached!.exists)
-        cached!.delete()
-      throw error
-    } finally {
-      fileKey.fill(0)
+    let shown: string | undefined
+    if (inMemory) {
+      try {
+        const plaintext = await openInMemory(encrypted, input.size, secret, input.role, current)
+        try {
+          shown = `data:${input.image};base64,${encodeBytes(plaintext.buffer)}`
+        } finally {
+          plaintext.fill(0)
+        }
+      } catch (error) {
+        if (reused && cached!.exists)
+          cached!.delete()
+        throw error
+      }
+    } else {
+      const { bindings, request, fileKey } = await attachmentCommand(encrypted, staging, output, input.size, secret, input.role)
+      try {
+        await runNativeMediaWork(() => bindings.openAttachmentFile(request), current)
+      } catch (error) {
+        // A kept copy that does not open is not kept: the next showing downloads it again.
+        if (reused && cached!.exists)
+          cached!.delete()
+        throw error
+      } finally {
+        fileKey.fill(0)
+      }
     }
     requireCurrent(current)
     if (cached && !reused)
@@ -212,6 +280,10 @@ export async function downloadEncryptedAttachment (
         await encrypted.copy(cached)
         prunePreviewCache(cached.size, kept)
       } catch { /* Not kept: it is downloaded again the next time. */ }
+    if (shown !== undefined) {
+      dir.delete()
+      return { uri: shown, dispose: () => {} }
+    }
     encrypted.delete()
     return {
       uri: output.uri,
@@ -276,7 +348,8 @@ export async function prepareChatAttachment (
 export async function openEncryptedAttachment (
   media: EncryptedAttachmentDescriptor,
   current: () => boolean,
-  role: 'original' | 'thumbnail' = 'original'
+  role: 'original' | 'thumbnail' = 'original',
+  purpose: AttachmentPurpose = 'export'
 ): Promise<OpenedAttachment> {
   const fileKey = Uint8Array.from(atob(media.key), char => char.charCodeAt(0))
   try {
@@ -284,11 +357,13 @@ export async function openEncryptedAttachment (
     if (role === 'thumbnail') {
       if (!media.thumb || media.thumbSize === undefined || media.thumbSize > 2 * 1024 * 1024)
         throw new Error('Encrypted thumbnail metadata is unavailable')
-      return await downloadEncryptedAttachment({ url: media.thumb, size: media.thumbSize, role: media.thumbPurpose ?? 'thumbnail' }, { fileKey, noncePrefix }, current)
+      const thumbRole = media.thumbPurpose ?? 'thumbnail'
+      return await downloadEncryptedAttachment({ url: media.thumb, size: media.thumbSize, role: thumbRole, image: purpose === 'show' ? imageMime(thumbRole) : undefined }, { fileKey, noncePrefix }, current)
     }
     // A photo's full image is kept (as ciphertext, like previews): opened again, it shows at once.
     const keep = media.kind === 'image' && media.size <= keptOriginalLimit
-    return await downloadEncryptedAttachment({ url: media.url, size: media.size, role, name: media.name, keep }, { fileKey, noncePrefix }, current)
+    const image = purpose === 'show' && media.kind === 'image' ? imageMime('original', media.mime) : undefined
+    return await downloadEncryptedAttachment({ url: media.url, size: media.size, role, name: media.name, keep, image }, { fileKey, noncePrefix }, current)
   } finally {
     fileKey.fill(0)
   }

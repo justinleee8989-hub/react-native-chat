@@ -1,11 +1,21 @@
 const path = require('node:path')
+const { readAppMetadata } = require('./app-metadata.cjs')
+const { contentSecurityPolicy } = require('./csp.cjs')
+const { refuseDebugging } = require('./debug-switches.cjs')
 const { installFileOpen } = require('./e2ee/file-open-ipc.cjs')
 const { installEncryptedMedia } = require('./e2ee/media-ipc.cjs')
-const { installEncryptionKeyring } = require('./e2ee/ipc.cjs')
+const { installKeyVault } = require('./e2ee/vault-host.cjs')
 const { externalURL, isLocalAppURL } = require('./origin.cjs')
+const { supportedPlatforms } = require('./platforms.cjs')
 const { createAppProtocol } = require('./protocol.cjs')
 
 const allowedPermissions = new Set(['media', 'notifications', 'clipboard-sanitized-write', 'fullscreen'])
+/**
+ * Windows shows a notification only for an app whose Start menu shortcut carries this ID; the
+ * installer (desktop-updates/package-win.mjs) gives it the same one. Same as the Mac bundle ID.
+ * Exported only so package-win.test.mjs can hold the installer's appID to it.
+ */
+const windowsAppID = 'com.forgelab.xim.desktop'
 /**
  * The window's colour until the page draws: the app's own background (`ui/tokens.ts` bg), light or
  * dark as the Mac is. The page has no background of its own before its code runs, so a window
@@ -14,10 +24,13 @@ const allowedPermissions = new Set(['media', 'notifications', 'clipboard-sanitiz
 const pageBackground = { light: '#F4F4F6', dark: '#0B0B0D' }
 
 function startDesktopShell (electron, { directory = __dirname, platform = process.platform } = {}) {
-  const { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, session, shell } = electron
+  const { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, session, shell, utilityProcess } = electron
+  // Started with a debugger attached: quit before any window, key or session exists.
+  if (refuseDebugging(app))
+    return { ready: new Promise(() => {}) }
   const windows = new Set()
   let media
-  let disposeKeyring
+  let disposeVault
   let files
   let quitting = false
   const trusted = contents => !!contents && !contents.isDestroyed() && [...windows].some(win => !win.isDestroyed() && win.webContents === contents)
@@ -25,6 +38,24 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     const url = externalURL(value)
     if (url)
       void shell.openExternal(url).catch(() => {})
+  }
+  if (platform === 'win32') {
+    app.setAppUserModelId(windowsAppID)
+    // A second start on Windows is a second process on the same data (keys, databases): hand
+    // over to the running one, which comes to the front.
+    if (!app.requestSingleInstanceLock()) {
+      app.quit()
+      // Never settles: nothing (the updater included) starts in a process that is leaving.
+      return { ready: new Promise(() => {}) }
+    }
+    app.on('second-instance', () => {
+      const win = [...windows].find(item => !item.isDestroyed())
+      if (!win)
+        return
+      if (win.isMinimized())
+        win.restore()
+      win.focus()
+    })
   }
   protocol.registerSchemesAsPrivileged([
     { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
@@ -34,6 +65,8 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
   function createWindow () {
     const win = new BrowserWindow({
       width: 1200, height: 800, minWidth: 800, minHeight: 560, title: 'XIM',
+      // Windows draws the menu inside the window; it stays a press of Alt away, shortcuts included.
+      ...(platform === 'win32' ? { autoHideMenuBar: true } : {}),
       backgroundColor: nativeTheme?.shouldUseDarkColors ? pageBackground.dark : pageBackground.light,
       webPreferences: {
         contextIsolation: true, sandbox: true, nodeIntegration: false,
@@ -69,13 +102,22 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     && isLocalAppURL(contents.getURL()) && isLocalAppURL(url)
     && details?.isMainFrame === true && allowedPermissions.has(permission)
   const ready = app.whenReady().then(async () => {
-    if (platform !== 'darwin')
-      throw new Error('This desktop entry is configured for macOS')
-    const handler = await createAppProtocol(path.join(directory, 'web'), (url, options) => net.fetch(url, options))
+    if (!supportedPlatforms.has(platform))
+      throw new Error('This desktop entry is configured for macOS and Windows')
+    const { connect, chat, vault } = await readAppMetadata(directory)
+    const policy = contentSecurityPolicy({ connect })
+    const handler = await createAppProtocol(path.join(directory, 'web'), (url, options) => net.fetch(url, options), { policy })
     media = installEncryptedMedia({ ipcMain, isTrustedWebContents: trusted })
     protocol.handle('app', request => media?.handle(request) ?? handler(request))
-    disposeKeyring = installEncryptionKeyring({ app, ipcMain, safeStorage, isTrustedWebContents: trusted, platform })
-    files = installFileOpen({ app, ipcMain, shell, isTrustedWebContents: trusted })
+    disposeVault = installKeyVault({ app, ipcMain, utilityProcess, dialog, safeStorage, isTrustedWebContents: trusted, directory, platform, chat, vault,
+      parentWindow: () => BrowserWindow.getFocusedWindow() ?? [...windows].find(win => !win.isDestroyed()),
+      // The vault allows this only after the system keyring failed (Electron keeps that failure until
+      // the process ends); restarting the app is the shell's to do.
+      relaunch: () => {
+        app.relaunch()
+        app.exit(0)
+      } })
+    files = installFileOpen({ app, ipcMain, shell, isTrustedWebContents: trusted, platform })
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
       callback(permissionAllowed(contents, permission, details?.requestingUrl, details))
     })
@@ -93,8 +135,8 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     quitting = true
     media?.dispose()
     media = undefined
-    disposeKeyring?.()
-    disposeKeyring = undefined
+    disposeVault?.()
+    disposeVault = undefined
     void files?.dispose()
     files = undefined
   })
@@ -105,4 +147,4 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
   return { ready }
 }
 
-module.exports = { startDesktopShell }
+module.exports = { startDesktopShell, windowsAppID }

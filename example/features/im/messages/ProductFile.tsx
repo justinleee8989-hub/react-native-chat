@@ -10,10 +10,13 @@ import * as Sharing from 'expo-sharing'
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
 import type { EncryptedAttachmentDescriptor, MediaInput } from '../domain/types'
 import { useT } from '../i18n'
+import { sentFileRoots } from '../infrastructure/sent-file-copies'
 import { useSentPartColor } from '../ui/ProductChatTheme'
 import { ProductIcon } from '../ui/ProductIcon'
 import { useProductTheme } from '../ui/theme'
+import { productFileURL } from './assets'
 import { isUserCancel, openChatFile } from './chat-file'
+import { sayFileResult } from './file-result'
 import { AudioControls } from './ProductAudio'
 import { ProtectedMedia } from './ProtectedMedia'
 
@@ -32,13 +35,14 @@ export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encr
     setError(false)
     if (props.encryptedAttachment) {
       setOpening(true)
-      void openChatFile(props.encryptedAttachment).catch(failure => setError(!isUserCancel(failure))).finally(() => setOpening(false))
+      void openChatFile(props.encryptedAttachment)
+        .then(done => sayFileResult(done, tr), failure => setError(!isUserCancel(failure))).finally(() => setOpening(false))
       return
     }
     if (props.onPress)
       props.onPress(file)
     else
-      void openProductFile(file).catch(() => setError(true))
+      void openProductFile(file, own).catch(() => setError(true))
   }
   const gesture = useTapGesture({
     runOnJS: true,
@@ -107,18 +111,19 @@ export function ProductFile (props: Partial<MessageFileProps<IMessage>> & { encr
   )
 }
 
-async function openProductFile (file: NonNullable<IMessage['file']>) {
-  if (
-    Platform.OS !== 'web' &&
-    /^(file|content):/.test(file.uri) &&
-    (await Sharing.isAvailableAsync())
-  )
+async function openProductFile (file: NonNullable<IMessage['file']>, own: boolean) {
+  // A file message's link comes from the sender: only a web address, or the copy this device made
+  // of a file it sent itself, is opened; never tel:, sms:, another app's scheme or another local
+  // path (FRONTEND_SECURITY_REVIEW_2026-12-24.md 低-3). Checked before the share sheet too.
+  const target = productFileURL(file.uri, own ? sentFileRoots() : [])
+  if (!target)
+    throw new Error('unsupported file link')
+  if (Platform.OS !== 'web' && target.startsWith('file:') && (await Sharing.isAvailableAsync()))
     try {
-      await Sharing.shareAsync(file.uri, { mimeType: file.mimeType, dialogTitle: file.name })
+      await Sharing.shareAsync(target, { mimeType: file.mimeType, dialogTitle: file.name })
       return
     } catch {
       // Some native providers cannot share a URI; keep the SDK's open fallback.
     }
-
-  await Linking.openURL(file.uri)
+  await Linking.openURL(target)
 }

@@ -1,3 +1,45 @@
+import { callVault, desktopVault } from './desktop-vault-client.ts'
+
+/**
+ * The root key that seals this device's records. In a browser it is a non-extractable AES-GCM key
+ * in IndexedDB. In the desktop app it never reaches the page: the key vault (a separate process)
+ * holds it, Keychain-sealed (on Windows DPAPI), and seals and opens records on request
+ * (DESKTOP_KEY_ISOLATION_DESIGN_2026-12-28.md); a key kept in IndexedDB would also lie on the
+ * disk in plain (Electron 45 writes its 32 bytes into the profile's LevelDB files).
+ */
+export interface DeviceSealer {
+  seal: (aad: string, plain: Uint8Array) => Promise<{ iv: Uint8Array, data: Uint8Array }>
+  open: (aad: string, iv: Uint8Array, data: Uint8Array) => Promise<Uint8Array>
+}
+
+export function deviceSealer (scope: string, existingState: boolean): DeviceSealer {
+  const vault = desktopVault()
+  if (vault)
+    return {
+      seal: (aad, plain) => callVault(vault, 'seal', [scope, existingState, aad, plain]),
+      open: (aad, iv, data) => callVault(vault, 'open', [scope, existingState, aad, iv, data]),
+    }
+  let key: Promise<CryptoKey> | undefined
+  const current = () => {
+    key ??= browserDeviceKey(scope, existingState).catch(error => {
+      key = undefined
+      throw error
+    })
+    return key
+  }
+  const additionalData = (aad: string) => new TextEncoder().encode(aad)
+  return {
+    async seal (aad, plain) {
+      const iv = crypto.getRandomValues(new Uint8Array(12))
+      const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: additionalData(aad) }, await current(), plain as BufferSource))
+      return { iv, data }
+    },
+    async open (aad, iv, data) {
+      return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource, additionalData: additionalData(aad) }, await current(), data as BufferSource))
+    },
+  }
+}
+
 const keyStore = 'keys'
 
 async function keyDatabase (): Promise<IDBDatabase> {
@@ -22,7 +64,10 @@ async function keyDatabase (): Promise<IDBDatabase> {
   })
 }
 
+/** The browser's root key for a scope (never in the desktop app, where the vault keeps it). */
 export async function browserDeviceKey (scope: string, existingState: boolean): Promise<CryptoKey> {
+  if (desktopVault())
+    throw new Error('The desktop root key stays in the key vault')
   const database = await keyDatabase()
   try {
     const stored: unknown = await new Promise((resolve, reject) => {
@@ -56,6 +101,11 @@ export async function browserDeviceKey (scope: string, existingState: boolean): 
 export async function removeBrowserDeviceKey (scope: string): Promise<void> {
   if (!/^[a-f0-9]{64}$/.test(scope))
     throw new Error('Invalid encryption storage scope')
+  const vault = desktopVault()
+  if (vault) {
+    await callVault(vault, 'removeScope', [scope])
+    return
+  }
   const database = await keyDatabase()
   try {
     await new Promise<void>((resolve, reject) => {

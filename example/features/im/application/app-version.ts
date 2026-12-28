@@ -2,6 +2,7 @@ import { Linking, Platform } from 'react-native'
 import { type ReleasedVersion, type UpgradePrompt, upgradePrompt, versionCheckEveryMs } from '../domain/app-version'
 import { storage } from '../infrastructure/storage/storage'
 import { appVersion } from '../shared/app-info'
+import type { DesktopPlatform } from '../shared/desktop-app'
 import { diagnostic } from '../shared/diagnostics'
 import { valueStore } from '../shared/value-store'
 import { postChat as post } from './chat-post'
@@ -60,7 +61,7 @@ async function check () {
  * Once, at app start. Native apps only, or the desktop app when it cannot update itself (pass
  * its platform and version). A web page is replaced by reloading instead.
  */
-export function startVersionChecks (desktop?: { platform: 'mac', version: string }) {
+export function startVersionChecks (desktop?: { platform: DesktopPlatform, version: string }) {
   if (started || (!desktop && Platform.OS !== 'ios' && Platform.OS !== 'android'))
     return
   if (desktop)

@@ -5,13 +5,13 @@ import { friendQRValue, qrPath, userIDFromQR } from './friend-qr.ts'
 test('a 我的二维码 code reads back as the same user ID', () => {
   for (const id of ['alice', 'user 01', '张三', 'a/b?c'])
     assert.equal(userIDFromQR(friendQRValue(id)), id)
-  assert.equal(friendQRValue('alice'), 'example:///chats/people/alice')
+  assert.equal(friendQRValue('alice'), 'xim:///chats/people/alice')
 })
 
 test('codes that are not ours are not read as a user', () => {
-  for (const value of [undefined, '', 'alice', 'https://example.com/chats/people/alice', 'example:///chats/groups/g1', 'example:///chats/people/', 'example:///chats/people/%E0%A4%A'])
+  for (const value of [undefined, '', 'alice', 'https://example.com/chats/people/alice', 'xim:///chats/groups/g1', 'xim:///chats/people/', 'xim:///chats/people/%E0%A4%A'])
     assert.equal(userIDFromQR(value), undefined, value)
-  assert.equal(userIDFromQR('  example://chats/people/bob  '), 'bob')
+  assert.equal(userIDFromQR('  xim://chats/people/bob  '), 'bob')
 })
 
 test('a code is drawn as one path of unit squares, at the highest error correction', () => {

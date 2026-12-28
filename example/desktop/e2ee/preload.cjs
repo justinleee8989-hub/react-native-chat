@@ -1,23 +1,16 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
-contextBridge.exposeInMainWorld('ximEncryptionKeyring', {
+// The key vault (vault-host.cjs): one request at a time by name, its answer or its failure tag.
+// No key, path or generic IPC crosses this bridge; the page gets handles in place of secrets.
+contextBridge.exposeInMainWorld('ximKeyVault', {
   version: 1,
-  removeDeviceKey: async request => {
-    if (!request || typeof request.scope !== 'string' || !/^[a-f0-9]{64}$/.test(request.scope) || Object.keys(request).length !== 1)
-      throw new Error('Invalid desktop encryption request')
-    await ipcRenderer.invoke('xim:e2ee:remove-device-key', { scope: request.scope })
-  },
-  readDeviceKey: async request => {
-    if (!request || typeof request.scope !== 'string' || !/^[a-f0-9]{64}$/.test(request.scope) || typeof request.existingState !== 'boolean')
-      throw new Error('Invalid desktop encryption request')
-    const key = await ipcRenderer.invoke('xim:e2ee:device-key', { scope: request.scope, existingState: request.existingState })
-    if (!(key instanceof Uint8Array) || key.byteLength !== 32) {
-      if (key instanceof Uint8Array)
-        key.fill(0)
-      throw new Error('Invalid desktop encryption key')
-    }
-    // The worker transport must transfer this buffer and clear its receiving copy.
-    return key
+  call: async (method, args) => {
+    if (typeof method !== 'string' || !/^[a-zA-Z]+(?:\.[a-zA-Z]+)?$/.test(method) || !Array.isArray(args))
+      throw new Error('Invalid')
+    const reply = await ipcRenderer.invoke('xim:vault', { method, args })
+    if (reply?.ok !== true)
+      throw new Error(typeof reply?.error === 'string' ? reply.error : 'Invalid')
+    return reply.value
   },
 })
 

@@ -225,6 +225,13 @@ extern "C" {
         int64_t created_at, 
         RustCallStatus *uniffi_out_err
     );
+    RustBuffer uniffi_xim_e2ee_fn_func_keys_sign_session_approval(
+        RustBuffer signing_seed, 
+        RustBuffer user, 
+        RustBuffer device, 
+        RustBuffer token_hash, 
+        RustCallStatus *uniffi_out_err
+    );
     RustBuffer uniffi_xim_e2ee_fn_func_keys_signing_public(
         RustBuffer seed, 
         RustCallStatus *uniffi_out_err
@@ -514,6 +521,8 @@ extern "C" {
     uint16_t uniffi_xim_e2ee_checksum_func_keys_sign_aek(
     );
     uint16_t uniffi_xim_e2ee_checksum_func_keys_sign_device_revocation(
+    );
+    uint16_t uniffi_xim_e2ee_checksum_func_keys_sign_session_approval(
     );
     uint16_t uniffi_xim_e2ee_checksum_func_keys_signing_public(
     );
@@ -2171,6 +2180,14 @@ NativeXimE2ee::NativeXimE2ee(
             return this->cpp_uniffi_xim_e2ee_fn_func_keys_sign_device_revocation(rt, thisVal, args, count);
         }
     );
+    props["ubrn_uniffi_xim_e2ee_fn_func_keys_sign_session_approval"] = jsi::Function::createFromHostFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "ubrn_uniffi_xim_e2ee_fn_func_keys_sign_session_approval"),
+        4,
+        [this](jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_xim_e2ee_fn_func_keys_sign_session_approval(rt, thisVal, args, count);
+        }
+    );
     props["ubrn_uniffi_xim_e2ee_fn_func_keys_signing_public"] = jsi::Function::createFromHostFunction(
         rt,
         jsi::PropNameID::forAscii(rt, "ubrn_uniffi_xim_e2ee_fn_func_keys_signing_public"),
@@ -2771,6 +2788,14 @@ NativeXimE2ee::NativeXimE2ee(
             return this->cpp_uniffi_xim_e2ee_checksum_func_keys_sign_device_revocation(rt, thisVal, args, count);
         }
     );
+    props["ubrn_uniffi_xim_e2ee_checksum_func_keys_sign_session_approval"] = jsi::Function::createFromHostFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "ubrn_uniffi_xim_e2ee_checksum_func_keys_sign_session_approval"),
+        0,
+        [this](jsi::Runtime &rt, const jsi::Value &thisVal, const jsi::Value *args, size_t count) -> jsi::Value {
+            return this->cpp_uniffi_xim_e2ee_checksum_func_keys_sign_session_approval(rt, thisVal, args, count);
+        }
+    );
     props["ubrn_uniffi_xim_e2ee_checksum_func_keys_signing_public"] = jsi::Function::createFromHostFunction(
         rt,
         jsi::PropNameID::forAscii(rt, "ubrn_uniffi_xim_e2ee_checksum_func_keys_signing_public"),
@@ -3177,6 +3202,16 @@ jsi::Value NativeXimE2ee::cpp_uniffi_xim_e2ee_fn_func_keys_sign_aek(jsi::Runtime
 jsi::Value NativeXimE2ee::cpp_uniffi_xim_e2ee_fn_func_keys_sign_device_revocation(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count) {
         RustCallStatus status = uniffi::xim_e2ee::Bridging<RustCallStatus>::rustSuccess(rt);
         auto value = uniffi_xim_e2ee_fn_func_keys_sign_device_revocation(uniffi::xim_e2ee::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]), uniffi::xim_e2ee::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[1]), uniffi::xim_e2ee::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[2]), uniffi_jsi::Bridging<int64_t>::fromJs(rt, callInvoker, args[3]), 
+            &status
+        );
+        uniffi::xim_e2ee::Bridging<RustCallStatus>::copyIntoJs(rt, callInvoker, status, args[count - 1]);
+
+        
+        return uniffi::xim_e2ee::Bridging<RustBuffer>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeXimE2ee::cpp_uniffi_xim_e2ee_fn_func_keys_sign_session_approval(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count) {
+        RustCallStatus status = uniffi::xim_e2ee::Bridging<RustCallStatus>::rustSuccess(rt);
+        auto value = uniffi_xim_e2ee_fn_func_keys_sign_session_approval(uniffi::xim_e2ee::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[0]), uniffi::xim_e2ee::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[1]), uniffi::xim_e2ee::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[2]), uniffi::xim_e2ee::Bridging<RustBuffer>::fromJs(rt, callInvoker, args[3]), 
             &status
         );
         uniffi::xim_e2ee::Bridging<RustCallStatus>::copyIntoJs(rt, callInvoker, status, args[count - 1]);
@@ -3761,6 +3796,13 @@ jsi::Value NativeXimE2ee::cpp_uniffi_xim_e2ee_checksum_func_keys_sign_aek(jsi::R
 }
 jsi::Value NativeXimE2ee::cpp_uniffi_xim_e2ee_checksum_func_keys_sign_device_revocation(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count) {
         auto value = uniffi_xim_e2ee_checksum_func_keys_sign_device_revocation(
+        );
+
+        
+        return uniffi_jsi::Bridging<uint16_t>::toJs(rt, callInvoker, value);
+}
+jsi::Value NativeXimE2ee::cpp_uniffi_xim_e2ee_checksum_func_keys_sign_session_approval(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count) {
+        auto value = uniffi_xim_e2ee_checksum_func_keys_sign_session_approval(
         );
 
         

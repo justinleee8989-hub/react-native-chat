@@ -39,6 +39,7 @@ class NativeXimE2ee : public jsi::HostObject {
     jsi::Value cpp_uniffi_xim_e2ee_fn_func_keys_seal_secrets(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_fn_func_keys_sign_aek(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_fn_func_keys_sign_device_revocation(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
+    jsi::Value cpp_uniffi_xim_e2ee_fn_func_keys_sign_session_approval(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_fn_func_keys_signing_public(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_fn_func_keys_unwrap_group_key(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_fn_func_keys_verify_aek(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
@@ -114,6 +115,7 @@ class NativeXimE2ee : public jsi::HostObject {
     jsi::Value cpp_uniffi_xim_e2ee_checksum_func_keys_seal_secrets(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_checksum_func_keys_sign_aek(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_checksum_func_keys_sign_device_revocation(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
+    jsi::Value cpp_uniffi_xim_e2ee_checksum_func_keys_sign_session_approval(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_checksum_func_keys_signing_public(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_checksum_func_keys_unwrap_group_key(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);
     jsi::Value cpp_uniffi_xim_e2ee_checksum_func_keys_verify_aek(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args, size_t count);

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { appLockCodeLength, startAppLock, turnOffAppLock, unlockApp, unlockAppByBiometrics, useAppLock } from '../application/app-lock'
 import { biometricKind, confirmOwner, type BiometricKind } from '../application/biometrics'
 import { logout, useOpenIM } from '../application/store'
-import { useT } from '../i18n'
+import { useT, type Translate } from '../i18n'
 import { PinDots, PinPad } from '../ui/PinPad'
 import { ProductButton } from '../ui/primitives'
 import { ProductIcon } from '../ui/ProductIcon'
@@ -32,6 +32,15 @@ function Cover ({ children }: React.PropsWithChildren) {
       <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg }]}>{children}</View>
     </TopLayer>
   )
+}
+
+const second = 1000
+const minute = 60 * second
+/** How long until the next try, in minutes when more than one is left, else in seconds. */
+function waitMessage (ms: number, tr: Translate) {
+  return ms > minute
+    ? tr('lock.waitMinutes', { minutes: Math.ceil(ms / minute) })
+    : tr('lock.wait', { seconds: Math.ceil(ms / second) })
 }
 
 function LockScreen ({ biometrics, waitUntil }: { biometrics: boolean, waitUntil: number }) {
@@ -88,9 +97,7 @@ function LockScreen ({ biometrics, waitUntil }: { biometrics: boolean, waitUntil
         }
       })
   }
-  const message = waiting
-    ? tr('lock.wait', { seconds: Math.ceil((waitUntil - now) / 1000) })
-    : wrong ? tr('lock.wrong') : ''
+  const message = waiting ? waitMessage(waitUntil - now, tr) : wrong ? tr('lock.wrong') : ''
   return (
     <Cover>
       <View style={{ flex: 1, alignItems: 'center', paddingTop: insets.top + 72, paddingBottom: insets.bottom + 24 }}>

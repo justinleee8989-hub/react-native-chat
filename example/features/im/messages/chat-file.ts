@@ -5,6 +5,7 @@ import { openProtectedChatFile } from '../application/store'
 import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { exportedFileName } from '../infrastructure/e2ee/attachment-name'
 import { confirmFileExport } from './file-export-notice'
+import type { ChatFileResult } from './file-result'
 
 /** What the menu of a received file offers, in order (`file.<action>` is its label). */
 export type ChatFileAction = 'openWith' | 'saveToPhone'
@@ -15,8 +16,11 @@ export const chatFileMenu: ChatFileAction[] = Platform.OS === 'android' ? ['save
 // removed when the next one opens (and the cache with the app's next start or sign-out).
 let previewed: { dispose: () => void } | undefined
 
-/** A tap: the system viewer (Quick Look, or the app Android picks), else the share sheet. */
-export async function openChatFile (media: EncryptedAttachmentDescriptor) {
+/**
+ * A tap: the system viewer (Quick Look, or the app Android picks), else the share sheet. Never
+ * 'revealed' on a phone: only the desktop app shows a file in its folder (`chat-file.web.ts`).
+ */
+export async function openChatFile (media: EncryptedAttachmentDescriptor): Promise<'revealed' | undefined> {
   const opened = await openProtectedChatFile(media)
   const file = new File(opened.uri)
   if (!await File.canPreview(file, { mimeType: media.mime }).catch(() => false)) {
@@ -26,7 +30,7 @@ export async function openChatFile (media: EncryptedAttachmentDescriptor) {
     } finally {
       opened.dispose()
     }
-    return
+    return undefined
   }
   previewed?.dispose()
   previewed = opened
@@ -37,13 +41,14 @@ export async function openChatFile (media: EncryptedAttachmentDescriptor) {
     previewed = undefined
     throw error
   }
+  return undefined
 }
 
 /**
  * Resolves false when the user stops it (the notice, the picker), 'saved' once the file is where they
  * chose; 'done' after the share sheet, which does not say whether it saved.
  */
-export async function runChatFileAction (action: ChatFileAction, media: EncryptedAttachmentDescriptor): Promise<'saved' | 'done' | false> {
+export async function runChatFileAction (action: ChatFileAction, media: EncryptedAttachmentDescriptor): Promise<ChatFileResult> {
   if (!await confirmFileExport())
     return false
   if (action === 'saveToPhone' && Platform.OS === 'android')

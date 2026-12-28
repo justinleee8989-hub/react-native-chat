@@ -3,13 +3,14 @@ import { File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { createVideoPlayer } from 'expo-video'
 import type { MediaInput } from '../../domain/types'
+import { sentFilePrefix } from '../sent-file-copies'
 
 export async function createNativeMedia (media: MediaInput) {
   // Content-provider URIs must be copied to a path the native OpenIM core can open.
   const original = new File(media.uri)
   const local = new File(
     Paths.cache,
-    `openim-${Date.now()}-${original.name || media.name || media.type}`
+    `${sentFilePrefix}${Date.now()}-${original.name || media.name || media.type}`
   )
   await original.copy(local)
   const path = local.uri.replace('file://', '')

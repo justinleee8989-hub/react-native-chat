@@ -159,7 +159,7 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
 
 强制升级会挡住所有用户的使用，只用在旧版本无法再正常工作（例如协议不兼容、安全问题）时。
 
-## 10. 桌面端（macOS）自动更新
+## 10. 桌面端（macOS、Windows）自动更新
 
 桌面版是 Electron 外壳（`example/desktop`，在 feat/xim-e2ee 分支）加 Web 构建。自动更新在 `example/desktop-updates`：electron-updater 的 generic 源，源由 chat-api 提供：`<chat>/app_update/desktop/<渠道>/latest-mac.yml`，文件放在 MinIO 的 app-updates 桶 `desktop/<渠道>/` 下。
 
@@ -170,6 +170,7 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
 发布（在 `example/desktop-updates`，先 `yarn install`）：
 
 1. 照常导出 Web，用 `desktop/stage.cjs` 生成资源目录（未签名）。
+   打包前必须设好 `EXPO_PUBLIC_OPENIM_CHAT_URL`、`EXPO_PUBLIC_OPENIM_API_URL`、`EXPO_PUBLIC_OPENIM_WS_URL` 三个服务器变量，没设时 `stage.cjs` 报 `XIM_SERVERS_UNSET` 拒绝暂存（只有本地开发用 `--dev` / `XIM_DESKTOP_DEV=1` 才取 127.0.0.1 默认值）；Windows 包同样先走这一步。暂存时这三个值必须和导出 Web 时相同：它们决定页面 CSP 放行哪些服务器（`package.json` 的 `ximConnect`），不一致时暂存失败。对象存储或 LiveKit 在别的主机上时，另设 `XIM_DESKTOP_CONNECT_ORIGINS`（见 `example/desktop/README.md`）。
 2. 加入自更新：
 
    ```bash
@@ -180,11 +181,16 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
 3. 打包、签名、公证（版本号必须比线上的高，electron-updater 不降级）：
 
    ```bash
-   node package.mjs --template <Electron 37.2.6 的 .app 或上一版 XIM.app> --resources <资源目录> \
+   node package.mjs --template <官方 Electron 45.8.2 的 Electron.app> --resources <资源目录> \
      --out <新目录> --notary-profile <公证配置名>
    ```
 
    脚本把可执行文件和 4 个 Helper 改名为 XIM（Electron 靠这个名字判断是不是正式包），写入 Bundle ID（默认 `com.forgelab.xim.desktop`，不能改，Keychain 里的设备密钥和自动更新都依赖它）和版本号，用 Developer ID 由内向外签名（hardened runtime，权限见 `entitlements.plist`，含摄像头和麦克风，之前的包缺这两项，通话拿不到摄像头和麦克风），再公证、装订，并生成公证过的 dmg。
+
+   模板必须是官方 `electron-v45.8.2-darwin-arm64.zip` 解压出的 `Electron.app`，不能再用上一版 XIM.app：后者已经打过 asar、翻过 fuses，脚本会拒绝。模板 Info.plist 的 `CFBundleVersion` 不等于 `package.mjs` 的 `electronVersion`（Windows 打包用同一个常量）时也拒绝。
+   资源会打进 `Resources/app.asar`，头部哈希写进 Info.plist 的 `ElectronAsarIntegrity`；签名前翻转 Electron fuses：关闭 RunAsNode、NODE_OPTIONS 和 --inspect，只加载校验过的 app.asar。正式包启动时如果带了 `--remote-debugging-port` 等调试参数，会直接退出（`desktop/debug-switches.cjs`）。
+   Electron 45 最低要求 macOS 13，macOS 12 的用户无法升级到这一版。
+   `entitlements.plist` 只保留 `allow-jit`、摄像头和麦克风；`allow-unsigned-executable-memory` 已去掉（Electron 45 不需要，2026-12-26 打包启动验证过）。
 
    公证配置只需在发布机上建一次（会自己询问 App 专用密码，脚本看不到）：
 
@@ -203,6 +209,25 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
    **差分下载：** blockmap 把 zip 按内容切成平均约 32KB 的块。App 缓存里留着上一次下载的 `update.zip`，所以再更新时只下载变了的块：同一 Electron 版本之间通常只有网页代码那几 MB（实测 1.0.7→1.0.8 下载 8.4MB，整包 116MB）。从 dmg 安装后的第一次自更新没有缓存，仍是整包下载；找不到 blockmap 或校验不过时也自动退回整包下载。切块参数（`release.mjs` 的 `blockMin`、`blockMask`、`blockMax` 和哈希表）不能改，否则新旧版本切法不同，块对不上。上传仍是整个 zip，nginx 要给 `/app_update/desktop/upload` 放开 `client_max_body_size`（如 `1100m`）。
 5. 发布：`node release.mjs publish <版本> --channel production`，即把它变成 `latest-mac.yml`。
 6. 回滚：桌面端不能降级。发布一个修复后的更高版本；紧急时先发布上一个好版本的代码，用新版本号重新签名。
+
+### Windows（x64）
+
+- 外壳同一份代码；在这台 Mac 上打包，不需要 wine：`@electron/packager` 生成 XIM.exe（用 resedit 写图标和版本信息），`electron-builder --prepackaged` 用原生 makensis 做 NSIS 安装包（按用户安装，不要管理员；卸载保留 `%APPDATA%\XIM`，设备密钥在里面）。
+- 源是 `<chat>/app_update/desktop/<渠道>/latest.yml`（electron-updater 在 Windows 读这个名字）。
+- **安全：** 和 Mac 同一原则。只有带有效 Authenticode 签名、且签名者 CN 等于构建时写入的 `ximUpdates.publisherName` 的 App 才自更新，electron-updater 也只装同一发布者签名的安装包。未签名的包报告 unsupported，页面退回第 9 节的整包升级提示：版本表 `platform` 填 `windows`，`url` 填安装包的 https 下载地址（可以就是上传到渠道里的那个 exe）。页面按 UA 里的 `Windows NT` 选平台。
+- 发布（在 `example/desktop-updates`，先 `yarn install`）：
+
+  ```bash
+  node release.mjs stage <资源目录> --feed https://<chat 域名>/app_update/desktop/production/ [--publisher "<签名证书 CN>"]
+  ELECTRON_CACHE=/Volumes/E/forge/cache/electron ELECTRON_BUILDER_CACHE=/Volumes/E/forge/cache/electron-builder \
+    node package-win.mjs --resources <资源目录> --out <新目录>
+  node release.mjs upload <新目录>/XIM-Setup-<版本>-x64.exe --platform windows --channel production
+  node release.mjs publish <版本> --platform windows --channel production
+  ```
+
+  `package-win.mjs` 产出 `XIM-Setup-<版本>-x64.exe`、`.blockmap` 和 `latest.yml`；`upload` 核对 latest.yml 的版本、文件名、sha512、大小后上传为 `latest.<版本>.yml`，`publish` 把它变成 `latest.yml`。Electron 版本固定 45.8.2（与 Mac 相同），App ID 固定 `com.forgelab.xim.desktop`（外壳的通知 ID 与之相同）。
+
+  和 Mac 一样防篡改：资源打进 `resources\app.asar`，`@electron/packager` 把头部哈希写进 XIM.exe 的 `INTEGRITY/ELECTRONASAR` 资源；随后翻转 fuses（关闭 RunAsNode、NODE_OPTIONS 和 --inspect，打开 asar 完整性校验和只从 asar 加载），脚本会核对哈希和 fuse 字节；带调试参数启动的正式包直接退出（`desktop/debug-switches.cjs`）。以后签名必须在翻转 fuses 之后（签名会覆盖 XIM.exe 的内容校验）。
 
 ## 11. 网页版更新
 
@@ -223,5 +248,5 @@ App 在启动时和回到前台时（最多每 6 小时一次）检查：
 
 - 如果更新在 bundle 加载时就崩溃（App 自己的代码还没运行），本机不会留下记录。expo-updates 会在设备上回退它，但服务端统计不到这次失败。
 - 用户在 10 秒内关掉 App 也算一次「没撑过 10 秒」。连续两次这样关掉，会被误记为一次失败，正常使用中很少见。
-- 桌面端目前只有 macOS（外壳只支持 macOS），Windows 需要另做签名和安装包。
+- Windows 安装包目前不签名：首次运行有 SmartScreen 提示，也不能自更新（只能走版本表 `windows` 的下载提示）。正式签名需要证书（Azure Artifact Signing 或支持云签名的 OV 证书）。
 - 网页版的「刷新」提示只说明有新版本，不区分是否必须刷新；旧页面仍可继续用，直到服务端接口不再兼容。

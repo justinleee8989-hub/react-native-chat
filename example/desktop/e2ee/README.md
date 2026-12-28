@@ -4,21 +4,29 @@
 
 ## 接入契约
 
-- 主进程在 `app.whenReady()` 后调用 `installEncryptionKeyring({ app, ipcMain, safeStorage, isTrustedWebContents })`。回调只接受由该shell建立且尚未销毁的XIM窗口；退出/重建前调用返回的释放函数。
-- BrowserWindow保持 `contextIsolation: true`、`sandbox: true`、`nodeIntegration: false`，使用本目录 `preload.cjs`（已有preload时合并固定API，不转发整个ipcRenderer），本地页面仍为 `app://xim`。导航到远端后IPC拒绝；只接受主frame。
-- UI初始化专属加密worker时，把其句柄、preload的 `window.ximEncryptionKeyring`、当前服务/账号/设备的64字符SHA-256作用域和会话有效性函数交给 `attachDesktopKeyring`。作用域通过共享 `web/device-scope.ts` 的 `encryptionDeviceScope` 计算，与 `opfs-store.ts` 一致，不能取服务端任意传入的路径。
-- Worker用 `createWorkerEncryptionSession` 统一管理OPFS、事务队列和密钥通道，将已初始化的SQLite、MLS快照恢复函数、账号/设备作用域、会话有效性函数与 `desktopPort: self` 传入。它在桌面UA下强制使用原生provider。调用方保留句柄，即使ready失败也显式close；close失败可重试，不能提前释放单写锁。关闭后dispose主线程桥并终止专属worker，迟到密钥清零。MLS 恢复与固定 Worker 入口已有源码；SQLite 发行文件和摘要尚未选定，协议 9 资产尚未生成。
-- 桌面UA存在但原生provider缺失时拒绝打开库。Keychain不可用、密钥缺失/损坏/错作用域时均失败，不回退明文或替换钥。固定 removeDeviceKey 接口仅用于显式单份归档删除；退出不能调用它批量清理旧库或重置草稿。
+现在的接法（2026-12-28，[设计](../../../docs/openim/DESKTOP_KEY_ISOLATION_DESIGN_2026-12-28.md) 第 1 步）：桌面版的根密钥、账户秘密（SSK 种子、AEK 私钥）、设备签名种子和恢复码都不进页面，由**密钥保管进程**持有。
+
+- `vault-host.cjs`（主进程）：`app.whenReady()` 后由 shell 调 `installKeyVault(...)`，并把它从 `package.json` 读到的 `chat`（`ximChat`）和 `vault`（`ximVault`）一起传入。第一次请求时用 `utilityProcess.fork` 启动 `vault-process.mjs`（服务名 XIM Key Vault），崩溃后下次请求自动重启，退出时结束它。只处理 `xim:vault` 通道，来源必须是本 shell 建立的 XIM 窗口主 frame，方法必须在白名单内；对话框期间页面导航走了，结果不交给新页面。
+- 根密钥仍由 `keyring.cjs` 用 safeStorage（异步 API，旧信封照常能读）封存在 `userData/xim-e2ee-keyring/`，主进程只交给保管进程。
+- `vault-process.mjs`：加载 stage 记在 `ximVault` 里的 `vault.js` 和 wasm（来源是 `scripts/prepare-e2ee-web.cjs` 的 `e2eeVault`；`features/im/infrastructure/e2ee/desktop-vault/` + wasm 密钥函数），账户文件读写、失败标签和与主进程的消息在 `vault-service.cjs`（有测试），账户记录存 `userData/xim-e2ee-vault/<sha256>.account`（AES-GCM，根密钥加密，每次写入用独立临时文件 + fsync + rename）。
+- 页面只拿到**句柄**：24 字节、以 `XIMV` 开头的 `Uint8Array`（秘密）和 `xim-vault:<hex>` 字符串（恢复码）。句柄可以作为参数传回保管进程使用，本身不含秘密。其他记录（群密钥、发件箱、通讯录、首页快照等）由保管进程按作用域 seal/open。
+- 需要系统对话框确认的操作（文字由主进程生成，不取自页面，一次只弹一个）：批准新设备配对、给本机登录签名、移除其他设备、显示恢复码。用户点「取消」时页面收到 `e2ee.vaultDeclined`。
+- 系统钥匙串拒绝、失败或 2 分钟内没有答复（`keyring.cjs` 的 `XIM_KEYRING`）时，页面收到 `e2ee.keyringUnavailable`。启动时遇到它，会留在启动画面显示提示和「重试」。Electron 会在当前进程里记住这次失败，所以只有这种失败出现过之后，`xim:vault` 才接受 `relaunch`，由 shell 重开应用；有异步接口时，读取失败后不会再用同步接口问第二次。
+- 只为本机自己的设备记录签发证书（`certifyDevice` 对不上本机记录就拒绝）。
+- `preload.cjs` 只暴露 `ximKeyVault { version: 1, call(method, args) }`，不暴露通用 IPC。保管进程不可用时页面直接失败，不回退到 IndexedDB。
+- BrowserWindow 保持 `contextIsolation: true`、`sandbox: true`、`nodeIntegration: false`；页面 CSP 还要求 Trusted Types（`../trusted-types.js` 在 stage 时作为第一个脚本注入 index.html，只放行同源脚本地址）。
+
+第 1 步仍把群密钥交给页面使用（第 2 步再改成句柄）。
 
 ## 存储边界
 
 `userData/xim-e2ee-keyring/<scope>.key`只存safeStorage加密信封，信封内绑定版本与作用域。新钥先写0600临时文件、fsync、hard-link只增发布，再fsync目录；重试读取已发布钥，绝不覆盖已有钥。缓存的只是一条完成屏障，不持有已完成的明文钥promise。磁盘读有4096字节上限，拒绝符号链接。关闭文件或清理临时文件失败时，未能交付的明文钥缓冲清零；只有本次成功独占创建的临时文件才允许清理，创建失败不能删除预先存在的文件。随机`.pending`文件只包含密文，崩溃后不影响已发布钥；此版本不自动清理它们。
 
-当前已检查的打包产物使用Electron37.2.6，本模块使用其safeStorage同步API，仅封装小型设备钥，不用它处理整库数据。正式发布前仍须确认受支持的Electron运行时和稳定签名身份，实测Keychain授权、升级和不可用恢复。Electron官方说明macOS依赖Keychain及一致代码签名；新版本已有异步API，升级时再对齐：[safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage)。IPC来源校验及沙箱要求参考[官方安全说明](https://www.electronjs.org/docs/latest/tutorial/security)。
+当前打包使用 Electron 45.8.2（`desktop-updates/package.mjs` 的 `electronVersion`，Windows 打包共用；Mac 模板版本不符时拒绝打包），本模块使用其safeStorage异步API（没有时退回同步API），仅封装小型设备钥，不用它处理整库数据。正式发布前仍须确认受支持的Electron运行时和稳定签名身份，实测Keychain授权、升级和不可用恢复。Electron官方说明macOS依赖Keychain及一致代码签名；参考：[safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage)。IPC来源校验及沙箱要求参考[官方安全说明](https://www.electronjs.org/docs/latest/tutorial/security)。
 
 ## 待运行验证
 
-串行窗口释放后运行本目录 `keyring.test.cjs`，以及 `features/im/infrastructure/e2ee/web` 下 `desktop-key.test.mjs`、`desktop-key-transport.test.mjs`、`opfs-store.test.mjs`。这些只是本地模拟safeStorage/真实WebCrypto和MessageChannel的测试，不能代替真实Electron签名、Keychain、worker与OPFS验收。没有把旧平台测试记成本轮通过。
+串行窗口释放后运行 `desktop/*.test.cjs`（app-metadata、csp、debug-switches、protocol、shell、stage）、本目录 `*.test.cjs`（file-open-ipc、keyring、media-ipc、open-policy、preload、quarantine、vault-host、vault-service），以及 `features/im/infrastructure/e2ee/web/browser-keyring.test.mjs` 和 `desktop-vault/vault.test.mjs`（需 `XIM_E2EE_WASM_ASSETS` 指向 wasm-bindgen 输出）。这些只是本地模拟safeStorage/真实WebCrypto的测试，不能代替真实Electron签名、Keychain与worker验收。
 
 ## 认证媒体桥（源码未验证）
 

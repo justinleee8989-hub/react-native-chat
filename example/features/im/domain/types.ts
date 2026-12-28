@@ -1,3 +1,9 @@
+/** OpenIM's refusal of a single-chat message by the peer: blocked (1302) or not a friend (1303). */
+export type PeerRefusal = 1302 | 1303
+
+/** What an opened attachment is for: shown in the app, or handed to the system or another app. */
+export type AttachmentPurpose = 'show' | 'export'
+
 export interface EncryptedAttachmentDescriptor {
   url: string
   thumb?: string
@@ -44,6 +50,11 @@ export interface IMMessage {
    */
   encryptedControl?: { target: string, type: 'edit' | 'revoke', text?: string, at: number }
   encryptedPending?: true
+  /**
+   * The peer did not accept this message (OpenIM 1302: the peer blocked the sender; 1303: not the
+   * peer's friend). Kept in memory only, beside status 3, to say why it failed.
+   */
+  sendRefused?: PeerRefusal
   encryptedForward?: true
   /** Could not be opened: `unverified` when it failed its signature or decryption check, which no retry fixes. */
   encryptedUnavailable?: true | 'unverified'
@@ -135,7 +146,9 @@ export interface IMClient {
   protectsLocalOutbox?: (conversation: Conversation) => boolean
   createProtectedMediaForward?: (media: EncryptedAttachmentDescriptor) => Promise<IMMessage>
   createProtectedMedia?: (media: MediaInput) => Promise<IMMessage>
-  openProtectedFile?: (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail') => Promise<{ uri: string, dispose: () => void }>
+  // 'show': only shown in the app (a picture may then be decrypted in memory, its uri a data: URI);
+  // 'export' (default): a file the system or another app may open.
+  openProtectedFile?: (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail', purpose?: AttachmentPurpose) => Promise<{ uri: string, dispose: () => void }>
   createProtectedStructuredForward?: (message: IMMessage) => Promise<IMMessage>
   createProtectedMention?: (text: string, members: { userID: string, nickname?: string }[]) => Promise<IMMessage>
   /** The sealed body of an edit to one's own encrypted message, for chat's edit record. */

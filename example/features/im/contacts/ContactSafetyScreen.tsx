@@ -7,7 +7,7 @@ import type { Session } from '../domain/types'
 import { publishContactSecurity } from '../e2ee/contact-security'
 import { ProductHint, SettingField } from '../groups/group-ui'
 import { useT } from '../i18n'
-import { type ContactSafety, loadContactSafety } from '../infrastructure/e2ee/contact-safety'
+import { type ContactSafety, type ContactSafetyAction, loadContactSafety } from '../infrastructure/e2ee/contact-safety'
 import { useTask } from '../shared/useTask'
 import { ProductButton, ProductCard } from '../ui/primitives'
 import { ProductInset, ProductPage } from '../ui/ProductPage'
@@ -34,15 +34,15 @@ function SafetyContent ({ peerID, session, chatURL }: { peerID: string, session:
   const [input, setInput] = useState('')
   const [scanning, setScanning] = useState(false)
 
-  const load = useCallback((proof?: string) => {
+  const load = useCallback((action?: ContactSafetyAction) => {
     void run(async current => {
       const sessionCurrent = captureOpenIMSession(session.userID)
       const auth = { session, baseURL: chatURL, current: () => current() && sessionCurrent() }
-      const state = await loadContactSafety(auth, peerID, proof)
+      const state = await loadContactSafety(auth, peerID, action)
       if (auth.current()) {
         publishContactSecurity(auth, peerID, state.changed, state.previouslyVerified)
         setSafety(state)
-        if (proof)
+        if (action?.proof)
           setInput('')
       }
     })
@@ -54,7 +54,13 @@ function SafetyContent ({ peerID, session, chatURL }: { peerID: string, session:
     <ProductPage title={tr('e2ee.safetyCode')} busy={busy} error={error} onRetry={() => load()}>
       {safety && (
         <>
-          {safety.changed && <ProductHint error={safety.previouslyVerified}>{tr('e2ee.safetyChanged')}</ProductHint>}
+          {safety.changed && <ProductHint error={safety.previouslyVerified}>{tr(safety.previouslyVerified ? 'e2ee.safetyChangedVerified' : 'e2ee.safetyChanged')}</ProductHint>}
+          {safety.changed && (
+            <ProductInset>
+              {/* Taking the new key without comparing: it is no longer verified, and group keys reach the contact again. */}
+              <ProductButton title={tr('e2ee.acceptSafety')} variant={safety.previouslyVerified ? 'danger' : 'soft'} disabled={busy} onPress={() => load({ accept: true })} />
+            </ProductInset>
+          )}
           {safety.verified && <ProductHint>{tr('e2ee.safetyVerified')}</ProductHint>}
           <ProductInset>
             <ProductCard>
@@ -85,7 +91,7 @@ function SafetyContent ({ peerID, session, chatURL }: { peerID: string, session:
                 <ProductButton
                   title={tr('e2ee.verifySafety')}
                   disabled={busy || !/^\d{60}$/.test(input.replace(/\s/g, ''))}
-                  onPress={() => load(input)}
+                  onPress={() => load({ proof: input })}
                 />
               </ProductInset>
               <ProductInset>
@@ -94,7 +100,7 @@ function SafetyContent ({ peerID, session, chatURL }: { peerID: string, session:
                   <View style={{ height: 240, overflow: 'hidden' }}>
                     <QRScanner active={!busy} onScanned={value => {
                       setScanning(false)
-                      load(value)
+                      load({ proof: value })
                     }}
                     />
                   </View>

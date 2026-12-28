@@ -1,3 +1,4 @@
+import type { PeerRefusal } from '../domain/types.ts'
 import { type MessageKey, type Params, translate } from '../i18n/translate.ts'
 
 /**
@@ -32,4 +33,11 @@ export class ServerError extends Error {
     this.errCode = Number(result?.errCode) || 0
     this.errDlt = typeof result?.errDlt === 'string' ? result.errDlt : ''
   }
+}
+
+/** The peer's refusal of a single-chat message (`PeerRefusal`), if `error` is one. */
+export function refusedByPeer (error: unknown): PeerRefusal | undefined {
+  const value = error as { errCode?: unknown, code?: unknown } | undefined
+  const code = Number(value?.errCode ?? value?.code)
+  return code === 1302 || code === 1303 ? code : undefined
 }

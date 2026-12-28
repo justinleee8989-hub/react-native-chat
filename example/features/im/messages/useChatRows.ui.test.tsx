@@ -65,3 +65,27 @@ it('names each row its newer neighbour, which changes when a message comes in be
   expect(newerOf(await rows([newer, older]))).toEqual([['b', undefined], ['a', 'b@3000']])
   expect(newerOf(await rows([newer, message('c', 'c', 2000), older]))).toEqual([['b', undefined], ['c', 'b@3000'], ['a', 'c@2000']])
 })
+
+it('offers editing and revoking own messages only to a friend in a single chat, and in groups', async () => {
+  const own = message('own', 'hello', 1000)
+  const defaults = [{ key: 'copy', label: '复制', onPress: () => {} }, { key: 'edit', label: '编辑', onPress: () => {} }, { key: 'reply', label: '回复', onPress: () => {} }]
+  const menu = async (peerFriend: boolean | undefined, isGroup = false) => {
+    const { result } = await renderHook(() => useChatRows({
+      id: 'si_me_peer', rawMessages: [own], extras: { map: (m: IMessage) => m, react: () => {} },
+      selfID: 'me', isGroup, requestCall: () => {}, onRevoke: () => {}, peerFriend,
+    }))
+    const row = result.current.messages.find(item => item._id === 'own')!
+    const keys = result.current.messageActions(row, defaults).map(action => action.key)
+    return result.current.reactions.isEnabled ? [...keys, 'react'] : keys
+  }
+  expect(await menu(true)).toEqual(expect.arrayContaining(['edit', 'revoke', 'reply', 'react']))
+  // Not known yet: offered, the server still refuses (1303) and says why.
+  expect(await menu(undefined)).toEqual(expect.arrayContaining(['edit', 'revoke']))
+  const stranger = await menu(false)
+  expect(stranger).toContain('copy')
+  expect(stranger).not.toContain('edit')
+  expect(stranger).not.toContain('revoke')
+  expect(stranger).not.toContain('reply')
+  expect(stranger).not.toContain('react')
+  expect(await menu(false, true)).toEqual(expect.arrayContaining(['edit', 'revoke']))
+})
