@@ -83,7 +83,7 @@ security 分支导出的 Web 包经 `desktop/stage.cjs` 打包（CSP 来自 `xim
 
 ## 仍没有测到的
 
-- SDK 自己写在手机里的日志文件：release 包不能 run-as，读不到。
+- SDK 自己写在手机里的日志文件：已在 iPhone 开发签名包上验证，见下文“低-7”。
 - Windows 桌面版：按要求没测。
 
 ## 剩下的四个小项（2026-12-26 晚）
@@ -172,3 +172,12 @@ OpenIM 测试 983 个通过，桌面测试 45 个通过。
 - 作为新设备，用小米的「核对」加 6 位验证码批准。
 - 批准后 phone-regress 的历史全部解密（reg-m1…m4、reg-desktop-v2、low6-after-reset）。
 - 桌面发出的 qa-driver-desktop-1228 在小米上正常解密；服务器上存的是 content_type 110、`e2ee:2` 的密文，没有明文。
+
+**低-7：SDK 日志（2026-12-28，iPhone，ximqa.local，Alice 刚重新登录并同步过）**
+- `client.ts` 的 `logLevel: 1` 在 openimsdk/tools 里对应 Panic 级别（0 Fatal、1 Panic、2 Error……6 DebugWithSQL），只有崩溃时才写日志。登录同步后 `Documents/openim/` 里只有 `OpenIM_v3_alice.db`，没有日志文件。
+- 用 `devicectl` 拷出 App 里全部的日志类文件（`xim-callkit.log`、expo-updates 日志）和 SDK 数据库，只统计计数：
+  - 六条已知明文（reg-m1…m4-xiaomi、step2-xm-reply、low6-after-reset）在三个文件里都是 0；
+  - JWT 形状的字符串、imToken、chatToken、私钥、password、secret 也都是 0。
+  - 阳性对照：同一数据库里搜得到 58 个 `"e2ee":2` 信封，群会话表里的消息都是 110 类型的密文。
+- `xim-callkit.log` 是 12-24 一个诊断包留下的，只有静音、响铃、接听等状态和通话 ID 前缀；现在的源码里已经没有写它的代码。
+- 结论：不需要改代码。拷出的文件已删除。
