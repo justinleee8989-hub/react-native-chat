@@ -143,7 +143,9 @@ export interface IMClient {
   protectsLocalOutbox?: (conversation: Conversation) => boolean
   createProtectedMediaForward?: (media: EncryptedAttachmentDescriptor) => Promise<IMMessage>
   createProtectedMedia?: (media: MediaInput) => Promise<IMMessage>
-  openProtectedFile?: (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail') => Promise<{ uri: string, dispose: () => void }>
+  // 'show': only shown in the app (a picture may then be decrypted in memory, its uri a data: URI);
+  // 'export' (default): a file the system or another app may open.
+  openProtectedFile?: (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail', purpose?: 'show' | 'export') => Promise<{ uri: string, dispose: () => void }>
   createProtectedStructuredForward?: (message: IMMessage) => Promise<IMMessage>
   createProtectedMention?: (text: string, members: { userID: string, nickname?: string }[]) => Promise<IMMessage>
   /** The sealed body of an edit to one's own encrypted message, for chat's edit record. */

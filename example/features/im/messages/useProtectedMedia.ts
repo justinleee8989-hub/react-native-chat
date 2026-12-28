@@ -21,7 +21,8 @@ export function useProtectedMedia (media: EncryptedAttachmentDescriptor, role: '
       return
     let cancelled = false
     let opened: Awaited<ReturnType<typeof openProtectedChatFile>> | undefined
-    void openProtectedChatFile(media, role).then(file => {
+    // Only shown: a picture is decrypted in memory, never into a file.
+    void openProtectedChatFile(media, role, 'show').then(file => {
       if (cancelled) {
         file.dispose()
         return

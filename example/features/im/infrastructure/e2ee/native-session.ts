@@ -4,7 +4,7 @@ import { CryptoDigestAlgorithm, digest, getRandomBytes } from 'expo-crypto'
 import type { EncryptedAttachmentDescriptor } from '../../domain/types'
 import { deviceIDFrom } from '../../e2ee/binary'
 import type { E2EETransport } from './api-transport'
-import { newAttachmentSecret, openEncryptedAttachment, prepareChatAttachment } from './attachment.native'
+import { newAttachmentSecret, openEncryptedAttachment, prepareChatAttachment, type AttachmentPurpose } from './attachment.native'
 import type { DeliverySDK } from './group-keys/chat'
 import { lazyKeys } from './group-keys/lazy-keys'
 import { nativeKeys } from './group-keys/native-keys'
@@ -54,7 +54,7 @@ export function createNativeProductSession (input: E2EETransport) {
       ...core.actions,
       prepareLogout,
     },
-    openFile: (media: EncryptedAttachmentDescriptor, role: 'original' | 'thumbnail' = 'original') => openEncryptedAttachment(media, alive, role),
+    openFile: (media: EncryptedAttachmentDescriptor, role: 'original' | 'thumbnail' = 'original', purpose?: AttachmentPurpose) => openEncryptedAttachment(media, alive, role, purpose),
     prepareLogout,
     async close () {
       active = false

@@ -261,7 +261,7 @@ export const client: IMClient = {
       fileElem: { fileName: media.name && attachmentFileName(media.type, media.name, media.mimeType || (media.type === 'audio' ? voiceMimeType(media.uri) : '')) },
     }
   },
-  openProtectedFile: async (media, role) => protectedSession().openFile(media, role),
+  openProtectedFile: async (media, role, purpose) => protectedSession().openFile(media, role, purpose),
   sealProtectedEdit: (conversation, target, text) => protectedSession().chat.sealEdit(conversation, target, text),
   openProtectedEdit: (conversationID, source, sealed, at) => protectedSession().chat.openEdit(conversationID, source, sealed, at),
   async createProtectedText (text, quote, forward) {

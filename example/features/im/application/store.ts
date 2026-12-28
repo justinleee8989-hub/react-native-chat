@@ -877,10 +877,10 @@ export async function logout (reason?: MessageKey, { everyone = false, keepEncry
   runtime.update({ busy: false })
   return false
 }
-export async function openProtectedChatFile (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail') {
+export async function openProtectedChatFile (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail', purpose?: 'show' | 'export') {
   if (!runtime.state.session || !client.openProtectedFile)
     throw new ProductError('session.signInFirst')
-  return client.openProtectedFile(media, role)
+  return client.openProtectedFile(media, role, purpose)
 }
 
 export function captureOpenIMSession (userID: string): () => boolean {
