@@ -134,6 +134,13 @@ function fakeServer (keys) {
           for (const copy of copies)
             if (!members.includes(copy.userID) || copy.aekVersion !== current(accounts.get(copy.userID)).version)
               fail(20216)
+          // As chat AddGroupKeyMembers: someone given a version later is listed on it, at the AEK
+          // version of that first copy, so that their leaving or rotating forces a new version.
+          for (const copy of copies) {
+            const made = groups.get(conversationID).versions.find(item => item.version === copy.version)
+            if (made && !made.members.some(member => member.userID === copy.userID))
+              made.members.push({ userID: copy.userID, aekVersion: copy.aekVersion })
+          }
           for (const copy of copies) {
             const index = wraps.findIndex(wrap => wrap.conversationID === copy.conversationID && wrap.version === copy.version && wrap.userID === copy.userID)
             if (index < 0)
@@ -484,6 +491,29 @@ test('the device approves its pending sign-in with the signature the chat server
   const signature = await keys.signSessionApproval(new Uint8Array(32).fill(7), 'alice', 'device-1', new Uint8Array(32).fill(9))
   assert.equal(Buffer.from(signature).toString('hex'), 'ac54ac03a1a97af57e4f83828efd3ec049e519006b55061e08e82a6d564c426e3bd8509f1291951bb204246184f40d0a5b62584febad9701bf69e337c2404c02')
   await assert.rejects(keys.signSessionApproval(new Uint8Array(32).fill(7), 'alice', 'device-1', new Uint8Array(31)), /Invalid/)
+})
+
+test('a member who joined later and leaves cannot read new messages either', { skip }, async () => {
+  const { server, device } = await world()
+  const alice = await device('alice', 'xd_alice')
+  const bob = await device('bob', 'xd_bob')
+  const carol = await device('carol', 'xd_carol')
+  await alice.accounts.enable('xd_alice')
+  await bob.accounts.enable('xd_bob')
+  await carol.accounts.enable('xd_carol')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  await send(alice, 'sg_team', 'm1', 'before carol')
+  // Carol joins and gets version 1 (the history), no new version.
+  server.setMembers('sg_team', ['alice', 'bob', 'carol'])
+  const welcome = await send(alice, 'sg_team', 'm2', 'welcome')
+  assert.equal(await receive(carol, 'sg_team', welcome), 'welcome')
+  assert.equal(server.groups.get('sg_team').versions.length, 1)
+  // Carol leaves: the next send makes version 2 without her.
+  server.setMembers('sg_team', ['alice', 'bob'])
+  const after = await send(bob, 'sg_team', 'm3', 'after carol left')
+  assert.equal(server.groups.get('sg_team').versions.length, 2)
+  assert.equal(await receive(alice, 'sg_team', after), 'after carol left')
+  await assert.rejects(receive(carol, 'sg_team', after), MissingGroupKeyError)
 })
 
 // The desktop key vault makes the copies for others itself (vault.ts groups.create / groups.share);
