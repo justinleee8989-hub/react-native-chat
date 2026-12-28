@@ -6,6 +6,9 @@ import { pairingCheckCode, parsePairSignal } from './pairing-signal.ts'
 
 const server = 'https://chat.test'
 const flush = async () => { for (let i = 0; i < 40; i++) await new Promise(resolve => setImmediate(resolve)) }
+// crypto.subtle digests finish on a worker thread, after no fixed number of turns: wait for the
+// outcome itself (at most about a second) where a check hashes something.
+const until = async ready => { for (let i = 0; i < 50 && !ready(); i++) await new Promise(resolve => setTimeout(resolve, 20)) }
 const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice()))
 const random = length => crypto.getRandomValues(new Uint8Array(length))
 const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
@@ -306,6 +309,7 @@ test('a relay that swaps the revealed request is caught by the commitment', asyn
   await flush()
   await approver.check()
   await flush()
+  await until(() => last()?.step === 'invalid')
   assert.deepEqual(last(), { step: 'invalid' })
 })
 

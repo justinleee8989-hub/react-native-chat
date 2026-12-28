@@ -33,8 +33,10 @@ test('reads the servers as the Web build does, with its local defaults only for 
 // Expo inlines only literal process.env.EXPO_PUBLIC_* reads, so config.ts spells the names out.
 test('features/im/config.ts reads the variables and defaults of server-defaults.json', () => {
   const config = fs.readFileSync(path.join(__dirname, '../features/im/config.ts'), 'utf8')
-  for (const [key, { env }] of Object.entries(serverDefaults))
-    assert.ok(config.includes(`${key}: process.env.${env} || serverDefaults.${key}.local,`), `${key} in config.ts`)
+  for (const [key, { env, local }] of Object.entries(serverDefaults))
+    assert.ok(config.includes(`${key}: process.env.${env} || '${local}',`), `${key} in config.ts`)
+  // Imported, the whole file (local addresses included) lands in release bundles.
+  assert.ok(!config.includes('server-defaults.json\''), 'config.ts must not import server-defaults.json')
 })
 
 test('refuses anything but plain http(s) and ws(s) server URLs', () => {

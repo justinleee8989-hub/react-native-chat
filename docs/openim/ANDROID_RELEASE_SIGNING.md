@@ -46,6 +46,9 @@ keytool -list -v -keystore ~/.xim-release/android/xim-release.p12 -alias xim-rel
 - 证书 SHA-256：`B1:7F:53:81:D1:9B:C6:34:1E:29:8E:DB:3C:E6:9F:0F:F7:10:57:7C:80:9B:44:88:4D:43:E6:3D:EE:EE:96:35`。
 - 已用它给一份 APK 副本签名，apksigner 读回的证书和上面一致。
 - **还没做**：把 `.p12` 和 `.pass` 离线备份两份，再把密码存进密码管理器。只有这台 Mac 上有一份。
+- 正式配置出包检查（2026-12-28）：不带本地 QA 网络插件，服务器设为测试环境的 https 地址，用这把密钥签名（脚本在 `.artifacts/security-test-20261226/build-android-release-check.sh`）。
+  - 第一次没通过：JS bundle 里有 `http://127.0.0.1:10002`。原因是 `config.ts` 整个 import 了 `server-defaults.json`（7f541a0 引入），本地默认地址跟着进了所有正式包。已改回在 `config.ts` 里写字面量：设了环境变量后，打包时这些字面量会被折叠掉。`desktop/csp.test.cjs` 检查这些字面量和 JSON 一致，并禁止 `config.ts` import 这个 JSON。
+  - 修复后 `check-android-signing.mjs --expect <指纹>` 通过：签名者与预期一致；没有明文流量、没有允许备份、没有本地地址、没有 TURN 中继。
 
 ## 3. 出包后检查
 

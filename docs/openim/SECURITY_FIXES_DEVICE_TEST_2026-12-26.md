@@ -158,3 +158,10 @@ OpenIM 测试 983 个通过，桌面测试 45 个通过。
 - 问题 1（chat-sec，见提交）：`ResetPassword` 作废 chat 凭据后，用管理员凭据调 `ForceOffLine`，把该账号所有平台的 IM 会话踢下线。新增 `TestSignOutEndsTheUsersSessionsAsAdmin`。
 - 问题 2（rnc-sec）：新增 `auth/chat-token.ts`。E2EE 请求和 `chatCall` 收到 1501–1507 时，带着被拒的凭据发出通知；当前登录的凭据被拒，就执行 `logout('session.expired', { keepEncryptionDevice: true })`。旧登录的凭据被拒不处理。新增两项测试；test:openim 1000/1000。
 - 真机复测（本地栈 chat sec8，小米新包）：sec-w 登录状态下用同一个密码再重设一次，没有手动踢下线，小米自己回到登录页，邮箱已填好；用新密码登录不需要批准，消息正常解密。
+
+**iPhone 复测（2026-12-28，最新包，含 7f15306）**
+- 重设 Alice 的密码后，iPhone 自己回到登录页，邮箱已填好，没有删本机的加密设备。
+- 重新登录没有做完：XCUITest 远程控制一往密码框输入就卡死（安全输入框），切成明文显示也没成功。同一份代码的重新登录已在小米上验证过。Alice 现在在 iPhone 上是退出状态，新密码在 `.artifacts/security-test-20261226/alice.pass`。
+
+**手机「显示恢复码」（lazyKeys 修复后）**
+- 小米 sec-w：隐私与安全 → 设备与恢复码 → 备份恢复码 → 查看恢复码，恢复码正常显示（读界面文字确认，未截图）。
