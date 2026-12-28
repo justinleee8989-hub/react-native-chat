@@ -1,19 +1,6 @@
 import { useEffect } from 'react'
-import { PermissionsAndroid, Platform } from 'react-native'
 import CallKeepAlive from '../../../modules/call-keep-alive'
 import { useT } from '../i18n'
-
-let notificationsAsked = false
-// Asked once a run, at the first call: without it the call goes on, only its notification is not shown.
-async function allowNotifications () {
-  if (notificationsAsked || Platform.OS !== 'android' || Number(Platform.Version) < 33)
-    return false
-  notificationsAsked = true
-  const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
-  if (await PermissionsAndroid.check(permission))
-    return false
-  return (await PermissionsAndroid.request(permission)) === PermissionsAndroid.RESULTS.GRANTED
-}
 
 // Keeps an Android call going while the app is in the background, with a notification that brings
 // it back. Its one user is CallOverlay, from when the call is placed or answered: Android lets it
@@ -28,20 +15,8 @@ export function useCallKeepAlive (call?: { title: string, microphone: boolean, c
   useEffect(() => {
     if (!on || !CallKeepAlive)
       return
-    const service = CallKeepAlive
-    let current = true
-    const start = () => service.start(title, tr('call.ongoing'), tr('call.channel'), camera)
-    start()
-    void allowNotifications()
-      .then(allowed => {
-        // A notification allowed now is shown once the service starts again.
-        if (allowed && current)
-          start()
-      })
-      .catch(() => {})
-    return () => {
-      current = false
-    }
+    // Notifications are asked for once signed in (useNotificationPermission), not over the call.
+    CallKeepAlive.start(title, tr('call.ongoing'), tr('call.channel'), camera)
   }, [on, title, microphone, camera, tr])
   useEffect(() => {
     if (!on || !CallKeepAlive)

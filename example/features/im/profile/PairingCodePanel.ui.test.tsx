@@ -27,6 +27,6 @@ it('a request that ended shows only why, and refresh', async () => {
   const refresh = jest.fn()
   const view = await render(<PairingCodePanel qr='' failure={new Error('expired')} refresh={refresh} />)
   expect(view.queryByText('扫码确认')).toBeNull()
-  await fireEvent.press(view.getByText('刷新二维码'))
+  await fireEvent.press(view.getByText('重新发起'))
   expect(refresh).toHaveBeenCalledTimes(1)
 })

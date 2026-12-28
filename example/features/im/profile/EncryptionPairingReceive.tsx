@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react'
 import { AppState } from 'react-native'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { useFocusEffect } from 'expo-router'
-import { captureDeviceApproval, captureOpenIMSession } from '../application/store'
+import { captureDeviceApproval, captureOpenIMSession, onDeviceApprovalCancel } from '../application/store'
 import type { Session } from '../domain/types'
 import { client, getEncryptionSession } from '../infrastructure/openim/client'
 import { PairingCodePanel } from './PairingCodePanel'
@@ -75,9 +75,12 @@ function PairingReceiver ({ session, chatURL, onComplete, signingIn, refresh }: 
       if (current)
         setFailure(error)
     })
+    // Given up, the request is withdrawn while this sign-in is still current (onDeviceApprovalCancel).
+    const leaving = signingIn ? onDeviceApprovalCancel(() => receiver?.dispose()) : undefined
     return () => {
       current = false
       subscription.remove()
+      leaving?.()
       receiver?.dispose()
     }
   }, [chatURL, session, onComplete, signingIn, refresh]))

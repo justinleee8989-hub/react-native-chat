@@ -104,8 +104,12 @@ export function createPairingApprover (options: {
       return
     if (signal.kind === 'offer') {
       // One request at a time; repeats of the shown one are expected while it waits. A new request
-      // from the device already shown means it refreshed: the shown one is gone there.
-      const replaces = !!offer && signal.deviceID === offer.deviceID && signal.sessionID !== offer.sessionID
+      // from the device already shown means it refreshed: the shown one is gone there. A newer
+      // request also replaces one nobody has checked yet: each sign-in is a device of its own, and
+      // an abandoned one kept the newest away for five minutes, so 核对 answered a device no longer
+      // there and the new one never got its code (2026-12-29).
+      const fresh = !!offer && signal.sessionID !== offer.sessionID
+      const replaces = fresh && (signal.deviceID === offer!.deviceID || state.step === 'offered')
       if (ignored.has(signal.sessionID) || (!replaces && state.step !== 'idle' && !isClosedPairingRequest(state)))
         return
       if (replaces && offer) {

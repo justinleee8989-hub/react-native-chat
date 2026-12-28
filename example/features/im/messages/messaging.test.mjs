@@ -1417,3 +1417,24 @@ test('✕ on an uploading attachment shows it failed at once and stops its send'
   h.cancelUpload('chat', media)
   assert.deepEqual(stopped, ['upload'])
 })
+
+for (const unopened of [true, false])
+  test(`a list preview that could not be opened is ${unopened ? 'opened again' : 'left'} once the chat keys are fetched`, async () => {
+    const h = setup()
+    const handlers = new Map()
+    h.client.on = (event, handler) => { handlers.set(event, handler); return () => {} }
+    let fetched
+    h.client.synchronizeProtectedGroups = () => new Promise(resolve => { fetched = resolve })
+    const latest = { clientMsgID: 'first', contentType: 110, ...(unopened ? { encryptedUnavailable: true } : {}) }
+    h.runtime.state.conversations = [{ conversationID: 'chat', latestMsg: JSON.stringify(latest) }]
+    let refreshes = 0
+    const unsubscribe = eventsExports.subscribeEvents(h.client, h.runtime, { refresh: async () => { refreshes++ } }, { logout: async () => {}, epoch: h.runtime.generation })
+    // A new device's first sync: the list is decrypted while its chats' keys are still being fetched.
+    handlers.get('onSyncServerFinish')()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(refreshes, 1)
+    fetched()
+    await new Promise(resolve => setTimeout(resolve, 600))
+    assert.equal(refreshes, unopened ? 2 : 1)
+    unsubscribe()
+  })

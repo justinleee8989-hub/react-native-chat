@@ -186,6 +186,28 @@ test('a new device that refreshes its request replaces the one the trusted devic
   assert.equal(trace.states.length, shown)
 })
 
+test('a newer request from another device replaces one nobody has checked yet, and the old one stays away', async t => {
+  const bus = relay()
+  const { approver, last } = devices(t, bus)
+  await flush()
+  assert.deepEqual(last(), { step: 'offered', deviceID: 'xd_new' })
+  const old = bus.offer
+  // A sign-in abandoned there, then a new one: a device and request of its own.
+  await bus.send({ deviceID: 'xd_again', toDeviceID: '', sessionID: 'e'.repeat(64), kind: 'offer', payload: old.payload })
+  await flush()
+  assert.deepEqual(last(), { step: 'offered', deviceID: 'xd_again' })
+  // The abandoned request's repeats do not take its place back.
+  await bus.send({ ...old })
+  await flush()
+  assert.deepEqual(last(), { step: 'offered', deviceID: 'xd_again' })
+  // Once checked, the shown request keeps its place.
+  await approver.check()
+  await bus.send({ deviceID: 'xd_third', toDeviceID: '', sessionID: 'f'.repeat(64), kind: 'offer', payload: old.payload })
+  await flush()
+  assert.equal(last().step, 'waiting')
+  assert.equal(last().deviceID, 'xd_again')
+})
+
 test('a new device that leaves its page after being answered closes the field for its code', async t => {
   const bus = relay()
   const { trace, approver, lifecycle, last } = devices(t, bus)

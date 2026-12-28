@@ -16,6 +16,17 @@ import type { Messaging } from './messaging'
 import type { Runtime } from './runtime'
 import { createUnavailableRetry } from './unavailable-retry'
 
+/** Whether the list shows this chat's latest message as one that could not be opened (not a failed check). */
+function previewUnavailable (conversation: Conversation) {
+  if (!conversation.latestMsg?.includes('"encryptedUnavailable":true'))
+    return false
+  try {
+    return (JSON.parse(conversation.latestMsg) as IMMessage).encryptedUnavailable === true
+  } catch {
+    return false
+  }
+}
+
 export interface EventHandlers {
   /** The sign-in these events belong to (`runtime.generation`): later ones are dropped. */
   epoch: number
@@ -47,17 +58,29 @@ export function subscribeEvents (
     id => runtime.state.conversations.find(item => item.conversationID === id))
   // Chats opened again after a reconnect come in a burst: one refresh brings all their previews.
   let previews: ReturnType<typeof setTimeout> | undefined
-  const reopening = createUnavailableRetry(client, runtime, () => epoch === runtime.generation, () => {
+  const refreshPreviews = () => {
     if (!previews)
       previews = setTimeout(() => {
         previews = undefined
         void messaging.refresh().catch(() => {})
       }, 500)
-  })
+  }
+  const reopening = createUnavailableRetry(client, runtime, () => epoch === runtime.generation, refreshPreviews)
   disposers.push(reopening.dispose, () => clearTimeout(previews))
+  // A list preview that could not be opened is opened again once keys were fetched. A new device's
+  // first sync decrypts the list while its chats' keys are still being fetched (synchronizeGroups),
+  // and those messages never came as messages, so nothing tried them again: the list said
+  // 这条消息暂时无法显示 until the chat was opened (2026-12-29).
+  const reopenPreviews = () => {
+    if (epoch === runtime.generation && runtime.state.conversations.some(previewUnavailable))
+      refreshPreviews()
+  }
   // A chat's key just fetched opens what could not be opened before it.
   const synchronizeEncryption = (id: string, membershipChanged: boolean) =>
-    encryptionSync.synchronize(id, membershipChanged).then(() => void reopening.now(id))
+    encryptionSync.synchronize(id, membershipChanged).then(() => {
+      void reopening.now(id)
+      reopenPreviews()
+    })
   const reportEncryptionFailure = (error: unknown) => {
     if (epoch === runtime.generation)
       runtime.reportSyncError(error)
@@ -76,7 +99,7 @@ export function subscribeEvents (
     () => runtime.state.conversations.filter(item => client.protectsLocalOutbox?.(item)).map(item => item.conversationID),
     () => epoch === runtime.generation, reportEncryptionFailure)
   const synchronizeLocalGroups = createGroupInventorySync(() => epoch === runtime.generation,
-    () => client.synchronizeProtectedGroups?.() ?? Promise.resolve())
+    () => (client.synchronizeProtectedGroups?.() ?? Promise.resolve()).then(reopenPreviews))
   for (const event of ['onGroupDismissed', 'onJoinedGroupDeleted'])
     on(event, () => {
       void synchronizeLocalGroups().catch(reportEncryptionFailure)

@@ -595,10 +595,23 @@ export async function resetDeviceApproval (email: string, code: string) {
   if (runtime.state.deviceApproval === pending)
     await finishDeviceApproval()
 }
+// Called as the sign-in waiting for approval is given up, while it is still current: its pairing
+// request is withdrawn first, so the account's other devices stop showing it. Withdrawn as the
+// page closed, after, its requests were refused as from an account no longer signed in, and the
+// other devices kept the dead request, which kept a newer sign-in's request away (2026-12-29).
+const approvalEnding = new Set<() => void>()
+/** `leave` runs as the sign-in waiting for approval is given up, before it stops being current. */
+export function onDeviceApprovalCancel (leave: () => void) {
+  approvalEnding.add(leave)
+  return () => {
+    approvalEnding.delete(leave)
+  }
+}
 /** Back from the sign-in waiting for approval: nothing of it was saved, and the other device stays signed in. */
 export function cancelDeviceApproval () {
   if (!runtime.state.deviceApproval || runtime.state.busy)
     return
+  approvalEnding.forEach(leave => leave())
   runtime.update({ deviceApproval: undefined, error: '' })
   reclaimEncryption()
 }

@@ -14,7 +14,15 @@ jest.mock('expo-keep-awake', () => ({
     mockKeepAwake.deactivated.push(tag)
   },
 }))
-jest.mock('../application/store', () => ({ captureDeviceApproval: () => () => true, captureOpenIMSession: () => () => true }))
+const mockCancels = new Set<() => void>()
+jest.mock('../application/store', () => ({
+  captureDeviceApproval: () => () => true,
+  captureOpenIMSession: () => () => true,
+  onDeviceApprovalCancel: (leave: () => void) => {
+    mockCancels.add(leave)
+    return () => mockCancels.delete(leave)
+  },
+}))
 const mockReceivers: { dispose: jest.Mock }[] = []
 jest.mock('../infrastructure/openim/client', () => ({
   client: { on: () => () => {} },
@@ -91,4 +99,15 @@ it('keeps the screen on while the page is open, across refreshed requests, and l
   expect(mockKeepAwake.deactivated).toHaveLength(0)
   await view.unmount()
   expect(mockKeepAwake.deactivated).toEqual([tag])
+})
+
+it('withdraws a sign-in\'s request as soon as the sign-in is given up, while it is still current', async () => {
+  const view = await render(<EncryptionPairingReceive session={session} chatURL='https://chat.test' onComplete={() => {}} signingIn />)
+  await act(async () => {})
+  expect(mockReceivers[0].dispose).not.toHaveBeenCalled()
+  // 返回 on the approval page: the store calls these before the sign-in stops being current.
+  mockCancels.forEach(leave => leave())
+  expect(mockReceivers[0].dispose).toHaveBeenCalledTimes(1)
+  await view.unmount()
+  expect(mockCancels.size).toBe(0)
 })

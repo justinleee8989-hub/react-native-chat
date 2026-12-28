@@ -9,6 +9,7 @@ import { useTask } from '../shared/useTask'
 import { ProductDarkModal, ProductOverlayFrame } from '../ui/ProductModal'
 import { callPage } from './call-page'
 import { CallControl, CallMediaRow, CallPresentation } from './CallPresentation'
+import { useNotificationPermission } from './notification-permission'
 import { putAwayCall } from './put-away'
 import { useCallKeepAlive } from './useCallKeepAlive'
 import { useRingtone } from './useRingtone'
@@ -24,6 +25,11 @@ export default function CallOverlay () {
   const state = useSyncExternalStore(calls.subscribe, calls.snapshot, calls.snapshot)
   const covered = useSyncExternalStore(callPage.subscribe, callPage.covered, callPage.covered)
   const task = useTask()
+  useNotificationPermission(!!session)
+  // The call the last press here was about. This overlay stays mounted from call to call, and a
+  // failure is kept until the next press: an answer that failed offline was still said under the
+  // next call placed, before anyone had answered it (2026-12-29). It is said only with its own call.
+  const [taskRoom, setTaskRoom] = useState('')
   // The chat list keeps the chat it expects to open next laid out off-screen, as a /chats page:
   // pushed plainly, the call page went on top of it, and closing the call opened that chat
   // instead of going back to the list (2026-12-22). This lets it go first, as every page opened
@@ -31,6 +37,10 @@ export default function CallOverlay () {
   const openPage = useMasterNavigation()
   const navigated = useRef('')
   const call = state.active
+  const runForCall = (work: () => Promise<void>) => {
+    setTaskRoom(call?.room ?? '')
+    void task.run(work)
+  }
   const ringing = call?.phase === 'incoming' || call?.phase === 'outgoing'
   useEffect(() => {
     const timer = setInterval(calls.tick, 1000)
@@ -121,7 +131,7 @@ export default function CallOverlay () {
     return null
   const finish = () => {
     if (!task.busy)
-      void task.run(calls.finish)
+      runForCall(calls.finish)
   }
   return (
     <ProductDarkModal
@@ -149,7 +159,7 @@ export default function CallOverlay () {
                 : tr('call.ringing')
             : state.notice ? tr(state.notice) : ''
         }
-        error={errorMessage(state.error, tr) || task.error}
+        error={errorMessage(state.error, tr) || (!!call && taskRoom === call.room ? task.error : '')}
       >
         {visible ? (
           call?.phase === 'incoming' ? (
@@ -167,7 +177,7 @@ export default function CallOverlay () {
                 tone='green'
                 disabled={task.busy}
                 onPress={() => {
-                  void task.run(calls.accept)
+                  runForCall(calls.accept)
                 }}
               />
             </View>

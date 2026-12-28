@@ -23,14 +23,18 @@ jest.mock('../shared/ProductToast', () => ({ showProductToast: jest.fn() }))
 jest.mock('./useRingtone', () => ({ useRingtone: () => () => {} }))
 const mockKeepAlive = jest.fn()
 jest.mock('./useCallKeepAlive', () => ({ useCallKeepAlive: (call: unknown) => mockKeepAlive(call) }))
-jest.mock('../shared/useTask', () => ({ useTask: () => ({ run: (action: (...args: any[]) => unknown) => action(...(action.length ? [() => true] : [])), error: '', busy: false }) }))
+const mockNotificationPermission = jest.fn()
+jest.mock('./notification-permission', () => ({ useNotificationPermission: (signedIn: boolean) => mockNotificationPermission(signedIn) }))
+// What the last press failed with, as useTask keeps it until the next press.
+let mockTaskError = ''
+jest.mock('../shared/useTask', () => ({ useTask: () => ({ run: (action: (...args: any[]) => unknown) => action(...(action.length ? [() => true] : [])), error: mockTaskError, busy: false }) }))
 let mockRequestClose: (() => void) | undefined
 jest.mock('../ui/ProductModal', () => ({ ProductDarkModal: ({ visible, children, onRequestClose }: { visible: boolean, children: React.ReactNode, onRequestClose: () => void }) => {
   mockRequestClose = onRequestClose
   return visible ? children : null
 }, ProductOverlayFrame: ({ children }: { children: React.ReactNode }) => children }))
-jest.mock('./CallPresentation', () => ({ CallPresentation: ({ name, status, children }: { name: string, status: string, children: React.ReactNode }) => {
-  const { Text, View } = require('react-native'); return <View><Text>{name}</Text><Text>{status}</Text>{children}</View>
+jest.mock('./CallPresentation', () => ({ CallPresentation: ({ name, status, error, children }: { name: string, status: string, error?: string, children: React.ReactNode }) => {
+  const { Text, View } = require('react-native'); return <View><Text>{name}</Text><Text>{status}</Text>{!!error && <Text>{error}</Text>}{children}</View>
 }, CallControl: ({ label, onPress, disabled }: { label: string, onPress: () => void, disabled?: boolean }) => {
   const { Pressable, Text } = require('react-native'); return <Pressable accessibilityRole='button' accessibilityLabel={label} disabled={disabled} onPress={onPress}><Text>{label}</Text></Pressable>
 }, CallMediaRow: () => null }))
@@ -50,6 +54,7 @@ beforeEach(() => {
   mockSnapshot.active = undefined
   mockSnapshot.notice = 'call.canceled'
   mockSnapshot.error = ''
+  mockTaskError = ''
   jest.mocked(calls.accept).mockClear()
   jest.mocked(calls.finish).mockClear()
 })
@@ -176,4 +181,23 @@ it('keeps the app running from when a call is placed, not while one only rings h
   mockSnapshot.active = mockCall('outgoing') as any
   await render(<CallOverlay />)
   expect(mockKeepAlive).toHaveBeenLastCalledWith({ title: '真实联系人', microphone: true, camera: false })
+})
+
+it('says a failed press only under the call it was for, not under the next call', async () => {
+  mockSnapshot.active = mockCall('incoming') as any
+  const view = await render(<CallOverlay />)
+  await fireEvent.press(view.getByRole('button', { name: '接听' }))
+  mockTaskError = '连接暂时失败，请检查网络后重试'
+  await view.rerender(<CallOverlay />)
+  expect(view.getByText(mockTaskError)).toBeTruthy()
+  // The answer failed and that call ended; the next call is placed here, nobody has answered yet.
+  mockSnapshot.active = { ...mockCall('outgoing'), room: 'imcall-room-2' } as any
+  await view.rerender(<CallOverlay />)
+  expect(view.getByText('正在呼叫…')).toBeTruthy()
+  expect(view.queryByText(mockTaskError)).toBeNull()
+})
+
+it('asks for notifications once signed in, not when a call is placed', async () => {
+  await render(<CallOverlay />)
+  expect(mockNotificationPermission).toHaveBeenLastCalledWith(true)
 })
