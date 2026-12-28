@@ -1,4 +1,5 @@
 import * as encryptionSync from '../application/encryption-sync.ts'
+import * as chatToken from '../auth/chat-token.ts'
 import * as unavailableRetry from '../application/unavailable-retry.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -434,7 +435,7 @@ for (const stale of [false, true])
   })
 
 const eventsExports = {}
-runInNewContext(ts.transpileModule(readFileSync(new URL('../application/events.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: eventsExports, setTimeout, clearTimeout, require: withI18n(path => path.includes('in-app-notice') ? { announceMessages: () => {} } : path.includes('encryption-sync') ? encryptionSync : path.includes('connect-catch-up') ? { createConnectCatchUp: () => ({ connected () {}, cancel () {} }), createSyncRetry: () => ({ failed () {}, finished () {}, cancel () {} }) } : path.includes('unavailable-retry') ? unavailableRetry : ({ mergeMessages: (_old, incoming) => incoming })) })
+runInNewContext(ts.transpileModule(readFileSync(new URL('../application/events.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: eventsExports, setTimeout, clearTimeout, require: withI18n(path => path.includes('chat-token') ? chatToken : path.includes('in-app-notice') ? { announceMessages: () => {} } : path.includes('encryption-sync') ? encryptionSync : path.includes('connect-catch-up') ? { createConnectCatchUp: () => ({ connected () {}, cancel () {} }), createSyncRetry: () => ({ failed () {}, finished () {}, cancel () {} }) } : path.includes('unavailable-retry') ? unavailableRetry : ({ mergeMessages: (_old, incoming) => incoming })) })
 for (const stale of [false, true])
   test(`incoming message read failure is ${stale ? 'ignored after account change' : 'reported for current account'}`, async () => {
     const h = setup()
@@ -455,6 +456,23 @@ for (const stale of [false, true])
     assert.equal(reported.length, stale ? 0 : 1)
     unsubscribe()
   })
+
+test('a chat token the chat server refuses signs out keeping the encryption device', () => {
+  const h = setup()
+  h.client.on = () => () => {}
+  h.runtime.state.session = { userID: 'me', imToken: 'im', chatToken: 'chat-now' }
+  const signedOut = []
+  const unsubscribe = eventsExports.subscribeEvents(h.client, h.runtime, { refresh: async () => {} }, { logout: async (reason, options) => { signedOut.push([reason, options]) }, epoch: h.runtime.generation })
+  // Another error, or a refusal of an older sign-in's token, changes nothing.
+  chatToken.reportChatTokenError('chat-now', 20004)
+  chatToken.reportChatTokenError('chat-before', 1501)
+  assert.equal(signedOut.length, 0)
+  chatToken.reportChatTokenError('chat-now', 1501)
+  assert.equal(JSON.stringify(signedOut), JSON.stringify([['session.expired', { keepEncryptionDevice: true }]]))
+  unsubscribe()
+  chatToken.reportChatTokenError('chat-now', 1507)
+  assert.equal(signedOut.length, 1)
+})
 
 test('location and contact card sends use native SDK types and carry rich quote metadata', async () => {
   const h = setup()

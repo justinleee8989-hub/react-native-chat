@@ -150,6 +150,11 @@ OpenIM 测试 983 个通过，桌面测试 45 个通过。
 - 管理员把 sec-w 踢下线后（原因见下面的问题 1），app 退出登录并保留加密设备，回到登录页，邮箱已填好。用新密码登录不需要另一台设备批准，历史和新消息都能解密。在 phone-regress 发了一条，服务器存的是加密消息（版本 2）。
 - 桌面上的 sec-w 也被踢下线了，需要用新密码重新登录。这一步没有做，因为不在密码框上做自动操作。
 
-**发现的问题（未修）**
+**发现的问题（已修，见下）**
 1. **服务端：忘记密码重设后，旧的 IM 连接不会下线。** `ResetPassword`（chat-sec `internal/api/chat/chat.go`）只作废 chat 的登录凭据（`InvalidateToken`），没有像 `ChangePassword` 那样调 `ForceOffLine`。用户发现账号被盗、用「忘记密码」重设之后，偷走的会话仍能继续用 IM 收消息。这是 OpenIM chat 上游就有的行为。修法：`ResetPassword` 成功后同样 `ForceOffLine`。
 2. **客户端：chat 凭据失效、IM 还连着时卡住。** 只显示「登录已失效，请重新登录」，不自动退出，所有消息都显示「这条消息暂时无法显示」。用户只能手动「退出登录」，而手动退出会删掉本机的加密设备，重新登录就要另一台设备批准。修法：chat 接口返回 20101 时，和 IM 被踢一样执行 `logout('session.expired', { keepEncryptionDevice: true })`。问题 1 修好后这种情况会少很多，但 chat 凭据单独过期时仍可能出现。
+
+**修复（2026-12-28）**
+- 问题 1（chat-sec，见提交）：`ResetPassword` 作废 chat 凭据后，用管理员凭据调 `ForceOffLine`，把该账号所有平台的 IM 会话踢下线。新增 `TestSignOutEndsTheUsersSessionsAsAdmin`。
+- 问题 2（rnc-sec）：新增 `auth/chat-token.ts`。E2EE 请求和 `chatCall` 收到 1501–1507 时，带着被拒的凭据发出通知；当前登录的凭据被拒，就执行 `logout('session.expired', { keepEncryptionDevice: true })`。旧登录的凭据被拒不处理。新增两项测试；test:openim 1000/1000。
+- 真机复测（本地栈 chat sec8，小米新包）：sec-w 登录状态下用同一个密码再重设一次，没有手动踢下线，小米自己回到登录页，邮箱已填好；用新密码登录不需要批准，消息正常解密。

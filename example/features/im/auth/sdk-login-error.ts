@@ -10,9 +10,14 @@
  */
 const INVALID_SESSION_CODES = new Set(['1501', '1502', '1503', '1504', '1505', '1506', '1507'])
 
+/** Whether a server's `errCode` is one of these token errors (the chat server uses the same). */
+export function isSessionErrorCode (code: unknown) {
+  return (typeof code === 'number' || typeof code === 'string') && INVALID_SESSION_CODES.has(String(code))
+}
+
 export function isInvalidSDKLoginError (error: unknown) {
   if (!error || typeof error !== 'object')
     return false
   const value = error as { code?: unknown, errCode?: unknown }
-  return INVALID_SESSION_CODES.has(String(value.errCode ?? value.code ?? ''))
+  return isSessionErrorCode(value.errCode ?? value.code ?? '')
 }

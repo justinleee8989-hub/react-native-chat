@@ -1,3 +1,4 @@
+import { reportChatTokenError } from '../../auth/chat-token.ts'
 import type { Session } from '../../domain/types'
 
 export interface E2EETransport {
@@ -38,6 +39,7 @@ export async function requestE2EE (auth: E2EETransport, endpoint: string, data: 
       throw new Error('The signed-in account changed')
     if (!response.ok || result?.errCode !== 0) {
       const code = result?.errCode
+      reportChatTokenError(auth.session.chatToken, code)
       throw new E2EERequestError(typeof code === 'number' && Number.isInteger(code) && code > 0 && code <= 0xffffffff ? code : 0)
     }
     return result.data

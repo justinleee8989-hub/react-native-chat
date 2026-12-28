@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { onChatTokenRefused } from '../../auth/chat-token.ts'
 import { E2EERequestError, requestE2EE } from './api-transport.ts'
 
 const auth = { baseURL: 'https://chat.example.test', session: { userID: 'alice', chatToken: 'test-only', imToken: 'unused' }, current: () => true }
@@ -43,4 +44,16 @@ test('a reply from a previous login cannot revoke the current account', async t 
     assert.equal(error.message, 'The signed-in account changed')
     return true
   })
+})
+
+test('a refused chat token is reported with the token, other errors are not', async t => {
+  const refused = []
+  const stop = onChatTokenRefused(token => refused.push(token))
+  t.after(stop)
+  for (const code of [20004, 1501, 1507, '1501']) {
+    t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ({ errCode: code }) }))
+    await assert.rejects(requestE2EE(auth, 'device/find', { userIDs: ['alice'] }), E2EERequestError)
+  }
+  // A string code is not a server code (malformed, as above): only the numeric ones count.
+  assert.deepEqual(refused, ['test-only', 'test-only'])
 })
