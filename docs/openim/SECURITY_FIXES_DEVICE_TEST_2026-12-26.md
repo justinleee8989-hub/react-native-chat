@@ -219,3 +219,14 @@ OpenIM 测试 983 个通过，桌面测试 45 个通过。
   - 补测时的临时设置，测完都已撤回：
     - `compose.lan-media.yaml` 把 MinIO 发布到局域网，外部地址改成 `192.168.2.238:10005`（文件已改名为 `.off`）。
     - 桌面驱动的 API 换成局域网地址；chat 地址不变，所以密钥范围也不变。
+
+## 可选收尾（2026-12-29）
+
+- **改动**：
+  - chat 服务端：封禁用户、注销账号申请后的延迟下线改用 `imapi.Caller.SignOut`。
+  - chat 和 OpenIM 服务端：Dockerfile 先下载依赖再复制源码。
+  - 桌面打包脚本：`package.mjs` 改为按需加载 asar 和 fuses。
+- **本地栈**：换成 chat sec11、server sec6。两个镜像都用新的 Dockerfile 构建成功，`go mod download` 在复制源码之前执行。
+- **封禁用户**：用管理接口封禁 Alice 后，iPhone 立刻回到登录页；解封后重新登录直接进入，不需要设备批准。
+  - 注销账号这条路径只做了编译和单元测试，没有在真机上跑：要真注销一个账号，而且有 1 小时的冷静期。
+- **测试环境说明**：本地管理员 chatAdmin 的密码已重新生成，存在 `.artifacts/security-test-20261226/chatadmin.pass`。管理员登录必须带 `version` 字段，否则返回 500（“openim-admin-front version too old”）。
