@@ -26,8 +26,6 @@ import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import * as asar from '@electron/asar'
-import * as fuses from '@electron/fuses'
 import { versionPattern } from '../desktop/version.cjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -99,6 +97,8 @@ export function asarIntegrity (headerString) {
 /** Packs the staged resources into Resources/app.asar and records its integrity in Info.plist. */
 async function packApp (resources, contents, info) {
   const archive = join(contents, 'Resources', 'app.asar')
+  // Loaded here, not at the top: the release scripts and tests import this module without packing.
+  const asar = await import('@electron/asar')
   await asar.createPackageWithOptions(resources, archive, { unpack: '*.node' })
   const [[file, { algorithm, hash }]] = Object.entries(asarIntegrity(asar.getRawHeader(archive).headerString))
   spawnSync('/usr/libexec/PlistBuddy', ['-c', 'Delete :ElectronAsarIntegrity', info])
@@ -107,6 +107,7 @@ async function packApp (resources, contents, info) {
 }
 
 async function flipFuses (app) {
+  const fuses = await import('@electron/fuses')
   // The signature is replaced right after (sign), so the ad-hoc one need not be redone here.
   await fuses.flipFuses(app, { version: fuses.FuseVersion.V1, resetAdHocDarwinSignature: false, ...desktopFuses(fuses.FuseV1Options) })
 }
