@@ -10,7 +10,7 @@ import { createMediaObjectAccess, mediaURLProtocols } from '../media-object-acce
 import { bindAccountTransport } from './account-context.ts'
 import { createWebComposerDrafts } from './composer-drafts.ts'
 import type { DesktopMediaBridge } from './desktop-media.ts'
-import { desktopVault, vaultKeys } from './desktop-vault-client.ts'
+import { desktopVault, vaultGroups, vaultKeys } from './desktop-vault-client.ts'
 import { exportAuthenticatedFile, type AuthenticatedFileSink } from './file-export.ts'
 import { createGroupKeyAttachments, type WebAttachmentSDK } from './group-key-attachments.ts'
 import { createWebKeyStores } from './key-stores.ts'
@@ -65,6 +65,7 @@ export function createWebProductSession (input: E2EETransport, sdk: () => Promis
     draftDevice: deviceIDFrom(crypto.getRandomValues(new Uint8Array(16))), sdk, notification, upload: message => attachments.upload(message),
     sha256: async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())),
     sha512: async bytes => new Uint8Array(await crypto.subtle.digest('SHA-512', bytes.slice())),
+    vaultGroups: vault && vaultGroups(vault, auth),
   })
   const chat = core.chat
   const events = createWebMessageEvents(chat, auth.current)

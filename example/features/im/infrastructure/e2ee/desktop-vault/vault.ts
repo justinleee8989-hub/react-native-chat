@@ -1,5 +1,9 @@
+import type { Session } from '../../../domain/types.ts'
 import { decodeBytes, encodeBytes, encodeHex, sameBytes } from '../../../e2ee/binary.ts'
+import { E2EERequestError } from '../api-transport.ts'
 import type { StoredAccount } from '../group-keys/account-keys.ts'
+import { groupKeyCommitment } from '../group-keys/commitment.ts'
+import { createKeyAPI, groupKeyCode, type GroupKeyWrap, type MemberAccount } from '../group-keys/key-api.ts'
 import type { KeysPort } from '../group-keys/keys-port.ts'
 
 /**
@@ -9,6 +13,13 @@ import type { KeysPort } from '../group-keys/keys-port.ts'
  * handles in their place and asks the vault to use them. What would hand the account to someone
  * else (approving another device, approving a sign-in, revoking another device, showing the
  * recovery code) waits for the user to agree in a system dialog the page cannot draw.
+ *
+ * Group keys too (design §5.5, step 2): the page gets a handle for every key it opens or makes and
+ * keeps them sealed through `groups.seal` / `groups.open`. A copy of a group key sealed to someone
+ * else never reaches the page: the vault makes those copies itself (`groups.create`, `groups.share`)
+ * for the members the chat server lists, and sends them to the chat server the app was built for,
+ * where only that member can fetch theirs. The page may seal a held key only to this account's own
+ * encryption key, under the conversation the key belongs to.
  */
 
 /** What the user is asked; the text is the main process's, from these facts alone. */
@@ -33,6 +44,8 @@ export interface VaultHost {
   confirm: (request: VaultConfirmation) => Promise<boolean>
   subtle: SubtleCrypto
   random: (length: number) => Uint8Array
+  /** The chat server the app was built for (stage.cjs, package.json ximChat): where group-key copies go. */
+  chatURL?: string
 }
 
 /** Every request the page may make, as `method(args)`. */
@@ -40,8 +53,8 @@ export const vaultMethods = [
   'keys.generateKey', 'keys.generateSecret', 'keys.publicKey', 'keys.signingPublic', 'keys.signSessionApproval', 'keys.wrapGroupKey', 'keys.unwrapGroupKey',
   'keys.encryptMessage', 'keys.decryptMessage', 'keys.callKey', 'keys.accountPublic', 'keys.newAccount', 'keys.sealSecrets', 'keys.openSecrets',
   'keys.rotateAek', 'keys.signAek', 'keys.verifyAek', 'keys.certifyDevice', 'keys.verifyDevice', 'keys.signDeviceRevocation', 'keys.verifyDeviceRevocation',
-  'keys.pairingBegin', 'keys.pairingInspect', 'keys.pairingApprove', 'keys.pairingFinish', 'keys.revealRecoveryCode',
-  'account.exists', 'account.read', 'account.write', 'account.clear', 'seal', 'open', 'removeScope',
+  'keys.pairingBegin', 'keys.pairingInspect', 'keys.pairingApprove', 'keys.pairingFinish', 'keys.revealRecoveryCode', 'keys.groupKeyCommitment',
+  'account.exists', 'account.read', 'account.write', 'account.clear', 'seal', 'open', 'groups.seal', 'groups.open', 'groups.create', 'groups.share', 'removeScope',
 ] as const
 export type VaultMethod = typeof vaultMethods[number]
 
@@ -106,6 +119,91 @@ export function createVault (host: VaultHost) {
   /** Only a handle: the page never held these bytes, so it cannot pass them in plain. */
   const secretOf = (value: unknown) => isHandle(value) ? resolve(value) as Uint8Array : invalid()
 
+  // The recovery code that goes with account secrets, as the vault made, opened or stored them:
+  // secrets are sealed (sealSecrets) and stored (account.write) only with their own code, so the
+  // page cannot seal them under a code it chose and open them elsewhere.
+  const codeOf = new Map<string, string>()
+  const pair = (secrets: Uint8Array, code: string) => codeOf.set(encodeHex(secrets), code)
+  const pairedCode = (secrets: Uint8Array, code: unknown) => {
+    const resolved = resolveCode(code)
+    if (typeof resolved !== 'string' || codeOf.get(encodeHex(secrets)) !== resolved)
+      invalid()
+    return resolved
+  }
+  // The conversation each group key belongs to, as the vault learned it (opened from a copy for that
+  // conversation, read from its sealed record, or made for it): a key is sealed again only under its
+  // own conversation, so a member of one conversation never gets another's key.
+  const conversationOf = new Map<string, string>()
+  const bind = (key: Uint8Array, conversationID: string) => {
+    const name = encodeHex(key)
+    const known = conversationOf.get(name)
+    if (known !== undefined && known !== conversationID)
+      invalid()
+    conversationOf.set(name, conversationID)
+  }
+  const heldFor = (value: unknown, conversationID: string) => {
+    const key = secretOf(value)
+    if (conversationOf.get(encodeHex(key)) !== conversationID)
+      invalid()
+    return key
+  }
+  // This account's own encryption keys (every AEK version of a loaded account).
+  const ownKeys = new Map<string, Uint8Array[]>()
+  const isOwnKey = async (recipient: Uint8Array) => {
+    for (const record of loaded.values()) {
+      const name = encodeHex(record.secrets)
+      let publics = ownKeys.get(name)
+      if (!publics) {
+        publics = (await keys.accountPublic(record.secrets)).aeks.map(aek => aek.public)
+        ownKeys.set(name, publics)
+      }
+      if (publics.some(own => sameBytes(own, recipient)))
+        return true
+    }
+    return false
+  }
+  const groupAad = (aad: string) => aad.includes(':group:')
+  const conversationIn = (aad: string) => {
+    const at = aad.indexOf(':group:')
+    return at < 0 ? invalid() : text(aad.slice(at + 7), 256)
+  }
+
+  // Requests to the chat server, with the page's token for the account. The device the requests
+  // name is the vault's record of it: the server refuses a token of another account for it.
+  const chatURL = host.chatURL
+  const chat = (userID: unknown, token: unknown) => {
+    const account = [...loaded.values()].find(record => record.userID === userID && record.phase === 'active')
+    if (!account || !chatURL)
+      invalid()
+    const session = { userID: account.userID, chatToken: text(token, 8192) } as Session
+    return { account, api: createKeyAPI({ session, baseURL: chatURL, current: () => true }) }
+  }
+  // Only members whose encryption key is signed by their account key, as the page checks too.
+  const verified = async (members: MemberAccount[]) => {
+    const out: MemberAccount[] = []
+    for (const member of members)
+      if (await keys.verifyAek(member.sskPublic, member.userID, member.aek.version, member.aek.public, member.aek.signature))
+        out.push(member)
+    return out
+  }
+  const names = (value: unknown) => Array.isArray(value) && value.length <= 10000 ? new Set(value.map(item => text(item, 256))) : invalid()
+  // The server's error codes reach the page (vault-process.mjs passes `Request:<code>` on).
+  const serverCall = async <T>(run: () => Promise<T>) => {
+    try {
+      return await run()
+    } catch (error) {
+      if (error instanceof E2EERequestError)
+        throw new Error(`Request:${error.code}`)
+      throw error
+    }
+  }
+  const sendCopies = async (api: ReturnType<typeof createKeyAPI>, deviceID: string, conversationID: string, copies: GroupKeyWrap[]) => {
+    // The server bounds one request; large groups go in slices.
+    for (let index = 0; index < copies.length; index += 500)
+      await api.groupAdd(deviceID, conversationID, copies.slice(index, index + 500))
+  }
+  const sha256 = async (bytes: Uint8Array) => new Uint8Array(await subtle.digest('SHA-256', bytes as BufferSource))
+
   // Root keys, imported once and never exported again.
   const rootKeys = new Map<string, Promise<CryptoKey>>()
   const rootKey = (scope: string, existingState: boolean) => {
@@ -153,6 +251,7 @@ export function createVault (host: VaultHost) {
         encryptionPublic: unb64(value.encryptionPublic, 32), issuedAt: typeof value.issuedAt === 'number' ? value.issuedAt : invalid(),
       }
       loaded.set(account, record)
+      pair(record.secrets, record.recoveryCode)
       return record
     } finally {
       plain.fill(0)
@@ -167,18 +266,60 @@ export function createVault (host: VaultHost) {
         return handle(await keys.generateSecret())
       case 'newAccount': {
         const created = await keys.newAccount(text(args[0]), args[1] as number)
+        pair(created.secrets, created.recoveryCode)
         return { recoveryCode: codeHandle(created.recoveryCode), secrets: handle(created.secrets), sealed: created.sealed }
       }
-      case 'openSecrets':
-        return handle(await keys.openSecrets(text(args[0]), text(resolveCode(args[1]), 1024), bytesOf(args[2])))
-      case 'rotateAek':
-        return handle(await keys.rotateAek(secretOf(args[0])))
+      case 'openSecrets': {
+        const code = text(resolveCode(args[1]), 1024)
+        const secrets = await keys.openSecrets(text(args[0]), code, bytesOf(args[2]))
+        pair(secrets, code)
+        return handle(secrets)
+      }
+      case 'rotateAek': {
+        const previous = secretOf(args[0])
+        const rotated = await keys.rotateAek(previous)
+        const code = codeOf.get(encodeHex(previous))
+        if (code !== undefined)
+          pair(rotated, code)
+        return handle(rotated)
+      }
+      case 'sealSecrets': {
+        const secrets = secretOf(args[2])
+        return keys.sealSecrets(text(args[0]), pairedCode(secrets, args[1]), secrets)
+      }
+      case 'unwrapGroupKey': {
+        const conversationID = text(args[1], 256)
+        const key = await keys.unwrapGroupKey(secretOf(args[0]), conversationID, args[2] as number, text(args[3]), args[4] as number, bytesOf(args[5], 64 * 1024))
+        bind(key, conversationID)
+        return handle(key)
+      }
+      case 'wrapGroupKey': {
+        // A held key only to this account's own key (resharing after an AEK rotation), under its own
+        // conversation; copies for others are made by groups.create / groups.share.
+        const recipient = bytesOf(args[0], 32)
+        const conversationID = text(args[1], 256)
+        if (!isHandle(args[5]))
+          return keys.wrapGroupKey(recipient, conversationID, args[2] as number, text(args[3]), args[4] as number, bytesOf(args[5], 32))
+        const key = heldFor(args[5], conversationID)
+        if (!await isOwnKey(recipient))
+          invalid()
+        return keys.wrapGroupKey(recipient, conversationID, args[2] as number, text(args[3]), args[4] as number, key)
+      }
+      case 'groupKeyCommitment':
+        return groupKeyCommitment(sha256, isHandle(args[0]) ? resolve(args[0]) as Uint8Array : bytesOf(args[0], 32))
+      case 'encryptMessage':
+      case 'decryptMessage':
+      case 'callKey': {
+        const method = keys[name] as (...values: unknown[]) => Promise<unknown>
+        return method(...args.map(value => resolve(value)))
+      }
       case 'pairingBegin': {
         const begun = await keys.pairingBegin(args[0] as never, text(args[1]), secretOf(args[2]), args[3] as number)
         return { ...begun, pairingSecret: handle(begun.pairingSecret) }
       }
       case 'pairingFinish': {
         const finished = await keys.pairingFinish(args[0] as never, text(args[1], 64 * 1024), secretOf(args[2]), bytesOf(args[3]))
+        pair(finished.secrets, finished.recoveryCode)
         return { ...finished, secrets: handle(finished.secrets), recoveryCode: codeHandle(finished.recoveryCode) }
       }
       case 'pairingApprove': {
@@ -251,9 +392,11 @@ export function createVault (host: VaultHost) {
           // A typed recovery code (restore) arrives in plain; one the vault made, as its handle.
           const record: Plain = {
             userID: text(value?.userID), deviceID: text(value.deviceID), phase: value.phase === 'active' || value.phase === 'reset' ? value.phase : 'pending',
-            recoveryCode: text(resolveCode(value.recoveryCode), 1024), secrets: secretOf(value.secrets), signingSeed: secretOf(value.signingSeed),
+            recoveryCode: '', secrets: secretOf(value.secrets), signingSeed: secretOf(value.signingSeed),
             encryptionPublic: bytesOf(value.encryptionPublic, 32).slice(), issuedAt: typeof value.issuedAt === 'number' ? value.issuedAt : invalid(),
           }
+          // Only the secrets' own code: one the page made up would be what sealSecrets seals them under.
+          record.recoveryCode = text(pairedCode(record.secrets, value.recoveryCode), 1024)
           const name = await fileOf(scope, account)
           const plain = new TextEncoder().encode(JSON.stringify({ ...record, secrets: b64(record.secrets), signingSeed: b64(record.signingSeed), encryptionPublic: b64(record.encryptionPublic) }))
           try {
@@ -277,16 +420,110 @@ export function createVault (host: VaultHost) {
         case 'seal': {
           const aad = text(args[2], 4096)
           // The account record is the vault's alone.
-          if (aad.endsWith(':account'))
+          if (aad.endsWith(':account') || groupAad(aad))
             invalid()
           return seal(scopeOf(args[0]), args[1] === true, aad, bytesOf(args[3]))
         }
         case 'open': {
           const aad = text(args[2], 4096)
-          if (aad.endsWith(':account'))
+          if (aad.endsWith(':account') || groupAad(aad))
             invalid()
           return open(scopeOf(args[0]), args[1] === true, aad, bytesOf(args[3], 12), bytesOf(args[4]))
         }
+        // A conversation's group keys, `[version, handle]` pairs in and out: sealed here, held here.
+        case 'groups.seal': {
+          const aad = text(args[2], 4096)
+          if (!groupAad(aad) || !Array.isArray(args[3]) || args[3].length > 10000)
+            invalid()
+          const conversationID = conversationIn(aad)
+          const entries = (args[3] as unknown[]).map(entry => {
+            const [version, value] = Array.isArray(entry) ? entry : invalid()
+            if (!Number.isSafeInteger(version) || version < 1)
+              invalid()
+            const key = secretOf(value)
+            bind(key, conversationID)
+            return [version, b64(key)]
+          })
+          const plain = new TextEncoder().encode(JSON.stringify(entries))
+          try {
+            return await seal(scopeOf(args[0]), args[1] === true, aad, plain)
+          } finally {
+            plain.fill(0)
+          }
+        }
+        case 'groups.open': {
+          const aad = text(args[2], 4096)
+          if (!groupAad(aad))
+            invalid()
+          const conversationID = conversationIn(aad)
+          const plain = await open(scopeOf(args[0]), args[1] === true, aad, bytesOf(args[3], 12), bytesOf(args[4]))
+          try {
+            const value = JSON.parse(new TextDecoder().decode(plain))
+            const entries: [number, Uint8Array][] = []
+            for (const [version, encoded] of Array.isArray(value) ? value : [])
+              if (Number.isSafeInteger(version) && version > 0) {
+                const key = unb64(encoded, 32)
+                bind(key, conversationID)
+                entries.push([version, handle(key)])
+              }
+            return entries
+          } finally {
+            plain.fill(0)
+          }
+        }
+        // A new version of a conversation's group key, sealed here to every member the chat server
+        // lists and to the audit key, and stored there; the page gets its handle. `members` are the
+        // members the page checked against recorded identities: the server's list must be the same.
+        case 'groups.create': return serverCall(async () => {
+          const { account, api } = chat(args[0], args[1])
+          const conversationID = text(args[2], 256)
+          const reason = args[3] === 'remove' || args[3] === 'revoke' ? args[3] : 'create'
+          const version = args[4]
+          const checked = names(args[5])
+          const current = await api.groupState(account.deviceID, conversationID)
+          if (!current.auditKeyVersion || !current.auditPublic)
+            throw new E2EERequestError(groupKeyCode.members)
+          // The page read an older state: it reads again and retries, as after another member's version.
+          if (version !== current.version + 1 || current.members.length !== checked.size || current.members.some(member => !checked.has(member.userID)))
+            throw new E2EERequestError(groupKeyCode.conflict)
+          const members = await verified(current.members)
+          if (members.length !== current.members.length)
+            throw new Error('Signature')
+          const groupKey = await keys.generateKey()
+          bind(groupKey, conversationID)
+          const copies: GroupKeyWrap[] = []
+          for (const member of members)
+            copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
+              wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, groupKey) })
+          const auditWrap = await keys.wrapGroupKey(current.auditPublic, conversationID, version, 'audit', current.auditKeyVersion, groupKey)
+          await api.groupPut({ deviceID: account.deviceID, conversationID, version, reason: version === 1 ? 'create' : reason,
+            auditKeyVersion: current.auditKeyVersion, auditWrap, keyCommitment: await groupKeyCommitment(sha256, groupKey), copies })
+          return handle(groupKey)
+        })
+        // Copies of the versions the page holds (`[version, handle]`) for members of the conversation
+        // the chat server lists as having none, among `members` (checked by the page as above).
+        case 'groups.share': return serverCall(async () => {
+          const { account, api } = chat(args[0], args[1])
+          const conversationID = text(args[2], 256)
+          const checked = names(args[3])
+          if (!Array.isArray(args[4]) || args[4].length > 10000)
+            invalid()
+          const versions = (args[4] as unknown[]).map(entry => {
+            const [version, value] = Array.isArray(entry) ? entry : invalid()
+            return Number.isSafeInteger(version) && version > 0 ? [version as number, heldFor(value, conversationID)] as const : invalid()
+          })
+          const current = await api.groupState(account.deviceID, conversationID)
+          const missing = new Set(current.missing)
+          const targets = (await verified(current.members)).filter(member => missing.has(member.userID) && checked.has(member.userID))
+          const copies: GroupKeyWrap[] = []
+          for (const member of targets)
+            for (const [version, key] of versions)
+              if (version <= current.version)
+                copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
+                  wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, key) })
+          await sendCopies(api, account.deviceID, conversationID, copies)
+          return copies.length
+        })
         case 'removeScope': {
           const scope = scopeOf(args[0])
           rootKeys.delete(scope)

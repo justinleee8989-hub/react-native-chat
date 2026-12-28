@@ -5,6 +5,7 @@ import test from 'node:test'
 import { createAccountKeys } from './account-keys.ts'
 import { createDeviceDirectory } from './device-directory.ts'
 import { MissingGroupKeyError, UnverifiedMessageError, createGroupKeys } from './group-keys.ts'
+import { groupKeyCommitment } from './commitment.ts'
 import { wasmKeys } from './wasm-keys.ts'
 import { E2EERequestError } from '../api-transport.ts'
 import { createHash } from 'node:crypto'
@@ -177,7 +178,7 @@ function memoryStore () {
   } }
 }
 
-async function device (keys, server, user, deviceID, clock, stateTTL = 0, beforeSeal) {
+async function device (keys, server, user, deviceID, clock, stateTTL = 0, beforeSeal, vaultGroups) {
   let stored
   const api = server.api(user)
   const accounts = createAccountKeys({ keys, api, userID: user, platform: 'Web', now: clock,
@@ -187,7 +188,7 @@ async function device (keys, server, user, deviceID, clock, stateTTL = 0, before
       stored = undefined
     } } })
   const groupKeys = createGroupKeys({ keys, api, directory: createDeviceDirectory(api, keys, { now: clock }), store: memoryStore(), stateTTL, now: clock,
-    account: async () => stored, refreshAccount: () => accounts.refresh(), beforeSeal, sha256 })
+    account: async () => stored, refreshAccount: () => accounts.refresh(), beforeSeal, sha256, vaultGroups })
   return { user, deviceID, accounts, groupKeys, account: () => stored }
 }
 
@@ -201,7 +202,7 @@ async function world () {
   server.audit.public = await keys.publicKey(server.audit.secret)
   let time = 1767225600000
   const clock = () => ++time
-  return { keys, server, clock, device: (user, deviceID, stateTTL, beforeSeal) => device(keys, server, user, deviceID, clock, stateTTL, beforeSeal) }
+  return { keys, server, clock, device: (user, deviceID, stateTTL, beforeSeal, vaultGroups) => device(keys, server, user, deviceID, clock, stateTTL, beforeSeal, vaultGroups) }
 }
 
 const send = async (from, conversation, id, body) => ({ id, from: from.user, data: (await from.groupKeys.seal(conversation, id, text(body))).customElem.data, sentAt: Date.now() + 10 ** 7 })
@@ -483,4 +484,53 @@ test('the device approves its pending sign-in with the signature the chat server
   const signature = await keys.signSessionApproval(new Uint8Array(32).fill(7), 'alice', 'device-1', new Uint8Array(32).fill(9))
   assert.equal(Buffer.from(signature).toString('hex'), 'ac54ac03a1a97af57e4f83828efd3ec049e519006b55061e08e82a6d564c426e3bd8509f1291951bb204246184f40d0a5b62584febad9701bf69e337c2404c02')
   await assert.rejects(keys.signSessionApproval(new Uint8Array(32).fill(7), 'alice', 'device-1', new Uint8Array(31)), /Invalid/)
+})
+
+// The desktop key vault makes the copies for others itself (vault.ts groups.create / groups.share);
+// here a stand-in does what it does with the same server, and the page's keys refuse to seal for others.
+test('with the vault making copies for others, members and a new member read everything as before', { skip }, async () => {
+  const { keys, server, device } = await world()
+  const calls = []
+  const vaultGroups = {
+    async create (conversationID, reason, version, members) {
+      calls.push(['create', conversationID, version, [...members].sort()])
+      const state = await server.api('alice').groupState('xd_desk', conversationID)
+      const key = await keys.generateKey()
+      const copies = []
+      for (const member of state.members)
+        copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
+          wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, key) })
+      const auditWrap = await keys.wrapGroupKey(state.auditPublic, conversationID, version, 'audit', state.auditKeyVersion, key)
+      await server.api('alice').groupPut({ deviceID: 'xd_desk', conversationID, version, reason, auditKeyVersion: state.auditKeyVersion, auditWrap,
+        keyCommitment: await groupKeyCommitment(sha256, key), copies })
+      return key
+    },
+    async share (conversationID, members, versions) {
+      calls.push(['share', conversationID, [...members].sort(), versions.map(([version]) => version)])
+      const state = await server.api('alice').groupState('xd_desk', conversationID)
+      const copies = []
+      for (const member of state.members.filter(item => members.includes(item.userID) && state.missing.includes(item.userID)))
+        for (const [version, key] of versions)
+          copies.push({ conversationID, userID: member.userID, version, aekVersion: member.aek.version,
+            wrap: await keys.wrapGroupKey(member.aek.public, conversationID, version, member.userID, member.aek.version, key) })
+      await server.api('alice').groupAdd('xd_desk', conversationID, copies)
+    },
+  }
+  const desk = await device('alice', 'xd_desk', 0, undefined, vaultGroups)
+  const bob = await device('bob', 'xd_bob')
+  const carol = await device('carol', 'xd_carol')
+  await desk.accounts.enable('xd_desk')
+  await bob.accounts.enable('xd_bob')
+  server.setMembers('sg_team', ['alice', 'bob'])
+  const first = await send(desk, 'sg_team', 'm1', 'before carol')
+  assert.equal(await receive(bob, 'sg_team', first), 'before carol')
+  assert.deepEqual(calls[0], ['create', 'sg_team', 1, ['alice', 'bob']])
+
+  // Carol joins: the next send has the vault give her version 1, and the key stays the same.
+  await carol.accounts.enable('xd_carol')
+  server.setMembers('sg_team', ['alice', 'bob', 'carol'])
+  await send(desk, 'sg_team', 'm2', 'welcome')
+  assert.equal(server.groups.get('sg_team').versions.length, 1)
+  assert.equal(await receive(carol, 'sg_team', first), 'before carol')
+  assert.deepEqual(calls.find(call => call[0] === 'share'), ['share', 'sg_team', ['carol'], [1]])
 })

@@ -5,7 +5,7 @@ const fs = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
-const { confirmation, installKeyVault } = require('./vault-host.cjs')
+const { chatServer, confirmation, installKeyVault } = require('./vault-host.cjs')
 
 /** A stand-in vault process: answers calls with `reply`, and lets the test speak for it. */
 function fakeUtility (reply = (method, args) => ({ ok: true, value: [method, args] })) {
@@ -80,7 +80,22 @@ test('the page reaches the vault only from the main frame of an XIM window, by a
   assert.deepEqual(await env.call('seal', [1]), { ok: true, value: ['seal', [1]] })
   const [child] = env.utility.children
   assert.equal(child.modulePath, path.join('/app', 'e2ee/vault-process.mjs'))
-  assert.deepEqual(child.sent[0], { type: 'init', web: path.join('/app', 'web'), data: path.join(env.root, 'xim-e2ee-vault') })
+  // No package.json with ximChat at /app: the vault gets no chat server and sends no copies.
+  assert.deepEqual(child.sent[0], { type: 'init', web: path.join('/app', 'web'), data: path.join(env.root, 'xim-e2ee-vault'), chat: undefined })
+})
+
+test('the vault sends group-key copies only to the chat server stage.cjs recorded', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-vault-chat-'))
+  t.after(() => fs.rm(root, { recursive: true, force: true }))
+  const write = value => fs.writeFile(path.join(root, 'package.json'), JSON.stringify(value))
+  await write({ ximChat: 'https://chat.example.test/api/' })
+  assert.equal(chatServer(root), 'https://chat.example.test/api')
+  for (const value of ['javascript:alert(1)', 'file:///etc/passwd', 42, undefined]) {
+    await write({ ximChat: value })
+    assert.equal(chatServer(root), undefined)
+  }
+  await fs.writeFile(path.join(root, 'package.json'), '{')
+  assert.equal(chatServer(root), undefined)
 })
 
 test('a reply that arrives after the page navigated away is not handed to the new page', async t => {

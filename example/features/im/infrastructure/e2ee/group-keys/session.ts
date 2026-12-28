@@ -13,7 +13,7 @@ import { createGroupKeyChat, type DeliverySDK, type OutboxStore } from './chat.t
 import type { Digest, Sha256 } from './commitment.ts'
 import { checkMemberIdentities, inspectContactSafety, type ContactSafetyAction, type ContactSafetyStore } from './contact-safety.ts'
 import { createDeviceDirectory, type DirectoryStore } from './device-directory.ts'
-import { createGroupKeys, type GroupKeyStore } from './group-keys.ts'
+import { createGroupKeys, type GroupKeyStore, type VaultGroups } from './group-keys.ts'
 import { createKeyAPI, type ResetProof } from './key-api.ts'
 import type { KeysPort } from './keys-port.ts'
 import { createGroupKeyPairing } from './pairing.ts'
@@ -45,10 +45,12 @@ interface Options {
   upload: (message: IMMessage) => Promise<EncryptedAttachmentDescriptor>
   sha256: Sha256
   sha512: Digest
+  /** The desktop key vault's group-key copies (vault.ts); omitted where this device makes them. */
+  vaultGroups?: VaultGroups
 }
 
 /** One signed-in account on group keys (design 2026-12-02), shared by Web and native. */
-export function createGroupKeySession ({ auth, alive, keys, stores, platform, draftDevice, sdk, notification, upload, sha256, sha512 }: Options) {
+export function createGroupKeySession ({ auth, alive, keys, stores, platform, draftDevice, sdk, notification, upload, sha256, sha512, vaultGroups }: Options) {
   const self = auth.session.userID
   const api = createKeyAPI(auth)
   // Offline (the IM connection is down) the devices last read are used without asking the server.
@@ -66,6 +68,7 @@ export function createGroupKeySession ({ auth, alive, keys, stores, platform, dr
   const groupKeys = stores.then(store => createGroupKeys({ keys, api, directory, store: store.groups, account: local,
     refreshAccount: async () => (await accountKeys).refresh(),
     sha256,
+    vaultGroups,
     // A member's changed account key shows in their chat (ContactIdentityNotice); a contact the
     // user had verified gets no group key until the user looks at the safety number again.
     beforeSeal: async members => {

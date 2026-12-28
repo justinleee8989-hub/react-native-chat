@@ -36,6 +36,9 @@ export interface DirectoryEntry {
 /** A verification code sent to the account's own email or phone (account reset). */
 export type ResetProof = { email: string, code: string } | { areaCode: string, phoneNumber: string, code: string }
 
+/** The chat server's group-key errors a device acts on. */
+export const groupKeyCode = { conflict: 20215, members: 20216 }
+
 const bytes = (value: Uint8Array) => encodeBytes(new Uint8Array(value).buffer)
 const read = (value: unknown, length?: number, max = 4096) => new Uint8Array(decodeBytes(value, length, max))
 const readOptional = (value: unknown, length?: number, max = 4096) => value === undefined || value === null || value === '' ? new Uint8Array() : read(value, length, max)

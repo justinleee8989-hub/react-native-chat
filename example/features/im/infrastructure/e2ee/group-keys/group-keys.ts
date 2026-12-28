@@ -1,8 +1,8 @@
 import { E2EERequestError } from '../api-transport.ts'
-import { commitsTo, groupKeyCommitment, type Sha256 } from './commitment.ts'
+import { commitsTo, groupKeyCommitment, sameCommitment, type Sha256 } from './commitment.ts'
 import type { DeviceDirectory } from './device-directory.ts'
 import { readEnvelope, writeEnvelope, type Envelope } from './envelope.ts'
-import type { GroupKeyCopy, GroupKeyWrap, GroupState, KeyAPI, MemberAccount } from './key-api.ts'
+import { groupKeyCode, type GroupKeyCopy, type GroupKeyWrap, type GroupState, type KeyAPI, type MemberAccount } from './key-api.ts'
 import { keyFailure, type KeysPort } from './keys-port.ts'
 
 /** What this device holds for its account: the account secrets (SSK seed and every AEK
@@ -15,7 +15,7 @@ export interface GroupKeyStore {
   write: (conversationID: string, keys: Map<number, Uint8Array>) => Promise<void>
 }
 
-export const groupKeyCode = { conflict: 20215, members: 20216 }
+export { groupKeyCode }
 
 /** No copy of the version a message names reached this account (yet). */
 export class MissingGroupKeyError extends Error {
@@ -28,6 +28,13 @@ export class UnverifiedMessageError extends Error {
   constructor () {
     super('This message could not be verified')
   }
+}
+
+export interface VaultGroups {
+  /** A new version for `members` (checked by beforeSeal); its handle. */
+  create: (conversationID: string, reason: 'create' | 'remove' | 'revoke', version: number, members: string[]) => Promise<Uint8Array>
+  /** Copies of `versions` for those of `members` the server lists as missing. */
+  share: (conversationID: string, members: string[], versions: [number, Uint8Array][]) => Promise<void>
 }
 
 interface Options {
@@ -48,6 +55,12 @@ interface Options {
   beforeSeal?: (members: MemberAccount[]) => Promise<void>
   /** The platform's SHA-256, for key commitments (`commitment.ts`). */
   sha256: Sha256
+  /**
+   * The desktop key vault, which makes the copies of a group key for others and sends them to the
+   * chat server itself (vault.ts `groups.create` / `groups.share`): the page holds only handles and
+   * never a copy sealed to someone else. Elsewhere this device seals and sends them.
+   */
+  vaultGroups?: VaultGroups
   now?: () => number
 }
 
@@ -61,8 +74,12 @@ const missingRetry = 10000
 // How long a conversation's key state is trusted without asking the server again: 60 s spares a
 // round trip on most sends. A member change notice, a reconnect or a rekey drops it at once
 // (`refresh`, `forgetStates`, rotate); only a notice lost while the connection stays up waits it out.
-export function createGroupKeys ({ keys, api, directory, store, account, refreshAccount, stateTTL = 60000, now = () => Date.now(), beforeSeal = async () => {}, sha256 }: Options) {
+export function createGroupKeys ({ keys, api, directory, store, account, refreshAccount, stateTTL = 60000, now = () => Date.now(), beforeSeal = async () => {}, sha256, vaultGroups }: Options) {
   const opened = new Map<string, Map<number, Uint8Array>>()
+  // The desktop vault checks commitments of the keys it holds; elsewhere the key is at hand.
+  const commits = async (key: Uint8Array, expected: Uint8Array) => keys.groupKeyCommitment
+    ? sameCommitment(await keys.groupKeyCommitment(key), expected)
+    : commitsTo(sha256, key, expected)
   const loads = new Map<string, Promise<Map<number, Uint8Array>>>()
   const states = new Map<string, { state: GroupState, at: number }>()
   const queues = new Map<string, Promise<unknown>>()
@@ -135,7 +152,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
       }
       // The version's commitment ties the key to the audit copy's: a copy holding another key, or
       // listed without the commitment, is as unusable as one that does not open.
-      if (key && !await commitsTo(sha256, key, copy.keyCommitment)) {
+      if (key && !await commits(key, copy.keyCommitment)) {
         key.fill(0)
         key = undefined
       }
@@ -202,6 +219,12 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     if (members.length !== current.members.length)
       throw new Error('A member account key is not signed by its account')
     await beforeSeal(members)
+    if (vaultGroups) {
+      const made = await vaultGroups.create(conversationID, reason, version, members.map(member => member.userID))
+      await remember(conversationID, new Map([[version, made]]))
+      states.delete(conversationID)
+      return version
+    }
     const groupKey = await keys.generateKey()
     const copies: GroupKeyWrap[] = []
     for (const member of members)
@@ -227,6 +250,11 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     const versions = [...await held(conversationID)].filter(([version]) => version <= current.version)
     if (!versions.length)
       return
+    if (vaultGroups) {
+      await vaultGroups.share(conversationID, targets.map(member => member.userID), versions)
+      states.delete(conversationID)
+      return
+    }
     const copies: GroupKeyWrap[] = []
     for (const member of targets)
       for (const [version, key] of versions)
@@ -237,6 +265,16 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
     for (let index = 0; index < copies.length; index += 500)
       await api.groupAdd(deviceID, conversationID, copies.slice(index, index + 500))
     states.delete(conversationID)
+  }
+
+  /** A new version, unless another member made one first. */
+  const createTolerating = async (conversationID: string, current: GroupState) => {
+    try {
+      await create(conversationID, current, 'remove')
+    } catch (error) {
+      if (!(error instanceof E2EERequestError && error.code === groupKeyCode.conflict))
+        throw error
+    }
   }
 
   const sharing = new Map<string, Promise<void>>()
@@ -334,12 +372,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
         current = await state(conversationID, true)
       }
       if (current.rekey) {
-        try {
-          await create(conversationID, current, 'remove')
-        } catch (error) {
-          if (!(error instanceof E2EERequestError && error.code === groupKeyCode.conflict))
-            throw error
-        }
+        await createTolerating(conversationID, current)
         current = await state(conversationID, true)
       }
       if (current.missing.length)

@@ -1,3 +1,4 @@
+const fs = require('node:fs')
 const path = require('node:path')
 const { isTrustedAppFrame } = require('../origin.cjs')
 const { createKeyring, validScope } = require('./keyring.cjs')
@@ -8,9 +9,23 @@ const methods = new Set([
   'keys.generateKey', 'keys.generateSecret', 'keys.publicKey', 'keys.signingPublic', 'keys.signSessionApproval', 'keys.wrapGroupKey', 'keys.unwrapGroupKey',
   'keys.encryptMessage', 'keys.decryptMessage', 'keys.callKey', 'keys.accountPublic', 'keys.newAccount', 'keys.sealSecrets', 'keys.openSecrets',
   'keys.rotateAek', 'keys.signAek', 'keys.verifyAek', 'keys.certifyDevice', 'keys.verifyDevice', 'keys.signDeviceRevocation', 'keys.verifyDeviceRevocation',
-  'keys.pairingBegin', 'keys.pairingInspect', 'keys.pairingApprove', 'keys.pairingFinish', 'keys.revealRecoveryCode',
-  'account.exists', 'account.read', 'account.write', 'account.clear', 'seal', 'open', 'removeScope',
+  'keys.pairingBegin', 'keys.pairingInspect', 'keys.pairingApprove', 'keys.pairingFinish', 'keys.revealRecoveryCode', 'keys.groupKeyCommitment',
+  'account.exists', 'account.read', 'account.write', 'account.clear', 'seal', 'open', 'groups.seal', 'groups.open', 'groups.create', 'groups.share', 'removeScope',
 ])
+
+/**
+ * The chat server stage.cjs recorded (package.json ximChat): the only place the vault sends
+ * group-key copies. Not the page's to choose; none recorded means the vault sends none.
+ */
+function chatServer (directory) {
+  try {
+    const value = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'))?.ximChat
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href.replace(/\/$/, '') : undefined
+  } catch {
+    return undefined
+  }
+}
 
 /** The system dialog for a vault confirmation; its words come from here, never from the page. */
 function confirmation (request, chinese) {
@@ -134,7 +149,7 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
       })
     })
     ready.catch(() => {})
-    forked.postMessage({ type: 'init', web: path.join(directory, 'web'), data })
+    forked.postMessage({ type: 'init', web: path.join(directory, 'web'), data, chat: chatServer(directory) })
     return ready
   }
 
@@ -173,4 +188,4 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
   }
 }
 
-module.exports = { installKeyVault, confirmation }
+module.exports = { installKeyVault, confirmation, chatServer }

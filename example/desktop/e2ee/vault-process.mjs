@@ -8,6 +8,7 @@ import { constants } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { net } from 'electron'
 
 const parent = process.parentPort
 const pending = new Map()
@@ -62,7 +63,10 @@ function files (directory) {
   }
 }
 
-async function start ({ web, data }) {
+async function start ({ web, data, chat }) {
+  // Group-key copies go to the chat server through Chromium's network stack, as the page's requests
+  // do (system certificates and proxy settings), not Node's own.
+  globalThis.fetch = net.fetch.bind(net)
   const bundle = path.join(web, 'xim-e2ee/v9')
   const { createVault, wasmKeys, wasm } = await import(pathToFileURL(path.join(bundle, 'vault.js')).href)
   wasm.initSync({ module: await fs.readFile(path.join(bundle, 'modules/xim-e2ee/web/vendor/xim_e2ee_bg.wasm')) })
@@ -79,13 +83,14 @@ async function start ({ web, data }) {
     confirm: request => ask('confirm', { request }),
     subtle: webcrypto.subtle,
     random: length => new Uint8Array(randomBytes(length)),
+    chatURL: typeof chat === 'string' ? chat : undefined,
   })
 }
 
 // Only messages a key function rejects with are passed on: never paths or key material.
 const failureOf = error => {
   const message = error instanceof Error ? error.message : ''
-  return /^(?:Invalid|Decrypt|Signature|Random|Recovery|Request|Expired|Response|Declined|Keyring)$/.test(message) ? message : 'Invalid'
+  return /^(?:Invalid|Decrypt|Signature|Random|Recovery|Request|Expired|Response|Declined|Keyring|Request:\d{1,10})$/.test(message) ? message : 'Invalid'
 }
 
 let vault

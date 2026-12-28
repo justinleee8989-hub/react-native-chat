@@ -56,6 +56,8 @@ export interface KeysPort {
   pairingFinish: (scope: PairingScope, request: string, pairingSecret: Uint8Array, response: Uint8Array) => Promise<PairingFinish>
   /** The recovery code to show the user. A key vault holds it behind a handle and asks the user first. */
   revealRecoveryCode?: (code: string) => Promise<string>
+  /** A group key's commitment (`commitment.ts`), where a key vault holds the key behind a handle. */
+  groupKeyCommitment?: (groupKey: Uint8Array) => Promise<Uint8Array>
 }
 
 const failures: readonly string[] = ['Invalid', 'Decrypt', 'Signature', 'Random', 'Recovery', 'Request', 'Expired', 'Response']

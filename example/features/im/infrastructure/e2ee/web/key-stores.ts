@@ -74,9 +74,17 @@ export async function createWebKeyStores (input: { userID: string, baseURL: stri
   const hasRecords = async () => vault
     ? callVault<boolean>(vault, 'account.exists', [scope, account])
     : (await run<unknown>(accounts, 'readonly', objects => objects.get(account))) !== undefined
+  let pendingExisting: Promise<boolean> | undefined
+  const existing = () => {
+    pendingExisting ??= hasRecords().catch(error => {
+      pendingExisting = undefined
+      throw error
+    })
+    return pendingExisting
+  }
   let pendingSealer: Promise<DeviceSealer> | undefined
   const sealer = () => {
-    pendingSealer ??= hasRecords().then(existing => deviceSealer(scope, existing)).catch(error => {
+    pendingSealer ??= existing().then(found => deviceSealer(scope, found)).catch(error => {
       pendingSealer = undefined
       throw error
     })
@@ -118,6 +126,7 @@ export async function createWebKeyStores (input: { userID: string, baseURL: stri
       for (const name of [groups, outbox, contacts])
         await run(name, 'readwrite', objects => objects.delete(IDBKeyRange.bound(`${account}:`, `${account}:\uffff`)))
       pendingSealer = undefined
+      pendingExisting = undefined
       await removeBrowserDeviceKey(scope)
     },
   } : {
@@ -155,6 +164,15 @@ export async function createWebKeyStores (input: { userID: string, baseURL: stri
       const keys = new Map<number, Uint8Array>()
       if (stored === undefined)
         return keys
+      // The desktop vault opens them and gives handles (design §5.5): the page never holds a group key.
+      if (vault) {
+        const record = stored as { iv?: unknown, data?: unknown }
+        if (!(record?.iv instanceof Uint8Array) || !(record.data instanceof Uint8Array) || record.data.byteLength > maximumRecord)
+          throw new Error('Invalid encryption key record')
+        const entries = await callVault<[number, Uint8Array][]>(vault, 'groups.open', [scope, await existing(), `${account}:group:${conversationID}`, new Uint8Array(record.iv), new Uint8Array(record.data)])
+        check()
+        return new Map(entries)
+      }
       const value = await unseal(`group:${conversationID}`, stored)
       for (const [version, encoded] of Array.isArray(value) ? value : [])
         if (Number.isSafeInteger(version) && version > 0)
@@ -163,7 +181,9 @@ export async function createWebKeyStores (input: { userID: string, baseURL: stri
     },
     async write (conversationID, keys) {
       check()
-      const record = await seal(`group:${conversationID}`, [...keys].map(([version, value]) => [version, b64(value)]))
+      const record = vault
+        ? await callVault<{ iv: Uint8Array, data: Uint8Array }>(vault, 'groups.seal', [scope, await existing(), `${account}:group:${conversationID}`, [...keys]])
+        : await seal(`group:${conversationID}`, [...keys].map(([version, value]) => [version, b64(value)]))
       check()
       await run(groups, 'readwrite', objects => objects.put(record, `${account}:${conversationID}`))
     },

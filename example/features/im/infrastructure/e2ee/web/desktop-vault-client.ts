@@ -1,5 +1,7 @@
 import { isDesktopApp } from '../../../shared/desktop-app.ts'
 import { ProductError } from '../../../shared/product-error.ts'
+import { E2EERequestError, type E2EETransport } from '../api-transport.ts'
+import type { VaultGroups } from '../group-keys/group-keys.ts'
 import type { KeysPort } from '../group-keys/keys-port.ts'
 import { keyMethods } from './keys-worker.ts'
 
@@ -7,7 +9,7 @@ import { keyMethods } from './keys-worker.ts'
  * The page side of the desktop key vault (desktop/e2ee/preload.cjs `ximKeyVault`, served by
  * desktop/e2ee/vault-host.cjs and the vault process). In the desktop app every key operation and
  * every sealed record goes through it: the page never holds a root key, the account secrets, the
- * signing seed or the recovery code, only handles (DESKTOP_KEY_ISOLATION_DESIGN_2026-12-28.md).
+ * signing seed, the recovery code or a group key, only handles (DESKTOP_KEY_ISOLATION_DESIGN_2026-12-28.md).
  */
 interface VaultBridge {
   version: 1
@@ -36,12 +38,35 @@ export async function callVault<T> (bridge: VaultBridge, method: string, args: u
       throw new ProductError('e2ee.vaultDeclined')
     if (error instanceof Error && error.message === 'Keyring')
       throw new ProductError('e2ee.keyringUnavailable')
+    // A chat server error the vault met on the page's behalf (groups.create / groups.share).
+    const code = error instanceof Error ? /^Request:(\d{1,10})$/.exec(error.message)?.[1] : undefined
+    if (code !== undefined)
+      throw new E2EERequestError(Number(code))
     throw error
   }
 }
 
 /** A KeysPort whose every call runs in the vault. */
 export function vaultKeys (bridge: VaultBridge): KeysPort {
-  const methods = [...keyMethods, 'revealRecoveryCode'] as const
+  const methods = [...keyMethods, 'revealRecoveryCode', 'groupKeyCommitment'] as const
   return Object.fromEntries(methods.map(method => [method, (...args: unknown[]) => callVault(bridge, `keys.${method}`, args)])) as unknown as KeysPort
+}
+
+/**
+ * Group-key copies for others, made and sent by the vault (vault.ts `groups.create` /
+ * `groups.share`) with this account's token: the page never holds them.
+ */
+export function vaultGroups (bridge: VaultBridge, auth: E2EETransport): VaultGroups {
+  const token = () => {
+    if (!auth.current() || !auth.session.chatToken)
+      throw new Error('The signed-in account changed')
+    return auth.session.chatToken
+  }
+  return {
+    create: (conversationID, reason, version, members) =>
+      callVault(bridge, 'groups.create', [auth.session.userID, token(), conversationID, reason, version, members]),
+    async share (conversationID, members, versions) {
+      await callVault(bridge, 'groups.share', [auth.session.userID, token(), conversationID, members, versions])
+    },
+  }
 }

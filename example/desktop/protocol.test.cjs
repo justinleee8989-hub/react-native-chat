@@ -83,6 +83,8 @@ test('stages the maintained shell without replacing prior output or signing anyt
   assert.equal(metadata.main, 'main.cjs')
   assert.equal(metadata.version, '1.0.0-beta.5')
   assert.deepEqual(metadata.ximConnect, ['https://im.example.com', 'wss://im.example.com'])
+  // Where the key vault sends group-key copies: the page's chat server, nowhere else.
+  assert.equal(metadata.ximChat, new URL(servers.chat).href.replace(/\/$/, ''))
   assert.ok((await fs.readFile(path.join(output, 'csp.cjs'), 'utf8')).includes('contentSecurityPolicy'))
   // The Trusted Types policy is the page's first script.
   assert.equal(await fs.readFile(path.join(output, 'web/index.html'), 'utf8'), page.replace('<head>', '<head><script src="/xim-trusted-types.js"></script>'))
