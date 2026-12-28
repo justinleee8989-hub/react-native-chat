@@ -39,6 +39,14 @@ keytool -genkeypair -v -storetype PKCS12 -keystore ~/.xim-release/android/xim-re
 keytool -list -v -keystore ~/.xim-release/android/xim-release.p12 -alias xim-release
 ```
 
+### 已生成（2026-12-28）
+
+- keystore：`~/.xim-release/android/xim-release.p12`，别名 `xim-release`，RSA 4096，有效期到 2054-05-15，所有者 `CN=XIM, OU=XIM, O=XIM, C=CN`。
+- 密码：随机生成，放在 `~/.xim-release/android/xim-release.pass`（只有本机用户可读）。打包时用 `XIM_ANDROID_KEYSTORE_PASSWORD="$(cat ~/.xim-release/android/xim-release.pass)"`，`XIM_ANDROID_KEY_PASSWORD` 用同一个值。
+- 证书 SHA-256：`B1:7F:53:81:D1:9B:C6:34:1E:29:8E:DB:3C:E6:9F:0F:F7:10:57:7C:80:9B:44:88:4D:43:E6:3D:EE:EE:96:35`。
+- 已用它给一份 APK 副本签名，apksigner 读回的证书和上面一致。
+- **还没做**：把 `.p12` 和 `.pass` 离线备份两份，再把密码存进密码管理器。只有这台 Mac 上有一份。
+
 ## 3. 出包后检查
 
 每个交付的 APK 或 AAB 都要过一遍：
