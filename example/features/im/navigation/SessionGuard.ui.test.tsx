@@ -25,6 +25,8 @@ jest.mock('../shared/desktop-app', () => ({
     return mockDesktop
   },
 }))
+const mockRelaunchDesktop = jest.fn()
+jest.mock('../infrastructure/e2ee/web/desktop-vault-client', () => ({ relaunchDesktop: () => mockRelaunchDesktop() }))
 jest.mock('./launch-screen', () => ({ LAUNCH_SCREEN_MIN_MS: 1000, launchScreenMinLeft: jest.fn(() => 0) }))
 jest.mock('./StartupScreen', () => ({
   StartupScreen: ({ onContinue, onShown, onRetry, failure }: { onContinue?: () => void, onShown?: () => void, onRetry?: () => void, failure?: string }) => {
@@ -152,9 +154,19 @@ it('stays on the start page with a retry when the desktop keyring did not give t
   expect(view.getByText('startup.keyringFailed')).toBeTruthy()
   await fireEvent.press(view.getByLabelText('重试'))
   expect(mockRetryRestore).toHaveBeenCalledTimes(1)
+  expect(mockRelaunchDesktop).toHaveBeenCalledTimes(1)
   // Trying again: the start page shows progress, not the failure.
   mockState = { ...mockState, busy: true }
   await view.rerender(<App />)
   expect(view.queryByText('startup.keyringFailed')).toBeNull()
   expect(view.getByText('启动页')).toBeTruthy()
+})
+it('restarts the desktop app instead of trying again in the page after the keyring failed', async () => {
+  mockRelaunchDesktop.mockReturnValueOnce(true)
+  mockState = { initialized: true, session: undefined, busy: false, keyringFailed: true }
+  mockSegments = ['auth', 'login']
+  const view = await render(<App />)
+  await fireEvent.press(view.getByLabelText('重试'))
+  expect(mockRelaunchDesktop).toHaveBeenCalledTimes(1)
+  expect(mockRetryRestore).not.toHaveBeenCalled()
 })

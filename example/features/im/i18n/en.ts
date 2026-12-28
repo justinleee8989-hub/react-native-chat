@@ -880,6 +880,7 @@ export const en: Record<MessageKey, Entry> = {
   'access.allMuted': 'Everyone is muted',
   'access.youMuted': 'You\'ve been muted and can\'t send messages for now.',
   'access.blocked': 'You blocked this user, so you can\'t send messages.',
+  'access.notFriend': 'You\'re not friends yet. Add them as a friend first.',
   'access.unconfirmed': 'Couldn\'t confirm chat permissions. Please try again.',
   'typing.peer': 'Typing',
   'message.edited': 'Edited',

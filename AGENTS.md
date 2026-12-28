@@ -240,10 +240,13 @@ The demo screens send through `example/components/chat-examples/useDemoSend.ts`,
 sent message through `pending`, `sent` and `received` the way a backend would; use it in new demos.
 The demo screens are `example/app/chat/<id>.tsx` (routes, listed in `_layout.tsx` and the
 Explore tab) wrapping `example/components/chat-examples/*Example.tsx` (the actual demos).
-Jump straight to one with the app's URL scheme instead of tapping through the list:
+Jump straight to one with the app's URL scheme (`xim`, from `example/app.json`) instead of tapping
+through the list. The demo routes are wrapped in `demoRoute` (`example/components/demo-route.tsx`)
+and only open in a `__DEV__` build or one built with `EXPO_PUBLIC_DEMO_ROUTES=1`; otherwise they
+redirect to the app's home screen:
 
 ```bash
-xcrun simctl openurl booted 'example:///chat/media'   # bundle id com.anonymous.example
+xcrun simctl openurl booted 'xim:///chat/media'   # bundle id com.anonymous.example
 ```
 
 `example/ios` and `example/android` are generated and gitignored. If they go stale against

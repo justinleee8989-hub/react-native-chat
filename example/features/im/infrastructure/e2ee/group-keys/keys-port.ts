@@ -60,6 +60,19 @@ export interface KeysPort {
   groupKeyCommitment?: (groupKey: Uint8Array) => Promise<Uint8Array>
 }
 
+/**
+ * Every KeysPort method a key implementation has (wasm worker, native module, desktop vault). The
+ * one list the web worker, the desktop vault and its page client accept, so they cannot drift.
+ */
+export const keyMethods = [
+  'generateKey', 'generateSecret', 'publicKey', 'signingPublic', 'signSessionApproval', 'wrapGroupKey', 'unwrapGroupKey', 'encryptMessage', 'decryptMessage', 'callKey',
+  'accountPublic', 'newAccount', 'sealSecrets', 'openSecrets', 'rotateAek', 'signAek', 'verifyAek', 'certifyDevice', 'verifyDevice',
+  'signDeviceRevocation', 'verifyDeviceRevocation', 'pairingBegin', 'pairingInspect', 'pairingApprove', 'pairingFinish',
+] as const satisfies readonly (keyof KeysPort)[]
+
+/** The optional methods only a key vault has; callers take the vault's path when they exist. */
+export const vaultOnlyMethods = ['revealRecoveryCode', 'groupKeyCommitment'] as const satisfies readonly (keyof KeysPort)[]
+
 const failures: readonly string[] = ['Invalid', 'Decrypt', 'Signature', 'Random', 'Recovery', 'Request', 'Expired', 'Response']
 
 /** The failure tag of a rejected key call, or undefined for anything else (a lost worker). */

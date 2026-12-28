@@ -7,9 +7,9 @@
 //                    [--identity "Developer ID Application: …"] [--bundle-id com.forgelab.xim.desktop]
 //                    [--name XIM] [--notary-profile <keychain profile>]
 //
-// The template must be the Electron version the resources were tested with (45.8.2 now), unpacked
-// from the official electron-v<version>-darwin-arm64.zip (an earlier XIM.app will not do: its fuses
-// are already flipped and its app is already packed).
+// The template must be the Electron the resources were tested with (electronVersion below; the
+// script checks its Info.plist), unpacked from the official electron-v<version>-darwin-arm64.zip
+// (an earlier XIM.app will not do: its fuses are already flipped and its app is already packed).
 // The resources go into Resources/app.asar, whose header hash is written to Info.plist, and the
 // Electron fuses are flipped before signing: the signed app cannot be run as plain Node, with
 // NODE_OPTIONS or with an inspector, and loads only its own, unmodified app.asar
@@ -28,10 +28,12 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as asar from '@electron/asar'
 import * as fuses from '@electron/fuses'
+import { versionPattern } from '../desktop/version.cjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const entitlements = join(here, 'entitlements.plist')
-const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/
+/** The Electron the resources were tested with, on the Mac and on Windows (package-win.mjs). */
+export const electronVersion = '45.8.2'
 
 function fail (message) {
   console.error(`desktop-package: ${message}`)
@@ -75,8 +77,9 @@ export function helperBundleID (bundleID, helper) {
 }
 
 /**
- * The fuses every XIM build ships with. Cookie encryption and file:// privileges are left as they
- * are: changing either alters what existing installs keep in their profile or how pages load.
+ * The fuses every XIM build ships with, Mac and Windows (package-win.mjs). Cookie encryption and
+ * file:// privileges are left as they are: changing either alters what existing installs keep in
+ * their profile or how pages load.
  */
 export function desktopFuses (FuseV1Options) {
   return {
@@ -120,6 +123,9 @@ async function assemble (flags) {
     fail('--template must be an Electron .app')
   if (existsSync(join(template, 'Contents', 'Resources', 'app.asar')) || existsSync(join(template, 'Contents', 'Resources', 'app')))
     fail('--template must be the plain Electron.app from the official zip, not an earlier XIM.app')
+  const templateVersion = plist(join(template, 'Contents', 'Info.plist'), 'Print :CFBundleVersion')
+  if (templateVersion !== electronVersion)
+    fail(`--template is Electron ${templateVersion}; the resources were tested with ${electronVersion}`)
   const pkg = JSON.parse(readFileSync(join(resources, 'package.json'), 'utf8'))
   if (!versionPattern.test(pkg.version ?? '') || !existsSync(join(resources, 'web', 'index.html')))
     fail('--resources must be a staged resource directory with a release version')

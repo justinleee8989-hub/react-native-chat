@@ -1,5 +1,4 @@
-// What a release Android package must not carry besides a debug signature: a release-content
-// policy, kept apart from the signing check (check-android-signing.mjs runs both on an APK).
+// A release-content policy, kept apart from the signing check (check-android-signing.mjs runs both on an APK).
 
 /**
  * What a release APK must not carry besides a debug signature (FRONTEND_SECURITY_REVIEW_2026-12-24.md

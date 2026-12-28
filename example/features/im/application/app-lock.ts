@@ -1,6 +1,6 @@
 import { AppState } from 'react-native'
 import * as Crypto from 'expo-crypto'
-import { secretStorage } from '../infrastructure/storage/sealed-storage'
+import { loginStorage } from '../infrastructure/storage/sealed-storage'
 import { valueStore } from '../shared/value-store'
 
 /**
@@ -25,7 +25,6 @@ const triesKey = 'openim.product.app-lock.tries'
 const freeTries = 5
 const firstWait = 30_000
 const longestWait = 3_600_000
-const lockStorage = secretStorage
 
 /** How long a try waits after `failures` wrong codes in a row. */
 export function waitAfter (failures: number) {
@@ -60,13 +59,13 @@ const digest = (salt: string, code: string) => Crypto.digestStringAsync(Crypto.C
 function save (next: AppLockSettings | null) {
   settings = next
   emit()
-  const write = next ? lockStorage.setItem(storageKey, JSON.stringify(next)) : lockStorage.removeItem(storageKey)
+  const write = next ? loginStorage.setItem(storageKey, JSON.stringify(next)) : loginStorage.removeItem(storageKey)
   void write.catch(() => {})
 }
 function saveTries () {
   return (tries || waitUntil
-    ? lockStorage.setItem(triesKey, JSON.stringify({ tries, waitUntil }))
-    : lockStorage.removeItem(triesKey)).catch(() => {})
+    ? loginStorage.setItem(triesKey, JSON.stringify({ tries, waitUntil }))
+    : loginStorage.removeItem(triesKey)).catch(() => {})
 }
 function parseTries (value: string | null) {
   try {
@@ -86,8 +85,8 @@ export function startAppLock () {
     return
   started = true
   void Promise.all([
-    lockStorage.getItem(storageKey).catch(() => null),
-    lockStorage.getItem(triesKey).catch(() => null),
+    loginStorage.getItem(storageKey).catch(() => null),
+    loginStorage.getItem(triesKey).catch(() => null),
   ]).then(([value, savedTries]) => {
     settings = parse(value)
     parseTries(savedTries)

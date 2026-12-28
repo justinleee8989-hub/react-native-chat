@@ -5,6 +5,7 @@ import { openProtectedChatFile } from '../application/store'
 import type { EncryptedAttachmentDescriptor } from '../domain/types'
 import { exportedFileName } from '../infrastructure/e2ee/attachment-name'
 import { confirmFileExport } from './file-export-notice'
+import type { ChatFileResult } from './file-result'
 
 /** What the menu of a received file offers, in order (`file.<action>` is its label). */
 export type ChatFileAction = 'openWith' | 'saveToPhone'
@@ -47,7 +48,7 @@ export async function openChatFile (media: EncryptedAttachmentDescriptor): Promi
  * Resolves false when the user stops it (the notice, the picker), 'saved' once the file is where they
  * chose; 'done' after the share sheet, which does not say whether it saved.
  */
-export async function runChatFileAction (action: ChatFileAction, media: EncryptedAttachmentDescriptor): Promise<'saved' | 'done' | 'revealed' | false> {
+export async function runChatFileAction (action: ChatFileAction, media: EncryptedAttachmentDescriptor): Promise<ChatFileResult> {
   if (!await confirmFileExport())
     return false
   if (action === 'saveToPhone' && Platform.OS === 'android')

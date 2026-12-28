@@ -9,7 +9,7 @@ export interface MediaRangePlan {
 
 export interface MediaRangeCipher {
   plan: (total: bigint, start: bigint, length: bigint) => MediaRangePlan
-  open: (request: { plaintextBytes: bigint, start: bigint, length: bigint, ciphertext: ArrayBuffer, fileKey: ArrayBuffer, noncePrefix: ArrayBuffer }, signal: AbortSignal) => Promise<ArrayBuffer>
+  open: (request: { plaintextBytes: bigint, start: bigint, length: bigint, ciphertext: ArrayBuffer, fileKey: ArrayBuffer, noncePrefix: ArrayBuffer }, signal?: AbortSignal) => Promise<ArrayBuffer>
 }
 
 export type MediaRangeFetch = (url: string, init: { headers: Record<string, string>, credentials: 'omit', signal: AbortSignal }) => Promise<Pick<Response, 'status' | 'headers' | 'body'>>

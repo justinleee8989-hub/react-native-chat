@@ -1,9 +1,9 @@
 import { isDesktopApp } from '../../../shared/desktop-app.ts'
 import { ProductError } from '../../../shared/product-error.ts'
 import { E2EERequestError, type E2EETransport } from '../api-transport.ts'
+import { declined, keyringUnavailable, requestFailureCode } from '../desktop-vault/errors.ts'
 import type { VaultGroups } from '../group-keys/group-keys.ts'
-import type { KeysPort } from '../group-keys/keys-port.ts'
-import { keyMethods } from './keys-worker.ts'
+import { keyMethods, vaultOnlyMethods, type KeysPort } from '../group-keys/keys-port.ts'
 
 /**
  * The page side of the desktop key vault (desktop/e2ee/preload.cjs `ximKeyVault`, served by
@@ -34,21 +34,42 @@ export async function callVault<T> (bridge: VaultBridge, method: string, args: u
   try {
     return await bridge.call(method, args) as T
   } catch (error) {
-    if (error instanceof Error && error.message === 'Declined')
+    if (!(error instanceof Error))
+      throw error
+    if (error.message === declined)
       throw new ProductError('e2ee.vaultDeclined')
-    if (error instanceof Error && error.message === 'Keyring')
+    if (error.message === keyringUnavailable)
       throw new ProductError('e2ee.keyringUnavailable')
     // A chat server error the vault met on the page's behalf (groups.create / groups.share).
-    const code = error instanceof Error ? /^Request:(\d{1,10})$/.exec(error.message)?.[1] : undefined
+    const code = requestFailureCode(error.message)
     if (code !== undefined)
-      throw new E2EERequestError(Number(code))
+      throw new E2EERequestError(code)
     throw error
   }
 }
 
+/**
+ * Restarts the desktop app after the system keyring failed (a declined or stuck macOS Keychain
+ * prompt). Electron keeps that failure for the rest of the process, so trying again in the page
+ * cannot work; desktop/e2ee/vault-host.cjs allows this only after such a failure. False outside the
+ * desktop app, or without its vault, where trying again in the page is the way.
+ */
+export function relaunchDesktop (): boolean {
+  let bridge: VaultBridge | undefined
+  try {
+    bridge = desktopVault()
+  } catch {
+    return false
+  }
+  if (!bridge)
+    return false
+  void callVault(bridge, 'relaunch', []).catch(() => {})
+  return true
+}
+
 /** A KeysPort whose every call runs in the vault. */
 export function vaultKeys (bridge: VaultBridge): KeysPort {
-  const methods = [...keyMethods, 'revealRecoveryCode', 'groupKeyCommitment'] as const
+  const methods = [...keyMethods, ...vaultOnlyMethods]
   return Object.fromEntries(methods.map(method => [method, (...args: unknown[]) => callVault(bridge, `keys.${method}`, args)])) as unknown as KeysPort
 }
 

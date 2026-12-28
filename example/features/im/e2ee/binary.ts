@@ -29,3 +29,16 @@ export const deviceIDFrom = (random: ArrayLike<number>) => `xd_${encodeHex(rando
 /** Whether two byte strings hold the same bytes. */
 export const sameBytes = (a: ArrayLike<number>, b: ArrayLike<number>) =>
   a.length === b.length && Array.prototype.every.call(a, (value: number, index: number) => value === b[index])
+
+/**
+ * `sameBytes` in constant time over the bytes, for values derived from a secret (a key commitment):
+ * how long a mismatch takes to show must not say where it is.
+ */
+export function sameBytesConstantTime (expected: ArrayLike<number>, actual: ArrayLike<number>) {
+  if (actual.length !== expected.length)
+    return false
+  let difference = 0
+  for (let index = 0; index < expected.length; index++)
+    difference |= expected[index] ^ actual[index]
+  return difference === 0
+}

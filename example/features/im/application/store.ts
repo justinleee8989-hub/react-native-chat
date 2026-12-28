@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { authenticate, requestIMToken } from '../auth/api'
+import { onChatTokenRefused } from '../auth/chat-token.ts'
 import { normalizeAccount, normalizeEmail } from '../auth/email'
 import { isInvalidSDKLoginError } from '../auth/sdk-login-error'
 import { callAuthority } from '../calls/authority-api'
@@ -11,7 +12,7 @@ import { encodeSignal } from '../calls/signaling'
 import { defaultConfig, platformID } from '../config'
 import { conversationSource } from '../domain/conversation-id'
 import { accountsFull, readSavedAccounts, type SavedAccount, withAccount, withoutAccount } from '../domain/saved-accounts'
-import type { EncryptedAttachmentDescriptor, GroupMessageReadGuard, ServerConfig, Session } from '../domain/types'
+import type { AttachmentPurpose, EncryptedAttachmentDescriptor, GroupMessageReadGuard, ServerConfig, Session } from '../domain/types'
 import { isMessageKey, type MessageKey } from '../i18n/translate.ts'
 import { withRecoveryCode } from '../infrastructure/e2ee/web/recovery-secret'
 import { client, getEncryptionSession } from '../infrastructure/openim/client'
@@ -20,7 +21,7 @@ import { conversationService } from '../infrastructure/openim/conversation-clien
 import { attachmentOutbox } from '../infrastructure/storage/attachment-outbox'
 import { createHomeSnapshots } from '../infrastructure/storage/home-snapshot'
 import { messageOutbox } from '../infrastructure/storage/message-outbox'
-import { sealedStorage, secretStorage } from '../infrastructure/storage/sealed-storage'
+import { homeStorage, loginStorage } from '../infrastructure/storage/sealed-storage'
 import { storage } from '../infrastructure/storage/storage'
 import { createMessageProjectionService } from '../messages/projection'
 import { fetchServerHistory, type ServerHistoryRequest } from '../messages/server-history'
@@ -37,6 +38,8 @@ import { createRuntime, sameFields } from './runtime'
 
 declare const module: { hot?: { data?: { snapshot?: ReturnType<ReturnType<typeof createRuntime>['snapshot']> }, dispose: (callback: () => void) => void } }
 
+// The saved logins (`key`, `accountsKey`) hold the chat and IM tokens: they are kept in
+// `loginStorage`, sealed under a keychain key (docs/openim/FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-4).
 const key = 'openim-example-session-v1'
 /**
  * Why this tab was signed out, kept until the login page shows it. On the web, signing out reloads
@@ -50,12 +53,7 @@ const signOutReasonKey = 'openim-example-signout-reason-v1'
 const lastAccountKey = 'openim-example-last-account-v1'
 /** 多账号: every account signed in on this device (`SavedAccount`), the current one among them. */
 const accountsKey = 'openim-example-accounts-v1'
-const homeSnapshots = createHomeSnapshots(sealedStorage)
-/**
- * The saved logins (`key`, `accountsKey`) hold the chat and IM tokens: they are kept sealed under a
- * keychain key, never in plain storage (docs/openim/FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-4).
- */
-const savedLogins = secretStorage
+const homeSnapshots = createHomeSnapshots(homeStorage)
 // The saved account could not reach the IM server for a reason other than its credentials. The user
 // stays in the app on the cached list and is told only that; the store connects again by itself,
 // waiting 2s, then twice as long each time up to 30s. A pull, the chat list's periodic sync or
@@ -286,8 +284,9 @@ async function connect (session: Session, config: ServerConfig, quiet = false) {
   runtime.update(quiet ? { config } : { busy: true, error: '', syncError: '', status: 'connecting', config })
   disposeEvents = subscribeEvents(client, runtime, { ...messaging, refresh }, {
     epoch,
-    logout: async reason => {
-      await logout(reason)
+    // Pass the options on: a kicked or expired session keeps its encryption device (events.ts).
+    logout: async (reason, options) => {
+      await logout(reason, options)
     },
     receiveCall: message => calls.receive(message),
     connected: () => calls.recheck(),
@@ -455,7 +454,6 @@ export async function login (typed: string, password: string, twoStep: { passwor
     if (epoch === runtime.generation) {
       if (accountsFull(runtime.state.accounts || [], session.userID))
         throw new ProductError('accounts.full')
-      // The flags only when set, as `authenticate` gives them.
       const signedIn: DeviceApproval = {
         session,
         account,
@@ -541,7 +539,7 @@ async function signIn ({ session: signedIn, account, deletionCanceled, approvalR
   await saveAccounts(withAccount(runtime.state.accounts || [], { session, account }))
   runtime.update({ lastAccount: { account } })
   await storage.setItem(lastAccountKey, JSON.stringify({ account })).catch(() => {})
-  await savedLogins.setItem(key, JSON.stringify({ session, config, platformID }))
+  await loginStorage.setItem(key, JSON.stringify({ session, config, platformID }))
   await storage.removeItem(signOutReasonKey)
   if (epoch !== runtime.generation)
     return epoch
@@ -642,7 +640,7 @@ async function restore (retry = false) {
   void storage.getItem(lastAccountKey).then(loadLastAccount, () => {})
   try {
     // Read twice before giving up: a failed read is rarely the data, and there is no choice to offer.
-    const saved = await savedLogins.getItem(key).catch(() => savedLogins.getItem(key))
+    const saved = await loginStorage.getItem(key).catch(() => loginStorage.getItem(key))
     if (epoch !== runtime.generation)
       return
     if (saved) {
@@ -658,7 +656,7 @@ async function restore (retry = false) {
         return
       }
       const config = defaultConfig
-      const accounts = readSavedAccounts(await savedLogins.getItem(accountsKey).catch(() => null))
+      const accounts = readSavedAccounts(await loginStorage.getItem(accountsKey).catch(() => null))
       runtime.update({ accounts: accounts.some(item => item.session.userID === session.userID)
         ? accounts
         : withAccount(accounts, { session, account: runtime.state.lastAccount?.account || '' }) })
@@ -670,7 +668,7 @@ async function restore (retry = false) {
       await connect(session, config)
       return
     }
-    runtime.update({ accounts: readSavedAccounts(await savedLogins.getItem(accountsKey).catch(() => null)) })
+    runtime.update({ accounts: readSavedAccounts(await loginStorage.getItem(accountsKey).catch(() => null)) })
     // A lost reason must not turn into "could not read the saved login".
     const reason = await storage.getItem(signOutReasonKey).catch(() => null)
     if (reason)
@@ -777,12 +775,12 @@ async function leave (patch: Parameters<typeof runtime.update>[0] = {}, { keepEn
 }
 async function saveAccounts (accounts: SavedAccount[]) {
   runtime.update({ accounts })
-  await savedLogins.setItem(accountsKey, JSON.stringify(accounts)).catch(() => {})
+  await loginStorage.setItem(accountsKey, JSON.stringify(accounts)).catch(() => {})
 }
 /** Opens a saved account: its home snapshot at once, then its connection. */
 async function enter (target: SavedAccount, epoch: number) {
   const config = defaultConfig
-  await savedLogins.setItem(key, JSON.stringify({ session: target.session, config })).catch(() => {})
+  await loginStorage.setItem(key, JSON.stringify({ session: target.session, config })).catch(() => {})
   await storage.setItem(lastAccountKey, JSON.stringify({ account: target.account })).catch(() => {})
   const startupSnapshot = await homeSnapshots.load(target.session.userID, config).catch(() => undefined)
   if (epoch !== runtime.generation)
@@ -822,6 +820,13 @@ export function onSigningOut (listener: (session: Session, chatURL: string) => P
     signingOut.delete(listener)
   }
 }
+// The chat server refused this sign-in's chat token (a password reset elsewhere, say): the OpenIM
+// connection may stay up without an event, and nothing encrypted opens without it. A refusal of an
+// earlier sign-in's token is late news and changes nothing.
+const stopChatTokenWatch = onChatTokenRefused(chatToken => {
+  if (chatToken === runtime.state.session?.chatToken)
+    void logout('session.expired', { keepEncryptionDevice: true })
+})
 /**
  * Signs the account in use out and forgets it. `reason`: why, said on the login page (kept through
  * a reload). Signed out by the user, the app goes on with the next account signed in here, if any;
@@ -859,7 +864,7 @@ export async function logout (reason?: MessageKey, { everyone = false, keepEncry
   const forgetting = previousSession && forgetRemembered(storage, previousSession.userID).catch(() => {})
   await saveAccounts(rest)
   try {
-    await savedLogins.removeItem(key)
+    await loginStorage.removeItem(key)
     if (reason)
       await storage.setItem(signOutReasonKey, reason)
     if (previousSession)
@@ -877,7 +882,7 @@ export async function logout (reason?: MessageKey, { everyone = false, keepEncry
   runtime.update({ busy: false })
   return false
 }
-export async function openProtectedChatFile (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail', purpose?: 'show' | 'export') {
+export async function openProtectedChatFile (media: EncryptedAttachmentDescriptor, role?: 'original' | 'thumbnail', purpose?: AttachmentPurpose) {
   if (!runtime.state.session || !client.openProtectedFile)
     throw new ProductError('session.signInFirst')
   return client.openProtectedFile(media, role, purpose)
@@ -1034,6 +1039,7 @@ if (typeof module !== 'undefined' && module.hot)
     module.hot!.data = { snapshot: runtime.snapshot() }
     ++runtime.generation
     disposeEvents()
+    stopChatTokenWatch()
     calls.reset('')
   })
 /** The notice that signing in called off the account's deletion has been shown. */

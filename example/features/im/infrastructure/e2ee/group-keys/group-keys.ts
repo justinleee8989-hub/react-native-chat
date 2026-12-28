@@ -1,5 +1,6 @@
+import { sameBytesConstantTime } from '../../../e2ee/binary.ts'
 import { E2EERequestError } from '../api-transport.ts'
-import { commitsTo, groupKeyCommitment, sameCommitment, type Sha256 } from './commitment.ts'
+import { commitsTo, groupKeyCommitment, type Sha256 } from './commitment.ts'
 import type { DeviceDirectory } from './device-directory.ts'
 import { readEnvelope, writeEnvelope, type Envelope } from './envelope.ts'
 import { groupKeyCode, type GroupKeyCopy, type GroupKeyWrap, type GroupState, type KeyAPI, type MemberAccount } from './key-api.ts'
@@ -14,8 +15,6 @@ export interface GroupKeyStore {
   read: (conversationID: string) => Promise<Map<number, Uint8Array>>
   write: (conversationID: string, keys: Map<number, Uint8Array>) => Promise<void>
 }
-
-export { groupKeyCode }
 
 /** No copy of the version a message names reached this account (yet). */
 export class MissingGroupKeyError extends Error {
@@ -78,7 +77,7 @@ export function createGroupKeys ({ keys, api, directory, store, account, refresh
   const opened = new Map<string, Map<number, Uint8Array>>()
   // The desktop vault checks commitments of the keys it holds; elsewhere the key is at hand.
   const commits = async (key: Uint8Array, expected: Uint8Array) => keys.groupKeyCommitment
-    ? sameCommitment(await keys.groupKeyCommitment(key), expected)
+    ? sameBytesConstantTime(await keys.groupKeyCommitment(key), expected)
     : commitsTo(sha256, key, expected)
   const loads = new Map<string, Promise<Map<number, Uint8Array>>>()
   const states = new Map<string, { state: GroupState, at: number }>()

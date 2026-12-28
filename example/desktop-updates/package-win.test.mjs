@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { appID, builderConfig, electronVersion, icoFrom, productName } from './package-win.mjs'
+import { appID, builderConfig, icoFrom, productName } from './package-win.mjs'
+import { electronVersion } from './package.mjs'
 
 const png = size => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(size)])
 
@@ -30,22 +31,16 @@ test('a per-user installer that keeps the user data and names the shell\'s app I
   assert.equal(builderConfig({ version: '1.0.20', icon: '/i.ico', output: '/out' }).publish, null)
 })
 
+// shell.cjs exports windowsAppID only for this check.
 test('the shell and the installer agree on the app ID', async () => {
   const { createRequire } = await import('node:module')
   assert.equal(createRequire(import.meta.url)('../desktop/shell.cjs').windowsAppID, appID)
 })
 
-test('the Windows app gets the Mac app\'s fuses: no Node, no inspector, only its own app.asar', async () => {
-  const { desktopFuses } = await import('./package-win.mjs')
-  const { FuseV1Options } = await import('@electron/fuses')
-  assert.deepEqual(desktopFuses(FuseV1Options), {
-    [FuseV1Options.RunAsNode]: false,
-    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
-    [FuseV1Options.EnableNodeCliInspectArguments]: false,
-    [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
-    [FuseV1Options.OnlyLoadAppFromAsar]: true,
-  })
+// The fuses themselves are package.mjs's (release.test.mjs); Windows imports them and the Electron from there.
+test('the Windows app is built with the Mac app\'s Electron', () => {
   assert.equal(electronVersion, '45.8.2')
+  assert.equal(builderConfig({ version: '1.0.20', icon: '/i.ico', output: '/out' }).electronVersion, electronVersion)
 })
 
 test('the asar integrity resource names resources\\app.asar and the SHA-256 of its header', async () => {

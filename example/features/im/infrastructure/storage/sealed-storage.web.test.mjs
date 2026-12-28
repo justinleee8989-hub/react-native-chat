@@ -29,7 +29,7 @@ function load (key) {
       throw new Error(`Unexpected dependency ${name}`)
     },
   })
-  return { storage: exports.sealedStorage, area }
+  return { storage: exports.homeStorage, area }
 }
 const newKey = () => crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 
@@ -38,7 +38,7 @@ test('values are stored sealed and read back as written', async () => {
   const value = JSON.stringify({ conversations: [{ showName: 'QA 群', latestMsg: '解密后的预览' }] })
   await storage.setItem('openim-home-v1:a', value)
   assert.equal(await storage.getItem('openim-home-v1:a'), value)
-  const stored = area.get('openim-home-v1:a')
+  const stored = area.get('xim-home:openim-home-v1:a')
   const sealed = Buffer.from(JSON.parse(stored).data, 'base64')
   for (const plain of ['QA 群', 'latestMsg', '解密后的预览'])
     assert.equal(sealed.includes(Buffer.from(plain)), false)
@@ -50,11 +50,11 @@ test('a value moved to another key, one under another key, or a plain one left b
   const key = await newKey()
   const { storage, area } = load(key)
   await storage.setItem('openim-home-v1:a', 'mine')
-  area.set('openim-home-v1:b', area.get('openim-home-v1:a'))
+  area.set('xim-home:openim-home-v1:b', area.get('xim-home:openim-home-v1:a'))
   await assert.rejects(storage.getItem('openim-home-v1:b'))
   const other = load(await newKey())
-  other.area.set('openim-home-v1:a', area.get('openim-home-v1:a'))
+  other.area.set('xim-home:openim-home-v1:a', area.get('xim-home:openim-home-v1:a'))
   await assert.rejects(other.storage.getItem('openim-home-v1:a'))
-  area.set('openim-home-v1:c', JSON.stringify({ userID: 'me', version: 1, conversations: [] }))
+  area.set('xim-home:openim-home-v1:c', JSON.stringify({ userID: 'me', version: 1, conversations: [] }))
   await assert.rejects(storage.getItem('openim-home-v1:c'))
 })

@@ -34,15 +34,15 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
-import { gzipSync } from 'node:zlib'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+import { versionPattern } from '../desktop/version.cjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const adminURL = (process.env.XIM_ADMIN_URL || 'http://127.0.0.1:10009').replace(/\/$/, '')
 const chatURL = (process.env.XIM_CHAT_URL || 'http://127.0.0.1:10008').replace(/\/$/, '')
 const tokenFile = join(homedir(), '.xim-release', 'admin-token')
-const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/
 const channelPattern = /^[a-z0-9][a-z0-9_-]{0,31}$/
 
 function fail (message) {
@@ -71,7 +71,16 @@ export function feedName (platform) {
     return 'latest-mac'
   if (platform === 'windows')
     return 'latest'
-  fail('--platform must be mac or windows')
+  throw new Error('--platform must be mac or windows')
+}
+
+/** The --platform flag's feed file, or a usage error. */
+function feedOf (flags) {
+  try {
+    return feedName(flags.platform)
+  } catch (error) {
+    fail(error.message)
+  }
 }
 
 function channelOf (flags) {
@@ -119,7 +128,8 @@ function stage (dir, flags) {
     fail('--feed must be the https feed of one channel, ending in /app_update/desktop/<channel>/')
   if (flags.publisher !== undefined && !validPublisherName(flags.publisher))
     fail('--publisher must be the common name (CN) of the Windows signing certificate')
-  for (const file of ['main.cjs', 'shell.cjs', 'origin.cjs', 'e2ee/preload.cjs', 'package.json', 'web/index.html'])
+  // platforms.cjs: the self-updating main.cjs hands the shell's platform list to the updater.
+  for (const file of ['main.cjs', 'shell.cjs', 'origin.cjs', 'platforms.cjs', 'e2ee/preload.cjs', 'package.json', 'web/index.html'])
     if (!existsSync(join(root, file)))
       fail(`${root} is not a resource directory from desktop/stage.cjs (no ${file})`)
   if (existsSync(join(root, 'updates')) || existsSync(join(root, 'node_modules')))
@@ -297,7 +307,7 @@ export function checkWindowsFeed (feed, { version, file, sha512: sum, size }) {
 async function uploadWindows (installerPath, flags) {
   const installer = resolve(installerPath)
   const channel = channelOf(flags)
-  const file = installer.split('/').pop()
+  const file = basename(installer)
   const version = file.match(/^XIM-Setup-(.+)-x64\.exe$/)?.[1]
   if (!version || !versionPattern.test(version) || !statSync(installer).isFile())
     fail('give the XIM-Setup-<version>-x64.exe package-win.mjs made')
@@ -321,17 +331,18 @@ async function publish (version, flags) {
   if (!versionPattern.test(version ?? ''))
     fail('give the version to publish')
   const channel = channelOf(flags)
-  const name = feedName(flags.platform)
+  const name = feedOf(flags)
   const response = await fetch(`${chatURL}/app_update/desktop/${channel}/${name}.${version}.yml`)
   if (!response.ok)
     fail(`${version} is not uploaded to ${channel} (HTTP ${response.status})`)
   const feed = await response.text()
   if (!feed.startsWith(`version: ${version}\n`))
     fail('the uploaded feed is not for that version')
-  const zip = feed.match(/^path: (.+)$/m)?.[1]
-  const head = await fetch(`${chatURL}/app_update/desktop/${channel}/${zip}`, { method: 'HEAD' })
+  // The zip (Mac) or installer (Windows) the feed names.
+  const artifact = feed.match(/^path: (.+)$/m)?.[1]
+  const head = await fetch(`${chatURL}/app_update/desktop/${channel}/${artifact}`, { method: 'HEAD' })
   if (!head.ok)
-    fail(`${zip} is missing on the server`)
+    fail(`${artifact} is missing on the server`)
   const work = mkdtempSync(join(tmpdir(), 'xim-desktop-'))
   try {
     writeFileSync(join(work, `${name}.yml`), feed)
@@ -348,7 +359,7 @@ if (isMain) {
   const { flags, positional } = parseArgs(rest)
   if (command === 'stage')
     stage(positional[0] ?? fail('give the resource directory'), flags)
-  else if (command === 'upload' && feedName(flags.platform) === 'latest')
+  else if (command === 'upload' && feedOf(flags) === 'latest')
     await uploadWindows(positional[0] ?? fail('give the Windows installer'), flags)
   else if (command === 'upload')
     await upload(positional[0] ?? fail('give the signed XIM.app'), flags)

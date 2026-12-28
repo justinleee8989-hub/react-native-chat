@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const test = require('node:test')
-const { installUpdates, isAppURL, signedByDeveloperID, validFeedURL } = require('./updater.cjs')
+const { supportedPlatforms: platforms } = require('../desktop/platforms.cjs')
+const { installUpdates, isAppURL, signedByDeveloperID, validFeedURL, writeUpdateConfig } = require('./updater.cjs')
 
 const feed = 'https://chat.example.com/app_update/desktop/production/'
 
@@ -51,7 +52,7 @@ test('an unsigned app, or one run in development, says unsupported and never che
   for (const [defaultApp, signed] of [[false, false], [true, true]]) {
     const { electron, sent, invoke } = fakeElectron()
     const updater = fakeUpdater()
-    await installUpdates({ electron, updater, feedURL: feed, platform: 'darwin', defaultApp, isSigned: async () => signed, timers }).ready
+    await installUpdates({ electron, updater, platforms, feedURL: feed, platform: 'darwin', defaultApp, isSigned: async () => signed, timers }).ready
     assert.deepEqual(sent.at(-1), ['xim:updates:state', { status: 'unsupported', version: '1.0.0' }])
     assert.equal(updater.checks, 0)
     assert.deepEqual(await invoke('xim:updates:get'), { status: 'unsupported', version: '1.0.0' })
@@ -64,7 +65,7 @@ test('a signed app checks the feed, tells the page when a build is ready, and re
   // Executable still named Electron: isPackaged is false, yet it is a signed build.
   const { electron, sent, invoke } = fakeElectron({ packaged: false })
   const updater = fakeUpdater()
-  await installUpdates({ electron, updater, feedURL: feed, platform: 'darwin', defaultApp: false, isSigned: async () => true, timers }).ready
+  await installUpdates({ electron, updater, platforms, feedURL: feed, platform: 'darwin', defaultApp: false, isSigned: async () => true, timers }).ready
   assert.equal(updater.forceDevUpdateConfig, true)
   assert.match(require('node:fs').readFileSync(updater.updateConfigPath, 'utf8'), /^provider: generic\nurl: "https:\/\/chat\.example\.com\/app_update\/desktop\/production\/"\n/)
   assert.deepEqual(updater.feed, { provider: 'generic', url: feed })
@@ -86,7 +87,7 @@ test('checking by hand: up to date, offline, or found', async () => {
   const { electron, invoke } = fakeElectron()
   const updater = fakeUpdater()
   const quiet = { ...timers, setTimeout: () => 1 }
-  await installUpdates({ electron, updater, feedURL: feed, platform: 'darwin', defaultApp: false, isSigned: async () => true, timers: quiet }).ready
+  await installUpdates({ electron, updater, platforms, feedURL: feed, platform: 'darwin', defaultApp: false, isSigned: async () => true, timers: quiet }).ready
   updater.checkForUpdates = async () => {
     updater.checks++
     updater.emit('checking-for-update')
@@ -112,7 +113,7 @@ test('checking by hand right after launch waits for the signature check', async 
   const updater = fakeUpdater()
   let signed
   const isSigned = () => new Promise(resolve => { signed = resolve })
-  const installed = installUpdates({ electron, updater, feedURL: feed, platform: 'darwin', defaultApp: false, isSigned, timers: { ...timers, setTimeout: () => 1 } })
+  const installed = installUpdates({ electron, updater, platforms, feedURL: feed, platform: 'darwin', defaultApp: false, isSigned, timers: { ...timers, setTimeout: () => 1 } })
   const asked = invoke('xim:updates:check')
   signed(true)
   await installed.ready
@@ -127,7 +128,7 @@ test('Windows: an unsigned build, or one that names no publisher, says unsupport
     const { electron, sent } = fakeElectron()
     const updater = fakeUpdater()
     let asked = false
-    await installUpdates({ electron, updater, feedURL: feed, publisherName, platform: 'win32', defaultApp: false, isSigned: async () => { asked = true; return signed }, timers }).ready
+    await installUpdates({ electron, updater, platforms, feedURL: feed, publisherName, platform: 'win32', defaultApp: false, isSigned: async () => { asked = true; return signed }, timers }).ready
     assert.deepEqual(sent.at(-1), ['xim:updates:state', { status: 'unsupported', version: '1.0.0' }])
     assert.equal(updater.checks, 0)
     assert.equal(asked, publisherName !== undefined, 'no publisher, no signature check')
@@ -137,7 +138,7 @@ test('Windows: an unsigned build, or one that names no publisher, says unsupport
 test('Windows: a build signed by its publisher checks the feed and accepts only that publisher\'s installers', async () => {
   const { electron } = fakeElectron()
   const updater = fakeUpdater()
-  await installUpdates({ electron, updater, feedURL: feed, publisherName: 'Forge Lab Ltd', platform: 'win32', defaultApp: false, isSigned: async () => true, timers }).ready
+  await installUpdates({ electron, updater, platforms, feedURL: feed, publisherName: 'Forge Lab Ltd', platform: 'win32', defaultApp: false, isSigned: async () => true, timers }).ready
   assert.equal(updater.checks, 1)
   assert.match(require('node:fs').readFileSync(updater.updateConfigPath, 'utf8'), /\npublisherName:\n {2}- "Forge Lab Ltd"\n$/)
 })
@@ -145,7 +146,7 @@ test('Windows: a build signed by its publisher checks the feed and accepts only 
 test('the Mac update config names no Windows publisher', async () => {
   const { electron } = fakeElectron()
   const updater = fakeUpdater()
-  await installUpdates({ electron, updater, feedURL: feed, publisherName: 'Forge Lab Ltd', platform: 'darwin', defaultApp: false, isSigned: async () => true, timers }).ready
+  await installUpdates({ electron, updater, platforms, feedURL: feed, publisherName: 'Forge Lab Ltd', platform: 'darwin', defaultApp: false, isSigned: async () => true, timers }).ready
   assert.doesNotMatch(require('node:fs').readFileSync(updater.updateConfigPath, 'utf8'), /publisherName/)
 })
 
@@ -161,4 +162,21 @@ test('a Windows signature counts when it is valid and from the named publisher',
   assert.equal(calls[0].args.join(' ').includes('XIM.exe'), false, 'the path is not part of the script')
   assert.equal(commonName('CN="Forge, Lab", O=X'), 'Forge, Lab')
   assert.ok(validPublisherName('Forge Lab Ltd') && !validPublisherName(' x') && !validPublisherName('a"b') && !validPublisherName(''))
+})
+
+test('another system says unsupported and never checks', async () => {
+  const { electron, sent } = fakeElectron()
+  const updater = fakeUpdater()
+  await installUpdates({ electron, updater, platforms, feedURL: feed, platform: 'linux', defaultApp: false, isSigned: async () => true, timers }).ready
+  assert.deepEqual(sent.at(-1), ['xim:updates:state', { status: 'unsupported', version: '1.0.0' }])
+  assert.equal(updater.checks, 0)
+})
+
+test('the update config names the feed, and a publisher only when given one', () => {
+  const written = []
+  const write = (file, text) => written.push([file, text])
+  assert.equal(writeUpdateConfig('/data', feed, { write }), '/data/xim-app-update.yml')
+  assert.equal(written[0][1], `provider: generic\nurl: "${feed}"\nupdaterCacheDirName: xim-desktop-updater\n`)
+  writeUpdateConfig('/data', feed, { write, publisherName: 'Forge Lab Ltd' })
+  assert.match(written[1][1], /\npublisherName:\n {2}- "Forge Lab Ltd"\n$/)
 })

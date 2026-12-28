@@ -883,6 +883,7 @@ export const zh = {
   'access.allMuted': '全员禁言中',
   'access.youMuted': '你已被禁言，暂时无法发送消息',
   'access.blocked': '已加入黑名单，无法发送消息',
+  'access.notFriend': '你们还不是好友，请先添加对方为好友',
   'access.unconfirmed': '会话权限暂未确认，请重试',
   'typing.peer': '对方正在输入',
   'message.edited': '已编辑',

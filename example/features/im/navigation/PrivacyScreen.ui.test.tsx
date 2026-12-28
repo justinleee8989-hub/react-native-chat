@@ -9,7 +9,7 @@ const mockSecure: boolean[] = []
 jest.mock('../ui/preferences', () => ({ usePrivacyScreen: () => mockOn }))
 jest.mock('../ui/theme', () => ({ useProductTheme: () => ({ bg: '#000' }) }))
 jest.mock('../ui/TopLayer', () => ({ TopLayer: ({ children }: React.PropsWithChildren) => children }))
-jest.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => ({ setSecureScreen: async (enabled: boolean) => mockSecure.push(enabled) > 0 }) }))
+jest.mock('expo', () => ({ requireOptionalNativeModule: () => ({ setSecureScreen: async (enabled: boolean) => mockSecure.push(enabled) > 0 }) }))
 
 let changed: ((state: string) => void) | undefined
 beforeEach(() => {

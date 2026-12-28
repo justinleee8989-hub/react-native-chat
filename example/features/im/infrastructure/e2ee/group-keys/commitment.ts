@@ -1,3 +1,4 @@
+import { sameBytesConstantTime } from '../../../e2ee/binary.ts'
 import type { Sha256 } from '../../../e2ee/pairing-signal.ts'
 
 export type { Sha256 }
@@ -35,17 +36,7 @@ export async function groupKeyCommitment (sha256: Sha256, groupKey: Uint8Array) 
   }
 }
 
-/** Whether two commitments are equal, in constant time over their 32 bytes. */
-export function sameCommitment (expected: Uint8Array, commitment: Uint8Array) {
-  if (commitment.length !== expected.length)
-    return false
-  let difference = 0
-  for (let index = 0; index < expected.length; index++)
-    difference |= expected[index] ^ commitment[index]
-  return difference === 0
-}
-
 /** Whether `commitment` is the commitment of `groupKey`, in constant time over its 32 bytes. */
 export async function commitsTo (sha256: Sha256, groupKey: Uint8Array, commitment: Uint8Array) {
-  return sameCommitment(await groupKeyCommitment(sha256, groupKey), commitment)
+  return sameBytesConstantTime(await groupKeyCommitment(sha256, groupKey), commitment)
 }

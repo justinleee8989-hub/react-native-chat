@@ -10,7 +10,7 @@ public final class XimProtectedMediaModule: Module {
   public func definition() -> ModuleDefinition {
     Name("XimProtectedMedia")
     // iOS cannot stop screenshots: the app covers itself when it leaves the foreground instead
-    // (PrivacyCover), so the app switcher shows no chat.
+    // (PrivacyScreen), so the app switcher shows no chat.
     AsyncFunction("setSecureScreen") { (_: Bool) -> Bool in false }
     View(ProtectedMediaView.self) {
       Events("onRead", "onCancel", "onFailure", "onStatus", "onClose")

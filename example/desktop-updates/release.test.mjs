@@ -96,6 +96,7 @@ test('each platform has its feed file, and a Windows feed must describe its inst
   assert.equal(feedName(undefined), 'latest-mac')
   assert.equal(feedName('mac'), 'latest-mac')
   assert.equal(feedName('windows'), 'latest')
+  assert.throws(() => feedName('linux'), /--platform must be mac or windows/)
   const file = 'XIM-Setup-1.0.20-x64.exe'
   const feed = `version: 1.0.20\nfiles:\n  - url: ${file}\n    sha512: abc==\n    size: 1234\npath: ${file}\nsha512: abc==\nreleaseDate: '2026-12-24T00:00:00.000Z'\n`
   assert.equal(checkWindowsFeed(feed, { version: '1.0.20', file, sha512: 'abc==', size: 1234 }), null)

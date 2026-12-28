@@ -25,7 +25,7 @@ function load (disk, clock) {
         if (name === 'react-native') return { AppState: { addEventListener: () => {} } }
         if (name === 'react') return { useSyncExternalStore: () => undefined, useEffect: () => {}, useState: v => [v, () => {}] }
         if (name === 'expo-crypto') return { CryptoDigestAlgorithm: { SHA256: 'SHA256' }, randomUUID, digestStringAsync: async (_a, value) => createHash('sha256').update(value).digest('hex') }
-        if (name.endsWith('/storage/sealed-storage')) return { secretStorage: disk.sealed }
+        if (name.endsWith('/storage/sealed-storage')) return { loginStorage: disk.sealed }
         if (name.endsWith('/storage/moving-sealed-storage')) return loadFile('../infrastructure/storage/moving-sealed-storage.ts')
         if (name.endsWith('/shared/value-store')) return loadFile('../shared/value-store.ts')
         throw new Error(`Unexpected dependency ${name}`)

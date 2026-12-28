@@ -17,12 +17,16 @@ const targetName = file => path.relative(root, file).replace(/\.(?:ts|mjs)$/, '.
 
 /**
  * Where the Web export serves the E2EE assets, and the files the app loads from there at fixed paths
- * (product-session.ts, call.ts, media-player.ts). desktop/stage.cjs refuses an export without them.
+ * (product-session.ts, call.ts, media-player.ts; the desktop key vault, desktop/e2ee/vault-process.mjs,
+ * through the paths stage.cjs records as ximVault). desktop/stage.cjs refuses an export without them.
  * v9 is the E2EE protocol of web/assets.lock.json; the page's own paths must change with it.
  */
 const e2eeWebDirectory = 'xim-e2ee/v9'
-const e2eeRuntimeFiles = ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html', 'vault.js', 'package.json']
-  .map(file => `${e2eeWebDirectory}/${file}`)
+const vendor = 'modules/xim-e2ee/web/vendor/'
+/** The key vault's code and the wasm key functions it loads, in the Web export. */
+const e2eeVault = { module: `${e2eeWebDirectory}/vault.js`, wasm: `${e2eeWebDirectory}/${vendor}xim_e2ee_bg.wasm` }
+const e2eeRuntimeFiles = ['manifest.json', 'keys-worker.js', 'livekit-worker.js', 'media/player.html', 'package.json']
+  .map(file => `${e2eeWebDirectory}/${file}`).concat(e2eeVault.module, e2eeVault.wasm)
 
 async function prepare () {
   const lock = requireE2eeAssetLock(JSON.parse(await fs.readFile(path.join(moduleRoot, 'web/assets.lock.json'), 'utf8')))
@@ -44,7 +48,6 @@ async function prepare () {
   try {
     const outputs = new Map()
     outputs.set('livekit-worker.js', await prepareLiveKitWorker(root, lock.livekit))
-    const vendor = 'modules/xim-e2ee/web/vendor/'
     for (const name of ['xim_e2ee.js', 'xim_e2ee_bg.wasm']) {
       const file = await fs.realpath(path.join(wasmDirectory, name))
       if (!inside(await fs.realpath(wasmDirectory), file)) throw new Error('Keys asset escapes its build directory')
@@ -127,7 +130,7 @@ async function prepare () {
     if (!published) await fs.rm(temporary, { recursive: true, force: true })
   }
 }
-module.exports = { e2eeRuntimeFiles, e2eeWebDirectory }
+module.exports = { e2eeRuntimeFiles, e2eeVault, e2eeWebDirectory }
 
 if (require.main === module)
   prepare().catch(error => { console.error(error.message); process.exitCode = 1 })

@@ -4,8 +4,8 @@ import { isDesktopApp } from './shared/desktop-app'
 
 // The maintained desktop shell is macOS; sharing Web's ID would evict its paired browser.
 export const platformID = Platform.OS === 'web' ? (isDesktopApp ? 4 : 5) : Platform.OS === 'ios' ? 1 : 2
-// The variable names and local defaults are those of server-defaults.json (desktop staging reads
-// it; desktop/csp.test.cjs checks these lines against it). Both stay spelled out here: Expo inlines
+// The variable names and local defaults are those of desktop/server-defaults.json (staging reads
+// it; desktop/stage.test.cjs checks these lines against it). Both stay spelled out here: Expo inlines
 // only literal process.env.EXPO_PUBLIC_* reads, and a literal default is folded away once the
 // variable is set, while importing the JSON put the local addresses into every release bundle, which
 // check-android-signing then refused (2026-12-28).

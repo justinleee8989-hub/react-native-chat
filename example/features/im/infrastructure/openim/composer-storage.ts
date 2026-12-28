@@ -1,5 +1,5 @@
 import { ProductError } from '../../shared/product-error.ts'
-import { draftStorage } from '../storage/draft-storage'
+import { draftStorage } from '../storage/sealed-storage'
 
 let scope = ''
 export function getDraftStorageScope () {

@@ -1,9 +1,12 @@
-const fs = require('node:fs')
 const path = require('node:path')
 const { isTrustedAppFrame } = require('../origin.cjs')
+const { supportedPlatforms } = require('../platforms.cjs')
 const { createKeyring, validScope } = require('./keyring.cjs')
 
 const channel = 'xim:vault'
+// The failure tags the page sees ('Invalid', 'Declined', 'Keyring', and the vault's own such as
+// 'Request:<code>', vault-service.cjs) are matched by name in
+// features/im/infrastructure/e2ee/desktop-vault/errors.ts: change both together.
 // The page's requests, as the vault accepts them (features/im/infrastructure/e2ee/desktop-vault/vault.ts).
 const methods = new Set([
   'keys.generateKey', 'keys.generateSecret', 'keys.publicKey', 'keys.signingPublic', 'keys.signSessionApproval', 'keys.wrapGroupKey', 'keys.unwrapGroupKey',
@@ -12,20 +15,6 @@ const methods = new Set([
   'keys.pairingBegin', 'keys.pairingInspect', 'keys.pairingApprove', 'keys.pairingFinish', 'keys.revealRecoveryCode', 'keys.groupKeyCommitment',
   'account.exists', 'account.read', 'account.write', 'account.clear', 'seal', 'open', 'groups.seal', 'groups.open', 'groups.create', 'groups.share', 'removeScope',
 ])
-
-/**
- * The chat server stage.cjs recorded (package.json ximChat): the only place the vault sends
- * group-key copies. Not the page's to choose; none recorded means the vault sends none.
- */
-function chatServer (directory) {
-  try {
-    const value = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'))?.ximChat
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href.replace(/\/$/, '') : undefined
-  } catch {
-    return undefined
-  }
-}
 
 /** The system dialog for a vault confirmation; its words come from here, never from the page. */
 function confirmation (request, chinese) {
@@ -53,10 +42,13 @@ function confirmation (request, chinese) {
  * the root keys and the account secrets; the page reaches it only through `xim:vault`, from the
  * main frame of an XIM window. The root keys stay Keychain-sealed (on Windows DPAPI) on the disk
  * and go only to the vault. Confirmations are system dialogs, shown one at a time.
+ *
+ * `chat` and `vault` are what stage.cjs recorded (app-metadata.cjs): the only server the vault sends
+ * group-key copies to (none: it sends none), and the vault's code and wasm under `directory`.
+ * `relaunch` restarts the app; the page may ask for it only after the system keyring failed.
  */
-
-function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, isTrustedWebContents, parentWindow, directory, platform = process.platform }) {
-  if (!app.isReady() || !['darwin', 'win32'].includes(platform))
+function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, isTrustedWebContents, parentWindow, directory, chat, vault, relaunch, platform = process.platform }) {
+  if (!app.isReady() || !supportedPlatforms.has(platform))
     throw new Error('The desktop key vault requires a ready macOS or Windows application')
   const keyring = createKeyring({ directory: path.join(app.getPath('userData'), 'xim-e2ee-keyring'), safeStorage, platform })
   const data = path.join(app.getPath('userData'), 'xim-e2ee-vault')
@@ -105,6 +97,8 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
   const start = () => {
     if (ready)
       return ready
+    if (!vault)
+      return Promise.reject(new Error('The app has no desktop key vault (package.json ximVault)'))
     const forked = utilityProcess.fork(path.join(directory, 'e2ee/vault-process.mjs'), [], { serviceName: 'XIM Key Vault', stdio: 'ignore' })
     child = forked
     ready = new Promise((resolve, reject) => {
@@ -149,7 +143,7 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
       })
     })
     ready.catch(() => {})
-    forked.postMessage({ type: 'init', web: path.join(directory, 'web'), data, chat: chatServer(directory) })
+    forked.postMessage({ type: 'init', module: path.join(directory, vault.module), wasm: path.join(directory, vault.wasm), data, chat })
     return ready
   }
 
@@ -159,8 +153,7 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
     if (request?.method === 'relaunch') {
       if (!keyringFailed)
         return { ok: false, error: 'Invalid' }
-      app.relaunch()
-      app.exit(0)
+      relaunch()
       return { ok: true }
     }
     if (!request || !methods.has(request.method) || !Array.isArray(request.args))
@@ -188,4 +181,4 @@ function installKeyVault ({ app, ipcMain, utilityProcess, dialog, safeStorage, i
   }
 }
 
-module.exports = { installKeyVault, confirmation, chatServer }
+module.exports = { installKeyVault, confirmation }

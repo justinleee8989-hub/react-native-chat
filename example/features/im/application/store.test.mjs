@@ -88,7 +88,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
         if (name.endsWith('/openim/composer-storage')) return { setDraftStorageScope: () => {} }
         if (name.endsWith('/storage/storage')) return { storage }
         // Sealed on the device; the test keeps the home snapshot and the saved logins in the same map.
-        if (name.endsWith('/storage/sealed-storage')) return { sealedStorage: storage, secretStorage: storage }
+        if (name.endsWith('/storage/sealed-storage')) return { homeStorage: storage, loginStorage: storage }
         if (name.startsWith('.')) return load(new URL(name.endsWith('.ts') ? name : name + '.ts', url))
         throw new Error(`Unexpected dependency ${name}`)
       },
@@ -106,6 +106,7 @@ function harness (loginResponse = async () => ({ data: { userID: 'me', imToken: 
       modules.delete(storeUrl.href)
       return load(storeUrl)
     },
+    chatToken: () => modules.get(new URL('../auth/chat-token.ts', import.meta.url).href),
     subscriptionCount: () => [...eventSubscriptions.values()].reduce((count, subscriptions) => count + subscriptions.size, 0),
     setHistory: value => { history = value }, historyCalls: () => historyCalls }
 }
@@ -488,6 +489,38 @@ test('store module reload restores the session without duplicating SDK event sub
   assert.equal(reloadedStore.useOpenIM().busy, false, 'the stale retry must not change the new store busy state')
   assert.equal(h.subscriptionCount(), subscriptionsBeforeReload,
     'the previous module must release its subscriptions before the reloaded store subscribes')
+})
+
+test('a chat token the chat server refuses signs out, unless it is an earlier sign-in\'s', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  await settle()
+  h.chatToken().reportChatTokenError('chat-before', 1501)
+  await settle()
+  assert.equal(h.store.useOpenIM().session?.userID, 'me')
+  h.chatToken().reportChatTokenError('chat-only', 1501)
+  await settle()
+  await settle()
+  assert.equal(h.store.useOpenIM().session, undefined)
+  assert.equal(h.store.useOpenIM().error.key, 'session.expired')
+})
+
+test('a reloaded store stops watching for refused chat tokens', async () => {
+  const h = harness()
+  await h.store.login('me', 'password', { chat: 'http://test' })
+  const reloaded = h.reloadStore()
+  h.mount(reloaded)
+  await settle()
+  await settle()
+  // Only the replacement signs out: the old store's listener is gone with it.
+  const logouts = []
+  const logout = h.client.logout
+  h.client.logout = async () => { logouts.push(1); await logout() }
+  h.chatToken().reportChatTokenError('chat-only', 1501)
+  await settle()
+  await settle()
+  assert.equal(reloaded.useOpenIM().session, undefined)
+  assert.equal(logouts.length, 1)
 })
 
 test('store module disposal clears subscriptions and fences an in-flight SDK login', async () => {

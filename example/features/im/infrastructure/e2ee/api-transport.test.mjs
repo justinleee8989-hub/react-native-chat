@@ -57,3 +57,12 @@ test('a refused chat token is reported with the token, other errors are not', as
   // A string code is not a server code (malformed, as above): only the numeric ones count.
   assert.deepEqual(refused, ['test-only', 'test-only'])
 })
+
+test('a transport given its own fetch (the desktop vault: net.fetch) uses it, not the global one', async t => {
+  const global = t.mock.method(globalThis, 'fetch', async () => { throw new Error('global fetch used') })
+  const urls = []
+  const own = async url => { urls.push(url); return { ok: true, json: async () => ({ errCode: 0, data: { ok: 1 } }) } }
+  assert.deepEqual(await requestE2EE({ ...auth, fetch: own }, 'group_key/add', {}), { ok: 1 })
+  assert.deepEqual(urls, ['https://chat.example.test/e2ee/group_key/add'])
+  assert.equal(global.mock.callCount(), 0)
+})

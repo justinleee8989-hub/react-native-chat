@@ -1,6 +1,6 @@
 import type { EncryptedAttachmentDescriptor } from '../../../domain/types.ts'
-import type { KeysPort } from '../group-keys/keys-port.ts'
-import { keyMethods, keysCancelType, keysReplyType, keysRequestType, readMediaMethod, sealMediaMethod } from './keys-worker.ts'
+import { keyMethods, type KeysPort } from '../group-keys/keys-port.ts'
+import { keysCancelType, keysReplyType, keysRequestType, readMediaMethod, sealMediaMethod } from './keys-worker.ts'
 
 type Port = Pick<Worker, 'addEventListener' | 'postMessage' | 'terminate'>
 

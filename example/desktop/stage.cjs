@@ -1,12 +1,14 @@
 const fs = require('node:fs/promises')
 const path = require('node:path')
 
+const { chatURL } = require('./app-metadata.cjs')
 const { connectOrigins } = require('./csp.cjs')
-const { e2eeRuntimeFiles } = require('../scripts/prepare-e2ee-web.cjs')
-// The same file features/im/config.ts reads, so the names and local defaults cannot drift apart.
-const serverDefaults = require('../features/im/server-defaults.json')
+const { versionPattern } = require('./version.cjs')
+const { e2eeRuntimeFiles, e2eeVault } = require('../scripts/prepare-e2ee-web.cjs')
+// The names and local defaults features/im/config.ts spells out (stage.test.cjs keeps them equal).
+const serverDefaults = require('./server-defaults.json')
 
-const shellFiles = ['main.cjs', 'shell.cjs', 'origin.cjs', 'protocol.cjs', 'csp.cjs', 'debug-switches.cjs', 'e2ee/vault-host.cjs', 'e2ee/vault-process.mjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs', 'e2ee/quarantine.cjs']
+const shellFiles = ['main.cjs', 'shell.cjs', 'app-metadata.cjs', 'origin.cjs', 'platforms.cjs', 'protocol.cjs', 'csp.cjs', 'debug-switches.cjs', 'e2ee/vault-host.cjs', 'e2ee/vault-process.mjs', 'e2ee/vault-service.cjs', 'e2ee/keyring.cjs', 'e2ee/preload.cjs', 'e2ee/media-ipc.cjs', 'e2ee/media-response.cjs', 'e2ee/file-open-ipc.cjs', 'e2ee/open-policy.cjs', 'e2ee/quarantine.cjs']
 
 async function copyWeb (source, destination) {
   const stat = await fs.lstat(source)
@@ -82,18 +84,10 @@ async function serverOrigins (source, servers) {
   return connectOrigins(servers)
 }
 
-/** The chat server's URL as the page uses it, http(s) only. */
-function chatURL (value) {
-  const url = new URL(value)
-  if (url.protocol !== 'https:' && url.protocol !== 'http:')
-    throw new Error('The chat server must be an http(s) URL')
-  return url.href.replace(/\/$/, '')
-}
-
 /** Prepare a new app resource directory; never overwrite an installed/signed app. */
 async function stageDesktop ({ webDirectory, outputDirectory, version, servers = desktopServers() }) {
   if (!path.isAbsolute(webDirectory) || !path.isAbsolute(outputDirectory)
-    || typeof version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/.test(version))
+    || typeof version !== 'string' || !versionPattern.test(version))
     throw new Error('Provide absolute directories and an explicit desktop version')
   const source = await fs.realpath(webDirectory)
   const outputParent = await fs.realpath(path.dirname(outputDirectory))
@@ -120,7 +114,9 @@ async function stageDesktop ({ webDirectory, outputDirectory, version, servers =
       await fs.copyFile(path.join(__dirname, file), path.join(output, file), fs.constants.COPYFILE_EXCL)
     await fs.writeFile(path.join(output, 'package.json'), JSON.stringify({
       // ximChat: where the key vault sends group-key copies (vault-host.cjs), the page's chat server.
+      // ximVault: the vault code and its wasm in the Web export (scripts/prepare-e2ee-web.cjs).
       name: 'xim-desktop', productName: 'XIM', version, main: 'main.cjs', private: true, ximConnect, ximChat: chatURL(servers.chat),
+      ximVault: { module: `web/${e2eeVault.module}`, wasm: `web/${e2eeVault.wasm}` },
     }, null, 2) + '\n', { flag: 'wx' })
   } catch (error) {
     // Only this call's new directory belongs to us; signed or existing output is never removed.

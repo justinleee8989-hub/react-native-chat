@@ -3,6 +3,7 @@ import { desktopOpenSink, hasDesktopFileOpen } from '../infrastructure/e2ee/web/
 import { chooseExportSink } from '../infrastructure/e2ee/web/file-save'
 import { protectedSession } from '../infrastructure/openim/client.web'
 import { confirmFileExport } from './file-export-notice'
+import type { ChatFileResult } from './file-result'
 
 /** What the menu of a received file offers, in order (`file.<action>` is its label). */
 export type ChatFileAction = 'open' | 'saveAs'
@@ -25,7 +26,7 @@ export async function openChatFile (media: EncryptedAttachmentDescriptor): Promi
  * Resolves false when the user stops it (the notice, the picker), 'saved' once it is saved; 'done'
  * once opened, 'revealed' when the desktop app showed it in its folder instead.
  */
-export async function runChatFileAction (action: ChatFileAction, media: EncryptedAttachmentDescriptor): Promise<'saved' | 'done' | 'revealed' | false> {
+export async function runChatFileAction (action: ChatFileAction, media: EncryptedAttachmentDescriptor): Promise<ChatFileResult> {
   if (action === 'open' && hasDesktopFileOpen()) {
     const sink = await desktopOpenSink(media.name, media.size)
     await protectedSession().exportFile(media, sink, visible)

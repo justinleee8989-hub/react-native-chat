@@ -5,6 +5,7 @@ const path = require('node:path')
 const test = require('node:test')
 const { fileURLToPath } = require('node:url')
 const { createAppProtocol } = require('./protocol.cjs')
+const { readAppMetadata } = require('./app-metadata.cjs')
 const { stageDesktop } = require('./stage.cjs')
 const { e2eeRuntimeFiles, e2eeWebDirectory } = require('../scripts/prepare-e2ee-web.cjs')
 
@@ -85,6 +86,11 @@ test('stages the maintained shell without replacing prior output or signing anyt
   assert.deepEqual(metadata.ximConnect, ['https://im.example.com', 'wss://im.example.com'])
   // Where the key vault sends group-key copies: the page's chat server, nowhere else.
   assert.equal(metadata.ximChat, new URL(servers.chat).href.replace(/\/$/, ''))
+  // The shell reads back what staging recorded, and the vault bundle it names is in the output.
+  const read = await readAppMetadata(output)
+  assert.deepEqual(read, { connect: metadata.ximConnect, chat: metadata.ximChat, vault: metadata.ximVault })
+  for (const file of [read.vault.module, read.vault.wasm, 'e2ee/vault-service.cjs', 'app-metadata.cjs', 'platforms.cjs'])
+    assert.ok((await fs.stat(path.join(output, file))).isFile(), file)
   assert.ok((await fs.readFile(path.join(output, 'csp.cjs'), 'utf8')).includes('contentSecurityPolicy'))
   // The Trusted Types policy is the page's first script.
   assert.equal(await fs.readFile(path.join(output, 'web/index.html'), 'utf8'), page.replace('<head>', '<head><script src="/xim-trusted-types.js"></script>'))

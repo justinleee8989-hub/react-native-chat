@@ -9,15 +9,17 @@ import { deviceKey } from './keychain'
  * text (a backup, or anyone who can read the app's files, gets only the sealed bytes). A value that
  * does not open throws.
  *
- * `sealedStorage` holds what the app shows before it has signed in (the home list, with its
- * decrypted previews): it then starts without it. `secretStorage` holds the saved logins (their chat
- * and IM tokens) and `draftSealedStorage` the drafts of chats that keep theirs on the device
+ * `homeStorage` holds what the app shows before it has signed in (the home list, with its
+ * decrypted previews): it then starts without it. `loginStorage` holds the saved logins (their chat
+ * and IM tokens) and the app lock, and `draftStorage` the drafts of chats that keep theirs on the
+ * device, apart from the logins so that signing out keeps them
  * (docs/openim/FRONTEND_SECURITY_REVIEW_2026-12-24.md 中-4).
  */
 const maximumValue = 8 * 1024 * 1024
 
-export function createSealedStorage (keyName: string, folderName: string, label: string): KeyValueStorage {
-  const folder = () => new Directory(Paths.document, folderName)
+/** `label` names the store's folder and is bound into every value's associated data. */
+export function createSealedStorage (keyName: string, label: string): KeyValueStorage {
+  const folder = () => new Directory(Paths.document, label)
   let pendingKey: Promise<AESEncryptionKey> | undefined
   function key () {
     pendingKey ??= deviceKey(keyName, () => {
@@ -69,6 +71,6 @@ export function createSealedStorage (keyName: string, folderName: string, label:
   }
 }
 
-export const sealedStorage = createSealedStorage('xim.home.key', 'xim-home', 'xim-home')
-export const secretStorage = createSealedStorage('xim.session.key', 'xim-session', 'xim-session')
-export const draftSealedStorage = createSealedStorage('xim.drafts.key', 'xim-drafts', 'xim-drafts')
+export const homeStorage = createSealedStorage('xim.home.key', 'xim-home')
+export const loginStorage = createSealedStorage('xim.session.key', 'xim-session')
+export const draftStorage = createSealedStorage('xim.drafts.key', 'xim-drafts')

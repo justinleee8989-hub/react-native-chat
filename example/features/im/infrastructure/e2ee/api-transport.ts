@@ -5,6 +5,8 @@ export interface E2EETransport {
   session: Session
   baseURL: string
   current: () => boolean
+  /** The desktop key vault passes Electron's net.fetch (system certificates and proxy); default fetch. */
+  fetch?: typeof fetch
 }
 
 export class E2EERequestError extends Error {
@@ -24,7 +26,7 @@ export async function requestE2EE (auth: E2EETransport, endpoint: string, data: 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 15000)
   try {
-    const response = await fetch(`${auth.baseURL.replace(/\/$/, '')}/e2ee/${endpoint}`, {
+    const response = await (auth.fetch ?? fetch)(`${auth.baseURL.replace(/\/$/, '')}/e2ee/${endpoint}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

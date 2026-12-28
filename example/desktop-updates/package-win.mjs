@@ -23,17 +23,19 @@
 // tools are downloaded once into the shared caches (ELECTRON_CACHE, ELECTRON_BUILDER_CACHE).
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import * as asar from '@electron/asar'
+import { FuseV1Options, FuseVersion, flipFuses, getCurrentFuseWire } from '@electron/fuses'
+import { packager } from '@electron/packager'
+import { Arch, Platform, build } from 'electron-builder'
+import * as ResEdit from 'resedit'
+import { versionPattern } from '../desktop/version.cjs'
+import { desktopFuses, electronVersion } from './package.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const require = createRequire(import.meta.url)
-const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/
-/** The Electron the resources were tested with; the Mac app uses the same. */
-export const electronVersion = '45.8.2'
 /** Same as the shell's windowsAppID (desktop/shell.cjs) and the Mac bundle ID. */
 export const appID = 'com.forgelab.xim.desktop'
 export const productName = 'XIM'
@@ -92,25 +94,13 @@ function icoFromPNG (png, work) {
   return ico
 }
 
-/** Same as the Mac's (package.mjs desktopFuses); cookie encryption and file:// privileges stay as released. */
-export function desktopFuses (FuseV1Options) {
-  return {
-    [FuseV1Options.RunAsNode]: false,
-    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
-    [FuseV1Options.EnableNodeCliInspectArguments]: false,
-    [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
-    [FuseV1Options.OnlyLoadAppFromAsar]: true,
-  }
-}
-
 /** What Electron on Windows checks app.asar against: XIM.exe's INTEGRITY/ELECTRONASAR resource. */
 export function asarIntegrityResource (headerString) {
   return [{ file: 'resources\\app.asar', alg: 'SHA256', value: createHash('sha256').update(headerString).digest('hex') }]
 }
 
 /** The INTEGRITY/ELECTRONASAR resource of a Windows executable, parsed, or null. */
-async function integrityResourceOf (exe) {
-  const ResEdit = await import('resedit')
+function integrityResourceOf (exe) {
   const resources = ResEdit.NtExecutableResource.from(ResEdit.NtExecutable.from(readFileSync(exe)))
   const entry = resources.entries.find(e => e.type === 'INTEGRITY' && e.id === 'ELECTRONASAR')
   return entry ? JSON.parse(Buffer.from(entry.bin).toString('utf8')) : null
@@ -167,7 +157,6 @@ async function main (flags) {
     const iconSource = resolve(flags.icon || join(here, '..', 'assets', 'images', 'icon.png'))
     const icon = extname(iconSource).toLowerCase() === '.ico' ? iconSource : icoFromPNG(iconSource, work)
 
-    const { packager } = require('@electron/packager')
     const [appDirectory] = await packager({
       dir: resources,
       out: join(work, 'packaged'),
@@ -204,16 +193,14 @@ async function main (flags) {
       fail('the packaged app is incomplete')
     if (existsSync(join(appDirectory, 'resources', 'app')) || existsSync(join(appDirectory, 'resources', 'default_app.asar')))
       fail('the packaged app has resources beside app.asar (resources\\app or Electron\'s default app)')
-    const asar = require('@electron/asar')
     if (!asar.listPackage(archive).some(file => file.replace(/\\/g, '/') === '/web/index.html'))
       fail('app.asar has no web/index.html')
     // Electron refuses to start if this does not match the archive (EnableEmbeddedAsarIntegrityValidation).
-    const integrity = await integrityResourceOf(exe)
+    const integrity = integrityResourceOf(exe)
     if (JSON.stringify(integrity) !== JSON.stringify(asarIntegrityResource(asar.getRawHeader(archive).headerString)))
       fail(`XIM.exe's asar integrity does not match app.asar: ${JSON.stringify(integrity)}`)
 
     // Fuses: after resedit (packager), before the installer takes XIM.exe and before signing.
-    const { flipFuses, getCurrentFuseWire, FuseV1Options, FuseVersion } = require('@electron/fuses')
     const wanted = desktopFuses(FuseV1Options)
     await flipFuses(exe, { version: FuseVersion.V1, ...wanted })
     const wire = await getCurrentFuseWire(exe)
@@ -224,7 +211,6 @@ async function main (flags) {
     }
     console.log(`packaged ${exe} (app.asar with integrity, fuses flipped)`)
 
-    const { build, Platform, Arch } = require('electron-builder')
     await build({
       targets: Platform.WINDOWS.createTarget('nsis', Arch.x64),
       prepackaged: appDirectory,

@@ -87,7 +87,7 @@ function validFeedURL (value) {
 }
 
 /** electron-updater's config file for the generic feed; returns its path. */
-function writeUpdateConfig (directory, feedURL, write = fs.writeFileSync, publisherName) {
+function writeUpdateConfig (directory, feedURL, { publisherName, write = fs.writeFileSync } = {}) {
   const file = path.join(directory, 'xim-app-update.yml')
   // On Windows electron-updater installs only an installer signed by this publisher.
   const publisher = publisherName ? `publisherName:\n  - ${JSON.stringify(publisherName)}\n` : ''
@@ -97,9 +97,11 @@ function writeUpdateConfig (directory, feedURL, write = fs.writeFileSync, publis
 
 /**
  * Wires the updater. `updater` is electron-updater's autoUpdater; `feedURL` comes from the
- * app's package.json (ximUpdates.url), written by the release script.
+ * app's package.json (ximUpdates.url), written by the release script. `platforms` is the shell's
+ * list (desktop/platforms.cjs), handed over by main.cjs: this file is staged under updates/, apart
+ * from the shell, and runs from here in tests.
  */
-function installUpdates ({ electron, updater, feedURL, publisherName, platform = process.platform, defaultApp = process.defaultApp === true, isSigned, timers = { setTimeout, setInterval, clearTimeout, clearInterval } }) {
+function installUpdates ({ electron, updater, feedURL, publisherName, platforms, platform = process.platform, defaultApp = process.defaultApp === true, isSigned, timers = { setTimeout, setInterval, clearTimeout, clearInterval } }) {
   const windows = platform === 'win32'
   isSigned ??= windows ? () => signedByPublisher(process.execPath, publisherName) : () => signedByDeveloperID(appBundle(process.execPath))
   const { app, ipcMain, BrowserWindow } = electron
@@ -150,7 +152,7 @@ function installUpdates ({ electron, updater, feedURL, publisherName, platform =
     // A real build, not `electron .` in development. app.isPackaged is not used: it only looks at
     // the executable's name, and a bundle that keeps Electron's (Contents/MacOS/Electron) counts as
     // unpackaged though it is a signed app.
-    if (!['darwin', 'win32'].includes(platform) || defaultApp || !validFeedURL(feedURL)
+    if (!platforms?.has(platform) || defaultApp || !validFeedURL(feedURL)
       || (windows && !validPublisherName(publisherName)) || !(await isSigned())) {
       set({ status: 'unsupported', version: app.getVersion() })
       return
@@ -160,7 +162,7 @@ function installUpdates ({ electron, updater, feedURL, publisherName, platform =
     // keep one in userData.
     supported = true
     updater.forceDevUpdateConfig = !app.isPackaged
-    updater.updateConfigPath = writeUpdateConfig(app.getPath('userData'), feedURL, undefined, windows ? publisherName : undefined)
+    updater.updateConfigPath = writeUpdateConfig(app.getPath('userData'), feedURL, { publisherName: windows ? publisherName : undefined })
     updater.autoDownload = true
     updater.autoInstallOnAppQuit = true
     updater.allowDowngrade = false

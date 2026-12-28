@@ -19,7 +19,7 @@ export function onChatTokenRefused (listener: (chatToken: string) => void) {
 
 /** Reports `code` if it is a token error: the refused token, so a late reply about an older sign-in is ignored. */
 export function reportChatTokenError (chatToken: string, code: unknown) {
-  if (typeof code !== 'number' || !isSessionErrorCode(code))
+  if (!isSessionErrorCode(code))
     return
   for (const listener of [...listeners])
     listener(chatToken)

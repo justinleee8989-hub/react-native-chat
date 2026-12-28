@@ -10,8 +10,9 @@ import { storage } from './storage'
  */
 const maximumValue = 8 * 1024 * 1024
 
-/** `prefix` keeps its entries apart from the other values in the page's storage. */
-export function createSealedStorage (label: string, prefix = ''): KeyValueStorage {
+/** `label` names the store's key, and its entries' prefix keeps them apart from the other values in the page's storage. */
+export function createSealedStorage (label: string): KeyValueStorage {
+  const prefix = `${label}:`
   let pendingSealer: Promise<DeviceSealer> | undefined
   function sealer () {
     pendingSealer ??= crypto.subtle.digest('SHA-256', new TextEncoder().encode(label))
@@ -51,6 +52,6 @@ export function createSealedStorage (label: string, prefix = ''): KeyValueStorag
   }
 }
 
-export const sealedStorage = createSealedStorage('xim-home')
-export const secretStorage = createSealedStorage('xim-session', 'xim-session:')
-export const draftSealedStorage = createSealedStorage('xim-drafts', 'xim-drafts:')
+export const homeStorage = createSealedStorage('xim-home')
+export const loginStorage = createSealedStorage('xim-session')
+export const draftStorage = createSealedStorage('xim-drafts')

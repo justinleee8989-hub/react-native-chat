@@ -1,19 +1,19 @@
-const fs = require('node:fs/promises')
 const path = require('node:path')
+const { readAppMetadata } = require('./app-metadata.cjs')
 const { contentSecurityPolicy } = require('./csp.cjs')
+const { refuseDebugging } = require('./debug-switches.cjs')
 const { installFileOpen } = require('./e2ee/file-open-ipc.cjs')
 const { installEncryptedMedia } = require('./e2ee/media-ipc.cjs')
 const { installKeyVault } = require('./e2ee/vault-host.cjs')
 const { externalURL, isLocalAppURL } = require('./origin.cjs')
+const { supportedPlatforms } = require('./platforms.cjs')
 const { createAppProtocol } = require('./protocol.cjs')
-const { refuseDebugging } = require('./debug-switches.cjs')
 
 const allowedPermissions = new Set(['media', 'notifications', 'clipboard-sanitized-write', 'fullscreen'])
-/** Where the shell runs: macOS (Keychain) and Windows (DPAPI) back safeStorage for the device keys. */
-const supportedPlatforms = new Set(['darwin', 'win32'])
 /**
  * Windows shows a notification only for an app whose Start menu shortcut carries this ID; the
  * installer (desktop-updates/package-win.mjs) gives it the same one. Same as the Mac bundle ID.
+ * Exported only so package-win.test.mjs can hold the installer's appID to it.
  */
 const windowsAppID = 'com.forgelab.xim.desktop'
 /**
@@ -23,25 +23,6 @@ const windowsAppID = 'com.forgelab.xim.desktop'
  */
 const pageBackground = { light: '#F4F4F6', dark: '#0B0B0D' }
 
-/**
- * The page's policy from the servers stage.cjs recorded in package.json (ximConnect). Without
- * them the page reaches no server at all, rather than every server.
- */
-async function pagePolicy (directory, log = console) {
-  let connect = []
-  try {
-    const metadata = JSON.parse(await fs.readFile(path.join(directory, 'package.json'), 'utf8'))
-    if (Array.isArray(metadata?.ximConnect))
-      connect = metadata.ximConnect
-    else
-      log.warn('xim: package.json has no ximConnect list (stage.cjs); the page can reach no server')
-  } catch (error) {
-    // Still closed: the page connects to nothing rather than anywhere. Only the cause, never the content.
-    log.warn(`xim: package.json ${error instanceof SyntaxError ? 'is not valid JSON' : `could not be read (${error.code ?? 'error'})`}; the page can reach no server`)
-  }
-  return contentSecurityPolicy({ connect })
-}
-
 function startDesktopShell (electron, { directory = __dirname, platform = process.platform } = {}) {
   const { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, session, shell, utilityProcess } = electron
   // Started with a debugger attached: quit before any window, key or session exists.
@@ -49,7 +30,7 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     return { ready: new Promise(() => {}) }
   const windows = new Set()
   let media
-  let disposeKeyring
+  let disposeVault
   let files
   let quitting = false
   const trusted = contents => !!contents && !contents.isDestroyed() && [...windows].some(win => !win.isDestroyed() && win.webContents === contents)
@@ -123,12 +104,19 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
   const ready = app.whenReady().then(async () => {
     if (!supportedPlatforms.has(platform))
       throw new Error('This desktop entry is configured for macOS and Windows')
-    const policy = await pagePolicy(directory)
+    const { connect, chat, vault } = await readAppMetadata(directory)
+    const policy = contentSecurityPolicy({ connect })
     const handler = await createAppProtocol(path.join(directory, 'web'), (url, options) => net.fetch(url, options), { policy })
     media = installEncryptedMedia({ ipcMain, isTrustedWebContents: trusted })
     protocol.handle('app', request => media?.handle(request) ?? handler(request))
-    disposeKeyring = installKeyVault({ app, ipcMain, utilityProcess, dialog, safeStorage, isTrustedWebContents: trusted, directory, platform,
-      parentWindow: () => BrowserWindow.getFocusedWindow() ?? [...windows].find(win => !win.isDestroyed()) })
+    disposeVault = installKeyVault({ app, ipcMain, utilityProcess, dialog, safeStorage, isTrustedWebContents: trusted, directory, platform, chat, vault,
+      parentWindow: () => BrowserWindow.getFocusedWindow() ?? [...windows].find(win => !win.isDestroyed()),
+      // The vault allows this only after the system keyring failed (Electron keeps that failure until
+      // the process ends); restarting the app is the shell's to do.
+      relaunch: () => {
+        app.relaunch()
+        app.exit(0)
+      } })
     files = installFileOpen({ app, ipcMain, shell, isTrustedWebContents: trusted, platform })
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
       callback(permissionAllowed(contents, permission, details?.requestingUrl, details))
@@ -147,8 +135,8 @@ function startDesktopShell (electron, { directory = __dirname, platform = proces
     quitting = true
     media?.dispose()
     media = undefined
-    disposeKeyring?.()
-    disposeKeyring = undefined
+    disposeVault?.()
+    disposeVault = undefined
     void files?.dispose()
     files = undefined
   })

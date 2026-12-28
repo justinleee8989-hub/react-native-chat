@@ -1,4 +1,3 @@
-import { onChatTokenRefused } from '../auth/chat-token.ts'
 import { callNotice, type CallNotice } from '../calls/call-notice.ts'
 import { MENTION_ALL_ID } from '../domain/mention'
 import { mergeMessages } from '../domain/model'
@@ -212,12 +211,6 @@ export function subscribeEvents (
     on(event, () => {
       void logout('session.expired', { keepEncryptionDevice: true })
     })
-  // The chat server refused this sign-in's chat token (a password reset elsewhere, say): the
-  // OpenIM connection may stay up without an event, and nothing encrypted opens without it.
-  disposers.push(onChatTokenRefused(chatToken => {
-    if (epoch === runtime.generation && chatToken === runtime.state.session?.chatToken)
-      void logout('session.expired', { keepEncryptionDevice: true })
-  }))
   for (const event of ['onConversationChanged', 'onNewConversation'])
     on(event, data => {
       runtime.mergeConversations(data as Conversation[])

@@ -51,7 +51,7 @@ export function useConversationAccess (conversation: Conversation | undefined, u
         if (blocked.some(item => item.userID === peer))
           notice = 'access.blocked'
         else if (!friend)
-          notice = 'serverError.1303'
+          notice = 'access.notFriend'
       }
       if (alive.current && version === revision.current)
         setState({ notice, count, friend, error: '' })

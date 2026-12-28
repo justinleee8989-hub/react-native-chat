@@ -2,9 +2,10 @@ import { getRandomBytesAsync, randomUUID } from 'expo-crypto'
 import { Directory, File, FileMode } from 'expo-file-system'
 import { fetch } from 'expo/fetch'
 
-import type { EncryptedAttachmentDescriptor, MediaInput } from '../../domain/types'
+import type { AttachmentPurpose, EncryptedAttachmentDescriptor, MediaInput } from '../../domain/types'
 import { encodeBytes } from '../../e2ee/binary'
 import { getSDKClient } from '../openim/client'
+import { imageMime, openInMemory, shownInMemoryLimit } from './attachment-memory.native'
 import { attachmentFileName, exportedFileName, voiceMimeType } from './attachment-name'
 import { ciphertextSize, encryptedAttachmentCause } from './attachment-object'
 import { createAttachmentPreview } from './attachment-preview.native'
@@ -165,58 +166,6 @@ async function downloadCiphertext (url: string, file: File, plaintextBytes: numb
 export interface OpenedAttachment {
   uri: string
   dispose: () => void
-}
-
-/** What an opened attachment is for: shown in the app, or handed to the system or another app. */
-export type AttachmentPurpose = 'show' | 'export'
-
-/**
- * Shown pictures (thumbnails, video covers, photos up to this size) are decrypted in memory and
- * shown from a data: URI: their plaintext never reaches the disk. Larger ones, and what is handed
- * to another app, still go through a file in the cache, removed when done (and at every start).
- */
-const shownInMemoryLimit = 16 * 1024 * 1024
-const rangeBytes = 1024 * 1024
-
-function imageMime (role: AttachmentRole, mime?: string): string {
-  if (role !== 'original')
-    return 'image/jpeg'
-  return mime && /^image\/[a-z0-9.+-]+$/i.test(mime) ? mime : 'image/jpeg'
-}
-
-/** Decrypts the ciphertext in `encrypted` a range at a time, in memory. */
-async function openInMemory (encrypted: File, plaintextBytes: number, secret: AttachmentSecret, role: AttachmentRole, current: () => boolean): Promise<Uint8Array<ArrayBuffer>> {
-  const bindings = await import('@xim/e2ee')
-  const kind = { original: bindings.AttachmentKind.Original, thumbnail: bindings.AttachmentKind.Thumbnail, cover: bindings.AttachmentKind.Cover }[role]
-  const plaintext = new Uint8Array(plaintextBytes)
-  const handle = encrypted.open(FileMode.ReadOnly)
-  try {
-    for (let start = 0; start < plaintextBytes; start += rangeBytes) {
-      requireCurrent(current)
-      const length = Math.min(rangeBytes, plaintextBytes - start)
-      const range = bindings.planAttachmentRange(BigInt(plaintextBytes), BigInt(start), BigInt(length))
-      handle.offset = Number(range.start)
-      const ciphertext = await handle.readBytes(Number(range.end - range.start + 1n))
-      const fileKey = Uint8Array.from(secret.fileKey)
-      try {
-        const opened = await runNativeMediaWork(() => bindings.openAttachmentRange({
-          plaintextBytes: BigInt(plaintextBytes), start: BigInt(start), length: BigInt(length), kind,
-          ciphertext: ciphertext.buffer, fileKey: fileKey.buffer, noncePrefix: Uint8Array.from(secret.noncePrefix).buffer,
-        }), current)
-        if (opened.byteLength !== length)
-          throw new Error('Encrypted attachment range is incomplete')
-        plaintext.set(new Uint8Array(opened), start)
-      } finally {
-        fileKey.fill(0)
-      }
-    }
-    return plaintext
-  } catch (error) {
-    plaintext.fill(0)
-    throw error
-  } finally {
-    handle.close()
-  }
 }
 
 /** Callers pass only metadata that was obtained from an authenticated encrypted message. */

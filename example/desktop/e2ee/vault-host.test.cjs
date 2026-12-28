@@ -5,7 +5,7 @@ const fs = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
-const { chatServer, confirmation, installKeyVault } = require('./vault-host.cjs')
+const { confirmation, installKeyVault } = require('./vault-host.cjs')
 
 /** A stand-in vault process: answers calls with `reply`, and lets the test speak for it. */
 function fakeUtility (reply = (method, args) => ({ ok: true, value: [method, args] })) {
@@ -31,7 +31,9 @@ function fakeUtility (reply = (method, args) => ({ ok: true, value: [method, arg
   }
 }
 
-async function fixture (t, { reply, response = 1, keyringDown = false } = {}) {
+const vault = { module: 'web/xim-e2ee/v9/vault.js', wasm: 'web/xim-e2ee/v9/vendor/keys.wasm' }
+
+async function fixture (t, { reply, response = 1, keyringDown = false, chat, bundle = vault } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-vault-host-test-'))
   t.after(() => fs.rm(root, { recursive: true, force: true }))
   const wrapping = crypto.randomBytes(32)
@@ -55,7 +57,7 @@ async function fixture (t, { reply, response = 1, keyringDown = false } = {}) {
   const restarts = []
   const utility = fakeUtility(reply)
   const dispose = installKeyVault({
-    app: { isReady: () => true, getPath: () => root, getLocale: () => 'zh-CN', relaunch: () => restarts.push('relaunch'), exit: code => restarts.push(`exit ${code}`) },
+    app: { isReady: () => true, getPath: () => root, getLocale: () => 'zh-CN' },
     ipcMain: { handle: (name, fn) => handlers.set(name, fn), removeHandler: name => handlers.delete(name) },
     utilityProcess: utility,
     dialog: { showMessageBox: async (win, options) => {
@@ -63,6 +65,7 @@ async function fixture (t, { reply, response = 1, keyringDown = false } = {}) {
       return { response }
     } },
     safeStorage, isTrustedWebContents: value => value === sender, parentWindow: () => 'window', directory: '/app', platform: 'darwin',
+    chat, vault: bundle, relaunch: () => restarts.push('relaunch'),
   })
   t.after(dispose)
   const call = (method, args, senderFrame = frame) => handlers.get('xim:vault')({ sender, senderFrame }, { method, args })
@@ -80,22 +83,19 @@ test('the page reaches the vault only from the main frame of an XIM window, by a
   assert.deepEqual(await env.call('seal', [1]), { ok: true, value: ['seal', [1]] })
   const [child] = env.utility.children
   assert.equal(child.modulePath, path.join('/app', 'e2ee/vault-process.mjs'))
-  // No package.json with ximChat at /app: the vault gets no chat server and sends no copies.
-  assert.deepEqual(child.sent[0], { type: 'init', web: path.join('/app', 'web'), data: path.join(env.root, 'xim-e2ee-vault'), chat: undefined })
+  // No chat server recorded: the vault gets none and sends no copies.
+  assert.deepEqual(child.sent[0], {
+    type: 'init', module: path.join('/app', vault.module), wasm: path.join('/app', vault.wasm), data: path.join(env.root, 'xim-e2ee-vault'), chat: undefined,
+  })
 })
 
-test('the vault sends group-key copies only to the chat server stage.cjs recorded', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xim-vault-chat-'))
-  t.after(() => fs.rm(root, { recursive: true, force: true }))
-  const write = value => fs.writeFile(path.join(root, 'package.json'), JSON.stringify(value))
-  await write({ ximChat: 'https://chat.example.test/api/' })
-  assert.equal(chatServer(root), 'https://chat.example.test/api')
-  for (const value of ['javascript:alert(1)', 'file:///etc/passwd', 42, undefined]) {
-    await write({ ximChat: value })
-    assert.equal(chatServer(root), undefined)
-  }
-  await fs.writeFile(path.join(root, 'package.json'), '{')
-  assert.equal(chatServer(root), undefined)
+test('the vault hears of the chat server the shell read, and starts only from a recorded bundle', async t => {
+  const env = await fixture(t, { chat: 'https://chat.example.test/api' })
+  await env.call('seal', [])
+  assert.equal(env.utility.children[0].sent[0].chat, 'https://chat.example.test/api')
+  const bare = await fixture(t, { bundle: null })
+  assert.deepEqual(await bare.call('seal', []), { ok: false, error: 'Invalid' })
+  assert.equal(bare.utility.children.length, 0)
 })
 
 test('a reply that arrives after the page navigated away is not handed to the new page', async t => {
@@ -183,7 +183,7 @@ test('a system keyring that refuses tells the vault so, apart from other failure
   assert.deepEqual(child.sent.find(message => message.id === 9), { type: 'answer', id: 9, ok: false, error: 'Keyring' })
   // Electron keeps that failure until the app restarts: now, and only now, the page may restart it.
   assert.deepEqual(await env.call('relaunch', []), { ok: true })
-  assert.deepEqual(env.restarts, ['relaunch', 'exit 0'])
+  assert.deepEqual(env.restarts, ['relaunch'])
 })
 
 test('the page cannot restart the app while the keyring works', async t => {

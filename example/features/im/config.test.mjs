@@ -9,12 +9,11 @@ function configuration (os, userAgent) {
   const load = file => {
     const module = { exports: {} }
     const { outputText } = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     })
     runInNewContext(outputText, { ...scope, exports: module.exports, module, require: name => {
       if (name === 'react-native') return { Platform: { OS: os } }
       if (name === './shared/desktop-app') return load('./shared/desktop-app.ts')
-      if (name === './server-defaults.json') return JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'))
       throw new Error(`Unexpected dependency ${name}`)
     } })
     return module.exports
